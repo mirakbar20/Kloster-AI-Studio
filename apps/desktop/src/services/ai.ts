@@ -1,0 +1,67 @@
+import { Channel } from "@tauri-apps/api/core";
+import type {
+  AiEvent,
+  ModelCatalog,
+  ProviderId,
+  ProviderInfo,
+  ProviderTestResult,
+  StreamRequest,
+} from "@kloster/ai-protocol";
+import { invokeDesktop } from "@/services/tauri";
+
+export async function listAiProviders(): Promise<ProviderInfo[]> {
+  return invokeDesktop<ProviderInfo[]>("list_ai_providers");
+}
+
+export async function saveProviderKey(provider: ProviderId, apiKey: string): Promise<void> {
+  return invokeDesktop<void>("save_provider_key", { provider, apiKey });
+}
+
+export async function saveProviderBaseUrl(
+  provider: ProviderId,
+  baseUrl: string | null,
+): Promise<string | null> {
+  return invokeDesktop<string | null>("save_provider_base_url", { provider, baseUrl });
+}
+
+export async function removeProviderCredentials(provider: ProviderId): Promise<void> {
+  return invokeDesktop<void>("remove_provider_credentials", { provider });
+}
+
+export async function testProvider(provider: ProviderId): Promise<ProviderTestResult> {
+  return invokeDesktop<ProviderTestResult>("test_provider", { provider });
+}
+
+export async function listProviderModels(
+  provider: ProviderId,
+  refresh = false,
+): Promise<ModelCatalog> {
+  return invokeDesktop<ModelCatalog>("list_provider_models", { provider, refresh });
+}
+
+export interface CompletionStreamHandle {
+  requestId: string;
+  started: Promise<void>;
+  cancel: () => Promise<boolean>;
+}
+
+export function startCompletionStream(
+  request: StreamRequest,
+  onEvent: (event: AiEvent) => void,
+): CompletionStreamHandle {
+  const requestId = crypto.randomUUID();
+  const channel = new Channel<AiEvent>();
+  channel.onmessage = onEvent;
+
+  const started = invokeDesktop<void>("stream_completion", {
+    requestId,
+    request,
+    onEvent: channel,
+  });
+
+  return {
+    requestId,
+    started,
+    cancel: () => invokeDesktop<boolean>("cancel_stream", { requestId }),
+  };
+}

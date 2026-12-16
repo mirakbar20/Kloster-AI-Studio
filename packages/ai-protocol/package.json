@@ -1,0 +1,11 @@
+{
+  "name": "@kloster/ai-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Provider-independent AI request and event protocol for Kloster",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts"
+}

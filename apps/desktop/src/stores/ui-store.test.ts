@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { resetUIStoreForTests, useUIStore } from "@/stores/ui-store";
+
+describe("ui store", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetUIStoreForTests();
+  });
+
+  it("toggles layout panels", () => {
+    expect(useUIStore.getState().sidebarCollapsed).toBe(false);
+
+    useUIStore.getState().toggleSidebar();
+    expect(useUIStore.getState().sidebarCollapsed).toBe(true);
+
+    useUIStore.getState().toggleRightPanel();
+    expect(useUIStore.getState().rightPanelOpen).toBe(true);
+  });
+
+  it("persists preferences without persisting the active view", () => {
+    useUIStore.getState().setComposerMode("edit");
+
+    const stored = JSON.parse(localStorage.getItem("kloster.ui.v1") ?? "{}") as {
+      state?: Record<string, unknown>;
+    };
+
+    expect(stored.state?.composerMode).toBe("edit");
+    expect(stored.state).not.toHaveProperty("view");
+  });
+
+  it("navigates and closes the mobile sidebar", () => {
+    useUIStore.getState().setMobileSidebarOpen(true);
+    useUIStore.getState().setView("projects");
+
+    expect(useUIStore.getState().view).toBe("projects");
+    expect(useUIStore.getState().mobileSidebarOpen).toBe(false);
+  });
+
+  it("clears the active chat when the active project changes", () => {
+    useUIStore.getState().setActiveProjectId("project-1");
+    useUIStore.getState().setActiveChatId("chat-1");
+
+    useUIStore.getState().setActiveProjectId("project-1");
+    expect(useUIStore.getState().activeChatId).toBe("chat-1");
+
+    useUIStore.getState().setActiveProjectId("project-2");
+    expect(useUIStore.getState().activeProjectId).toBe("project-2");
+    expect(useUIStore.getState().activeChatId).toBeNull();
+  });
+
+  it("persists the active project and chat selection", () => {
+    useUIStore.getState().setActiveProjectId("project-1");
+    useUIStore.getState().setActiveChatId("chat-1");
+
+    const stored = JSON.parse(localStorage.getItem("kloster.ui.v1") ?? "{}") as {
+      state?: Record<string, unknown>;
+    };
+
+    expect(stored.state?.activeProjectId).toBe("project-1");
+    expect(stored.state?.activeChatId).toBe("chat-1");
+  });
+
+  it("persists the selected model", () => {
+    useUIStore.getState().setSelectedModel({
+      provider: "openai",
+      model: "gpt-test",
+      displayName: "GPT Test",
+    });
+
+    expect(useUIStore.getState().selectedModel?.model).toBe("gpt-test");
+
+    const stored = JSON.parse(localStorage.getItem("kloster.ui.v1") ?? "{}") as {
+      state?: Record<string, unknown>;
+    };
+
+    expect(stored.state?.selectedModel).toEqual({
+      provider: "openai",
+      model: "gpt-test",
+      displayName: "GPT Test",
+    });
+  });
+});

@@ -1,0 +1,14 @@
+{
+  "name": "@kloster/agent-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Provider-independent read-only agent loop for Kloster",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@kloster/ai-protocol": "workspace:*"
+  }
+}

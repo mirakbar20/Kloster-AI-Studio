@@ -1,0 +1,25 @@
+{
+  "name": "kloster-ai-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-first desktop coding workspace",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @kloster/desktop dev",
+    "tauri": "pnpm --filter @kloster/desktop tauri",
+    "build": "pnpm --filter @kloster/desktop build",
+    "test": "pnpm --filter @kloster/desktop test",
+    "test:e2e": "pnpm --filter @kloster/desktop test:e2e",
+    "lint": "pnpm --filter @kloster/desktop lint",
+    "typecheck": "pnpm --filter @kloster/desktop typecheck",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
+}

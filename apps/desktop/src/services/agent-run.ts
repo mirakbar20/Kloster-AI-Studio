@@ -1,0 +1,125 @@
+import { buildAgentSystemPrompt, runAgentLoop, type AgentLoopResult } from "@kloster/agent-core";
+import type { SelectedModel, ToolDefinition } from "@kloster/ai-protocol";
+import { appendAgentStep, createAgentRun, updateAgentRun } from "@/services/agent";
+import { buildProjectContext } from "@/services/agent-context";
+import { createAgentModelCaller } from "@/services/agent-model";
+import { executeAgentTool, AGENT_TOOLS } from "@/services/agent-tools";
+import { toErrorMessage } from "@/services/tauri";
+import type { AgentRun, AgentStep } from "@/types/agent";
+import type { Project } from "@/types/project";
+
+export interface ProjectAgentOptions {
+  project: Project;
+  chatId: string;
+  goal: string;
+  model: SelectedModel;
+  mode?: "edit" | "agent";
+  signal: AbortSignal;
+  onStep?: (step: AgentStep) => void;
+}
+
+export interface ProjectAgentOutput {
+  run: AgentRun;
+  result: AgentLoopResult;
+}
+
+export async function runProjectAgent(options: ProjectAgentOptions): Promise<ProjectAgentOutput> {
+  const run = await createAgentRun({
+    chatId: options.chatId,
+    goal: options.goal,
+    mode: options.mode ?? "agent",
+    provider: options.model.provider,
+    modelId: options.model.model,
+  });
+
+  const timeoutController = new AbortController();
+  const timeoutId = window.setTimeout(() => timeoutController.abort(), 120_000);
+  const combinedSignal = AbortSignal.any([options.signal, timeoutController.signal]);
+
+  try {
+    const projectContext = await buildProjectContext(options.project);
+    const systemInstructions = buildAgentSystemPrompt(AGENT_TOOLS, projectContext, true);
+    const fallbackSystemInstructions = buildAgentSystemPrompt(AGENT_TOOLS, projectContext, false);
+    const tools: ToolDefinition[] = AGENT_TOOLS.map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      parameters: tool.parameters ?? { type: "object", properties: {} },
+    }));
+    const callModel = createAgentModelCaller({
+      provider: options.model.provider,
+      model: options.model.model,
+      systemInstructions,
+      fallbackSystemInstructions,
+      tools,
+    });
+
+    let result = await runAgentLoop({
+      goal: options.goal,
+      projectContext: "",
+      tools: AGENT_TOOLS,
+      callModel,
+      nativeTools: true,
+      executeTool: (name, input) =>
+        executeAgentTool(
+          {
+            projectId: options.project.id,
+            chatId: options.chatId,
+            runId: run.id,
+          },
+          name,
+          input,
+        ),
+      signal: combinedSignal,
+      maxSteps: (options.mode ?? "agent") === "edit" ? 4 : 6,
+      maxContextChars: 60_000,
+      onEvent: async (event) => {
+        const step = await appendAgentStep(run.id, {
+          kind: event.kind,
+          title: event.title,
+          detail: event.detail ?? null,
+          status: event.status,
+        });
+        options.onStep?.(step);
+      },
+    });
+
+    if (
+      timeoutController.signal.aborted &&
+      !options.signal.aborted &&
+      result.status !== "completed"
+    ) {
+      result = {
+        ...result,
+        status: "failed",
+        error: "The agent reached the 120-second time limit.",
+      };
+    }
+
+    const status =
+      result.status === "completed"
+        ? "completed"
+        : result.status === "cancelled"
+          ? "cancelled"
+          : "error";
+    const finished = await updateAgentRun(run.id, {
+      status,
+      summary: result.summary ?? null,
+      error: result.error ?? null,
+    });
+
+    return { run: finished, result };
+  } catch (error) {
+    try {
+      await updateAgentRun(run.id, {
+        status: "error",
+        error: toErrorMessage(error),
+      });
+    } catch {
+      // Preserve the original failure for the caller.
+    }
+
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}

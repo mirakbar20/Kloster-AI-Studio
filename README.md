@@ -1,0 +1,244 @@
+# Kloster AI Studio
+
+An AI-first desktop coding workspace. Open a local project, ask questions, propose focused edits, or
+hand a multi-step task to an agent — and review every change before it reaches disk.
+
+![Kloster AI Studio running as a native Tauri window](docs/assets/ui/08-native-window.png)
+
+> **Status: Phases 0–7 are implemented; Phase 8 release hardening is in progress.** The workspace UI,
+> local projects, SQLite persistence, BYOK providers, persisted streaming chat, search, attachments,
+> Agent/Edit modes, staged file changes, diff approval, controlled terminal command proposals,
+> execution approval, streaming output, and command history are real. A Windows NSIS 0.1.0 installer
+> builds, installs, launches, and uninstalls in a local smoke test; the build is **internal testing
+> ready**, unsigned, and not approved for public distribution. macOS/Linux packaging is not yet
+> verified; official-provider live-key QA and deeper release checks remain open. No provider
+> responses, tool actions, file writes, or commands run without explicit approval.
+
+## What is real in this build
+
+| Area                                                                            | State                                                            |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Tauri 2 + React 19 + TypeScript 6 + Vite 8 application                          | Configured, compiled, and launched natively                      |
+| Desktop shell: window config, strict CSP, minimal `core:default` capability set | Verified in dev and packaged app                                 |
+| Responsive workspace UI: sidebar, top bar, home, projects, chat shell, settings | Implemented                                                      |
+| Optional Context / Changes panel                                                | Implemented; Context, staged diffs, commands                     |
+| Design system: dark graphite tokens, ember accent, Inter + JetBrains Mono       | Implemented                                                      |
+| UI preferences (sidebar, panel, mode, reduced motion)                           | Persisted to `localStorage`                                      |
+| Keyboard shortcuts `Ctrl+B`, `Ctrl+Shift+B`, `Ctrl+N`, `Ctrl+,`                 | Implemented                                                      |
+| Composer with Ask / Edit / Agent selector                                       | Ask chat; Edit/Agent stage changes for review                    |
+| Local folder grants with canonical path validation and symlink-escape rejection | Implemented (read-only)                                          |
+| Project registry: SQLite persistence, rename/remove, last-opened restore        | Implemented                                                      |
+| Read-only file tree and text previews scoped to granted roots                   | Implemented                                                      |
+| Chat shells and messages persisted in SQLite                                    | Implemented; restores across restarts                            |
+| BYOK provider gateway: OpenAI, Anthropic, Gemini, OpenAI-compatible             | Implemented; official APIs, text streaming in the Rust host      |
+| Provider keys in the OS credential vault                                        | Implemented; Windows round-trip verified, macOS/Linux QA pending |
+| Provider model catalogs fetched from provider APIs and cached                   | Implemented; refreshable, no hardcoded availability              |
+| Streaming chat, cancellation, retry, rename, project-file attachments, search   | Implemented (Ask mode); external files project-only              |
+| Agent/Edit mode: context, native tools, staged edits/commands, history          | Implemented; compatible live QA passed, official pending         |
+| Agent run/step persistence, read/write/command staging tools, bounded loop      | Implemented                                                      |
+| Staged diff review, accept/reject/accept-all, conflict detection, retention     | Implemented (create/edit/delete/unified patch)                   |
+| Git: read-only branch/status/diff panel plus approved terminal commands         | Implemented; live-validated on Windows                           |
+| Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
+| Windows NSIS installer                                                          | Built; install/launch/uninstall smoke-tested; unsigned           |
+| Managed FastAPI backend                                                         | Not yet — later backend milestone (desktop stays standalone)     |
+
+### Verified toolchain
+
+The native Tauri app compiles and launches: `pnpm tauri dev` opens the workspace window with the
+dark theme, bundled fonts, and configured CSP. The default window is 1280×800 so it fits a 1080p
+display at 125% scaling.
+
+On this workstation: Node 24 / pnpm 12, Rust 1.97.1 (MSVC), Visual Studio Build Tools 2022 with the
+Desktop C++ workload and Windows SDK 10.0.26100, and WebView2 158. Rust build artifacts may be
+redirected to another drive through a local, git-ignored Cargo config. End users will only need the
+packaged application, not this toolchain. Prerequisites for other machines:
+<https://tauri.app/start/prerequisites/>.
+
+## Stack
+
+- **Desktop:** Tauri 2, Rust, React 19, TypeScript, Vite, Tailwind CSS, shadcn-style primitives,
+  Lucide icons, Zustand, TanStack Query, SQLite (`rusqlite`), OS credential vault (`keyring`)
+- **AI gateway:** Rust HTTP/SSE adapters; `@kloster/ai-protocol` TypeScript contracts; Tauri IPC
+  channels for streaming
+- **Planned:** Monaco for the file/code editor, TypeScript agent engine, FastAPI + PostgreSQL + Redis
+  for optional managed models
+
+The 0.1 desktop app is local-first and must remain usable with no backend installed.
+
+## Quick start
+
+Prerequisites: Node.js ≥ 20.19, pnpm 12, Rust stable (MSVC toolchain), and the Tauri platform
+prerequisites for your OS.
+
+```powershell
+pnpm install
+pnpm dev            # browser preview at http://localhost:1420
+pnpm tauri dev      # native desktop shell (requires MSVC C++ build tools)
+pnpm check          # lint + typecheck + unit tests
+pnpm build          # typecheck + production frontend bundle
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+pnpm format         # Prettier
+```
+
+### Provider setup
+
+Open **Settings → AI providers** in the native app, paste a provider key, choose **Save & test**, then
+use **Models & test** to run a real streaming request against a provider-reported model. Keys are
+written to the OS credential vault and are never returned to the UI, SQLite, or logs.
+
+To chat: open a project, create or select a chat, choose a connected model, keep **Ask** mode active,
+and send. Responses stream into the thread and are persisted locally; Stop cancels, and failed or
+cancelled responses offer Retry. Use the paperclip to attach text files from the granted project
+(max 4 files, 32 KiB each); files outside the project are rejected. The Home composer links to
+Conversations, where chat history lives.
+
+## Repository layout
+
+```text
+apps/desktop/                 Tauri + React desktop application
+  src/
+    app/                      App shell, views, error boundary
+    components/               UI primitives, layout, chat, project, and settings components
+    hooks/                    App info, shortcuts, projects, files, chats, AI providers
+    lib/                      Utilities and workspace configuration
+    services/                 Async application services and typed invoke wrappers
+    stores/                   Zustand UI state
+    styles/                   Design tokens and Tailwind layers
+    test/                     Test setup and render helpers
+    types/                    Shared workspace types
+  src-tauri/ai/               BYOK vault, model catalog, HTTP/SSE provider transport
+  src-tauri/                  Rust host, SQLite, window config, capabilities
+docs/                         Architecture, ADRs, roadmap, UI captures
+packages/ai-protocol/         Shared TypeScript AI request/event/capability contracts
+```
+
+Empty framework packages and the cloud backend are deliberately deferred until their phases; see
+[ADR-0003](docs/adr/0003-defer-backend-and-packages.md).
+
+## Testing and verification
+
+- `pnpm --filter @kloster/desktop test` — 21 Vitest files, 66 tests: UI store behavior and
+  persistence, composer gating/attachments/model selection, sensitive-file handling, view
+  navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
+  command proposal selection, test-summary parsing, native agent tool calls, chat streaming and
+  message persistence, provider settings, agent/staged/command tools, and desktop command payloads.
+- `pnpm --filter @kloster/desktop test:e2e` — 7 Playwright tests against installed Edge: desktop
+  navigation, mobile sidebar/context-panel overlays, skip-link focus, and axe WCAG 2.2 A/AA scans of
+  Home, Settings, and mobile Home. The automated scans report zero violations.
+- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 92 active Rust tests: migrations
+  (including v1→v2 upgrade), canonical path grants, traversal/symlink rejection, command cwd escape
+  and approval-state checks, protected staging paths, project/file/chat/message repositories,
+  file-backed reopen persistence, missing-grant fail-closed behavior, attachment path validation,
+  provider request/event parsing, model catalogs, error redaction, and an end-to-end SSE stream
+  against a local test server. File-backed reopen tests restore projects, chat shells, messages,
+  provider/model metadata, and attachments. A separate ignored test verifies the OS credential-vault
+  round-trip on the developer machine (Windows verified).
+- A packaged-app audit over WebView2 CDP confirmed the Tauri runtime, no console/page errors, and
+  zero axe violations on Home, Projects, and Settings under the production CSP.
+- Live QA against the configured OpenAI-compatible endpoint validated 174 provider-reported models
+  and returned a real streamed response without exposing the credential. The chat, provider/model
+  metadata, and assistant message survived a full application restart.
+- Live Agent QA on Windows: the agent planned, recovered from an invalid action, read `README.md`,
+  staged `AGENT_QA.md`, and proposed `git status --short`. Nothing touched disk or ran before
+  approval; after approval the file was written and the command reported `?? AGENT_QA.md`.
+- Live native-tool QA: the agent used provider tool calls directly (`read_file`, `create_file`,
+  `finish`) with no legacy JSON fallback and staged `NATIVE_TOOL_QA.md` with exact content
+  `NATIVE_OK`. Native capture `12-agent-activity.png` shows the expanded timeline.
+- Live Commands QA ran real `cargo test` through the UI; the test summary rendered parsed pass and
+  ignored badges, persisted the output, and produced console errors: 0. Native capture
+  `11-commands-panel.png` was added.
+- Live delete/accept-all QA: the agent staged two creates and a deletion; Accept all removed the
+  existing file and created both new files only after approval, with no console/page errors.
+- Live unified-patch QA: the agent read `src/calc.ts`, staged a unified diff changing `return 1` to
+  `return 2`, the file stayed unchanged before approval, and the patched content applied on Accept.
+- Live command-streaming QA: the first output chunk was visible in the UI while the persisted
+  command was still `running` and its database output was still empty; the final output contained
+  both chunks and the command completed.
+- Live Git UI QA: the read-only panel showed branch `master`, both staged and working-tree diff
+  sections for `README.md`, and the untracked state for `notes.md` with no console/page errors.
+  Native captures `09-git-panel.png` and `10-changes-panel.png` were added.
+- Native Windows QA verified an approved `git diff` command completes in history without a reload,
+  and an accepted staged change writes only after explicit approval.
+- `pnpm --filter @kloster/desktop lint`, `typecheck`, and `build` all pass.
+- The production frontend lazy-loads Projects, Settings, and Chat: the main JS bundle is 479.35 KB
+  (148.74 KB gzip) and the Chat chunk is 301.72 KB (91.66 KB gzip).
+- `pnpm --filter @kloster/desktop tauri build --bundles nsis` produced a 4.30 MiB Windows installer.
+  A silent install to a temporary directory, launch (native window titled Kloster AI Studio), and
+  silent uninstall all passed. The installer is unsigned.
+- Rendered Phase 1 UI was captured at 1440×900 and 390×844 in headless Edge, plus the native Tauri
+  window (1584×972). See `docs/assets/ui/`. Official provider QA requires the user's own API keys;
+  no real keys are stored in the repository or tests.
+- Native dev build and launch are verified; macOS/Linux packaging and signed installers remain open.
+
+## Known limitations
+
+- The Home composer is an entry point that links to Conversations; streaming starts in the chat
+  surface where persisted history and attachments live.
+- Ask chat, Edit mode, and Agent mode are available. Edit/Agent changes are staged and require an
+  explicit diff approval before they touch disk.
+- Attachments are text files from a granted project only, capped at 4 files / 32 KiB each. External
+  OS files are rejected; stored attachments are snapshots.
+- Search uses SQLite FTS5 (`unicode61`, prefix tokens, bm25 ranking) for message bodies with a LIKE
+  fallback for symbol-only queries; chat titles use substring filtering in the sidebar.
+- File changes are staged full-file creates/replacements, safe deletions, or unified patch
+  proposals, limited to 1 MiB text files; accept-all applies all pending changes sequentially.
+  Resolved staged rows are retained for 30 days and pruned at startup; pending rows are untouched.
+  Binary and sensitive files are blocked from staging. Sensitive filenames are also hidden from the
+  project tree and rejected by previews, manual attachments, Git status/diff, and message persistence;
+  historical sensitive attachment snapshots are redacted when messages are read.
+- Commands run only after explicit approval, are not sandboxed, stream stdout/stderr live through a
+  Tauri Channel while capping each stream at 256 KiB, and use restricted arguments for Windows `.cmd`
+  shims. The Git tab performs only fixed read-only status/diff inspection at a repository root;
+  mutating/arbitrary Git commands still require terminal approval, and staged-only diffs are not
+  shown in the Git tab.
+- Windows NSIS packaging is smoke-tested; the installer is unsigned and macOS/Linux packaging is not
+  yet verified. OpenAI-compatible streaming and restart persistence are live-verified; official
+  OpenAI/Anthropic/Gemini QA still requires the user's keys, and macOS/Linux vault/command checks
+  remain open verification items.
+
+## Security posture
+
+Implemented now: BYOK keys live in the OS credential vault behind Rust commands and are never
+returned to the renderer; provider HTTP/SSE transport and error redaction run in Rust; Tauri exposes
+`core:default` plus `dialog:allow-open` for the folder/file picker only; project roots are
+canonicalized and every file command revalidates relative paths; file access is read-only outside the staged-change flow;
+SQLite is reached only through typed Rust commands; staged writes and terminal commands require
+explicit user approval; command cwd is validated, environment is sanitized, output is capped, and
+no shell is used directly (Windows `.cmd` shims get restricted arguments); staged writes fail closed
+if the file changed after staging; model catalogs and provider base URLs are non-secret data. Project-file attachments are explicitly selected, canonicalized inside the grant,
+capped, and stored as snapshots only after the user picks them; the provider system prompt labels
+project files as untrusted. Chat messages and attachments stay local and are never sent to a Kloster
+backend. A strict CSP is configured; the dev window renders under the dev CSP, and the installed NSIS
+app loads Home, Projects, and Settings with no console/page errors under the production CSP. UI
+preferences contain no sensitive data. The Gemini API requires the key as a query parameter, so
+requests are never logged and provider error bodies are redacted.
+
+Planned invariants (documented in [architecture](docs/architecture.md)): OS-level command isolation
+and hardened packaging. No sandboxing is claimed; commands are approved but run with the user's OS
+privileges.
+
+## Roadmap
+
+| Phase | Scope                                                                      | Status                           |
+| ----- | -------------------------------------------------------------------------- | -------------------------------- |
+| 0     | Monorepo, Tauri/React foundation, tooling, docs, build verification        | Done (native dev build verified) |
+| 1     | Design tokens, shell, sidebar, home, projects, chat UI, composer, settings | Complete                         |
+| 2     | Local project management, filesystem grants, SQLite, chat persistence      | Done (native QA passed)          |
+| 3     | Provider gateway, OpenAI/Anthropic/Gemini/compatible adapters, BYOK vault  | Implemented; live key QA pending |
+| 4     | Streaming chat, markdown, attachments, conversation history                | Implemented; live-key QA pending |
+| 5     | Context engine, planner, tool registry, agent loop, execution history      | Implemented; live-key QA pending |
+| 6     | Diff viewer, approvals, conflict detection                                 | Implemented (staged create/edit) |
+| 7     | Controlled terminal, git, test execution                                   | Implemented; live QA pending     |
+| 8     | Cross-platform release, security and performance hardening                 | In progress; Windows installer   |
+| Later | FastAPI managed-model backend (optional, BYOK unaffected)                  | Planned                          |
+
+Detailed acceptance criteria and next tasks: [docs/roadmap.md](docs/roadmap.md).
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Roadmap](docs/roadmap.md)
+- [0.1.0 release notes](docs/releases/0.1.0.md)
+- [Agent conventions](AGENTS.md)
+- [ADR index](docs/adr/)
+- UI captures: [docs/assets/ui/](docs/assets/ui/)

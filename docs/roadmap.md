@@ -1,0 +1,362 @@
+# Roadmap
+
+Statuses are honest: a phase is complete only when its acceptance criteria are verified.
+
+## Phase 0 — Foundation
+
+**Status:** complete. Native dev build and launch verified on 2026-12-13.
+
+Delivered: git repository, pnpm monorepo, Tauri 2 + React 19 + TypeScript 6 + Vite 8, Tailwind,
+ESLint/Prettier, Vitest/RTL, strict CSP, minimal capability allowlist, documentation, frontend build.
+
+Verified:
+
+- Visual Studio Build Tools 2022 + Desktop C++ workload (MSVC 14.44, Windows SDK 10.0.26100) on D:;
+  `rustc` links successfully.
+- `pnpm tauri dev` compiled and opened the native window; the workspace UI, bundled fonts, and dev CSP
+  rendered correctly.
+- Default window size reduced to 1280×800 so it fits a 1080p display at 125% scaling.
+- Native capture saved as `docs/assets/ui/08-native-window.png`.
+- Production packaging landed in Phase 8: a Windows NSIS installer builds and passes an
+  install/launch/uninstall smoke test. macOS/Linux packaging remains open.
+
+## Phase 1 — Workspace UI
+
+**Status:** complete. Later phases extend this shell without replacing its layout or state model.
+
+Delivered:
+
+- Design tokens and base layers (graphite surfaces, ember accent, Inter/JetBrains Mono).
+- App shell with responsive sidebar (rail + mobile overlay), top bar, main workspace.
+- Home, Projects, Chat shell, Settings views; Context/Changes panel.
+- Composer with Ask/Edit/Agent mode control and a provider-gated send path.
+- Persisted UI preferences and keyboard shortcuts.
+- Empty, loading, and permission-gated states; desktop and mobile renders verified.
+
+Closed in the Phase 1 polish pass:
+
+- Mobile context panel now has a backdrop and closes on Escape or backdrop click; the sidebar overlay
+  remains covered by Playwright.
+- `AppErrorBoundary` and project/chat/provider empty and error states have regression tests.
+- Playwright covers desktop/mobile navigation, panel dismissal, and skip-link focus into the workspace.
+- Captures `01`–`07` were refreshed from the current build on 2026-12-15.
+- Deep-linking is intentionally deferred: the single-window desktop shell keeps view state in Zustand,
+  and no hash-route contract is required by the approved architecture.
+
+## Phase 2 — Local project management
+
+**Status:** complete; native QA passed on 2026-12-14. Restart persistence and missing-grant permissions
+are now covered by automated file-backed tests, and the Projects screenshot is refreshed.
+
+Delivered:
+
+- Scoped `tauri-plugin-dialog` access (`dialog:allow-open` only) and a Rust project command module.
+- Canonical folder grants with traversal and symlink-escape tests.
+- SQLite via `rusqlite` in the Tauri host with versioned migrations for projects, settings, chats,
+  and messages, plus indexes and foreign-key cascades.
+- Project registry: add, list, rename, remove, mark opened; registry-only deletion that never
+  touches files.
+- Read-only file tree and text previews scoped to the granted root, with exclusion rules, entry
+  limits, binary detection, truncation reporting, and sensitive-name hiding/rejection for tree,
+  previews, attachments, and Git inspection.
+- Project-scoped chat shells persisted in SQLite; active project/chat selection restored across
+  restarts.
+- 26 Rust tests and 19 Vitest tests covering the new boundaries and UI flows.
+
+Acceptance criteria:
+
+- [x] Folder picker creates a project with an explicit grant; cancel changes nothing.
+- [x] Rust canonicalizes paths and rejects traversal/symlink escapes with tests.
+- [x] SQLite migrations create projects, settings, chats, messages (minimal) with indexes.
+- [x] Project registry persists across restarts; rename/remove updates the registry only.
+- [x] File tree and file previews are read-only, scoped to the granted root, and hide/reject
+      sensitive filenames.
+- [x] Removing a project never deletes files; the UI states this clearly.
+- [x] Recent projects and last-opened project restore correctly.
+- [x] Tests: Rust path-boundary unit tests, SQLite migration tests, store/component tests.
+- [x] File-backed SQLite reopen restores the project, last-opened timestamp, and chat shell.
+- [x] A removed or inaccessible grant root fails closed with `project_root_unavailable`.
+
+Native QA confirmed open, cancel, rename, remove, preview, and restart persistence. The refreshed
+Projects screenshot is in `docs/assets/ui/02-projects.png`. No Phase 2 items remain.
+
+## Phase 3 — Providers and BYOK
+
+**Status:** implemented; automated checks, a local SSE end-to-end test, and live OpenAI-compatible QA
+pass. Live official OpenAI/Anthropic/Gemini QA still requires user keys (no real keys are stored in
+the repository, and no fake responses are used).
+
+Delivered:
+
+- `@kloster/ai-protocol`: shared TypeScript provider, model, request, and normalized event contracts.
+- Rust BYOK vault using the OS credential store (`keyring`); keys are never returned to the renderer,
+  SQLite, or logs. Saving, replacing, disconnecting, and status reporting are wired.
+- Rust provider gateway for OpenAI, Anthropic, Gemini, and OpenAI-compatible endpoints using official
+  HTTP APIs, with SSE parsing, typed events, cancellation, and error redaction.
+- Provider model catalogs fetched from provider APIs, cached in non-secret SQLite settings, and
+  refreshable; unknown per-model capabilities remain `null` instead of being guessed.
+- Tauri `Channel<AiEvent>` streaming with `text_delta`, `usage`, `completed`, and `error` events.
+- Settings provider UI: connect, save & test, model counts, refresh, disconnect, and a real streaming
+  test against a chosen provider model.
+- Composer model selector wired to configured providers and cached/fetched catalogs; selection
+  persists as a UI preference. Composer sending is implemented in Ask mode (Phase 4).
+- Live QA on 2026-12-15: the configured OpenAI-compatible endpoint validated **174 provider-reported
+  models** and returned a real streamed response without exposing the credential.
+- 55 active Rust tests (including a local SSE HTTP integration) plus an ignored Windows vault
+  round-trip self-test, and 26 Vitest tests at the end of this phase.
+
+Acceptance criteria:
+
+- [x] Provider adapters for OpenAI, Anthropic, Gemini, and OpenAI-compatible endpoints use official APIs.
+- [x] Streaming yields the internal event protocol; errors are typed and redacted.
+- [x] Capability metadata is conservative and provider catalog data is not hardcoded.
+- [x] Keys are stored in the OS vault through Rust, never in React/SQLite/logs.
+- [x] Connection validation, key rotation/removal, and status reporting work per provider.
+- [x] Tests cover protocol parsing, error mapping, redaction, SSE parsing, and command wiring.
+- [x] Live OpenAI-compatible validation and streaming against a configured endpoint.
+- [ ] Live QA with official OpenAI/Anthropic/Gemini credentials (manual; requires user keys).
+- [ ] macOS/Linux credential-vault QA (Windows round-trip verified).
+
+Remaining before closing:
+
+1. Run live QA with official OpenAI, Anthropic, and Gemini credentials and record results.
+2. Capture the settings/provider UI in the native window for documentation.
+3. Close the two QA items above when credentials and macOS/Linux machines are available.
+
+## Phase 4 — Chat
+
+**Status:** implemented; automated checks and live OpenAI-compatible chat QA pass. Live official
+provider-key QA remains a follow-up.
+
+Delivered:
+
+- SQLite migration 2 adds provider/model/status/error/attachments/updated_at to messages; v1в†’v2
+  upgrades are tested.
+- Persisted user and assistant messages with auto-title, chat rename, confirmed deletion, and
+  restore across restarts (covered by a file-backed SQLite reopen test).
+- Streaming chat in Ask mode through the Rust gateway, with markdown/code rendering, cancellation,
+  retry, model switching, and assistant metadata.
+- Completion/cancellation/error persistence with partial text and redacted errors; no per-token
+  database writes.
+- Project-file attachments: native picker, canonical path validation, text-only snapshot storage,
+  attachment chips, and inclusion in provider context as untrusted data.
+- Live QA on 2026-12-15: a real streamed reply from the configured OpenAI-compatible endpoint was
+  persisted with provider/model metadata and restored after a full application restart.
+- Test suite at the end of this phase: 75 active Rust tests (plus the ignored vault self-test) and 49
+  Vitest tests.
+
+Acceptance criteria:
+
+- [x] Messages persist through Rust/SQLite and restore across restarts.
+- [x] Streaming responses render in the thread with cancellation, retry, and model switching.
+- [x] Assistant completions, cancellations, and failures are persisted with status metadata.
+- [x] Project file attachments and references are validated and stored with the message.
+- [x] Chat rename, confirmed delete, auto-title, and local history restore work.
+- [x] Markdown, syntax-highlighted code blocks, and copy controls render in responses.
+- [x] Search across chat titles and message bodies (SQLite FTS5 with prefix tokens and LIKE fallback).
+- [x] Live OpenAI-compatible streaming chat persisted across a full app restart.
+- [ ] Live QA with official OpenAI/Anthropic/Gemini credentials (manual; requires user keys).
+
+Remaining:
+
+1. Run a live chat against official OpenAI, Anthropic, and Gemini with real keys and record results.
+
+## Phase 5 — Agent engine
+
+**Status:** implemented for read-only project context plus staged file/command tools, with native
+provider tool calling primary and JSON-action fallback. Live OpenAI-compatible native-tool agent QA
+passed; official provider-key QA remains.
+
+Delivered:
+
+- Migration 3 adds `agent_runs` and `agent_steps` with run/step status, ordering, and chat cascade;
+  typed commands persist plans, tool activity, cancellation, and summaries.
+- Context engine builds a bounded project summary (root, top-level entries, detected manifests)
+  without reading file contents or sensitive names automatically.
+- Read-only tools: scoped `list_files`, `read_file`, `search_files` (paths and text contents), and
+  `project_info`; sensitive files (`.env`, keys, certificates, SSH keys) are excluded from tool output.
+- `packages/agent-core`: bounded loop, tool allowlist, native tool-call handling, strict JSON-action
+  fallback parser, parse-failure feedback, 6-step and 120-second limits, cancellation, and context
+  trimming. No hidden chain-of-thought; only structured steps are shown.
+- Native provider tool calling: normalized `tools`/`toolCalls` protocol plus non-streaming tool turns
+  for OpenAI/OpenAI-compatible, Anthropic, and Gemini (tool definitions, assistant tool calls, and
+  tool-result messages). JSON-action fallback remains for providers/models that reject tools.
+- Agent mode is wired into Chat: user goal, live plan/tool timeline, Stop, persisted run history, and
+  a final summary appended as an assistant message. Phase 6 adds staged Edit/Agent file proposals.
+- Live Agent QA on Windows: the compatible model planned, recovered from an invalid JSON action,
+  read `README.md`, staged `AGENT_QA.md`, proposed `git status --short`, and finished. The run and
+  steps persisted; nothing was written or executed before approval.
+- Live native-tool QA: steps were `tool:read_file`, `tool:create_file`, `finish` with no `Plan` or
+  `Invalid agent action` legacy-fallback steps; staged content was exactly `NATIVE_OK`.
+- Tests: 75 active Rust tests (plus the ignored vault self-test) and 49 Vitest tests at the end of
+  this phase.
+
+Remaining:
+
+- Live agent QA with official provider keys.
+- Legacy JSON-action fallback is retained for providers or models that reject tool calling.
+
+## Phase 6 — File modifications
+
+**Status:** implemented for staged full-file create/edit, safe deletion, unified patch proposals, and
+accept-all. Live OpenAI-compatible Agent/Edit approval QA passed; official provider-key QA remains.
+
+Delivered:
+
+- Migration 4 adds `staged_changes` with project/chat/agent-run association, base hash/content,
+  proposed content, status, and timestamps; only one pending change per project/path.
+- Agent tools `create_file`, `edit_file`, `apply_patch`, and `delete_file` only stage proposals; they
+  cannot write or delete directly. `apply_patch` applies a unified diff against the current text and
+  stages the resulting full proposal, rejecting sensitive, binary, truncated, oversized, or no-op
+  patches.
+- Changes panel lists pending files and renders a line diff with added/removed counts, accept,
+  reject, and accept-all actions. Acceptance is the only write/delete path.
+- Apply re-reads the file and compares a SHA-256 base hash; external changes abort with
+  `file_conflict` and leave the file untouched. Writes use a temp file + rename and preserve
+  permissions on replacement; deletion removes only the approved regular file.
+- Sensitive files, binaries, and content over 1 MiB are blocked from staging and manual
+  preview/attachment paths; historical sensitive attachment snapshots are redacted on read.
+- Resolved staged rows are retained for 30 days and pruned at startup; pending rows are never pruned.
+- Edit mode uses the agent loop with a four-step budget and stages changes for approval.
+- Live QA on Windows: after agent staging and diff review, `AGENT_QA.md` was written only on Accept;
+  the pre-approval file read failed and the accepted content matched exactly.
+- Live delete/accept-all QA: two creates plus a delete were applied sequentially only after approval;
+  both files were created and the approved file was removed.
+- Live unified-patch QA: the agent read `src/calc.ts`, staged a unified diff changing `return 1` to
+  `return 2`, the file stayed unchanged before approval, and the patched content applied on Accept.
+
+Acceptance criteria:
+
+- [x] File creation/editing/deletion/patching is staged before application; diffs are reviewable per file.
+- [x] Accept/reject/accept-all is explicit; rejected changes never touch disk.
+- [x] File version/hash conflict detection aborts safely.
+- [x] Sensitive/binary/large-file protections and Rust path validation are enforced.
+- [x] Agent-created changes are attributed to project/chat/run and persist for audit.
+- [x] Live OpenAI-compatible Agent staged edit, patch, delete, and accept-all QA passed.
+- [x] Unified `apply_patch` proposals for compact multi-hunk changes.
+- [x] 30-day retention for resolved staged rows.
+- [ ] Live QA with official provider keys.
+
+Remaining:
+
+1. Run live Agent/Edit QA with official provider keys and capture native changes screenshots.
+2. Consider direct hunk storage if full-file staged snapshots become too large for typical patches.
+
+## Phase 7 — Terminal and git
+
+**Status:** implemented for controlled, approved commands plus a read-only Git inspection panel. Live
+Windows Git QA passed; macOS/Linux command QA remains.
+
+Delivered:
+
+- Migration 5 adds `command_runs` with project/chat/agent-run association, exact program and
+  argument array, cwd, reason, risk level, status, output, exit code, and timestamps.
+- Every command is proposed first and requires explicit approval; agent tools can only propose,
+  never execute. Commands are not sandboxed and this is stated in the UI.
+- Execution runs in the background with live stdout/stderr streaming over a Tauri Channel, output
+  capture (256 KiB per stream), 1–300 second timeout, cancellation, and exit-code/status history.
+  Stale running commands are marked interrupted on restart.
+- Program names are PATH-only (no shell interpreters), cwd is revalidated inside the project, the
+  environment is sanitized, and Windows `.cmd` shims only accept restricted arguments. Risk is
+  classified low/medium/high (installs, destructive, privileged, and network commands are high).
+- Commands tab provides manual proposal, approval, rejection, cancellation, streaming output, and
+  history; git status/diff and test runs can be executed through approved proposals.
+- Git tab performs fixed read-only inspection: top-level repository-root verification, porcelain v2
+  branch/status parsing, and no-pager/no-external-diff/no-textconv diffs for a validated selected
+  path. It exposes no arbitrary arguments or repository mutations (ADR-0011).
+- Live QA on Windows: after approval, `git status --short` ran from the project root, completed with
+  output `?? AGENT_QA.md`, and remained visible in command history.
+- Live Git UI QA: a modified `README.md` diff (both staged and working-tree sections) and untracked
+  `notes.md` state rendered correctly, with branch `master`, no console/page errors, and no
+  repository mutation.
+- Command output is parsed for common test runners (cargo, Vitest/Jest, pytest) and summarized as
+  passed/failed/ignored/skipped badges plus failed test names after completion; parser unit tests
+  cover each format.
+- Live Commands QA ran real `cargo test` through the UI and rendered parsed pass/ignored badges;
+  native capture `11-commands-panel.png` was added.
+- Live streaming QA: a Node process emitted `STREAM_ONE`, slept two seconds, then emitted
+  `STREAM_TWO`; the first chunk appeared in the UI while the command was still `running`, then the
+  completed history stored both chunks.
+- Tests cover proposal validation/risk/rejection and a real approved process execution with
+  output capture.
+
+Acceptance criteria:
+
+- [x] Commands are shown before execution and require explicit approval.
+- [x] Commands are project-scoped, argument-array based, environment-sanitized, and avoid direct shell use.
+- [x] Output, exit codes, timeout, cancellation, live streaming, and persistent history work.
+- [x] High-risk installs/destructive/privileged/network commands are classified and warned.
+- [x] Stale running commands are marked interrupted on restart.
+- [x] Live Windows QA for approved git status execution, streamed output, and output capture.
+- [x] Read-only Git panel for branch/status/diff with live Windows verification.
+- [ ] Live command/git/test QA on macOS/Linux.
+- [ ] OS-level sandboxing (not claimed).
+
+Remaining:
+
+1. Live QA and screenshots for macOS/Linux command/git/test flows.
+2. Optional individual passed-case listing and OS-level isolation; do not claim sandboxing before
+   that.
+
+## Phase 8 — Stabilization and release
+
+**Status:** Windows 0.1.0 baseline is **internal testing ready**; the installer is **unsigned** and
+**not approved for public distribution**; macOS/Linux are **not yet verified**. Windows NSIS
+packaging, installed security smoke, browser E2E/axe checks, packaged CSP/console checks, frontend
+code-splitting, targeted approval-boundary tests, and native command/staged-change QA are verified.
+Code signing, official-provider live QA, macOS/Linux packaging, and deeper cross-platform checks
+remain open.
+
+Delivered:
+
+- Playwright + axe browser QA using installed Edge: 7 tests cover desktop navigation, mobile
+  sidebar/context-panel overlays, skip-link focus, and WCAG 2.2 A/AA scans of Home, Settings, and
+  mobile Home; all scans report zero violations.
+- The installed NSIS app was audited over WebView2 CDP on Home, Projects, and Settings: the Tauri
+  runtime was detected, all lazy chunks loaded, and there were no console/page errors and no axe
+  violations under the production CSP.
+- Native Windows QA verified an approved `git diff` command completes in history without a reload,
+  and an accepted staged change writes only after explicit approval.
+- Targeted native boundary tests now reject staged traversal/sensitive paths, command cwd escapes,
+  and repeated decisions on an already-rejected command.
+- Lazy-loaded Projects, Settings, and Chat views. The production frontend build emits a 479.35 KB
+  main JS chunk (148.74 KB gzip), a 301.72 KB Chat chunk (91.66 KB gzip), and small Projects/Settings
+  chunks; the prior single-bundle size warning is gone.
+- `pnpm --filter @kloster/desktop tauri build --bundles nsis` builds a 4.30 MiB Windows installer in
+  the configured D: target directory.
+- The installer silent-installs to a temporary directory, the app launches with the native
+  `Kloster AI Studio` window, and the silent uninstaller removes the install directory.
+- `pnpm check` passes: 21 Vitest files / 66 tests, lint, and typecheck. 92 active Rust tests pass
+  (plus one ignored Windows-vault round-trip test).
+- A production dependency audit reports no high-severity advisories.
+
+Acceptance criteria:
+
+- [x] Production frontend build and Windows NSIS installer.
+- [x] Install/launch/uninstall smoke test.
+- [x] Frontend code-splitting removes the single-bundle size warning.
+- [x] Playwright/E2E and accessibility audits.
+- [x] Packaged-webview console/CSP audit.
+- [x] Targeted security-boundary tests for path and approval boundaries.
+- [x] Native Windows approved-command and staged-change QA.
+- [ ] Code signing and SmartScreen/release distribution.
+- [ ] macOS/Linux packaging and validation.
+- [ ] Official provider live QA; OpenAI-compatible chat/Agent/staged-edit/git-command QA passed.
+- [ ] macOS/Linux vault and command validation.
+
+Remaining:
+
+1. Sign the Windows installer and publish release notes/checksum for the signed artifact.
+2. Build and smoke-test macOS/Linux packages on their native hosts.
+3. Run official-provider live QA and finish cross-platform vault/command checks.
+4. Keep the Playwright/axe suite green as UI and agent surfaces evolve.
+
+## Backend — later
+
+- FastAPI with auth, model catalog, streaming (SSE), usage tracking, and rate limits.
+- PostgreSQL and Redis only when required; the desktop BYOK path remains independent.
+
+## Immediate next tasks
+
+1. Live QA with official provider keys; compatible provider chat/agent/staged/command QA is done.
+2. Phase 8: sign/package for release and finish cross-platform validation.

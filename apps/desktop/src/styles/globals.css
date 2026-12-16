@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --background: 222 30% 5%;
+    --sidebar: 221 26% 6.5%;
+    --surface: 220 20% 8%;
+    --surface-raised: 220 18% 10.5%;
+    --elevated: 220 17% 12.5%;
+    --border: 220 14% 16%;
+    --border-strong: 220 13% 23%;
+    --foreground: 220 22% 93%;
+    --muted-foreground: 219 12% 66%;
+    --subtle-foreground: 220 9% 56%;
+    --accent: 17 100% 64%;
+    --accent-strong: 16 92% 57%;
+    --accent-foreground: 22 65% 8%;
+    --success: 152 55% 56%;
+    --warning: 38 88% 62%;
+    --danger: 0 82% 68%;
+    --info: 214 92% 74%;
+    --ring: 17 100% 64%;
+    --radius: 0.625rem;
+  }
+
+  * {
+    border-color: hsl(var(--border) / 0.9);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    margin: 0;
+    overflow: hidden;
+    font-family:
+      "Inter Variable",
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      sans-serif;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+    overscroll-behavior: none;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.3);
+    color: hsl(var(--foreground));
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring) / 0.7);
+    outline-offset: 2px;
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border-strong)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--border-strong));
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  .bg-dotted-grid {
+    background-image: radial-gradient(circle, hsl(var(--border-strong) / 0.5) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  .bg-hero-glow {
+    background:
+      radial-gradient(56% 46% at 50% 0%, hsl(var(--accent) / 0.1), transparent 72%),
+      radial-gradient(42% 38% at 82% 12%, hsl(var(--info) / 0.05), transparent 70%);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
