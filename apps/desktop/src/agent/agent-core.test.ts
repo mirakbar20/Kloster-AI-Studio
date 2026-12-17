@@ -69,7 +69,11 @@ describe("agent-core", () => {
 
     expect(result.status).toBe("completed");
     expect(result.summary).toBe("Auth uses bearer tokens.");
-    expect(executeTool).toHaveBeenCalledWith("read_file", { path: "src/auth.ts" }, signal);
+    expect(executeTool).toHaveBeenCalledWith(
+      "read_file",
+      { path: "src/auth.ts" },
+      expect.any(AbortSignal),
+    );
     expect(events.map((event) => event.kind)).toEqual(["plan", "tool", "finish"]);
     expect(calls[2].some((message) => message.content.includes("bearer"))).toBe(false);
     expect(calls[2].some((message) => message.content.includes("Tool read_file result"))).toBe(
@@ -77,7 +81,7 @@ describe("agent-core", () => {
     );
   });
 
-  it("executes native tool calls and finishes with plain text", async () => {
+  it("executes native tool calls and finishes with a native finish call", async () => {
     const calls: AgentModelMessage[][] = [];
     const events: AgentLoopEvent[] = [];
     const executeTool = vi.fn(async () => ({ ok: true, content: "file body" }));
@@ -98,7 +102,12 @@ describe("agent-core", () => {
               text: "",
               toolCalls: [{ id: "call-1", name: "read_file", arguments: { path: "a.ts" } }],
             }
-          : { text: "Read complete." };
+          : {
+              text: "",
+              toolCalls: [
+                { id: "finish-1", name: "finish", arguments: { summary: "Read complete." } },
+              ],
+            };
       },
       executeTool,
       onEvent: (event) => {
@@ -108,7 +117,11 @@ describe("agent-core", () => {
 
     expect(result.status).toBe("completed");
     expect(result.summary).toBe("Read complete.");
-    expect(executeTool).toHaveBeenCalledWith("read_file", { path: "a.ts" }, signal);
+    expect(executeTool).toHaveBeenCalledWith(
+      "read_file",
+      { path: "a.ts" },
+      expect.any(AbortSignal),
+    );
     expect(events.map((event) => event.kind)).toEqual(["tool", "finish"]);
     expect(
       calls[1].some((message) => message.role === "assistant" && message.toolCalls?.length),

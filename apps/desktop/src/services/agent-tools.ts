@@ -1,10 +1,10 @@
-import type { AgentToolDefinition, AgentToolResult } from "@kloster/agent-core";
+import type { AgentToolDefinition, AgentToolPending, AgentToolResult } from "@kloster/agent-core";
 import { applyPatch as applyUnifiedPatch } from "diff";
 import { isSensitivePath } from "@/lib/sensitive-files";
 import { searchProjectFiles, getProjectInfo } from "@/services/agent";
 import { listDirectory, readFilePreview } from "@/services/files";
-import { proposeCommand } from "@/services/commands";
-import { stageFileChange } from "@/services/staged-changes";
+import { proposeCommand, rejectCommand } from "@/services/commands";
+import { rejectStagedChange, stageFileChange } from "@/services/staged-changes";
 import { toErrorMessage } from "@/services/tauri";
 
 const MAX_TOOL_CONTENT = 12_000;
@@ -150,6 +150,57 @@ function cap(value: string): string {
     : value;
 }
 
+function cancelledResult(): AgentToolResult {
+  return {
+    ok: false,
+    content: "",
+    error: "The tool call was cancelled.",
+    errorCode: "cancelled",
+  };
+}
+
+export async function rejectPendingAgentOperation(pending: AgentToolPending): Promise<void> {
+  if (pending.kind === "staged_change") {
+    await rejectStagedChange(pending.id);
+  } else {
+    await rejectCommand(pending.id);
+  }
+}
+
+async function cleanupStagedAfterAbort(
+  signal: AbortSignal | undefined,
+  changeId: string,
+): Promise<AgentToolResult | null> {
+  if (!signal?.aborted) {
+    return null;
+  }
+
+  try {
+    await rejectPendingAgentOperation({ kind: "staged_change", id: changeId });
+  } catch {
+    // The cancellation result is still the primary outcome.
+  }
+
+  return cancelledResult();
+}
+
+async function cleanupCommandAfterAbort(
+  signal: AbortSignal | undefined,
+  commandId: string,
+): Promise<AgentToolResult | null> {
+  if (!signal?.aborted) {
+    return null;
+  }
+
+  try {
+    await rejectPendingAgentOperation({ kind: "command", id: commandId });
+  } catch {
+    // The cancellation result is still the primary outcome.
+  }
+
+  return cancelledResult();
+}
+
 export interface AgentToolContext {
   projectId: string;
   chatId?: string | null;
@@ -160,8 +211,13 @@ export async function executeAgentTool(
   context: AgentToolContext,
   name: string,
   input: Record<string, unknown>,
+  signal?: AbortSignal,
 ): Promise<AgentToolResult> {
   try {
+    if (signal?.aborted) {
+      return cancelledResult();
+    }
+
     if (name === "list_files") {
       const path = inputPath(input);
 
@@ -170,6 +226,11 @@ export async function executeAgentTool(
       }
 
       const listing = await listDirectory(context.projectId, path);
+
+      if (signal?.aborted) {
+        return cancelledResult();
+      }
+
       const lines = listing.entries
         .filter((entry) => !isSensitivePath(entry.relativePath))
         .slice(0, 200)
@@ -199,6 +260,10 @@ export async function executeAgentTool(
 
       const preview = await readFilePreview(context.projectId, path);
 
+      if (signal?.aborted) {
+        return cancelledResult();
+      }
+
       if (preview.isBinary || preview.content === null) {
         return { ok: false, content: "", error: "Binary files cannot be read as text." };
       }
@@ -221,6 +286,11 @@ export async function executeAgentTool(
       }
 
       const hits = await searchProjectFiles(context.projectId, query, 20);
+
+      if (signal?.aborted) {
+        return cancelledResult();
+      }
+
       const content = hits
         .map((hit) =>
           hit.snippet
@@ -237,6 +307,11 @@ export async function executeAgentTool(
 
     if (name === "project_info") {
       const info = await getProjectInfo(context.projectId);
+
+      if (signal?.aborted) {
+        return cancelledResult();
+      }
+
       return {
         ok: true,
         content: cap(JSON.stringify(info, null, 2)),
@@ -276,6 +351,10 @@ export async function executeAgentTool(
       }
 
       const preview = await readFilePreview(context.projectId, path);
+
+      if (signal?.aborted) {
+        return cancelledResult();
+      }
 
       if (preview.isBinary || preview.content === null) {
         return { ok: false, content: "", error: "Binary files cannot be patched as text." };
@@ -321,6 +400,10 @@ export async function executeAgentTool(
         return { ok: false, content: "", error: "Patched file exceeds the 1 MiB limit." };
       }
 
+      if (signal?.aborted) {
+        return cancelledResult();
+      }
+
       const detail = await stageFileChange({
         projectId: context.projectId,
         chatId: context.chatId,
@@ -329,10 +412,16 @@ export async function executeAgentTool(
         changeKind: "modify",
         content: patched,
       });
+      const cancelled = await cleanupStagedAfterAbort(signal, detail.summary.id);
+
+      if (cancelled) {
+        return cancelled;
+      }
 
       return {
         ok: true,
         content: `Staged unified patch for ${path} as change ${detail.summary.id}. Awaiting explicit user approval; nothing was written.`,
+        pending: { kind: "staged_change", id: detail.summary.id },
       };
     }
 
@@ -355,6 +444,10 @@ export async function executeAgentTool(
         };
       }
 
+      if (signal?.aborted) {
+        return cancelledResult();
+      }
+
       const detail = await stageFileChange({
         projectId: context.projectId,
         chatId: context.chatId,
@@ -363,10 +456,16 @@ export async function executeAgentTool(
         changeKind: "delete",
         content: "",
       });
+      const cancelled = await cleanupStagedAfterAbort(signal, detail.summary.id);
+
+      if (cancelled) {
+        return cancelled;
+      }
 
       return {
         ok: true,
         content: `Staged deletion of ${path} as change ${detail.summary.id}. Awaiting explicit user approval; nothing was removed.`,
+        pending: { kind: "staged_change", id: detail.summary.id },
       };
     }
 
@@ -406,6 +505,10 @@ export async function executeAgentTool(
         };
       }
 
+      if (signal?.aborted) {
+        return cancelledResult();
+      }
+
       const detail = await stageFileChange({
         projectId: context.projectId,
         chatId: context.chatId,
@@ -414,12 +517,18 @@ export async function executeAgentTool(
         changeKind: name === "create_file" ? "create" : "modify",
         content,
       });
+      const cancelled = await cleanupStagedAfterAbort(signal, detail.summary.id);
+
+      if (cancelled) {
+        return cancelled;
+      }
 
       return {
         ok: true,
         content: `Staged ${
           name === "create_file" ? "new file" : "edit"
         } ${path} as change ${detail.summary.id}. Awaiting explicit user approval; nothing was written.`,
+        pending: { kind: "staged_change", id: detail.summary.id },
       };
     }
 
@@ -444,6 +553,10 @@ export async function executeAgentTool(
         };
       }
 
+      if (signal?.aborted) {
+        return cancelledResult();
+      }
+
       const detail = await proposeCommand({
         projectId: context.projectId,
         chatId: context.chatId,
@@ -453,17 +566,37 @@ export async function executeAgentTool(
         cwdRelative: cwd,
         reason,
       });
+      const cancelled = await cleanupCommandAfterAbort(signal, detail.summary.id);
+
+      if (cancelled) {
+        return cancelled;
+      }
 
       return {
         ok: true,
         content: `Staged command ${detail.summary.id}: ${detail.summary.program} ${detail.summary.arguments.join(
           " ",
         )} (risk ${detail.summary.riskLevel}). Awaiting explicit user approval; nothing was executed.`,
+        pending: { kind: "command", id: detail.summary.id },
       };
     }
 
-    return { ok: false, content: "", error: "This tool is not allowed." };
+    return {
+      ok: false,
+      content: "",
+      error: "This tool is not allowed.",
+      errorCode: "unknown_tool",
+    };
   } catch (error) {
-    return { ok: false, content: "", error: toErrorMessage(error) };
+    if (signal?.aborted) {
+      return cancelledResult();
+    }
+
+    return {
+      ok: false,
+      content: "",
+      error: toErrorMessage(error),
+      errorCode: "tool_error",
+    };
   }
 }

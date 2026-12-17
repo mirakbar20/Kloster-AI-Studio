@@ -7,10 +7,17 @@ export interface AgentToolDefinition {
   parameters?: Record<string, unknown>;
 }
 
+export interface AgentToolPending {
+  kind: "staged_change" | "command";
+  id: string;
+}
+
 export interface AgentToolResult {
   ok: boolean;
   content: string;
   error?: string;
+  errorCode?: string;
+  pending?: AgentToolPending;
 }
 
 export interface AgentModelToolCall {
@@ -53,10 +60,15 @@ export interface AgentLoopOptions {
     signal: AbortSignal,
   ) => Promise<AgentToolResult>;
   onEvent: (event: AgentLoopEvent) => Promise<void> | void;
+  cleanupPending?: (pending: AgentToolPending) => Promise<void> | void;
   signal: AbortSignal;
   nativeTools?: boolean;
   maxSteps?: number;
   maxContextChars?: number;
+  maxToolCalls?: number;
+  toolTimeoutMs?: number;
+  maxDuplicateToolCalls?: number;
+  requirePlan?: boolean;
 }
 
 export type AgentAction =
@@ -68,10 +80,72 @@ export interface AgentLoopResult {
   status: "completed" | "cancelled" | "failed";
   summary?: string;
   error?: string;
+  errorCode?: string;
   steps: AgentLoopEvent[];
 }
 
 const MAX_TOOL_RESULT_CHARS = 12_000;
+const DEFAULT_TOOL_TIMEOUT_MS = 30_000;
+const MIN_TOOL_TIMEOUT_MS = 10;
+const MAX_TOOL_TIMEOUT_MS = 120_000;
+const DEFAULT_MAX_TOOL_CALLS = 20;
+const MAX_TOOL_CALLS_LIMIT = 64;
+const DEFAULT_MAX_DUPLICATE_TOOL_CALLS = 1;
+const MAX_DUPLICATE_TOOL_CALLS_LIMIT = 5;
+const MAX_RECOVERY_ATTEMPTS = 2;
+
+export const PLAN_TOOL_NAME = "plan";
+export const FINISH_TOOL_NAME = "finish";
+
+const MUTATING_TOOLS = new Set([
+  "create_file",
+  "edit_file",
+  "apply_patch",
+  "delete_file",
+  "propose_command",
+]);
+
+function isMutatingTool(name: string): boolean {
+  return MUTATING_TOOLS.has(name);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+function cancelledToolResult(): AgentToolResult {
+  return {
+    ok: false,
+    content: "",
+    error: "The tool call was cancelled.",
+    errorCode: "cancelled",
+  };
+}
+
+function stableValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(stableValue);
+  }
+
+  if (value && typeof value === "object") {
+    return Object.keys(value as Record<string, unknown>)
+      .sort()
+      .reduce<Record<string, unknown>>((result, key) => {
+        result[key] = stableValue((value as Record<string, unknown>)[key]);
+        return result;
+      }, {});
+  }
+
+  return value;
+}
+
+function stableStringify(value: unknown): string {
+  try {
+    return JSON.stringify(stableValue(value)) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
 
 export function buildAgentSystemPrompt(
   tools: AgentToolDefinition[],
@@ -87,7 +161,9 @@ export function buildAgentSystemPrompt(
   ];
   const nativeInstructions = [
     "Use the provided native tools for every action and inspect tool results before deciding the next step.",
-    "Do not print tool-call JSON in your text. When the task is complete, reply with a concise final summary for the user.",
+    `Before staging any file change or proposing a command, call the "${PLAN_TOOL_NAME}" tool with 1-12 concrete steps. The plan is informational and does not authorize changes.`,
+    `When the task is complete, call the "${FINISH_TOOL_NAME}" tool with a concise final summary grounded in tool results.`,
+    "Do not end your turn with plain text or claim completion without a finish tool call. If native tools are unavailable, use the JSON action fallback requested by the runtime.",
     "Available tools:",
     toolList,
   ];
@@ -96,7 +172,7 @@ export function buildAgentSystemPrompt(
     '1. {"action":"plan","steps":["short step","short step"]}',
     '2. {"action":"tool","tool":"<name>","input":{...}}',
     '3. {"action":"finish","summary":"concise result for the user"}',
-    "Create a short plan first, then request one tool at a time, then finish with a summary grounded in the tool results.",
+    "Create a short plan first and before any tool that stages a file change or proposes a command, then request one tool at a time, then finish with a summary grounded in the tool results.",
     "Available tools:",
     toolList,
   ];
@@ -109,10 +185,9 @@ export function buildAgentSystemPrompt(
   return parts.join("\n");
 }
 
-export function parseAgentAction(
+function jsonObjectCandidate(
   raw: string,
-  allowedTools: string[],
-): { ok: true; action: AgentAction } | { ok: false; error: string } {
+): { ok: true; candidate: Record<string, unknown> } | { ok: false; error: string } {
   let text = raw.trim();
 
   if (text.startsWith("```")) {
@@ -138,7 +213,34 @@ export function parseAgentAction(
     return { ok: false, error: "The JSON object has no action." };
   }
 
-  const candidate = parsed as Record<string, unknown>;
+  return { ok: true, candidate: parsed as Record<string, unknown> };
+}
+
+export function jsonInvocationKind(raw: string): "plan" | "tool" | "finish" | null {
+  const extracted = jsonObjectCandidate(raw);
+
+  if (!extracted.ok) {
+    return null;
+  }
+
+  return extracted.candidate.action === "plan" ||
+    extracted.candidate.action === "tool" ||
+    extracted.candidate.action === "finish"
+    ? extracted.candidate.action
+    : null;
+}
+
+export function parseAgentAction(
+  raw: string,
+  allowedTools: string[],
+): { ok: true; action: AgentAction } | { ok: false; error: string } {
+  const extracted = jsonObjectCandidate(raw);
+
+  if (!extracted.ok) {
+    return extracted;
+  }
+
+  const candidate = extracted.candidate;
 
   if (candidate.action === "plan") {
     if (
@@ -202,10 +304,132 @@ function totalChars(messages: AgentModelMessage[]): number {
   return messages.reduce((total, message) => total + message.content.length, 0);
 }
 
-function trimMessages(messages: AgentModelMessage[], maxChars: number) {
-  while (messages.length > 3 && totalChars(messages) > maxChars) {
-    messages.splice(1, 2);
+export type TrimMessagesResult =
+  { ok: true; messages: AgentModelMessage[] } | { ok: false; error: string };
+
+type MessageGroup = {
+  messages: AgentModelMessage[];
+  chars: number;
+};
+
+function groupMessages(
+  messages: AgentModelMessage[],
+): { ok: true; groups: MessageGroup[] } | { ok: false; error: string } {
+  const groups: MessageGroup[] = [];
+  let index = 1;
+
+  while (index < messages.length) {
+    const message = messages[index];
+
+    if (message.role === "tool") {
+      return {
+        ok: false,
+        error: "History contains a tool result without a preceding assistant tool call.",
+      };
+    }
+
+    if (message.role === "assistant" && message.toolCalls?.length) {
+      const expectedIds = new Set(message.toolCalls.map((call) => call.id));
+
+      if (expectedIds.size !== message.toolCalls.length) {
+        return { ok: false, error: "Assistant tool calls contain duplicate ids." };
+      }
+
+      const group = [message];
+      const resultIds = new Set<string>();
+      let cursor = index + 1;
+
+      while (cursor < messages.length && messages[cursor].role === "tool") {
+        const result = messages[cursor];
+        const resultId = result.toolCallId;
+
+        if (!resultId || !expectedIds.has(resultId)) {
+          return {
+            ok: false,
+            error: "Tool result does not match an assistant tool-call id.",
+          };
+        }
+
+        if (resultIds.has(resultId)) {
+          return {
+            ok: false,
+            error: `History contains duplicate tool results for ${resultId}.`,
+          };
+        }
+
+        resultIds.add(resultId);
+        group.push(result);
+        cursor += 1;
+      }
+
+      if (resultIds.size !== expectedIds.size) {
+        return {
+          ok: false,
+          error: "An assistant tool call is missing its tool result.",
+        };
+      }
+
+      groups.push({ messages: group, chars: totalChars(group) });
+      index = cursor;
+      continue;
+    }
+
+    if (message.role === "assistant" && messages[index + 1]?.role === "user") {
+      const group = [message, messages[index + 1]];
+      groups.push({ messages: group, chars: totalChars(group) });
+      index += 2;
+      continue;
+    }
+
+    const group = [message];
+    groups.push({ messages: group, chars: totalChars(group) });
+    index += 1;
   }
+
+  return { ok: true, groups };
+}
+
+export function trimMessages(input: AgentModelMessage[], maxChars: number): TrimMessagesResult {
+  if (input.length === 0) {
+    return { ok: false, error: "Conversation history is empty." };
+  }
+
+  if (input[0].role !== "user") {
+    return { ok: false, error: "Conversation history must start with the user goal." };
+  }
+
+  const messages = input.map((message) => ({
+    ...message,
+    ...(message.toolCalls ? { toolCalls: [...message.toolCalls] } : {}),
+  }));
+  const grouped = groupMessages(messages);
+
+  if (!grouped.ok) {
+    return grouped;
+  }
+
+  const goal = messages[0];
+  const keptGroups = [...grouped.groups];
+  let chars = goal.content.length + keptGroups.reduce((total, group) => total + group.chars, 0);
+
+  while (keptGroups.length > 0 && chars > maxChars) {
+    const removed = keptGroups.shift();
+    if (removed) {
+      chars -= removed.chars;
+    }
+  }
+
+  if (chars > maxChars) {
+    return {
+      ok: false,
+      error: `The agent conversation cannot fit safely within the ${maxChars}-character context budget.`,
+    };
+  }
+
+  return {
+    ok: true,
+    messages: [goal, ...keptGroups.flatMap((group) => group.messages)],
+  };
 }
 
 export async function runAgentLoop(options: AgentLoopOptions): Promise<AgentLoopResult> {
@@ -221,6 +445,23 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<AgentLoop
 
   const maxSteps = Math.min(Math.max(options.maxSteps ?? 6, 1), 12);
   const maxContextChars = Math.min(Math.max(options.maxContextChars ?? 60_000, 8_000), 200_000);
+  const nativeTools = options.nativeTools ?? false;
+  const requirePlan = options.requirePlan ?? true;
+  const toolTimeoutMs = clamp(
+    options.toolTimeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS,
+    MIN_TOOL_TIMEOUT_MS,
+    MAX_TOOL_TIMEOUT_MS,
+  );
+  const maxToolCalls = clamp(
+    options.maxToolCalls ?? DEFAULT_MAX_TOOL_CALLS,
+    1,
+    MAX_TOOL_CALLS_LIMIT,
+  );
+  const maxDuplicateToolCalls = clamp(
+    options.maxDuplicateToolCalls ?? DEFAULT_MAX_DUPLICATE_TOOL_CALLS,
+    1,
+    MAX_DUPLICATE_TOOL_CALLS_LIMIT,
+  );
   const allowedTools = options.tools.map((tool) => tool.name);
   const steps: AgentLoopEvent[] = [];
   const emit = async (event: Omit<AgentLoopEvent, "index">) => {
@@ -228,31 +469,209 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<AgentLoop
     steps.push(step);
     await options.onEvent(step);
   };
+  const pendingForReview: AgentToolPending[] = [];
+  const cleanedPendingKeys = new Set<string>();
+  const cleanupPendingItems = async (pending: AgentToolPending[]) => {
+    for (const item of pending) {
+      const key = `${item.kind}:${item.id}`;
 
-  if (options.signal.aborted) {
+      if (cleanedPendingKeys.has(key)) {
+        continue;
+      }
+
+      cleanedPendingKeys.add(key);
+
+      try {
+        await options.cleanupPending?.(item);
+      } catch {
+        // Cancellation cleanup is best-effort; the cancel result is still primary.
+      }
+    }
+  };
+  const cleanupPendingForCancellation = async () => {
+    await cleanupPendingItems(pendingForReview.splice(0));
+  };
+  const handoffPending = () => {
+    pendingForReview.length = 0;
+  };
+  const cancelLoop = async (): Promise<AgentLoopResult> => {
+    await cleanupPendingForCancellation();
     await emit({ kind: "error", title: "Agent cancelled", status: "error" });
     return { status: "cancelled", steps };
+  };
+
+  if (options.signal.aborted) {
+    return cancelLoop();
   }
 
-  const messages: AgentModelMessage[] = [
+  let messages: AgentModelMessage[] = [
     {
       role: "user",
       content: [
         `Goal:\n${goal}`,
         options.projectContext.trim() ? `Project context:\n${options.projectContext}` : "",
-        "Return exactly one JSON action.",
+        nativeTools
+          ? `Use the provided tools. Call ${PLAN_TOOL_NAME} before substantive modifications and ${FINISH_TOOL_NAME} when finished.`
+          : "Return exactly one JSON action.",
       ]
         .filter(Boolean)
         .join("\n\n"),
     },
   ];
   let parseFailures = 0;
+  let nonFinalFailures = 0;
+  let planRecoveryFailures = 0;
+  let planRecorded = false;
+  let toolCallsUsed = 0;
+  const seenToolCalls = new Map<string, number>();
+
+  const consumeToolInvocation = async (): Promise<AgentLoopResult | null> => {
+    if (toolCallsUsed >= maxToolCalls) {
+      const error = `The agent reached the tool call budget (${maxToolCalls}).`;
+      await emit({
+        kind: "error",
+        title: "Tool budget exhausted",
+        detail: `[tool_budget_exhausted] ${error}`,
+        status: "error",
+      });
+      return { status: "failed", error, errorCode: "tool_budget_exhausted", steps };
+    }
+
+    toolCallsUsed += 1;
+    return null;
+  };
+
+  const executeGuardedTool = async (
+    name: string,
+    input: Record<string, unknown>,
+  ): Promise<AgentToolResult> => {
+    if (options.signal.aborted) {
+      return cancelledToolResult();
+    }
+
+    const fingerprint = `${name}:${stableStringify(input)}`;
+    const previousCount = seenToolCalls.get(fingerprint) ?? 0;
+
+    if (previousCount >= maxDuplicateToolCalls) {
+      return {
+        ok: false,
+        content: "",
+        error: `Duplicate tool call blocked: ${name} was already requested with the same arguments.`,
+        errorCode: "duplicate_action",
+      };
+    }
+
+    seenToolCalls.set(fingerprint, previousCount + 1);
+    const toolController = new AbortController();
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    return new Promise<AgentToolResult>((resolve) => {
+      const cleanup = () => {
+        if (timer !== undefined) {
+          clearTimeout(timer);
+          timer = undefined;
+        }
+
+        options.signal.removeEventListener("abort", onParentAbort);
+      };
+      const finish = (result: AgentToolResult) => {
+        if (settled) {
+          return;
+        }
+
+        settled = true;
+        cleanup();
+        resolve(result);
+      };
+      const onParentAbort = () => {
+        toolController.abort();
+        finish(cancelledToolResult());
+      };
+
+      options.signal.addEventListener("abort", onParentAbort, { once: true });
+
+      if (options.signal.aborted) {
+        onParentAbort();
+        return;
+      }
+
+      timer = setTimeout(() => {
+        toolController.abort();
+        finish({
+          ok: false,
+          content: "",
+          error: `Tool ${name} timed out after ${toolTimeoutMs} ms.`,
+          errorCode: "tool_timeout",
+        });
+      }, toolTimeoutMs);
+
+      Promise.resolve()
+        .then(() => options.executeTool(name, input, toolController.signal))
+        .then(
+          (result) => {
+            if (settled) {
+              if (result.ok && result.pending) {
+                void cleanupPendingItems([result.pending]);
+              }
+              return;
+            }
+
+            finish(result);
+          },
+          (error) => {
+            finish({
+              ok: false,
+              content: "",
+              error: error instanceof Error ? error.message : "The tool failed.",
+              errorCode: options.signal.aborted ? "cancelled" : "tool_error",
+            });
+          },
+        );
+    });
+  };
+
+  const parseNativePlan = (input: Record<string, unknown>): string[] | null => {
+    const steps = input.steps;
+
+    if (
+      !Array.isArray(steps) ||
+      steps.length === 0 ||
+      steps.length > 12 ||
+      steps.some(
+        (step) => typeof step !== "string" || step.trim().length === 0 || step.length > 300,
+      )
+    ) {
+      return null;
+    }
+
+    return steps.map((step) => (step as string).trim());
+  };
+
+  const parseNativeFinish = (input: Record<string, unknown>): string | null => {
+    const summary = input.summary;
+
+    if (typeof summary !== "string") {
+      return null;
+    }
+
+    const trimmed = summary.trim();
+    return trimmed.length > 0 && trimmed.length <= 8_000 ? trimmed : null;
+  };
+
+  const toolErrorText = (result: AgentToolResult): string =>
+    result.errorCode
+      ? `[${result.errorCode}] ${result.error ?? "Tool failed"}`
+      : (result.error ?? "Tool failed");
 
   for (let step = 0; step < maxSteps; step += 1) {
     if (options.signal.aborted) {
-      await emit({ kind: "error", title: "Agent cancelled", status: "error" });
-      return { status: "cancelled", steps };
+      return cancelLoop();
     }
+
+    // Pending staged changes/commands are now handed off for user review. A
+    // cancellation before this point cleans them up in cancelLoop().
+    handoffPending();
 
     let response: string | AgentModelResponse;
 
@@ -260,8 +679,7 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<AgentLoop
       response = await options.callModel(messages, options.signal);
     } catch (error) {
       if (options.signal.aborted) {
-        await emit({ kind: "error", title: "Agent cancelled", status: "error" });
-        return { status: "cancelled", steps };
+        return cancelLoop();
       }
 
       const message = error instanceof Error ? error.message : "The model request failed.";
@@ -275,8 +693,7 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<AgentLoop
     }
 
     if (options.signal.aborted) {
-      await emit({ kind: "error", title: "Agent cancelled", status: "error" });
-      return { status: "cancelled", steps };
+      return cancelLoop();
     }
 
     const raw = typeof response === "string" ? response : response.text;
@@ -291,28 +708,137 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<AgentLoop
 
       for (const call of nativeCalls) {
         if (options.signal.aborted) {
-          await emit({ kind: "error", title: "Agent cancelled", status: "error" });
-          return { status: "cancelled", steps };
+          return cancelLoop();
         }
 
-        let result: AgentToolResult;
+        const budgetFailure = await consumeToolInvocation();
 
-        try {
-          result = await options.executeTool(call.name, call.arguments ?? {}, options.signal);
-        } catch (error) {
-          result = {
-            ok: false,
-            content: "",
-            error: error instanceof Error ? error.message : "The tool failed.",
-          };
+        if (budgetFailure) {
+          return budgetFailure;
+        }
+
+        const input = call.arguments ?? {};
+
+        if (call.name === PLAN_TOOL_NAME) {
+          const planSteps = parseNativePlan(input);
+
+          if (!planSteps) {
+            planRecoveryFailures += 1;
+            const error = "The plan tool requires 1-12 non-empty step strings.";
+            await emit({ kind: "error", title: "Invalid plan", detail: error, status: "error" });
+            messages.push({
+              role: "tool",
+              content: `Error: [invalid_plan] ${error}`,
+              toolCallId: call.id,
+              toolName: call.name,
+            });
+
+            if (planRecoveryFailures >= MAX_RECOVERY_ATTEMPTS) {
+              return { status: "failed", error, steps };
+            }
+
+            continue;
+          }
+
+          planRecorded = true;
+          planRecoveryFailures = 0;
+          await emit({
+            kind: "plan",
+            title: "Plan",
+            detail: planSteps.join("\n"),
+            status: "info",
+          });
+          messages.push({
+            role: "tool",
+            content: "Plan recorded. Continue with the next tool call or finish.",
+            toolCallId: call.id,
+            toolName: call.name,
+          });
+          continue;
+        }
+
+        if (call.name === FINISH_TOOL_NAME) {
+          const summary = parseNativeFinish(input);
+
+          if (!summary) {
+            parseFailures += 1;
+            const error = "The finish tool requires a non-empty summary.";
+            await emit({
+              kind: "error",
+              title: "Invalid finish",
+              detail: error,
+              status: "error",
+            });
+            messages.push({
+              role: "tool",
+              content: `Error: [invalid_finish] ${error}`,
+              toolCallId: call.id,
+              toolName: call.name,
+            });
+
+            if (parseFailures >= MAX_RECOVERY_ATTEMPTS) {
+              return { status: "failed", error, steps };
+            }
+
+            continue;
+          }
+
+          await emit({
+            kind: "finish",
+            title: "Completed",
+            detail: summary,
+            status: "ok",
+          });
+          handoffPending();
+          return { status: "completed", summary, steps };
+        }
+
+        if (!allowedTools.includes(call.name)) {
+          const error = `[unknown_tool] The requested tool "${call.name}" is not available.`;
+          await emit({ kind: "tool", title: call.name, detail: error, status: "error" });
+          messages.push({
+            role: "tool",
+            content: `Error: [unknown_tool] ${error}`,
+            toolCallId: call.id,
+            toolName: call.name,
+          });
+          continue;
+        }
+
+        if (requirePlan && isMutatingTool(call.name) && !planRecorded) {
+          planRecoveryFailures += 1;
+          const error = `Call ${PLAN_TOOL_NAME} with an execution plan before using ${call.name}.`;
+          await emit({
+            kind: "tool",
+            title: call.name,
+            detail: `[plan_required] ${error}`,
+            status: "error",
+          });
+          messages.push({
+            role: "tool",
+            content: `Error: [plan_required] ${error}`,
+            toolCallId: call.id,
+            toolName: call.name,
+          });
+
+          if (planRecoveryFailures >= MAX_RECOVERY_ATTEMPTS) {
+            return { status: "failed", error, steps };
+          }
+
+          continue;
+        }
+
+        const result = await executeGuardedTool(call.name, input);
+
+        if (result.ok && result.pending) {
+          pendingForReview.push(result.pending);
         }
 
         if (options.signal.aborted) {
-          await emit({ kind: "error", title: "Agent cancelled", status: "error" });
-          return { status: "cancelled", steps };
+          return cancelLoop();
         }
 
-        const detail = (result.ok ? result.content : (result.error ?? "Tool failed")).slice(
+        const detail = (result.ok ? result.content : toolErrorText(result)).slice(
           0,
           MAX_TOOL_RESULT_CHARS,
         );
@@ -326,53 +852,126 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<AgentLoop
           role: "tool",
           content: result.ok
             ? result.content.slice(0, MAX_TOOL_RESULT_CHARS)
-            : `Error: ${(result.error ?? "unknown error").slice(0, 4_000)}`,
+            : `Error: ${toolErrorText(result).slice(0, 4_000)}`,
           toolCallId: call.id,
           toolName: call.name,
         });
       }
 
-      trimMessages(messages, maxContextChars);
+      const trimmed = trimMessages(messages, maxContextChars);
+
+      if (!trimmed.ok) {
+        await emit({
+          kind: "error",
+          title: "Context budget exceeded",
+          detail: trimmed.error,
+          status: "error",
+        });
+        return { status: "failed", error: trimmed.error, steps };
+      }
+
+      messages = trimmed.messages;
       continue;
+    }
+
+    const jsonKind = jsonInvocationKind(raw);
+
+    if (jsonKind) {
+      const budgetFailure = await consumeToolInvocation();
+
+      if (budgetFailure) {
+        return budgetFailure;
+      }
     }
 
     const parsed = parseAgentAction(raw, allowedTools);
 
     if (!parsed.ok) {
-      if (options.nativeTools && raw.trim()) {
-        const summary = raw.trim().slice(0, 8_000);
+      const responseDetail = raw.trim()
+        ? `${parsed.error}\n\nModel response:\n${raw.slice(0, 4_000)}`
+        : parsed.error;
+
+      if (nativeTools) {
+        nonFinalFailures += 1;
         await emit({
-          kind: "finish",
-          title: "Completed",
-          detail: summary,
-          status: "ok",
+          kind: "error",
+          title: raw.trim() ? "Non-final model response" : "Empty model response",
+          detail: responseDetail,
+          status: "error",
         });
-        return { status: "completed", summary, steps };
+
+        if (nonFinalFailures >= MAX_RECOVERY_ATTEMPTS) {
+          const error = raw.trim()
+            ? "The model returned a non-final response without tool calls or a finish call."
+            : "The model returned an empty response without tool calls or a finish call.";
+          return { status: "failed", error, steps };
+        }
+
+        if (raw.trim()) {
+          messages.push({ role: "assistant", content: raw.slice(0, 8_000) });
+          messages.push({
+            role: "user",
+            content: `Your previous response was not a final answer and did not call a tool or ${FINISH_TOOL_NAME}. Continue by calling a tool or ${FINISH_TOOL_NAME}.`,
+          });
+        }
+
+        const trimmed = trimMessages(messages, maxContextChars);
+
+        if (!trimmed.ok) {
+          await emit({
+            kind: "error",
+            title: "Context budget exceeded",
+            detail: trimmed.error,
+            status: "error",
+          });
+          return { status: "failed", error: trimmed.error, steps };
+        }
+
+        messages = trimmed.messages;
+        continue;
       }
 
       parseFailures += 1;
       await emit({
         kind: "error",
         title: "Invalid agent action",
-        detail: parsed.error,
+        detail: responseDetail,
         status: "error",
       });
 
-      if (parseFailures >= 2) {
+      if (parseFailures >= MAX_RECOVERY_ATTEMPTS) {
         return { status: "failed", error: parsed.error, steps };
       }
 
-      messages.push({ role: "assistant", content: raw.slice(0, 8_000) });
-      messages.push({
-        role: "user",
-        content: `The previous response was invalid: ${parsed.error} Return exactly one JSON action.`,
-      });
+      if (raw.trim()) {
+        messages.push({ role: "assistant", content: raw.slice(0, 8_000) });
+        messages.push({
+          role: "user",
+          content: `The previous response was invalid: ${parsed.error} Return exactly one JSON action.`,
+        });
+      }
+
+      const trimmed = trimMessages(messages, maxContextChars);
+
+      if (!trimmed.ok) {
+        await emit({
+          kind: "error",
+          title: "Context budget exceeded",
+          detail: trimmed.error,
+          status: "error",
+        });
+        return { status: "failed", error: trimmed.error, steps };
+      }
+
+      messages = trimmed.messages;
       continue;
     }
 
     const action = parsed.action;
 
     if (action.action === "plan") {
+      planRecorded = true;
+      planRecoveryFailures = 0;
       await emit({
         kind: "plan",
         title: "Plan",
@@ -384,31 +983,68 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<AgentLoop
         role: "user",
         content: "Plan recorded. Continue with the next single tool action or finish.",
       });
+
+      const trimmed = trimMessages(messages, maxContextChars);
+
+      if (!trimmed.ok) {
+        await emit({
+          kind: "error",
+          title: "Context budget exceeded",
+          detail: trimmed.error,
+          status: "error",
+        });
+        return { status: "failed", error: trimmed.error, steps };
+      }
+
+      messages = trimmed.messages;
       continue;
     }
 
     if (action.action === "tool") {
-      let result: AgentToolResult;
+      if (requirePlan && isMutatingTool(action.tool) && !planRecorded) {
+        planRecoveryFailures += 1;
+        const error = `Call ${PLAN_TOOL_NAME} with an execution plan before using ${action.tool}.`;
+        await emit({
+          kind: "error",
+          title: "Plan required",
+          detail: `[plan_required] ${error}`,
+          status: "error",
+        });
 
-      try {
-        result = await options.executeTool(action.tool, action.input, options.signal);
-      } catch (error) {
-        result = {
-          ok: false,
-          content: "",
-          error: error instanceof Error ? error.message : "The tool failed.",
-        };
+        if (planRecoveryFailures >= MAX_RECOVERY_ATTEMPTS) {
+          return { status: "failed", error, steps };
+        }
+
+        messages.push({ role: "assistant", content: raw.slice(0, 8_000) });
+        messages.push({
+          role: "user",
+          content: `The previous tool call was blocked: ${error} Return a plan action first.`,
+        });
+
+        const trimmed = trimMessages(messages, maxContextChars);
+
+        if (!trimmed.ok) {
+          return { status: "failed", error: trimmed.error, steps };
+        }
+
+        messages = trimmed.messages;
+        continue;
+      }
+
+      const result = await executeGuardedTool(action.tool, action.input);
+
+      if (result.ok && result.pending) {
+        pendingForReview.push(result.pending);
       }
 
       if (options.signal.aborted) {
-        await emit({ kind: "error", title: "Agent cancelled", status: "error" });
-        return { status: "cancelled", steps };
+        return cancelLoop();
       }
 
       await emit({
         kind: "tool",
         title: action.tool,
-        detail: (result.ok ? result.content : (result.error ?? "Tool failed")).slice(
+        detail: (result.ok ? result.content : toolErrorText(result)).slice(
           0,
           MAX_TOOL_RESULT_CHARS,
         ),
@@ -420,9 +1056,22 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<AgentLoop
         role: "user",
         content: result.ok
           ? `Tool ${action.tool} result:\n${result.content.slice(0, MAX_TOOL_RESULT_CHARS)}`
-          : `Tool ${action.tool} failed: ${(result.error ?? "unknown error").slice(0, 4_000)}`,
+          : `Tool ${action.tool} failed: ${toolErrorText(result).slice(0, 4_000)}`,
       });
-      trimMessages(messages, maxContextChars);
+
+      const trimmed = trimMessages(messages, maxContextChars);
+
+      if (!trimmed.ok) {
+        await emit({
+          kind: "error",
+          title: "Context budget exceeded",
+          detail: trimmed.error,
+          status: "error",
+        });
+        return { status: "failed", error: trimmed.error, steps };
+      }
+
+      messages = trimmed.messages;
       continue;
     }
 
@@ -432,6 +1081,7 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<AgentLoop
       detail: action.summary,
       status: "ok",
     });
+    handoffPending();
 
     return { status: "completed", summary: action.summary, steps };
   }

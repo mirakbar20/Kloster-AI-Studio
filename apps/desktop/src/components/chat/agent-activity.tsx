@@ -65,7 +65,7 @@ export function AgentActivity({ run, steps, running }: AgentActivityProps) {
 
       <div className="scrollbar-thin max-h-52 overflow-y-auto px-4 pb-3">
         {steps.length === 0 && running ? (
-          <p className="text-2xs text-ink-subtle">Starting the read-only agent…</p>
+          <p className="text-2xs text-ink-subtle">Starting the agent…</p>
         ) : null}
 
         <ol className="space-y-1.5">

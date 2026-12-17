@@ -166,6 +166,13 @@ Release hardening still requires code signing, macOS/Linux packaging validation,
 isolation. The Windows installer is unsigned; commands are approved but run with the user's OS
 privileges; no sandboxing is claimed until implemented and tested.
 
+**Approval boundary limitation:** Agent tools are staging-only and cannot apply changes or execute
+commands. Native `apply_staged_change` and `approve_terminal_command` IPC commands accept pending
+IDs without a cryptographic or out-of-process proof that a human clicked the approval UI. CSP and safe
+Markdown rendering reduce the renderer attack surface, but a compromised renderer with IPC access
+could call those commands directly; renderer-originated approval calls do not prove human intent.
+An out-of-process/native approval confirmation remains future hardening.
+
 ## Persistence schema (implemented in Phases 2–7)
 
 SQLite migrations (ADR-0005, ADR-0007, ADR-0008, ADR-0009, ADR-0010) create:
@@ -260,7 +267,7 @@ src/stores/              Persisted UI preferences, active project/chat, selected
 src/services/            Typed invoke wrappers: projects, files, chats, messages, AI, agent, changes, commands
 src/styles/              Design tokens and base layers
 packages/ai-protocol/    Shared TypeScript AI contracts
-packages/agent-core/     Provider-independent JSON action parser and bounded read-only loop
+packages/agent-core/     Provider-independent bounded agent loop, native/JSON actions, tool safeguards
 src-tauri/src/ai/        BYOK vault, model catalogs, HTTP/SSE provider transport, commands
 src-tauri/src/agent.rs   Agent run/step persistence commands
 src-tauri/src/staged_changes.rs  Staged writes, hash conflicts, approval, atomic apply
@@ -269,8 +276,36 @@ src-tauri/src/           Dialog grants, path validation, messages, search, SQLit
 src-tauri/                Tauri host, window config, CSP, capability allowlist
 ```
 
-Deliberately absent: Agent-mode UI wiring, mutation/process tools, file writes, terminal, and backend.
-Their first real implementation lands with the corresponding phase, not as stubs.
+Deliberately absent: the managed FastAPI backend and cloud sync; the desktop app remains standalone and
+local-first.
+
+## Agent test architecture (layered validation)
+
+### Rust provider contract tests
+
+- `apps/desktop/src-tauri/src/ai/transport_tests.rs` starts local TCP/HTTP mock servers bound to
+  `127.0.0.1:0`; no external network, real API keys, or paid requests are used.
+- The tests exercise the production payload builders, `stream_chat` transport, and parsers for
+  OpenAI-, Anthropic-, and Gemini-shaped tool-call and tool-result wire contracts.
+- They validate local mock-provider contracts only; they do not validate live official-provider
+  accounts.
+
+### TypeScript Agent workflow tests
+
+- `apps/desktop/src/agent/agent-provider-flow.test.ts` and the agent reliability tests exercise the
+  real Agent Loop, context builder, tool orchestration, history trimming/conversion, and normalized
+  provider contract.
+- They use deterministic in-memory IPC/service doubles and temporary project fixture directories.
+- They do not cross the real Tauri IPC boundary; they are not native Rust command tests.
+
+### Validation limitation
+
+- These are complementary, layered tests. They are **not** a single-process TypeScript → Tauri IPC →
+  Rust integration test.
+- The TypeScript workflow tests do not independently prove native Rust command, path, or sensitive
+  file enforcement; those boundaries are covered by the Rust file, staging, message, and process
+  tests.
+- Neither layer is live official-provider validation or complete cross-language integration.
 
 ## Decisions
 

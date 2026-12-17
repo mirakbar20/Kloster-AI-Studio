@@ -1,9 +1,16 @@
-import { buildAgentSystemPrompt, runAgentLoop, type AgentLoopResult } from "@kloster/agent-core";
+import {
+  buildAgentSystemPrompt,
+  FINISH_TOOL_NAME,
+  PLAN_TOOL_NAME,
+  runAgentLoop,
+  type AgentLoopResult,
+  type AgentToolDefinition,
+} from "@kloster/agent-core";
 import type { SelectedModel, ToolDefinition } from "@kloster/ai-protocol";
 import { appendAgentStep, createAgentRun, updateAgentRun } from "@/services/agent";
 import { buildProjectContext } from "@/services/agent-context";
 import { createAgentModelCaller } from "@/services/agent-model";
-import { executeAgentTool, AGENT_TOOLS } from "@/services/agent-tools";
+import { executeAgentTool, rejectPendingAgentOperation, AGENT_TOOLS } from "@/services/agent-tools";
 import { toErrorMessage } from "@/services/tauri";
 import type { AgentRun, AgentStep } from "@/types/agent";
 import type { Project } from "@/types/project";
@@ -23,6 +30,42 @@ export interface ProjectAgentOutput {
   result: AgentLoopResult;
 }
 
+const AGENT_CONTROL_TOOLS: AgentToolDefinition[] = [
+  {
+    name: PLAN_TOOL_NAME,
+    description:
+      "Record an explicit execution plan with 1-12 concrete steps before any file modification or command proposal. The plan is informational only and does not authorize changes.",
+    parameters: {
+      type: "object",
+      properties: {
+        steps: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: 12,
+        },
+      },
+      required: ["steps"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: FINISH_TOOL_NAME,
+    description:
+      "Finish the agent run with a concise final summary grounded in the tool results. Required to complete a native-tool run.",
+    parameters: {
+      type: "object",
+      properties: {
+        summary: { type: "string", description: "Concise final summary for the user." },
+      },
+      required: ["summary"],
+      additionalProperties: false,
+    },
+  },
+];
+
+const AGENT_PROVIDER_TOOLS: AgentToolDefinition[] = [...AGENT_TOOLS, ...AGENT_CONTROL_TOOLS];
+
 export async function runProjectAgent(options: ProjectAgentOptions): Promise<ProjectAgentOutput> {
   const run = await createAgentRun({
     chatId: options.chatId,
@@ -38,9 +81,13 @@ export async function runProjectAgent(options: ProjectAgentOptions): Promise<Pro
 
   try {
     const projectContext = await buildProjectContext(options.project);
-    const systemInstructions = buildAgentSystemPrompt(AGENT_TOOLS, projectContext, true);
-    const fallbackSystemInstructions = buildAgentSystemPrompt(AGENT_TOOLS, projectContext, false);
-    const tools: ToolDefinition[] = AGENT_TOOLS.map((tool) => ({
+    const systemInstructions = buildAgentSystemPrompt(AGENT_PROVIDER_TOOLS, projectContext, true);
+    const fallbackSystemInstructions = buildAgentSystemPrompt(
+      AGENT_PROVIDER_TOOLS,
+      projectContext,
+      false,
+    );
+    const tools: ToolDefinition[] = AGENT_PROVIDER_TOOLS.map((tool) => ({
       name: tool.name,
       description: tool.description,
       parameters: tool.parameters ?? { type: "object", properties: {} },
@@ -59,7 +106,7 @@ export async function runProjectAgent(options: ProjectAgentOptions): Promise<Pro
       tools: AGENT_TOOLS,
       callModel,
       nativeTools: true,
-      executeTool: (name, input) =>
+      executeTool: (name, input, signal) =>
         executeAgentTool(
           {
             projectId: options.project.id,
@@ -68,10 +115,15 @@ export async function runProjectAgent(options: ProjectAgentOptions): Promise<Pro
           },
           name,
           input,
+          signal,
         ),
+      cleanupPending: rejectPendingAgentOperation,
       signal: combinedSignal,
       maxSteps: (options.mode ?? "agent") === "edit" ? 4 : 6,
       maxContextChars: 60_000,
+      maxToolCalls: (options.mode ?? "agent") === "edit" ? 8 : 20,
+      toolTimeoutMs: 30_000,
+      requirePlan: true,
       onEvent: async (event) => {
         const step = await appendAgentStep(run.id, {
           kind: event.kind,

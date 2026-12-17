@@ -240,7 +240,7 @@ describe("ChatView", () => {
     expect(await screen.findByText("Explain this")).toBeInTheDocument();
   });
 
-  it("runs the read-only agent, surfaces steps, and appends its summary", async () => {
+  it("runs the agent, surfaces steps, and appends its summary", async () => {
     const user = userEvent.setup();
     const chat: ChatShell = {
       id: "chat-1",

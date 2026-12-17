@@ -284,14 +284,15 @@ pub(crate) fn parse_non_streaming_anthropic(
                         .and_then(Value::as_str)
                         .unwrap_or("")
                         .to_string();
+                    let id = block
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string();
 
-                    if !name.is_empty() {
+                    if !name.is_empty() && !id.is_empty() {
                         parsed.tool_calls.push(ToolCall {
-                            id: block
-                                .get("id")
-                                .and_then(Value::as_str)
-                                .unwrap_or("")
-                                .to_string(),
+                            id,
                             name,
                             arguments: tool_arguments(block.get("input")),
                         });

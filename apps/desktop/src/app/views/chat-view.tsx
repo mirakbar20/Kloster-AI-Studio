@@ -646,7 +646,7 @@ export function ChatView() {
                           </div>
                           <p className="text-2xs text-ink-subtle">
                             {agentRunning
-                              ? "Read-only agent is working…"
+                              ? "Agent is working; changes require approval…"
                               : activeStreaming?.chatId === activeChat.id
                                 ? "Streaming a response…"
                                 : "Stored locally"}

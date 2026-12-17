@@ -66,7 +66,7 @@ export const PREVIEW_MILESTONES: Milestone[] = [
   },
   {
     phase: "Phase 5",
-    title: "Read-only agent",
+    title: "Tool-using agent",
     detail: "Context, plan/tool timeline, cancellation, and persisted execution history.",
     state: "preview",
   },

@@ -20,7 +20,7 @@ export interface AgentModelConfig {
   tools?: ToolDefinition[];
 }
 
-function toChatMessages(messages: AgentModelMessage[]): ChatMessage[] {
+export function toChatMessages(messages: AgentModelMessage[]): ChatMessage[] {
   return messages.map((message) => ({
     role: message.role,
     content: message.content,

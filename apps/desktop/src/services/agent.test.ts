@@ -78,7 +78,7 @@ describe("agent services", () => {
     expect(mocks.invoke).toHaveBeenLastCalledWith("list_agent_steps", { runId: "run-1" });
   });
 
-  it("invokes read-only agent tool commands", async () => {
+  it("invokes agent tool commands", async () => {
     await searchProjectFiles("project-1", "auth", 20);
     expect(mocks.invoke).toHaveBeenLastCalledWith("search_project_files", {
       projectId: "project-1",

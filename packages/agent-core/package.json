@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Provider-independent read-only agent loop for Kloster",
+  "description": "Provider-independent bounded agent loop for Kloster",
+  "scripts": {
+    "test": "pnpm --filter @kloster/desktop exec vitest run src/agent"
+  },
   "exports": {
     ".": "./src/index.ts"
   },

@@ -360,3 +360,14 @@ Remaining:
 
 1. Live QA with official provider keys; compatible provider chat/agent/staged/command QA is done.
 2. Phase 8: sign/package for release and finish cross-platform validation.
+
+## Agent 0.2 follow-up backlog (deferred)
+
+The following review findings remain tracked and are **not implemented** in Phase 0.2.1 / 0.2.1.6:
+
+- **P2-2:** Tool-call arguments and tool definitions are not included in context character-budget
+  accounting.
+- **P2-3:** Native tool calls beyond eight are silently truncated.
+- **P2-4:** Duplicate tracking prevents retries of identical calls after timeout or failure.
+- **P2-5:** Native-tool fallback retries on all first-turn errors, potentially duplicating
+  auth/rate-limit requests.

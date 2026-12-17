@@ -7,7 +7,9 @@ const mocks = vi.hoisted(() => ({
   searchProjectFiles: vi.fn(),
   getProjectInfo: vi.fn(),
   stageFileChange: vi.fn(),
+  rejectStagedChange: vi.fn(),
   proposeCommand: vi.fn(),
+  rejectCommand: vi.fn(),
 }));
 
 vi.mock("@/services/files", () => ({
@@ -22,10 +24,12 @@ vi.mock("@/services/agent", () => ({
 
 vi.mock("@/services/staged-changes", () => ({
   stageFileChange: mocks.stageFileChange,
+  rejectStagedChange: mocks.rejectStagedChange,
 }));
 
 vi.mock("@/services/commands", () => ({
   proposeCommand: mocks.proposeCommand,
+  rejectCommand: mocks.rejectCommand,
 }));
 
 describe("agent tools", () => {
@@ -35,7 +39,9 @@ describe("agent tools", () => {
     mocks.searchProjectFiles.mockReset();
     mocks.getProjectInfo.mockReset();
     mocks.stageFileChange.mockReset();
+    mocks.rejectStagedChange.mockReset();
     mocks.proposeCommand.mockReset();
+    mocks.rejectCommand.mockReset();
     mocks.listDirectory.mockResolvedValue({
       relativePath: "",
       truncated: false,
@@ -115,7 +121,7 @@ describe("agent tools", () => {
     });
   });
 
-  it("exposes only read-only tools", () => {
+  it("exposes only allowlisted agent tools", () => {
     expect(AGENT_TOOLS.map((tool) => tool.name)).toEqual([
       "list_files",
       "read_file",
@@ -204,6 +210,178 @@ describe("agent tools", () => {
     const info = await executeAgentTool({ projectId: "project-1" }, "project_info", {});
     expect(info.ok).toBe(true);
     expect(info.content).toContain("Demo");
+  });
+
+  it("does not execute a tool when the signal is already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    const result = await executeAgentTool(
+      { projectId: "project-1" },
+      "read_file",
+      { path: "README.md" },
+      controller.signal,
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.errorCode).toBe("cancelled");
+    expect(mocks.readFilePreview).not.toHaveBeenCalled();
+  });
+
+  it("rejects a staged change when abort arrives immediately after stage resolution", async () => {
+    const controller = new AbortController();
+    let resolveStage!: (value: { summary: { id: string } }) => void;
+    mocks.stageFileChange.mockReturnValueOnce(
+      new Promise<{ summary: { id: string } }>((resolve) => {
+        resolveStage = resolve;
+      }),
+    );
+
+    const pending = executeAgentTool(
+      { projectId: "project-1", chatId: "chat-1", runId: "run-1" },
+      "create_file",
+      { path: "src/new.ts", content: "export {};" },
+      controller.signal,
+    );
+    resolveStage({ summary: { id: "change-race" } });
+    controller.abort();
+    const result = await pending;
+
+    expect(result.ok).toBe(false);
+    expect(result.errorCode).toBe("cancelled");
+    expect(result.pending).toBeUndefined();
+    expect(mocks.rejectStagedChange).toHaveBeenCalledTimes(1);
+    expect(mocks.rejectStagedChange).toHaveBeenCalledWith("change-race");
+  });
+
+  it("rejects a command when abort arrives immediately after proposal resolution", async () => {
+    const controller = new AbortController();
+    let resolveCommand!: (value: {
+      summary: { id: string; program: string; arguments: string[]; riskLevel: string };
+    }) => void;
+    mocks.proposeCommand.mockReturnValueOnce(
+      new Promise<{
+        summary: { id: string; program: string; arguments: string[]; riskLevel: string };
+      }>((resolve) => {
+        resolveCommand = resolve;
+      }),
+    );
+
+    const pending = executeAgentTool(
+      { projectId: "project-1", chatId: "chat-1", runId: "run-1" },
+      "propose_command",
+      { program: "pnpm", arguments: ["test"], cwd: "", reason: "Run tests" },
+      controller.signal,
+    );
+    resolveCommand({
+      summary: { id: "command-race", program: "pnpm", arguments: ["test"], riskLevel: "low" },
+    });
+    controller.abort();
+    const result = await pending;
+
+    expect(result.ok).toBe(false);
+    expect(result.errorCode).toBe("cancelled");
+    expect(result.pending).toBeUndefined();
+    expect(mocks.rejectCommand).toHaveBeenCalledTimes(1);
+    expect(mocks.rejectCommand).toHaveBeenCalledWith("command-race");
+  });
+
+  it("returns pending metadata for normal staged changes and commands without rejecting", async () => {
+    const staged = await executeAgentTool(
+      { projectId: "project-1", chatId: "chat-1", runId: "run-1" },
+      "create_file",
+      { path: "src/new.ts", content: "export {};" },
+    );
+    expect(staged.ok).toBe(true);
+    expect(staged.pending).toEqual({ kind: "staged_change", id: "change-1" });
+    expect(mocks.rejectStagedChange).not.toHaveBeenCalled();
+
+    const command = await executeAgentTool(
+      { projectId: "project-1", chatId: "chat-1", runId: "run-1" },
+      "propose_command",
+      { program: "pnpm", arguments: ["test"], cwd: "", reason: "Run tests" },
+    );
+    expect(command.ok).toBe(true);
+    expect(command.pending).toEqual({ kind: "command", id: "command-1" });
+    expect(mocks.rejectCommand).not.toHaveBeenCalled();
+  });
+
+  it("caps oversized tool output with the intended truncation marker", async () => {
+    const content = "x".repeat(13_000);
+    mocks.readFilePreview.mockResolvedValueOnce({
+      relativePath: "long.txt",
+      content,
+      isBinary: false,
+      isTruncated: false,
+      size: content.length,
+    });
+
+    const result = await executeAgentTool({ projectId: "project-1" }, "read_file", {
+      path: "long.txt",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.content).toContain("…(tool output truncated)");
+  });
+
+  it("checks cancellation after an awaited file operation", async () => {
+    const controller = new AbortController();
+    mocks.readFilePreview.mockImplementationOnce(async () => {
+      controller.abort();
+      return {
+        relativePath: "README.md",
+        content: "# Demo",
+        isBinary: false,
+        isTruncated: false,
+        size: 6,
+      };
+    });
+
+    const result = await executeAgentTool(
+      { projectId: "project-1" },
+      "read_file",
+      { path: "README.md" },
+      controller.signal,
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.errorCode).toBe("cancelled");
+  });
+
+  it("rejects an in-flight staged change when cancellation occurs during staging", async () => {
+    const controller = new AbortController();
+    mocks.stageFileChange.mockImplementationOnce(async () => {
+      controller.abort();
+      return {
+        summary: {
+          id: "change-cancel",
+          projectId: "project-1",
+          chatId: null,
+          agentRunId: null,
+          relativePath: "src/new.ts",
+          changeKind: "create",
+          status: "pending",
+          error: null,
+          createdAt: 1,
+          updatedAt: 1,
+        },
+        baseContent: null,
+        proposedContent: "export {};",
+      };
+    });
+
+    const result = await executeAgentTool(
+      { projectId: "project-1", chatId: "chat-1", runId: "run-1" },
+      "create_file",
+      { path: "src/new.ts", content: "export {};" },
+      controller.signal,
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.errorCode).toBe("cancelled");
+    expect(result.pending).toBeUndefined();
+    expect(mocks.rejectStagedChange).toHaveBeenCalledTimes(1);
+    expect(mocks.rejectStagedChange).toHaveBeenCalledWith("change-cancel");
   });
 
   it("stages create and edit tools for approval", async () => {
