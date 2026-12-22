@@ -27,6 +27,7 @@ interface UIActions {
   setReduceMotion: (enabled: boolean) => void;
   setActiveProjectId: (projectId: string | null) => void;
   setActiveChatId: (chatId: string | null) => void;
+  startNewTask: () => void;
   setSelectedModel: (model: SelectedModel | null) => void;
   resetUiPreferences: () => void;
 }
@@ -64,6 +65,7 @@ export const useUIStore = create<UIStore>()(
           activeChatId: state.activeProjectId === activeProjectId ? state.activeChatId : null,
         })),
       setActiveChatId: (activeChatId) => set({ activeChatId }),
+      startNewTask: () => set({ view: "chat", activeChatId: null, mobileSidebarOpen: false }),
       setSelectedModel: (selectedModel) => set({ selectedModel }),
       resetUiPreferences: () => set({ ...initialUIState }),
     }),

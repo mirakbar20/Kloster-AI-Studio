@@ -117,22 +117,26 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Testing and verification
 
-- `pnpm --filter @kloster/desktop test` — 21 Vitest files, 66 tests: UI store behavior and
+- `pnpm --filter @kloster/desktop test` — 41 Vitest files, 386 tests: UI store behavior and
   persistence, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
-  command proposal selection, test-summary parsing, native agent tool calls, chat streaming and
-  message persistence, provider settings, agent/staged/command tools, and desktop command payloads.
-- `pnpm --filter @kloster/desktop test:e2e` — 7 Playwright tests against installed Edge: desktop
-  navigation, mobile sidebar/context-panel overlays, skip-link focus, and axe WCAG 2.2 A/AA scans of
-  Home, Settings, and mobile Home. The automated scans report zero violations.
-- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 92 active Rust tests: migrations
-  (including v1→v2 upgrade), canonical path grants, traversal/symlink rejection, command cwd escape
-  and approval-state checks, protected staging paths, project/file/chat/message repositories,
-  file-backed reopen persistence, missing-grant fail-closed behavior, attachment path validation,
-  provider request/event parsing, model catalogs, error redaction, and an end-to-end SSE stream
-  against a local test server. File-backed reopen tests restore projects, chat shells, messages,
-  provider/model metadata, and attachments. A separate ignored test verifies the OS credential-vault
-  round-trip on the developer machine (Windows verified).
+  shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows
+  including lease heartbeat, cancellation, recovery, snapshot refresh, critical-state compaction,
+  uncertain IPC reconciliation, terminal-run polling/detail merge, command cancellation semantics,
+  chat streaming and message persistence, provider settings, and desktop command payloads.
+- `pnpm --filter @kloster/desktop test:e2e` — 41 Playwright tests against installed Edge: desktop
+  navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
+  including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
+- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 332 active Rust tests (plus 1
+  ignored credential-vault test): migrations (including v1→v9 upgrades), canonical path grants,
+  traversal/symlink rejection, command cwd escape and approval-state checks, durable file/command
+  lifecycles, read-only observation tools, deterministic E1/E6/E7 and context-envelope/snapshot/
+  dispatch-once/manifest-mismatch evaluations, shared context budget accounting, snapshot V1
+  native builder/validator, resume refresh, one-time provider dispatch authorization, lease
+  renewal/cancel fencing, single-instance lock contention, late operation/command outcomes,
+  unknown-state reconciliation, in-session recovery, workspace fingerprints, provider
+  timeout/cancellation races, provider request/event parsing, model catalogs, error redaction,
+  and an end-to-end SSE stream against a local test server.
 - A packaged-app audit over WebView2 CDP confirmed the Tauri runtime, no console/page errors, and
   zero axe violations on Home, Projects, and Settings under the production CSP.
 - Live QA against the configured OpenAI-compatible endpoint validated 174 provider-reported models

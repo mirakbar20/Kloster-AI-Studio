@@ -1,5 +1,8 @@
 use crate::AppState;
-use crate::db::now_millis;
+use crate::db::{begin_immediate_transaction, now_millis};
+use crate::durable_agent::{
+    LEGACY_DURABLE_GUARD_CODE, ensure_legacy_agent_run_allowed, ensure_legacy_staged_change_allowed,
+};
 use crate::error::{CommandError, CommandResult};
 use crate::files::is_sensitive_relative_path;
 use crate::path_guard::{canonicalize_grant_root, resolve_project_path};
@@ -9,7 +12,7 @@ use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
 use uuid::Uuid;
 
-const MAX_CONTENT_BYTES: usize = 1024 * 1024;
+pub(crate) const MAX_CONTENT_BYTES: usize = 1024 * 1024;
 pub const RESOLVED_RETENTION_MS: i64 = 30 * 24 * 60 * 60 * 1000;
 
 #[derive(Debug, Clone, Serialize)]
@@ -65,9 +68,15 @@ fn row_to_stored(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredChange> {
 fn find_change(connection: &Connection, id: &str) -> CommandResult<StoredChange> {
     connection
         .query_row(
-            "SELECT id, project_id, chat_id, agent_run_id, relative_path, change_kind,
-                    base_hash, base_content, proposed_content, status, error, created_at, updated_at
-             FROM staged_changes WHERE id = ?1",
+            "SELECT s.id, s.project_id, s.chat_id, s.agent_run_id, s.relative_path, s.change_kind,
+                    s.base_hash, s.base_content, s.proposed_content, s.status, s.error,
+                    s.created_at, s.updated_at
+             FROM staged_changes s
+             JOIN projects p ON p.id = s.project_id
+             LEFT JOIN chats c ON c.id = s.chat_id
+             WHERE s.id = ?1
+               AND p.archived_at IS NULL
+               AND (s.chat_id IS NULL OR (c.id IS NOT NULL AND c.archived_at IS NULL))",
             params![id],
             row_to_stored,
         )
@@ -88,7 +97,7 @@ fn detail(change: StoredChange) -> StagedChangeDetail {
     }
 }
 
-fn validate_content(content: &str) -> CommandResult<()> {
+pub(crate) fn validate_content(content: &str) -> CommandResult<()> {
     if content.len() > MAX_CONTENT_BYTES {
         return Err(CommandError::new(
             "file_too_large",
@@ -106,11 +115,11 @@ fn validate_content(content: &str) -> CommandResult<()> {
     Ok(())
 }
 
-fn hash_content(content: &str) -> String {
+pub(crate) fn hash_content(content: &str) -> String {
     hex::encode(Sha256::digest(content.as_bytes()))
 }
 
-fn read_text_file(path: &Path) -> CommandResult<String> {
+pub(crate) fn read_text_file(path: &Path) -> CommandResult<String> {
     let metadata = std::fs::metadata(path)?;
 
     if !metadata.is_file() {
@@ -140,7 +149,7 @@ fn read_text_file(path: &Path) -> CommandResult<String> {
         .map_err(|_| CommandError::new("invalid_utf8", "The file is not valid UTF-8 text."))
 }
 
-fn new_file_target(root: &Path, relative_path: &str) -> CommandResult<PathBuf> {
+pub(crate) fn new_file_target(root: &Path, relative_path: &str) -> CommandResult<PathBuf> {
     let relative = Path::new(relative_path);
 
     if relative.is_absolute() {
@@ -189,7 +198,11 @@ fn new_file_target(root: &Path, relative_path: &str) -> CommandResult<PathBuf> {
     Ok(target)
 }
 
-fn write_atomic(target: &Path, content: &str, preserve_from: Option<&Path>) -> CommandResult<()> {
+pub(crate) fn write_atomic(
+    target: &Path,
+    content: &str,
+    preserve_from: Option<&Path>,
+) -> CommandResult<()> {
     let parent = target
         .parent()
         .ok_or_else(|| CommandError::invalid_path("The target path has no parent folder."))?;
@@ -235,7 +248,8 @@ fn validate_association(
     if let Some(chat_id) = chat_id {
         let owner: Option<String> = connection
             .query_row(
-                "SELECT project_id FROM chats WHERE id = ?1",
+                "SELECT c.project_id FROM chats c JOIN projects p ON p.id = c.project_id
+                 WHERE c.id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL",
                 params![chat_id],
                 |row| row.get(0),
             )
@@ -250,22 +264,31 @@ fn validate_association(
     }
 
     if let Some(run_id) = agent_run_id {
-        let owner: Option<String> = connection
+        let owner: Option<(String, String)> = connection
             .query_row(
-                "SELECT c.project_id
+                "SELECT c.project_id, r.workflow_kind
                  FROM agent_runs r JOIN chats c ON c.id = r.chat_id
-                 WHERE r.id = ?1",
+                 JOIN projects p ON p.id = c.project_id
+                 WHERE r.id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL",
                 params![run_id],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()?;
 
-        if owner.as_deref() != Some(project_id) {
+        if owner.as_ref().map(|(project, _)| project.as_str()) != Some(project_id) {
             return Err(CommandError::new(
                 "agent_run_not_found",
                 "The agent run does not belong to this project.",
             ));
         }
+
+        if owner.is_some_and(|(_, kind)| kind == "durable") {
+            return Err(CommandError::new(
+                LEGACY_DURABLE_GUARD_CODE,
+                "Legacy staging IPC cannot stage changes for a durable agent run.",
+            ));
+        }
+        ensure_legacy_agent_run_allowed(connection, run_id)?;
     }
 
     Ok(())
@@ -369,12 +392,18 @@ pub fn list_pending(
     connection: &Connection,
     project_id: &str,
 ) -> CommandResult<Vec<StagedChangeSummary>> {
+    crate::projects::find_project(connection, project_id)?;
     let mut statement = connection.prepare(
-        "SELECT id, project_id, chat_id, agent_run_id, relative_path, change_kind,
-                base_hash, base_content, proposed_content, status, error, created_at, updated_at
-         FROM staged_changes
-         WHERE project_id = ?1 AND status = 'pending'
-         ORDER BY created_at DESC",
+        "SELECT s.id, s.project_id, s.chat_id, s.agent_run_id, s.relative_path, s.change_kind,
+                s.base_hash, s.base_content, s.proposed_content, s.status, s.error,
+                s.created_at, s.updated_at
+         FROM staged_changes s
+         JOIN projects p ON p.id = s.project_id
+         LEFT JOIN chats c ON c.id = s.chat_id
+         WHERE s.project_id = ?1 AND s.status = 'pending'
+           AND p.archived_at IS NULL
+           AND (s.chat_id IS NULL OR (c.id IS NOT NULL AND c.archived_at IS NULL))
+         ORDER BY s.created_at DESC",
     )?;
     let changes = statement
         .query_map(params![project_id], row_to_stored)?
@@ -419,47 +448,65 @@ fn ensure_current_base(
 }
 
 pub fn apply_change(connection: &Connection, id: &str) -> CommandResult<StagedChangeSummary> {
-    let change = find_change(connection, id)?;
+    let transaction = begin_immediate_transaction(connection)?;
+    let outcome = (|| -> CommandResult<StagedChangeSummary> {
+        let change = find_change(&transaction, id)?;
+        ensure_legacy_staged_change_allowed(&transaction, id)?;
 
-    if change.summary.status != "pending" {
-        return Err(CommandError::new(
-            "change_not_pending",
-            "This change is no longer pending.",
-        ));
+        if change.summary.status != "pending" {
+            return Err(CommandError::new(
+                "change_not_pending",
+                "This change is no longer pending.",
+            ));
+        }
+
+        let root = crate::projects::project_root(&transaction, &change.summary.project_id)?;
+        let canonical_root = canonicalize_grant_root(root.to_str().unwrap_or_default())?;
+
+        match change.summary.change_kind.as_str() {
+            "create" => {
+                let target = new_file_target(&canonical_root, &change.summary.relative_path)?;
+                write_atomic(&target, &change.proposed_content, None)?;
+            }
+            "delete" => {
+                let target = resolve_project_path(&canonical_root, &change.summary.relative_path)?;
+                ensure_current_base(&transaction, id, &change, &target)?;
+                std::fs::remove_file(&target)?;
+            }
+            _ => {
+                let target = resolve_project_path(&canonical_root, &change.summary.relative_path)?;
+                ensure_current_base(&transaction, id, &change, &target)?;
+                write_atomic(&target, &change.proposed_content, Some(&target))?;
+            }
+        }
+
+        transaction.execute(
+            "UPDATE staged_changes
+             SET status = 'accepted', error = NULL, updated_at = ?1
+             WHERE id = ?2",
+            params![now_millis(), id],
+        )?;
+        Ok(find_change(&transaction, id)?.summary)
+    })();
+
+    match outcome {
+        Ok(summary) => {
+            transaction.commit()?;
+            Ok(summary)
+        }
+        Err(error) if error.code == "file_conflict" => {
+            transaction.commit()?;
+            Err(error)
+        }
+        Err(error) => Err(error),
     }
-
-    let root = crate::projects::project_root(connection, &change.summary.project_id)?;
-    let canonical_root = canonicalize_grant_root(root.to_str().unwrap_or_default())?;
-
-    match change.summary.change_kind.as_str() {
-        "create" => {
-            let target = new_file_target(&canonical_root, &change.summary.relative_path)?;
-            write_atomic(&target, &change.proposed_content, None)?;
-        }
-        "delete" => {
-            let target = resolve_project_path(&canonical_root, &change.summary.relative_path)?;
-            ensure_current_base(connection, id, &change, &target)?;
-            std::fs::remove_file(&target)?;
-        }
-        _ => {
-            let target = resolve_project_path(&canonical_root, &change.summary.relative_path)?;
-            ensure_current_base(connection, id, &change, &target)?;
-            write_atomic(&target, &change.proposed_content, Some(&target))?;
-        }
-    }
-
-    connection.execute(
-        "UPDATE staged_changes
-         SET status = 'accepted', error = NULL, updated_at = ?1
-         WHERE id = ?2",
-        params![now_millis(), id],
-    )?;
-
-    Ok(find_change(connection, id)?.summary)
 }
 
 pub fn reject_change(connection: &Connection, id: &str) -> CommandResult<StagedChangeSummary> {
-    let updated = connection.execute(
+    let transaction = begin_immediate_transaction(connection)?;
+    find_change(&transaction, id)?;
+    ensure_legacy_staged_change_allowed(&transaction, id)?;
+    let updated = transaction.execute(
         "UPDATE staged_changes
          SET status = 'rejected', error = NULL, updated_at = ?1
          WHERE id = ?2 AND status = 'pending'",
@@ -473,13 +520,29 @@ pub fn reject_change(connection: &Connection, id: &str) -> CommandResult<StagedC
         ));
     }
 
-    Ok(find_change(connection, id)?.summary)
+    let summary = find_change(&transaction, id)?.summary;
+    transaction.commit()?;
+
+    Ok(summary)
 }
 
 pub fn prune_resolved(connection: &Connection, older_than: i64) -> CommandResult<usize> {
     let removed = connection.execute(
         "DELETE FROM staged_changes
-         WHERE status IN ('accepted', 'rejected', 'conflict') AND updated_at < ?1",
+         WHERE status IN ('accepted', 'rejected', 'conflict')
+           AND updated_at < ?1
+           AND (
+               agent_run_id IS NULL
+               OR NOT EXISTS (
+                   SELECT 1 FROM agent_runs r
+                   WHERE r.id = staged_changes.agent_run_id
+                     AND r.workflow_kind = 'durable'
+               )
+           )
+           AND NOT EXISTS (
+               SELECT 1 FROM agent_pending_operations op
+               WHERE op.staged_change_id = staged_changes.id
+           )",
         params![older_than],
     )?;
 

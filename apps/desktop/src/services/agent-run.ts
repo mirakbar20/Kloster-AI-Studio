@@ -1,10 +1,8 @@
 import {
+  AGENT_CONTROL_TOOL_DEFINITIONS,
   buildAgentSystemPrompt,
-  FINISH_TOOL_NAME,
-  PLAN_TOOL_NAME,
   runAgentLoop,
   type AgentLoopResult,
-  type AgentToolDefinition,
 } from "@kloster/agent-core";
 import type { SelectedModel, ToolDefinition } from "@kloster/ai-protocol";
 import { appendAgentStep, createAgentRun, updateAgentRun } from "@/services/agent";
@@ -30,41 +28,7 @@ export interface ProjectAgentOutput {
   result: AgentLoopResult;
 }
 
-const AGENT_CONTROL_TOOLS: AgentToolDefinition[] = [
-  {
-    name: PLAN_TOOL_NAME,
-    description:
-      "Record an explicit execution plan with 1-12 concrete steps before any file modification or command proposal. The plan is informational only and does not authorize changes.",
-    parameters: {
-      type: "object",
-      properties: {
-        steps: {
-          type: "array",
-          items: { type: "string" },
-          minItems: 1,
-          maxItems: 12,
-        },
-      },
-      required: ["steps"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: FINISH_TOOL_NAME,
-    description:
-      "Finish the agent run with a concise final summary grounded in the tool results. Required to complete a native-tool run.",
-    parameters: {
-      type: "object",
-      properties: {
-        summary: { type: "string", description: "Concise final summary for the user." },
-      },
-      required: ["summary"],
-      additionalProperties: false,
-    },
-  },
-];
-
-const AGENT_PROVIDER_TOOLS: AgentToolDefinition[] = [...AGENT_TOOLS, ...AGENT_CONTROL_TOOLS];
+const AGENT_PROVIDER_TOOLS = [...AGENT_TOOLS, ...AGENT_CONTROL_TOOL_DEFINITIONS];
 
 export async function runProjectAgent(options: ProjectAgentOptions): Promise<ProjectAgentOutput> {
   const run = await createAgentRun({

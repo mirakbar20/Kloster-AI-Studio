@@ -1,12 +1,13 @@
 import { ArrowRight, ShieldCheck } from "lucide-react";
-import { Composer } from "@/components/chat/composer";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { WORKSPACE_MODES } from "@/lib/workspace-config";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui-store";
 
 export function HomeView() {
   const setView = useUIStore((state) => state.setView);
+  const startNewTask = useUIStore((state) => state.startNewTask);
   const mode = useUIStore((state) => state.composerMode);
   const setMode = useUIStore((state) => state.setComposerMode);
 
@@ -29,7 +30,7 @@ export function HomeView() {
             <span className="text-line-strong" aria-hidden="true">
               /
             </span>
-            <span className="text-ink-subtle">Preview</span>
+            <span className="text-ink-subtle">Local-first</span>
           </div>
 
           <h1 className="mt-5 max-w-2xl text-balance text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.035em] text-foreground md:text-[3.1rem]">
@@ -42,7 +43,16 @@ export function HomeView() {
         </div>
 
         <div className="mt-8 animate-rise [animation-delay:40ms]">
-          <Composer variant="hero" autoFocus />
+          <div className="rounded-2xl border border-line-strong bg-surface/80 p-5 shadow-composer backdrop-blur">
+            <p className="max-w-xl text-sm leading-6 text-ink-muted">
+              Pick a working mode below, then open Chat to use the composer, select a model, and
+              attach project files.
+            </p>
+            <Button type="button" variant="primary" onClick={startNewTask} className="mt-4">
+              Open Chat to start a task
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
         </div>
 
         <div className="mt-7 grid gap-2.5 sm:grid-cols-3">

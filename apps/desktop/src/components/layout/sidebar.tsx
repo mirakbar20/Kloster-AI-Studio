@@ -19,9 +19,11 @@ import { Kbd } from "@/components/ui/kbd";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useChats } from "@/hooks/use-chats";
+import { useAiProviders } from "@/hooks/use-ai";
 import { useMessageSearch } from "@/hooks/use-messages";
 import { useActiveProject } from "@/hooks/use-projects";
 import { cn, formatRelativeTime, shortcutLabel } from "@/lib/utils";
+import { isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
 
 const NAV_ITEMS: { view: "home" | "projects"; label: string; icon: LucideIcon }[] = [
@@ -93,9 +95,50 @@ export function Sidebar() {
   const setMobileSidebarOpen = useUIStore((state) => state.setMobileSidebarOpen);
   const activeChatId = useUIStore((state) => state.activeChatId);
   const setActiveChatId = useUIStore((state) => state.setActiveChatId);
+  const startNewTask = useUIStore((state) => state.startNewTask);
+  const selectedModel = useUIStore((state) => state.selectedModel);
+  const desktop = isDesktopRuntime();
+  const providers = useAiProviders();
+  const configuredProviders = (providers.data ?? []).filter((provider) => provider.configured);
+  const selectedProvider = selectedModel
+    ? (configuredProviders.find((provider) => provider.id === selectedModel.provider) ?? null)
+    : null;
+  const knownProvider = selectedModel
+    ? ((providers.data ?? []).find((provider) => provider.id === selectedModel.provider) ?? null)
+    : null;
   const { project } = useActiveProject();
   const chats = useChats(project?.id ?? null);
   const [conversationQuery, setConversationQuery] = useState("");
+
+  let modelStatusTitle: string;
+  let modelStatusDetail: string;
+
+  if (!desktop) {
+    modelStatusTitle = "Desktop app required";
+    modelStatusDetail = "Providers connect in the desktop app";
+  } else if (providers.isPending) {
+    modelStatusTitle = "Checking providers…";
+    modelStatusDetail = "Reading OS credential vault";
+  } else if (providers.isError) {
+    modelStatusTitle = "Provider status unavailable";
+    modelStatusDetail = "Open settings to retry";
+  } else if (selectedModel && selectedProvider) {
+    modelStatusTitle = selectedModel.displayName;
+    modelStatusDetail = `${selectedProvider.displayName} connected`;
+  } else if (selectedModel) {
+    modelStatusTitle = "Selected model unavailable";
+    modelStatusDetail = knownProvider
+      ? `${knownProvider.displayName} not connected`
+      : `${selectedModel.provider} not configured`;
+  } else if (configuredProviders.length > 0) {
+    modelStatusTitle = "No model selected";
+    modelStatusDetail = `${configuredProviders.length} provider${
+      configuredProviders.length === 1 ? "" : "s"
+    } connected`;
+  } else {
+    modelStatusTitle = "No provider connected";
+    modelStatusDetail = "Add a provider key in settings";
+  }
 
   const normalizedQuery = conversationQuery.trim().toLowerCase();
   const deferredQuery = useDeferredValue(conversationQuery).trim();
@@ -126,7 +169,7 @@ export function Sidebar() {
         <LogoMark className="size-7 shrink-0" />
         <div className={cn("min-w-0 flex-1 pl-2.5", collapsed && "md:hidden")}>
           <p className="truncate text-sm font-semibold tracking-tight text-foreground">Kloster</p>
-          <p className="truncate text-2xs leading-4 text-ink-subtle">AI Studio · Preview</p>
+          <p className="truncate text-2xs leading-4 text-ink-subtle">AI coding workspace</p>
         </div>
         <button
           type="button"
@@ -164,7 +207,7 @@ export function Sidebar() {
       <div className={cn("px-2.5 pt-3", collapsed && "md:px-2")}>
         <button
           type="button"
-          onClick={() => setView("chat")}
+          onClick={startNewTask}
           className={cn(
             "inline-flex h-9 w-full items-center justify-start gap-2 rounded-md bg-accent px-3 text-sm font-medium text-accent-foreground shadow-sm transition-colors hover:bg-accent-strong",
             collapsed && "md:justify-center md:px-0",
@@ -333,17 +376,24 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => setView("settings")}
+          title={`${modelStatusTitle} — ${modelStatusDetail}`}
           className={cn(
             "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-white/[0.035]",
             collapsed && "md:justify-center md:px-0",
           )}
         >
           <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-line bg-white/[0.03]">
-            <Sparkles className="size-3.5 text-ink-subtle" aria-hidden="true" />
+            <Sparkles
+              className={cn(
+                "size-3.5",
+                selectedModel && selectedProvider ? "text-success" : "text-ink-subtle",
+              )}
+              aria-hidden="true"
+            />
           </span>
           <span className={cn("min-w-0 flex-1", collapsed && "md:hidden")}>
-            <span className="block truncate text-xs text-foreground">No model connected</span>
-            <span className="block truncate text-2xs text-ink-subtle">Connect a provider</span>
+            <span className="block truncate text-xs text-foreground">{modelStatusTitle}</span>
+            <span className="block truncate text-2xs text-ink-subtle">{modelStatusDetail}</span>
           </span>
           <ChevronRight
             className={cn("size-3.5 shrink-0 text-ink-subtle", collapsed && "md:hidden")}

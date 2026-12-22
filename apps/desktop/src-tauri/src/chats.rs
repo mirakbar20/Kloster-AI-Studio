@@ -1,5 +1,6 @@
 use crate::AppState;
-use crate::db::now_millis;
+use crate::db::{begin_immediate_transaction, now_millis};
+use crate::durable_agent::freeze_runs_for_archived_chat;
 use crate::error::{CommandError, CommandResult};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
@@ -48,7 +49,7 @@ fn validate_title(raw: Option<&str>) -> CommandResult<String> {
 fn project_exists(connection: &Connection, project_id: &str) -> CommandResult<()> {
     let exists: Option<i64> = connection
         .query_row(
-            "SELECT 1 FROM projects WHERE id = ?1",
+            "SELECT 1 FROM projects WHERE id = ?1 AND archived_at IS NULL",
             params![project_id],
             |row| row.get(0),
         )
@@ -69,10 +70,11 @@ pub fn list_chats_for_project(
     project_id: &str,
 ) -> CommandResult<Vec<ChatShell>> {
     let mut statement = connection.prepare(
-        "SELECT id, project_id, title, created_at, updated_at
-         FROM chats
-         WHERE project_id = ?1
-         ORDER BY updated_at DESC, created_at DESC, title COLLATE NOCASE",
+        "SELECT c.id, c.project_id, c.title, c.created_at, c.updated_at
+         FROM chats c
+         JOIN projects p ON p.id = c.project_id
+         WHERE c.project_id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL
+         ORDER BY c.updated_at DESC, c.created_at DESC, c.title COLLATE NOCASE",
     )?;
     let chats = statement
         .query_map(params![project_id], row_to_chat)?
@@ -104,8 +106,9 @@ pub fn create_chat_shell(
 pub fn find_chat(connection: &Connection, id: &str) -> CommandResult<ChatShell> {
     connection
         .query_row(
-            "SELECT id, project_id, title, created_at, updated_at
-             FROM chats WHERE id = ?1",
+            "SELECT c.id, c.project_id, c.title, c.created_at, c.updated_at
+             FROM chats c JOIN projects p ON p.id = c.project_id
+             WHERE c.id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL",
             params![id],
             row_to_chat,
         )
@@ -127,7 +130,8 @@ pub fn update_chat_title(
 
     let title = validate_title(Some(title))?;
     let updated = connection.execute(
-        "UPDATE chats SET title = ?1, updated_at = ?2 WHERE id = ?3",
+        "UPDATE chats SET title = ?1, updated_at = ?2
+         WHERE id = ?3 AND archived_at IS NULL",
         params![title, now_millis(), id],
     )?;
 
@@ -142,14 +146,62 @@ pub fn update_chat_title(
 }
 
 pub fn remove_chat(connection: &Connection, id: &str) -> CommandResult<()> {
-    let removed = connection.execute("DELETE FROM chats WHERE id = ?1", params![id])?;
-
-    if removed == 0 {
+    let transaction = begin_immediate_transaction(connection)?;
+    let archived_at: Option<Option<i64>> = transaction
+        .query_row(
+            "SELECT archived_at FROM chats WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(archived_at) = archived_at else {
         return Err(CommandError::new(
             "chat_not_found",
             "The chat no longer exists.",
         ));
+    };
+    if archived_at.is_some() {
+        transaction.commit()?;
+        return Ok(());
     }
+
+    let has_runs: Option<i64> = transaction
+        .query_row(
+            "SELECT 1 FROM agent_runs WHERE chat_id = ?1 LIMIT 1",
+            params![id],
+            |row| row.get(0),
+        )
+        .optional()?;
+
+    if has_runs.is_none() {
+        let removed = transaction.execute(
+            "DELETE FROM chats WHERE id = ?1 AND archived_at IS NULL",
+            params![id],
+        )?;
+        if removed == 0 {
+            return Err(CommandError::new(
+                "chat_not_found",
+                "The chat no longer exists.",
+            ));
+        }
+        transaction.commit()?;
+        return Ok(());
+    }
+
+    let now = now_millis();
+    transaction.execute(
+        "UPDATE chats SET archived_at = ?1, updated_at = ?1
+         WHERE id = ?2 AND archived_at IS NULL",
+        params![now, id],
+    )?;
+    freeze_runs_for_archived_chat(&transaction, id, "chat_archived", now)?;
+    transaction.execute(
+        "UPDATE agent_runs
+         SET cancel_requested_at = COALESCE(cancel_requested_at, ?1), updated_at = ?1
+         WHERE chat_id = ?2 AND workflow_kind = 'legacy' AND status = 'running'",
+        params![now, id],
+    )?;
+    transaction.commit()?;
 
     Ok(())
 }

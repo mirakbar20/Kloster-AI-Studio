@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { DiffViewer } from "@/components/changes/diff-viewer";
+import { DiffPreview, DiffViewer } from "@/components/changes/diff-viewer";
 import type { StagedChangeDetail } from "@/types/staged-change";
 
 const detail: StagedChangeDetail = {
@@ -83,5 +83,85 @@ describe("DiffViewer", () => {
 
     expect(screen.getByText("Conflict")).toBeInTheDocument();
     expect(screen.getByText("File changed")).toBeInTheDocument();
+  });
+});
+
+describe("DiffPreview", () => {
+  it("renders a reusable modify preview without review actions", () => {
+    const { container } = render(
+      <DiffPreview
+        relativePath="src/main.ts"
+        changeKind="modify"
+        baseContent={"const a = 1;\nconst b = 2;\n"}
+        proposedContent={"const a = 1;\nconst b = 3;\n"}
+      />,
+    );
+
+    const preview = screen.getByRole("group", { name: "Diff preview: src/main.ts" });
+    expect(preview).toBeInTheDocument();
+    expect(preview).toHaveTextContent("Modified file");
+    expect(screen.getByText("Modify")).toBeInTheDocument();
+    expect(container.textContent).toContain("+1");
+    expect(container.textContent).toContain("−1");
+    expect(container.textContent).toContain("const b = 2;");
+    expect(container.textContent).toContain("const b = 3;");
+    expect(screen.queryByRole("button", { name: "Accept changes" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
+  });
+
+  it("renders creation lines as additions from empty base", () => {
+    const { container } = render(
+      <DiffPreview
+        relativePath="src/new.ts"
+        changeKind="create"
+        baseContent={null}
+        proposedContent={"export const value = 1;\n"}
+      />,
+    );
+
+    expect(screen.getByRole("group", { name: "Diff preview: src/new.ts" })).toHaveTextContent(
+      "New file",
+    );
+    expect(screen.getByText("Create")).toBeInTheDocument();
+    expect(container.textContent).toContain("+1");
+    expect(container.textContent).toContain("−0");
+    expect(container.textContent).toContain("export const value = 1;");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("renders deletion lines as removals when proposed content is missing", () => {
+    const { container } = render(
+      <DiffPreview
+        relativePath="src/old.ts"
+        changeKind="delete"
+        baseContent={"export const value = 1;\n"}
+        proposedContent={null}
+      />,
+    );
+
+    expect(screen.getByRole("group", { name: "Diff preview: src/old.ts" })).toHaveTextContent(
+      "Delete file",
+    );
+    expect(screen.getByText("Delete")).toBeInTheDocument();
+    expect(container.textContent).toContain("−1");
+    expect(container.textContent).toContain("export const value = 1;");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("truncates long diffs after 1,500 lines", () => {
+    const proposed = Array.from({ length: 1_505 }, (_, index) => `line ${index + 1}`).join("\n");
+
+    render(
+      <DiffPreview
+        relativePath="src/large.ts"
+        changeKind="create"
+        baseContent={null}
+        proposedContent={proposed}
+      />,
+    );
+
+    expect(screen.getByText("Diff display truncated after 1,500 lines.")).toBeInTheDocument();
+    expect(screen.getByText("line 1500")).toBeInTheDocument();
+    expect(screen.queryByText("line 1501")).not.toBeInTheDocument();
   });
 });

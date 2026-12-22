@@ -1,5 +1,6 @@
 use crate::AppState;
-use crate::db::now_millis;
+use crate::db::{begin_immediate_transaction, now_millis};
+use crate::durable_agent::ensure_legacy_agent_run_allowed;
 use crate::error::{CommandError, CommandResult};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
@@ -140,7 +141,7 @@ pub fn interrupt_stale_runs(connection: &Connection) -> CommandResult<()> {
     connection.execute(
         "UPDATE agent_runs
          SET status = 'error', error = 'Interrupted by app restart', updated_at = ?1
-         WHERE status = 'running'",
+         WHERE status = 'running' AND workflow_kind = 'legacy'",
         params![now_millis()],
     )?;
 
@@ -156,10 +157,12 @@ pub fn create_run(
     model_id: Option<&str>,
 ) -> CommandResult<AgentRun> {
     validate_run_fields(goal, mode, provider, model_id)?;
+    let transaction = begin_immediate_transaction(connection)?;
 
-    let exists: Option<i64> = connection
+    let exists: Option<i64> = transaction
         .query_row(
-            "SELECT 1 FROM chats WHERE id = ?1",
+            "SELECT 1 FROM chats c JOIN projects p ON p.id = c.project_id
+             WHERE c.id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL",
             params![chat_id],
             |row| row.get(0),
         )
@@ -175,23 +178,29 @@ pub fn create_run(
     let id = Uuid::new_v4().to_string();
     let now = now_millis();
 
-    connection.execute(
+    transaction.execute(
         "INSERT INTO agent_runs (
             id, chat_id, goal, mode, provider, model_id, status, summary, error,
-            step_count, created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'running', NULL, NULL, 0, ?7, ?7)",
+            step_count, created_at, updated_at, workflow_kind
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'running', NULL, NULL, 0, ?7, ?7, 'legacy')",
         params![id, chat_id, goal.trim(), mode, provider, model_id, now],
     )?;
 
-    find_run(connection, &id)
+    let run = find_run(&transaction, &id)?;
+    transaction.commit()?;
+
+    Ok(run)
 }
 
 pub fn find_run(connection: &Connection, id: &str) -> CommandResult<AgentRun> {
     connection
         .query_row(
-            "SELECT id, chat_id, goal, mode, provider, model_id, status, summary, error,
-                    step_count, created_at, updated_at
-             FROM agent_runs WHERE id = ?1",
+            "SELECT r.id, r.chat_id, r.goal, r.mode, r.provider, r.model_id, r.status, r.summary,
+                    r.error, r.step_count, r.created_at, r.updated_at
+             FROM agent_runs r
+             JOIN chats c ON c.id = r.chat_id
+             JOIN projects p ON p.id = c.project_id
+             WHERE r.id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL",
             params![id],
             row_to_run,
         )
@@ -204,7 +213,12 @@ pub fn list_runs(connection: &Connection, chat_id: &str) -> CommandResult<Vec<Ag
         "SELECT id, chat_id, goal, mode, provider, model_id, status, summary, error,
                 step_count, created_at, updated_at
          FROM agent_runs
-         WHERE chat_id = ?1
+         WHERE chat_id = ?1 AND workflow_kind = 'legacy'
+           AND EXISTS (
+               SELECT 1 FROM chats c JOIN projects p ON p.id = c.project_id
+               WHERE c.id = agent_runs.chat_id
+                 AND c.archived_at IS NULL AND p.archived_at IS NULL
+           )
          ORDER BY created_at DESC
          LIMIT 50",
     )?;
@@ -224,8 +238,10 @@ pub fn insert_step(
     status: &str,
 ) -> CommandResult<AgentStep> {
     validate_step(kind, title, detail, status)?;
+    let transaction = begin_immediate_transaction(connection)?;
+    ensure_legacy_agent_run_allowed(&transaction, run_id)?;
 
-    let run = find_run(connection, run_id)?;
+    let run = find_run(&transaction, run_id)?;
 
     if run.status != "running" {
         return Err(CommandError::new(
@@ -234,7 +250,7 @@ pub fn insert_step(
         ));
     }
 
-    let next_index: i64 = connection.query_row(
+    let next_index: i64 = transaction.query_row(
         "SELECT COALESCE(MAX(step_index), 0) + 1 FROM agent_steps WHERE run_id = ?1",
         params![run_id],
         |row| row.get(0),
@@ -242,7 +258,7 @@ pub fn insert_step(
     let id = Uuid::new_v4().to_string();
     let now = now_millis();
 
-    connection.execute(
+    transaction.execute(
         "INSERT INTO agent_steps (id, run_id, step_index, kind, title, detail, status, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         params![
@@ -256,12 +272,14 @@ pub fn insert_step(
             now
         ],
     )?;
-    connection.execute(
+    transaction.execute(
         "UPDATE agent_runs SET step_count = ?1, updated_at = ?2 WHERE id = ?3",
         params![next_index, now, run_id],
     )?;
+    let step = find_step(&transaction, &id)?;
+    transaction.commit()?;
 
-    find_step(connection, &id)
+    Ok(step)
 }
 
 fn find_step(connection: &Connection, id: &str) -> CommandResult<AgentStep> {
@@ -280,8 +298,13 @@ fn find_step(connection: &Connection, id: &str) -> CommandResult<AgentStep> {
 
 pub fn list_steps(connection: &Connection, run_id: &str) -> CommandResult<Vec<AgentStep>> {
     let mut statement = connection.prepare(
-        "SELECT id, run_id, step_index, kind, title, detail, status, created_at
-         FROM agent_steps WHERE run_id = ?1 ORDER BY step_index ASC",
+        "SELECT s.id, s.run_id, s.step_index, s.kind, s.title, s.detail, s.status, s.created_at
+         FROM agent_steps s
+         JOIN agent_runs r ON r.id = s.run_id
+         JOIN chats c ON c.id = r.chat_id
+         JOIN projects p ON p.id = c.project_id
+         WHERE s.run_id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL
+         ORDER BY s.step_index ASC",
     )?;
     let steps = statement
         .query_map(params![run_id], row_to_step)?
@@ -297,6 +320,9 @@ pub fn update_run(
     summary: Option<&str>,
     error: Option<&str>,
 ) -> CommandResult<AgentRun> {
+    let transaction = begin_immediate_transaction(connection)?;
+    ensure_legacy_agent_run_allowed(&transaction, id)?;
+    find_run(&transaction, id)?;
     if !matches!(status, "running" | "completed" | "cancelled" | "error") {
         return Err(CommandError::new(
             "invalid_agent_run",
@@ -313,10 +339,10 @@ pub fn update_run(
         ));
     }
 
-    let updated = connection.execute(
+    let updated = transaction.execute(
         "UPDATE agent_runs
          SET status = ?1, summary = ?2, error = ?3, updated_at = ?4
-         WHERE id = ?5",
+         WHERE id = ?5 AND workflow_kind = 'legacy'",
         params![status, summary, error, now_millis(), id],
     )?;
 
@@ -327,7 +353,10 @@ pub fn update_run(
         ));
     }
 
-    find_run(connection, id)
+    let run = find_run(&transaction, id)?;
+    transaction.commit()?;
+
+    Ok(run)
 }
 
 #[tauri::command]
@@ -539,6 +568,30 @@ mod tests {
                 remove_chat(connection, &chat_id)?;
                 assert!(list_runs(connection, &chat_id)?.is_empty());
                 assert!(list_steps(connection, &run.id)?.is_empty());
+                assert_eq!(
+                    find_run(connection, &run.id)
+                        .expect_err("archived run")
+                        .code,
+                    "agent_run_not_found"
+                );
+                assert_eq!(
+                    update_run(connection, &run.id, "running", None, None)
+                        .expect_err("archived run update")
+                        .code,
+                    "agent_run_not_found"
+                );
+                let archived_steps: i64 = connection.query_row(
+                    "SELECT COUNT(*) FROM agent_steps WHERE run_id = ?1",
+                    params![run.id],
+                    |row| row.get(0),
+                )?;
+                assert_eq!(archived_steps, 2);
+                let archived_at: Option<i64> = connection.query_row(
+                    "SELECT archived_at FROM chats WHERE id = ?1",
+                    params![chat_id],
+                    |row| row.get(0),
+                )?;
+                assert!(archived_at.is_some());
 
                 Ok(())
             })

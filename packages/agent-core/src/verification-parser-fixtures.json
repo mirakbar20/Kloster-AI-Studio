@@ -1,0 +1,351 @@
+[
+  {
+    "id": "cargo_pass",
+    "input": "running 3 tests\ntest result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;\n",
+    "truncated": false,
+    "expected": {
+      "framework": "cargo",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 1,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "cargo_fail",
+    "input": "---- auth::rejects_expired stdout ----\nthread 'auth::rejects_expired' panicked at src/auth.rs:42\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;\n",
+    "truncated": false,
+    "expected": {
+      "framework": "cargo",
+      "passed": 2,
+      "failed": 1,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": ["auth::rejects_expired"],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "vitest_pass",
+    "input": " Test Files  2 passed (2)\n      Tests  5 passed (5)\n   Duration  0.42s\n",
+    "truncated": false,
+    "expected": {
+      "framework": "vitest",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "vitest_fail",
+    "input": " Test Files  1 failed (1)\n      Tests  2 passed | 1 failed (3)\n FAIL  src/auth.test.ts > rejects expired token\n",
+    "truncated": false,
+    "expected": {
+      "framework": "vitest",
+      "passed": 2,
+      "failed": 1,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": ["src/auth.test.ts > rejects expired token"],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "jest_fail",
+    "input": "Test Suites: 1 failed, 1 total\nTests:       2 failed, 3 passed, 5 total\n  ● login rejects expired token\n",
+    "truncated": false,
+    "expected": {
+      "framework": "jest",
+      "passed": 3,
+      "failed": 2,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": ["login rejects expired token"],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "pytest_fail",
+    "input": "FAILED tests/test_auth.py::test_login - AssertionError: expected 200\n=== 4 passed, 1 failed, 2 skipped in 0.12s ===\n",
+    "truncated": false,
+    "expected": {
+      "framework": "pytest",
+      "passed": 4,
+      "failed": 1,
+      "ignored": 0,
+      "skipped": 2,
+      "failureNames": ["tests/test_auth.py::test_login"],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "pytest_xfail_mixed",
+    "input": "=== 2 passed, 1 xfailed, 1 xpassed in 0.30s ===\n",
+    "truncated": false,
+    "expected": {
+      "framework": "pytest",
+      "passed": 3,
+      "failed": 1,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "low",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "truncated_cargo_marker",
+    "input": "[... output omitted: 800 characters ...]\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;\n",
+    "truncated": false,
+    "expected": {
+      "framework": "cargo",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "low",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": true
+    }
+  },
+  {
+    "id": "truncated_cargo_flag",
+    "input": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;\n",
+    "truncated": true,
+    "expected": {
+      "framework": "cargo",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "low",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": true
+    }
+  },
+  {
+    "id": "truncated_legacy_bytes_marker",
+    "input": "[... output omitted: 800 bytes ...]\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;\n",
+    "truncated": false,
+    "expected": {
+      "framework": "cargo",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "low",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": true
+    }
+  },
+  {
+    "id": "failure_names_bounded",
+    "input": "Test Files  1 failed (1)\n      Tests  2 passed | 1 failed (3)\n FAIL src/a.test.ts > first case 12 ms\n× src/a.test.ts > second case 34ms\n✕ src/a.test.ts > third case 1.5 s\n✗ src/a.test.ts > fourth case 250 ms\n● src/a.test.ts > fifth case 9ms\nFAIL src/a.test.ts > case six\nFAIL src/a.test.ts > case seven\nFAIL src/a.test.ts > case eight\nFAIL src/a.test.ts > case nine\nFAIL src/a.test.ts > case ten\nFAIL suite > abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh 12 ms\nFAIL src/a.test.ts > first case 99 ms\nFAIL src/a.test.ts > twelfth unique\nFAIL src/a.test.ts > thirteenth unique\n",
+    "truncated": false,
+    "expected": {
+      "framework": "vitest",
+      "passed": 2,
+      "failed": 1,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [
+        "src/a.test.ts > first case",
+        "src/a.test.ts > second case",
+        "src/a.test.ts > third case",
+        "src/a.test.ts > fourth case",
+        "src/a.test.ts > fifth case",
+        "src/a.test.ts > case six",
+        "src/a.test.ts > case seven",
+        "src/a.test.ts > case eight",
+        "src/a.test.ts > case nine",
+        "src/a.test.ts > case ten",
+        "suite > abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh",
+        "src/a.test.ts > twelfth unique"
+      ],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "failure_names_cross_framework",
+    "input": "FAILED tests/test_auth.py::test_login - AssertionError: expected 200\nFAIL tests/mixed.py > browser test 1.5s\nERROR tests/test_auth.py::test_setup - fixture error\nXFAIL tests/test_auth.py::test_skipped - known\n=== 4 passed, 1 failed, 2 skipped in 0.12s ===\n",
+    "truncated": false,
+    "expected": {
+      "framework": "pytest",
+      "passed": 4,
+      "failed": 1,
+      "ignored": 0,
+      "skipped": 2,
+      "failureNames": [
+        "tests/test_auth.py::test_login",
+        "tests/mixed.py > browser test",
+        "tests/test_auth.py::test_setup"
+      ],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "cargo_multi_target",
+    "input": "running 2 tests\ntest result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nrunning 1 test\ntest result: ok. 1 passed; 0 failed; 0 ignored; 1 measured; 0 filtered out; finished in 0.02s\n",
+    "truncated": false,
+    "expected": {
+      "framework": "cargo",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "cargo_zero_filtered",
+    "input": "running 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 331 filtered out; finished in 0.00s\n",
+    "truncated": false,
+    "expected": {
+      "framework": "cargo",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "go_no_tests",
+    "input": "ok  \texample.com/pkg\t0.002s [no tests to run]\n",
+    "truncated": false,
+    "expected": {
+      "framework": "generic",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "low",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "go_no_test_files",
+    "input": "?   \texample.com/pkg\t[no test files]\n",
+    "truncated": false,
+    "expected": {
+      "framework": "generic",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "low",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "mocha_zero_passing",
+    "input": "  0 passing (1ms)\n",
+    "truncated": false,
+    "expected": {
+      "framework": "generic",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "low",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "rspec_zero_examples",
+    "input": "0 examples, 0 failures\n",
+    "truncated": false,
+    "expected": {
+      "framework": "generic",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "low",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "mixed_summary_lines",
+    "input": "Tests  2 passed (2)\nTests  1 failed (1)\n",
+    "truncated": false,
+    "expected": {
+      "framework": "vitest",
+      "passed": 2,
+      "failed": 1,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "low",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "spoofed_generic_text",
+    "input": "console.log: mention 12 passed and 1 failed in prose only\n",
+    "truncated": false,
+    "expected": {
+      "framework": "generic",
+      "passed": 12,
+      "failed": 1,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "low",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "compile_error",
+    "input": "error[E0425]: cannot find value `token` in this scope\nerror: could not compile `demo` (bin \"demo\") due to 1 previous error\n",
+    "truncated": false,
+    "expected": null
+  },
+  {
+    "id": "empty_output",
+    "input": "",
+    "truncated": false,
+    "expected": null
+  }
+]

@@ -165,7 +165,7 @@ export function SettingsView() {
           <SettingsSection
             title="Agent permissions"
             description="Guardrails are part of the engine design, not optional toggles."
-            badge="Phase 5"
+            badge="Active"
           >
             <ul className="space-y-2.5">
               {GUARDRAILS.map((guardrail) => {

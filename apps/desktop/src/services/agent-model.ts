@@ -4,13 +4,15 @@ import type {
   AgentModelToolCall,
 } from "@kloster/agent-core";
 import type {
+  AiEvent,
   ChatMessage,
+  GenerationSettings,
   ProviderId,
   StreamRequest,
   ToolCall,
   ToolDefinition,
 } from "@kloster/ai-protocol";
-import { startCompletionStream } from "@/services/ai";
+import { startCompletionStream, type CompletionStreamHandle } from "@/services/ai";
 
 export interface AgentModelConfig {
   provider: ProviderId;
@@ -18,6 +20,12 @@ export interface AgentModelConfig {
   systemInstructions: string;
   fallbackSystemInstructions?: string;
   tools?: ToolDefinition[];
+  settings?: GenerationSettings;
+  startStream?: (
+    request: StreamRequest,
+    onEvent: (event: AiEvent) => void,
+  ) => CompletionStreamHandle;
+  allowToolFallback?: boolean;
 }
 
 export function toChatMessages(messages: AgentModelMessage[]): ChatMessage[] {
@@ -77,11 +85,12 @@ function runCompletion(
       model: config.model,
       messages: toChatMessages(messages),
       systemInstructions,
-      settings: { maxTokens: 2_048, temperature: 0.2 },
+      settings: config.settings ?? { maxTokens: 2_048, temperature: 0.2 },
       ...(tools?.length ? { tools } : {}),
     };
 
-    const handle = startCompletionStream(request, (event) => {
+    const startStream = config.startStream ?? startCompletionStream;
+    const handle = startStream(request, (event) => {
       if (event.type === "text_delta") {
         text += event.text;
       } else if (event.type === "completed") {
@@ -92,17 +101,47 @@ function runCompletion(
           }),
         );
       } else if (event.type === "error") {
-        finish(() => reject(new Error(event.message)));
+        finish(() => {
+          const failure = new Error(event.message) as Error & { code?: string };
+          if ("code" in event && typeof event.code === "string") {
+            failure.code = event.code;
+          }
+          reject(failure);
+        });
       }
     });
 
     cancelStream = handle.cancel;
     void handle.started.catch((error) => {
-      finish(() =>
-        reject(error instanceof Error ? error : new Error("The agent model request failed.")),
-      );
+      finish(() => {
+        const failure =
+          error instanceof Error ? error : new Error("The agent model request failed.");
+        if (
+          typeof error === "object" &&
+          error !== null &&
+          "code" in error &&
+          typeof (error as { code?: unknown }).code === "string"
+        ) {
+          (failure as Error & { code?: string }).code = (error as { code: string }).code;
+        }
+        reject(failure);
+      });
     });
   });
+}
+
+const TOOL_FALLBACK_ERROR_CODES = new Set(["provider_tools_unsupported"]);
+
+export function providerErrorCode(error: unknown): string | null {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof (error as { code?: unknown }).code === "string"
+  ) {
+    return (error as { code: string }).code;
+  }
+  return null;
 }
 
 export function createAgentModelCaller(config: AgentModelConfig) {
@@ -116,7 +155,15 @@ export function createAgentModelCaller(config: AgentModelConfig) {
     try {
       return await runCompletion(config, messages, tools, config.systemInstructions, signal);
     } catch (error) {
-      if (!tools || signal.aborted || hasToolHistory) {
+      const code = providerErrorCode(error);
+      if (
+        config.allowToolFallback === false ||
+        !tools ||
+        signal.aborted ||
+        hasToolHistory ||
+        code === null ||
+        !TOOL_FALLBACK_ERROR_CODES.has(code)
+      ) {
         throw error;
       }
 

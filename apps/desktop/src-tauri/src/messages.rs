@@ -173,9 +173,12 @@ fn row_to_message(row: &rusqlite::Row<'_>) -> rusqlite::Result<Message> {
 fn select_message(connection: &Connection, id: &str) -> CommandResult<Option<Message>> {
     Ok(connection
         .query_row(
-            "SELECT id, chat_id, role, content, provider, model_id, status, error, attachments,
-                    created_at, updated_at
-             FROM messages WHERE id = ?1",
+            "SELECT m.id, m.chat_id, m.role, m.content, m.provider, m.model_id, m.status, m.error,
+                    m.attachments, m.created_at, m.updated_at
+             FROM messages m
+             JOIN chats c ON c.id = m.chat_id
+             JOIN projects p ON p.id = c.project_id
+             WHERE m.id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL",
             params![id],
             row_to_message,
         )
@@ -209,11 +212,13 @@ pub fn list_messages_for_chat(
     chat_id: &str,
 ) -> CommandResult<Vec<Message>> {
     let mut statement = connection.prepare(
-        "SELECT id, chat_id, role, content, provider, model_id, status, error, attachments,
-                created_at, updated_at
-         FROM messages
-         WHERE chat_id = ?1
-         ORDER BY created_at ASC, rowid ASC",
+        "SELECT m.id, m.chat_id, m.role, m.content, m.provider, m.model_id, m.status, m.error,
+                m.attachments, m.created_at, m.updated_at
+         FROM messages m
+         JOIN chats c ON c.id = m.chat_id
+         JOIN projects p ON p.id = c.project_id
+         WHERE m.chat_id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL
+         ORDER BY m.created_at ASC, m.rowid ASC",
     )?;
     let messages = statement
         .query_map(params![chat_id], row_to_message)?
@@ -245,7 +250,8 @@ pub fn insert_message(
 
     let chat_title: Option<String> = connection
         .query_row(
-            "SELECT title FROM chats WHERE id = ?1",
+            "SELECT c.title FROM chats c JOIN projects p ON p.id = c.project_id
+             WHERE c.id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL",
             params![chat_id],
             |row| row.get(0),
         )
@@ -301,13 +307,14 @@ pub fn insert_message(
     match auto_title {
         Some(title) => {
             connection.execute(
-                "UPDATE chats SET title = ?1, updated_at = ?2 WHERE id = ?3",
+                "UPDATE chats SET title = ?1, updated_at = ?2
+                 WHERE id = ?3 AND archived_at IS NULL",
                 params![title, now, chat_id],
             )?;
         }
         None => {
             connection.execute(
-                "UPDATE chats SET updated_at = ?1 WHERE id = ?2",
+                "UPDATE chats SET updated_at = ?1 WHERE id = ?2 AND archived_at IS NULL",
                 params![now, chat_id],
             )?;
         }
@@ -317,7 +324,15 @@ pub fn insert_message(
 }
 
 pub fn remove_message(connection: &Connection, id: &str) -> CommandResult<()> {
-    let removed = connection.execute("DELETE FROM messages WHERE id = ?1", params![id])?;
+    let removed = connection.execute(
+        "DELETE FROM messages
+         WHERE id = ?1
+           AND chat_id IN (
+               SELECT c.id FROM chats c JOIN projects p ON p.id = c.project_id
+               WHERE c.archived_at IS NULL AND p.archived_at IS NULL
+           )",
+        params![id],
+    )?;
 
     if removed == 0 {
         return Err(CommandError::new(
@@ -425,7 +440,9 @@ pub fn search_project_messages(
              FROM messages_fts
              JOIN messages m ON m.rowid = messages_fts.rowid
              JOIN chats c ON c.id = m.chat_id
+             JOIN projects p ON p.id = c.project_id
              WHERE messages_fts MATCH ?1 AND c.project_id = ?2
+               AND c.archived_at IS NULL AND p.archived_at IS NULL
              ORDER BY bm25(messages_fts), m.created_at DESC
              LIMIT 25",
         )?;
@@ -453,7 +470,9 @@ pub fn search_project_messages(
         "SELECT m.id, m.chat_id, c.title, m.role, m.content, m.created_at
          FROM messages m
          JOIN chats c ON c.id = m.chat_id
+         JOIN projects p ON p.id = c.project_id
          WHERE c.project_id = ?1 AND m.content LIKE ?2 ESCAPE '\\'
+           AND c.archived_at IS NULL AND p.archived_at IS NULL
          ORDER BY m.created_at DESC
          LIMIT 25",
     )?;

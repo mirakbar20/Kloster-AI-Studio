@@ -11,7 +11,13 @@ use crate::error::{CommandError, CommandResult};
 use futures_util::StreamExt;
 use reqwest::{Client, RequestBuilder};
 use secrecy::{ExposeSecret, SecretString};
+use std::time::Duration;
 use url::Url;
+
+/// Full-lifecycle bound for a provider request, covering dispatch, response headers, response
+/// body consumption, and the complete SSE stream. A timeout returns `provider_timeout` without
+/// automatic retry and without claiming the provider rolled the request back.
+pub(crate) const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
 
 fn uses_tools(request: &StreamRequest) -> bool {
     request
@@ -27,7 +33,71 @@ fn cancelled_outcome() -> StreamOutcome {
     }
 }
 
+fn request_timeout_error() -> CommandError {
+    CommandError::new(
+        "provider_timeout",
+        "The provider request timed out; its outcome may be unknown.",
+    )
+}
+
+/// Runs one provider request under `DEFAULT_REQUEST_TIMEOUT`.
+///
+/// Cancellation is checked before dispatch, so cancellation before dispatch sends no request.
+/// Once dispatch may have happened, cancellation is raced against the send future, non-streaming
+/// body reads, and the SSE loop; all cancellation paths return the existing cancelled
+/// `StreamOutcome` without retrying. Cancellation after possible dispatch therefore does not prove
+/// the provider skipped the request; the durable attempt remains failed or interrupted.
 pub async fn stream_chat<F>(
+    http: &Client,
+    request: &StreamRequest,
+    base_url: &str,
+    key: Option<&SecretString>,
+    cancellation: &Cancellation,
+    emit: F,
+) -> CommandResult<StreamOutcome>
+where
+    F: Fn(AiEvent) -> CommandResult<()> + Send,
+{
+    stream_chat_with_timeout(
+        http,
+        request,
+        base_url,
+        key,
+        cancellation,
+        DEFAULT_REQUEST_TIMEOUT,
+        emit,
+    )
+    .await
+}
+
+pub(crate) async fn stream_chat_with_timeout<F>(
+    http: &Client,
+    request: &StreamRequest,
+    base_url: &str,
+    key: Option<&SecretString>,
+    cancellation: &Cancellation,
+    request_timeout: Duration,
+    emit: F,
+) -> CommandResult<StreamOutcome>
+where
+    F: Fn(AiEvent) -> CommandResult<()> + Send,
+{
+    if cancellation.is_cancelled() {
+        return Ok(cancelled_outcome());
+    }
+
+    match tokio::time::timeout(
+        request_timeout,
+        run_lifecycle(http, request, base_url, key, cancellation, emit),
+    )
+    .await
+    {
+        Ok(result) => result,
+        Err(_) => Err(request_timeout_error()),
+    }
+}
+
+async fn run_lifecycle<F>(
     http: &Client,
     request: &StreamRequest,
     base_url: &str,
@@ -42,22 +112,27 @@ where
         return Ok(cancelled_outcome());
     }
 
-    let response = build_http_request(http, request, base_url, key)?
-        .send()
-        .await
-        .map_err(|_| network_error(request.provider))?;
+    let request_builder = build_http_request(http, request, base_url, key)?;
+    let response = tokio::select! {
+        biased;
+        _ = cancellation.notified() => return Ok(cancelled_outcome()),
+        result = request_builder.send() => result.map_err(|_| network_error(request.provider))?,
+    };
     let status = response.status();
 
     if !status.is_success() {
-        let body = response.text().await.unwrap_or_default();
+        let Some(body) = read_text_cancellable(response, cancellation).await else {
+            return Ok(cancelled_outcome());
+        };
+        let body = body.unwrap_or_default();
         return Err(http_error(request.provider, status, &body, key));
     }
 
     if uses_tools(request) {
-        let body = response
-            .text()
-            .await
-            .map_err(|_| network_error(request.provider))?;
+        let Some(body) = read_text_cancellable(response, cancellation).await else {
+            return Ok(cancelled_outcome());
+        };
+        let body = body.map_err(|_| network_error(request.provider))?;
         let chunk = match request.provider {
             ProviderId::Openai | ProviderId::OpenaiCompatible => {
                 parse_non_streaming_openai(request.provider, &body, key)?
@@ -89,10 +164,10 @@ where
         .is_some_and(|value| value.contains("text/event-stream"));
 
     if !is_event_stream {
-        let body = response
-            .text()
-            .await
-            .map_err(|_| network_error(request.provider))?;
+        let Some(body) = read_text_cancellable(response, cancellation).await else {
+            return Ok(cancelled_outcome());
+        };
+        let body = body.map_err(|_| network_error(request.provider))?;
 
         let chunk = match request.provider {
             ProviderId::Openai | ProviderId::OpenaiCompatible => {
@@ -182,6 +257,17 @@ where
     }
 
     Ok(outcome)
+}
+
+async fn read_text_cancellable(
+    response: reqwest::Response,
+    cancellation: &Cancellation,
+) -> Option<Result<String, reqwest::Error>> {
+    tokio::select! {
+        biased;
+        _ = cancellation.notified() => None,
+        result = response.text() => Some(result),
+    }
 }
 
 fn build_http_request(

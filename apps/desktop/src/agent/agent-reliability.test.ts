@@ -9,6 +9,7 @@ import {
   type AgentModelResponse,
   type AgentToolDefinition,
   type AgentToolResult,
+  type PrecommittedToolResult,
 } from "@kloster/agent-core";
 import { describe, expect, it, vi } from "vitest";
 
@@ -781,5 +782,309 @@ describe("agent reliability — atomic history trimming", () => {
       100,
     );
     expect(missingResult.ok).toBe(false);
+  });
+});
+
+describe("agent reliability — response-scoped precommitted durable results", () => {
+  const failClosed: AgentToolResult = {
+    ok: false,
+    content: "",
+    error: "Durable mutating operations are not available in Phase 0.2.2.1.",
+    errorCode: "durable_operations_not_implemented",
+  };
+
+  const nativePrecommit = (
+    responseId: string,
+    toolCallId: string,
+    toolName = "create_file",
+  ): PrecommittedToolResult => ({
+    kind: "native",
+    responseId,
+    toolCallId,
+    toolName,
+    result: failClosed,
+  });
+
+  it("consumes a native precommitted result before plan-required or executeTool", async () => {
+    const seenMessages: AgentModelMessage[][] = [];
+    const responses: AgentModelResponse[] = [
+      {
+        text: "Trying a mutation.",
+        responseId: "native-1",
+        toolCalls: [toolCall("mut-1", "create_file", { path: "a.ts", content: "x" })],
+      },
+      {
+        text: "",
+        responseId: "native-2",
+        toolCalls: [finishCall("finish-1", "Handled fail-closed result.")],
+      },
+    ];
+    let index = 0;
+    const executeTool = vi.fn(async () => ({ ok: true, content: "unused" }));
+
+    const { result, events } = await runLoop(
+      async (messages) => {
+        seenMessages.push(structuredClone(messages));
+        return responses[index++];
+      },
+      executeTool,
+      {
+        requirePlan: true,
+        precommittedResults: [nativePrecommit("native-1", "mut-1")],
+      },
+    );
+
+    expect(result.status).toBe("completed");
+    expect(result.summary).toBe("Handled fail-closed result.");
+    expect(executeTool).not.toHaveBeenCalled();
+    expect(events.some((event) => event.detail?.includes("plan_required"))).toBe(false);
+    const toolMessage = seenMessages[1].find(
+      (message) => message.role === "tool" && message.toolCallId === "mut-1",
+    );
+    expect(toolMessage?.content).toBe(
+      "Error: [durable_operations_not_implemented] Durable mutating operations are not available in Phase 0.2.2.1.",
+    );
+  });
+
+  it("keeps tool-budget ordering while consuming precommitted results", async () => {
+    const executeTool = vi.fn(async () => ({ ok: true, content: "unused" }));
+    const result = await runAgentLoop({
+      goal: "Budget test",
+      projectContext: "",
+      tools: [readTool, createTool],
+      callModel: async () => ({
+        text: "",
+        responseId: "budget-1",
+        toolCalls: [
+          toolCall("mut-1", "create_file", { path: "a.ts", content: "x" }),
+          toolCall("mut-2", "edit_file", { path: "a.ts", content: "y" }),
+        ],
+      }),
+      executeTool,
+      onEvent: () => undefined,
+      signal: new AbortController().signal,
+      nativeTools: true,
+      maxToolCalls: 1,
+      precommittedResults: [
+        nativePrecommit("budget-1", "mut-1"),
+        nativePrecommit("budget-1", "mut-2", "edit_file"),
+      ],
+    });
+
+    expect(result.status).toBe("failed");
+    expect(result.errorCode).toBe("tool_budget_exhausted");
+    expect(executeTool).not.toHaveBeenCalled();
+  });
+
+  it("consumes one JSON fallback precommitted result matched by response, tool, and input", async () => {
+    const seenMessages: AgentModelMessage[][] = [];
+    const executeTool = vi.fn(async () => ({ ok: true, content: "unused" }));
+    const responses: AgentModelResponse[] = [
+      {
+        responseId: "json-1",
+        text: JSON.stringify({
+          action: "tool",
+          tool: "create_file",
+          input: { path: "a.ts", content: "x" },
+        }),
+      },
+      {
+        responseId: "json-2",
+        text: JSON.stringify({ action: "finish", summary: "JSON fail-closed handled." }),
+      },
+    ];
+    let index = 0;
+    const { result, events } = await runLoop(
+      async (messages) => {
+        seenMessages.push(structuredClone(messages));
+        return responses[index++];
+      },
+      executeTool,
+      {
+        requirePlan: true,
+        precommittedResults: [
+          {
+            kind: "json",
+            responseId: "json-1",
+            toolName: "create_file",
+            toolInput: { path: "a.ts", content: "x" },
+            result: failClosed,
+          },
+        ],
+      },
+    );
+
+    expect(result.status).toBe("completed");
+    expect(executeTool).not.toHaveBeenCalled();
+    expect(events.some((event) => event.detail?.includes("plan_required"))).toBe(false);
+    const synthetic = seenMessages[1].find(
+      (message) =>
+        message.role === "user" && message.content.startsWith("Tool create_file failed:"),
+    );
+    expect(synthetic?.content).toBe(
+      "Tool create_file failed: [durable_operations_not_implemented] Durable mutating operations are not available in Phase 0.2.2.1.",
+    );
+  });
+
+  it("cannot reuse a native precommitted result for a later response even with the same tool-call id", async () => {
+    const executeTool = vi.fn(async () => ({ ok: true, content: "fresh tool result" }));
+    const responses: AgentModelResponse[] = [
+      {
+        responseId: "turn-1",
+        text: "",
+        toolCalls: [toolCall("shared-id", "read_file", { path: "a.ts" })],
+      },
+      {
+        responseId: "turn-2",
+        text: "",
+        toolCalls: [toolCall("shared-id", "read_file", { path: "b.ts" })],
+      },
+      {
+        responseId: "turn-3",
+        text: "",
+        toolCalls: [finishCall("finish-1", "Done.")],
+      },
+    ];
+    let index = 0;
+
+    const { result } = await runLoop(async () => responses[index++], executeTool, {
+      requirePlan: false,
+      precommittedResults: [
+        {
+          kind: "native",
+          responseId: "turn-1",
+          toolCallId: "shared-id",
+          toolName: "read_file",
+          result: { ok: true, content: "old precommitted result" },
+        },
+      ],
+    });
+
+    expect(result.status).toBe("completed");
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(executeTool).toHaveBeenCalledWith(
+      "read_file",
+      { path: "b.ts" },
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("does not let a precommitted result be consumed twice or revive in a later response", async () => {
+    const executeTool = vi.fn(async () => ({ ok: true, content: "fresh tool result" }));
+    const responses: AgentModelResponse[] = [
+      {
+        responseId: "turn-1",
+        text: "",
+        toolCalls: [toolCall("call-1", "read_file", { path: "a.ts" })],
+      },
+      {
+        responseId: "turn-1",
+        text: "",
+        toolCalls: [toolCall("call-1", "read_file", { path: "a.ts" })],
+      },
+      {
+        responseId: "turn-2",
+        text: "",
+        toolCalls: [finishCall("finish-1", "Done.")],
+      },
+    ];
+    let index = 0;
+
+    const { result } = await runLoop(async () => responses[index++], executeTool, {
+      requirePlan: false,
+      precommittedResults: [
+        {
+          kind: "native",
+          responseId: "turn-1",
+          toolCallId: "call-1",
+          toolName: "read_file",
+          result: { ok: true, content: "precommitted once" },
+        },
+      ],
+    });
+
+    expect(result.status).toBe("completed");
+    expect(executeTool).toHaveBeenCalledTimes(1);
+  });
+
+  it("discards an unmatched precommitted result at the end of its response scope", async () => {
+    const executeTool = vi.fn(async () => ({ ok: true, content: "executed" }));
+    const responses: AgentModelResponse[] = [
+      {
+        responseId: "turn-1",
+        text: "",
+        toolCalls: [toolCall("call-other", "read_file", { path: "other.ts" })],
+      },
+      {
+        responseId: "turn-1",
+        text: "",
+        toolCalls: [toolCall("call-miss", "read_file", { path: "a.ts" })],
+      },
+      {
+        responseId: "turn-2",
+        text: "",
+        toolCalls: [finishCall("finish-1", "Done.")],
+      },
+    ];
+    let index = 0;
+
+    const { result } = await runLoop(async () => responses[index++], executeTool, {
+      requirePlan: false,
+      precommittedResults: [
+        {
+          kind: "native",
+          responseId: "turn-1",
+          toolCallId: "call-miss",
+          toolName: "read_file",
+          result: { ok: true, content: "should be discarded" },
+        },
+      ],
+    });
+
+    expect(result.status).toBe("completed");
+    expect(executeTool).toHaveBeenCalledTimes(2);
+  });
+
+  it("requires response and input match for JSON fallback precommitted results", async () => {
+    const executeTool = vi.fn(async () => ({ ok: true, content: "executed" }));
+    const responses: AgentModelResponse[] = [
+      {
+        responseId: "json-1",
+        text: JSON.stringify({
+          action: "tool",
+          tool: "read_file",
+          input: { path: "other.ts" },
+        }),
+      },
+      {
+        responseId: "json-2",
+        text: JSON.stringify({
+          action: "tool",
+          tool: "read_file",
+          input: { path: "expected.ts" },
+        }),
+      },
+      {
+        responseId: "json-3",
+        text: JSON.stringify({ action: "finish", summary: "Done." }),
+      },
+    ];
+    let index = 0;
+
+    const { result } = await runLoop(async () => responses[index++], executeTool, {
+      requirePlan: false,
+      precommittedResults: [
+        {
+          kind: "json",
+          responseId: "json-1",
+          toolName: "read_file",
+          toolInput: { path: "expected.ts" },
+          result: { ok: true, content: "should not match" },
+        },
+      ],
+    });
+
+    expect(result.status).toBe("completed");
+    expect(executeTool).toHaveBeenCalledTimes(2);
   });
 });

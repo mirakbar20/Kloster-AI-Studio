@@ -10,7 +10,7 @@ import type { WorkspaceView } from "@/types/workspace";
 const VIEW_TITLES: Record<WorkspaceView, string> = {
   home: "Home",
   projects: "Projects",
-  chat: "New task",
+  chat: "Chat",
   settings: "Settings",
 };
 
@@ -52,8 +52,8 @@ export function TopBar() {
 
       <div className="ml-auto flex items-center gap-1.5">
         <Badge variant="outline" className="hidden gap-1.5 lg:inline-flex">
-          <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />
-          Preview build
+          <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
+          {`v${__APP_VERSION__}`}
         </Badge>
         <Tooltip>
           <TooltipTrigger asChild>

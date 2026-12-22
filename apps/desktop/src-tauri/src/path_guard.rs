@@ -32,16 +32,36 @@ pub fn canonicalize_grant_root(raw: &str) -> CommandResult<PathBuf> {
     Ok(canonical)
 }
 
+fn is_reserved_windows_name(segment: &str) -> bool {
+    let trimmed = segment.trim_end_matches([' ', '.']);
+    let base = trimmed
+        .split('.')
+        .next()
+        .unwrap_or(trimmed)
+        .to_ascii_uppercase();
+    matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (base.len() == 4
+            && (base.starts_with("COM") || base.starts_with("LPT"))
+            && base.as_bytes()[3].is_ascii_digit()
+            && base.as_bytes()[3] != b'0')
+}
+
 pub fn resolve_project_path(root: &Path, relative: &str) -> CommandResult<PathBuf> {
     let relative_path = Path::new(relative);
 
-    if relative_path.is_absolute() {
+    if relative_path.is_absolute() || relative.contains(':') {
         return Err(CommandError::outside_project());
     }
 
     for component in relative_path.components() {
         match component {
-            Component::Normal(_) | Component::CurDir => {}
+            Component::Normal(segment) => {
+                let name = segment.to_string_lossy();
+                if name.contains(':') || is_reserved_windows_name(&name) {
+                    return Err(CommandError::outside_project());
+                }
+            }
+            Component::CurDir => {}
             _ => return Err(CommandError::outside_project()),
         }
     }

@@ -1,27 +1,37 @@
 use crate::AppState;
-use crate::db::{Database, now_millis};
+use crate::db::{Database, begin_immediate_transaction, now_millis};
+use crate::durable_agent::{
+    LEGACY_DURABLE_GUARD_CODE, ensure_legacy_agent_run_allowed, ensure_legacy_command_allowed,
+};
 use crate::error::{CommandError, CommandResult};
 use crate::path_guard::resolve_project_path;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::env;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use tauri::ipc::Channel;
 use uuid::Uuid;
+
+#[path = "process_tree.rs"]
+pub(crate) mod process_tree;
+use process_tree::{
+    KILL_CONFIRMATION_GRACE, OUTPUT_DRAIN_GRACE, ProcessTreeChild, ProcessWaitOutcome,
+    TerminationReason,
+};
 
 const MAX_ARGUMENTS: usize = 64;
 const MAX_ARGUMENT_CHARS: usize = 4_096;
 const MAX_TOTAL_ARGUMENT_CHARS: usize = 32_768;
-const MAX_OUTPUT_BYTES: usize = 256 * 1024;
-const DEFAULT_TIMEOUT_SECONDS: i64 = 120;
-const MAX_TIMEOUT_SECONDS: i64 = 300;
+pub(crate) const MAX_OUTPUT_BYTES: usize = 256 * 1024;
+pub(crate) const DEFAULT_TIMEOUT_SECONDS: i64 = 120;
+pub(crate) const MAX_TIMEOUT_SECONDS: i64 = 300;
 
 const SHELL_PROGRAMS: &[&str] = &[
     "cmd",
@@ -130,10 +140,16 @@ fn row_to_command(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredCommand> {
 fn find_command(connection: &Connection, id: &str) -> CommandResult<StoredCommand> {
     connection
         .query_row(
-            "SELECT id, project_id, chat_id, agent_run_id, program, arguments, cwd_relative,
-                    reason, risk_level, status, exit_code, stdout, stderr, output_truncated,
-                    error, timeout_seconds, created_at, started_at, finished_at
-             FROM command_runs WHERE id = ?1",
+            "SELECT cr.id, cr.project_id, cr.chat_id, cr.agent_run_id, cr.program, cr.arguments,
+                    cr.cwd_relative, cr.reason, cr.risk_level, cr.status, cr.exit_code, cr.stdout,
+                    cr.stderr, cr.output_truncated, cr.error, cr.timeout_seconds, cr.created_at,
+                    cr.started_at, cr.finished_at
+             FROM command_runs cr
+             JOIN projects p ON p.id = cr.project_id
+             LEFT JOIN chats c ON c.id = cr.chat_id
+             WHERE cr.id = ?1
+               AND p.archived_at IS NULL
+               AND (cr.chat_id IS NULL OR (c.id IS NOT NULL AND c.archived_at IS NULL))",
             params![id],
             row_to_command,
         )
@@ -150,10 +166,15 @@ fn detail(command: StoredCommand) -> CommandRunDetail {
 }
 
 fn is_shell_program(program: &str) -> bool {
-    SHELL_PROGRAMS.contains(&program.to_lowercase().as_str())
+    let normalized = program
+        .trim()
+        .to_lowercase()
+        .trim_end_matches([' ', '.'])
+        .to_string();
+    SHELL_PROGRAMS.contains(&normalized.as_str())
 }
 
-fn validate_program(program: &str) -> CommandResult<String> {
+pub(crate) fn validate_program(program: &str) -> CommandResult<String> {
     let trimmed = program.trim();
 
     if trimmed.is_empty() || trimmed.chars().count() > 100 {
@@ -190,7 +211,7 @@ fn validate_program(program: &str) -> CommandResult<String> {
     Ok(trimmed.to_string())
 }
 
-fn validate_arguments(arguments: &[String]) -> CommandResult<()> {
+pub(crate) fn validate_arguments(arguments: &[String]) -> CommandResult<()> {
     if arguments.len() > MAX_ARGUMENTS {
         return Err(CommandError::new(
             "invalid_command",
@@ -223,7 +244,7 @@ fn validate_arguments(arguments: &[String]) -> CommandResult<()> {
     Ok(())
 }
 
-fn classify_risk(program: &str, arguments: &[String]) -> &'static str {
+pub(crate) fn classify_risk(program: &str, arguments: &[String]) -> &'static str {
     let program = program.to_lowercase();
     let args = arguments.join(" ").to_lowercase();
     let git = program == "git";
@@ -298,7 +319,7 @@ fn classify_risk(program: &str, arguments: &[String]) -> &'static str {
     "medium"
 }
 
-fn validate_command(
+pub(crate) fn validate_command(
     program: &str,
     arguments: &[String],
     cwd_relative: &str,
@@ -323,7 +344,8 @@ fn validate_association(
     if let Some(chat_id) = chat_id {
         let owner: Option<String> = connection
             .query_row(
-                "SELECT project_id FROM chats WHERE id = ?1",
+                "SELECT c.project_id FROM chats c JOIN projects p ON p.id = c.project_id
+                 WHERE c.id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL",
                 params![chat_id],
                 |row| row.get(0),
             )
@@ -338,20 +360,31 @@ fn validate_association(
     }
 
     if let Some(run_id) = agent_run_id {
-        let owner: Option<String> = connection
+        let owner: Option<(String, String)> = connection
             .query_row(
-                "SELECT c.project_id FROM agent_runs r JOIN chats c ON c.id = r.chat_id WHERE r.id = ?1",
+                "SELECT c.project_id, r.workflow_kind
+                 FROM agent_runs r JOIN chats c ON c.id = r.chat_id
+                 JOIN projects p ON p.id = c.project_id
+                 WHERE r.id = ?1 AND c.archived_at IS NULL AND p.archived_at IS NULL",
                 params![run_id],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()?;
 
-        if owner.as_deref() != Some(project_id) {
+        if owner.as_ref().map(|(project, _)| project.as_str()) != Some(project_id) {
             return Err(CommandError::new(
                 "agent_run_not_found",
                 "The agent run does not belong to this project.",
             ));
         }
+
+        if owner.is_some_and(|(_, kind)| kind == "durable") {
+            return Err(CommandError::new(
+                LEGACY_DURABLE_GUARD_CODE,
+                "Legacy command IPC cannot propose commands for a durable agent run.",
+            ));
+        }
+        ensure_legacy_agent_run_allowed(connection, run_id)?;
     }
 
     Ok(())
@@ -440,13 +473,19 @@ pub fn list_commands(
     connection: &Connection,
     project_id: &str,
 ) -> CommandResult<Vec<CommandRunSummary>> {
+    crate::projects::find_project(connection, project_id)?;
     let mut statement = connection.prepare(
-        "SELECT id, project_id, chat_id, agent_run_id, program, arguments, cwd_relative,
-                reason, risk_level, status, exit_code, stdout, stderr, output_truncated,
-                error, timeout_seconds, created_at, started_at, finished_at
-         FROM command_runs
-         WHERE project_id = ?1
-         ORDER BY created_at DESC
+        "SELECT cr.id, cr.project_id, cr.chat_id, cr.agent_run_id, cr.program, cr.arguments,
+                cr.cwd_relative, cr.reason, cr.risk_level, cr.status, cr.exit_code, cr.stdout,
+                cr.stderr, cr.output_truncated, cr.error, cr.timeout_seconds, cr.created_at,
+                cr.started_at, cr.finished_at
+         FROM command_runs cr
+         JOIN projects p ON p.id = cr.project_id
+         LEFT JOIN chats c ON c.id = cr.chat_id
+         WHERE cr.project_id = ?1
+           AND p.archived_at IS NULL
+           AND (cr.chat_id IS NULL OR (c.id IS NOT NULL AND c.archived_at IS NULL))
+         ORDER BY cr.created_at DESC
          LIMIT 100",
     )?;
     let runs = statement
@@ -462,7 +501,10 @@ pub fn get_command(connection: &Connection, id: &str) -> CommandResult<CommandRu
 }
 
 pub fn reject_command(connection: &Connection, id: &str) -> CommandResult<CommandRunSummary> {
-    let updated = connection.execute(
+    let transaction = begin_immediate_transaction(connection)?;
+    find_command(&transaction, id)?;
+    ensure_legacy_command_allowed(&transaction, id)?;
+    let updated = transaction.execute(
         "UPDATE command_runs
          SET status = 'rejected', finished_at = ?1
          WHERE id = ?2 AND status = 'pending'",
@@ -476,12 +518,15 @@ pub fn reject_command(connection: &Connection, id: &str) -> CommandResult<Comman
         ));
     }
 
-    Ok(find_command(connection, id)?.summary)
+    let summary = find_command(&transaction, id)?.summary;
+    transaction.commit()?;
+
+    Ok(summary)
 }
 
 struct RunningProcess {
     cancel: Arc<AtomicBool>,
-    child: Arc<Mutex<Child>>,
+    process: Arc<Mutex<ProcessTreeChild>>,
 }
 
 pub struct CommandRuntime {
@@ -508,20 +553,20 @@ impl CommandRuntime {
     }
 
     pub fn cancel(&self, id: &str) -> bool {
-        let Ok(running) = self.running.lock() else {
-            return false;
+        let process = {
+            let Ok(running) = self.running.lock() else {
+                return false;
+            };
+
+            let Some(process) = running.get(id) else {
+                return false;
+            };
+
+            process.cancel.store(true, Ordering::SeqCst);
+            process.process.clone()
         };
 
-        let Some(process) = running.get(id) else {
-            return false;
-        };
-
-        process.cancel.store(true, Ordering::SeqCst);
-
-        if let Ok(mut child) = process.child.lock() {
-            let _ = child.kill();
-        }
-
+        process_tree::terminate_now(&process);
         true
     }
 }
@@ -539,6 +584,7 @@ pub(crate) fn resolve_program(program: &str) -> CommandResult<ResolvedProgram> {
         let direct = directory.join(program);
 
         if direct.is_file() {
+            ensure_resolved_program_allowed(&direct)?;
             return Ok(resolved_program(direct));
         }
 
@@ -549,6 +595,7 @@ pub(crate) fn resolve_program(program: &str) -> CommandResult<ResolvedProgram> {
             let candidate = directory.join(format!("{program}{extension}"));
 
             if candidate.is_file() {
+                ensure_resolved_program_allowed(&candidate)?;
                 return Ok(resolved_program(candidate));
             }
         }
@@ -558,6 +605,22 @@ pub(crate) fn resolve_program(program: &str) -> CommandResult<ResolvedProgram> {
         "program_not_found",
         format!("Program '{program}' was not found on PATH."),
     ))
+}
+
+fn ensure_resolved_program_allowed(path: &Path) -> CommandResult<()> {
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return Err(CommandError::new(
+            "invalid_command",
+            "The resolved program name is invalid.",
+        ));
+    };
+    if is_shell_program(name) {
+        return Err(CommandError::new(
+            "shell_not_allowed",
+            "Shell interpreters cannot be executed directly.",
+        ));
+    }
+    Ok(())
 }
 
 fn resolved_program(path: PathBuf) -> ResolvedProgram {
@@ -619,7 +682,7 @@ pub(crate) fn apply_safe_environment(command: &mut Command) {
     }
 }
 
-fn build_process(
+pub(crate) fn build_process(
     program: &str,
     arguments: &[String],
     cwd: &Path,
@@ -673,51 +736,223 @@ fn build_process(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+
     Ok((command, timeout_seconds))
 }
 
-fn read_capped_stream<R: Read>(
+#[allow(dead_code)]
+#[derive(Debug, Clone, Default)]
+pub(crate) struct CapturedOutput {
+    pub text: String,
+    pub total_chars: usize,
+    pub total_bytes: usize,
+    pub truncated: bool,
+    pub head: String,
+    pub tail: String,
+    pub omitted_chars: usize,
+}
+
+const OUTPUT_MARKER_RESERVE_BYTES: usize = 128;
+
+fn floor_char_boundary(input: &str, max_bytes: usize) -> usize {
+    let mut index = max_bytes.min(input.len());
+    while index > 0 && !input.is_char_boundary(index) {
+        index -= 1;
+    }
+    index
+}
+
+fn ceil_char_boundary(input: &str, min_bytes: usize) -> usize {
+    let mut index = min_bytes.min(input.len());
+    while index < input.len() && !input.is_char_boundary(index) {
+        index += 1;
+    }
+    index
+}
+
+struct BoundedStreamCapture {
+    cap_bytes: usize,
+    head_budget: usize,
+    tail_budget: usize,
+    full: String,
+    head: String,
+    tail_chunks: VecDeque<String>,
+    tail_bytes: usize,
+    total_chars: usize,
+    total_bytes: usize,
+    truncated: bool,
+}
+
+impl BoundedStreamCapture {
+    fn new(cap_bytes: usize) -> Self {
+        let usable = cap_bytes.saturating_sub(OUTPUT_MARKER_RESERVE_BYTES);
+        let side_budget = (usable / 2).max(64);
+        Self {
+            cap_bytes,
+            head_budget: side_budget,
+            tail_budget: side_budget,
+            full: String::new(),
+            head: String::new(),
+            tail_chunks: VecDeque::new(),
+            tail_bytes: 0,
+            total_chars: 0,
+            total_bytes: 0,
+            truncated: false,
+        }
+    }
+
+    fn push_tail_str(&mut self, chunk: &str) {
+        if chunk.is_empty() {
+            return;
+        }
+        self.tail_chunks.push_back(chunk.to_string());
+        self.tail_bytes += chunk.len();
+        while self.tail_bytes > self.tail_budget {
+            let excess = self.tail_bytes - self.tail_budget;
+            let Some(front) = self.tail_chunks.front_mut() else {
+                break;
+            };
+            if front.len() <= excess {
+                let removed = self.tail_chunks.pop_front().unwrap_or_default();
+                self.tail_bytes = self.tail_bytes.saturating_sub(removed.len());
+            } else {
+                let cut = ceil_char_boundary(front, excess);
+                front.drain(..cut);
+                self.tail_bytes = self.tail_bytes.saturating_sub(cut);
+            }
+        }
+    }
+
+    fn push(&mut self, chunk: &str) {
+        if chunk.is_empty() {
+            return;
+        }
+        self.total_chars += chunk.chars().count();
+        self.total_bytes += chunk.len();
+        if !self.truncated {
+            if self.full.len() + chunk.len() <= self.cap_bytes {
+                self.full.push_str(chunk);
+                return;
+            }
+            self.truncated = true;
+            let mut combined = std::mem::take(&mut self.full);
+            combined.push_str(chunk);
+            let head_end = floor_char_boundary(&combined, self.head_budget);
+            self.head = combined[..head_end].to_string();
+            let tail_start = ceil_char_boundary(
+                &combined,
+                combined
+                    .len()
+                    .saturating_sub(self.tail_budget)
+                    .max(head_end),
+            );
+            self.tail_chunks.clear();
+            self.tail_bytes = 0;
+            self.push_tail_str(&combined[tail_start..]);
+            return;
+        }
+        self.push_tail_str(chunk);
+    }
+
+    fn finish(self) -> CapturedOutput {
+        if !self.truncated {
+            let total_chars = self.total_chars;
+            let total_bytes = self.total_bytes;
+            let head = self.full.clone();
+            return CapturedOutput {
+                text: self.full,
+                total_chars,
+                total_bytes,
+                truncated: false,
+                head,
+                tail: String::new(),
+                omitted_chars: 0,
+            };
+        }
+        let head = self.head;
+        let tail: String = self.tail_chunks.into_iter().collect();
+        let head_chars = head.chars().count();
+        let tail_chars = tail.chars().count();
+        let omitted_chars = self
+            .total_chars
+            .saturating_sub(head_chars.saturating_add(tail_chars));
+        let marker = format!("[... output omitted: {omitted_chars} characters ...]");
+        let mut text = String::with_capacity(head.len() + tail.len() + marker.len() + 2);
+        text.push_str(&head);
+        if !head.ends_with('\n') {
+            text.push('\n');
+        }
+        text.push_str(&marker);
+        text.push('\n');
+        text.push_str(&tail);
+        debug_assert!(
+            text.len() <= self.cap_bytes,
+            "bounded output exceeded persistence cap: {} > {}",
+            text.len(),
+            self.cap_bytes
+        );
+        CapturedOutput {
+            text,
+            total_chars: self.total_chars,
+            total_bytes: self.total_bytes,
+            truncated: true,
+            head,
+            tail,
+            omitted_chars,
+        }
+    }
+}
+
+pub(crate) fn read_capped_stream<R: Read>(
     mut reader: R,
     cap: usize,
     channel: Option<Channel<CommandStreamEvent>>,
     stream: &'static str,
-) -> (String, bool) {
-    let mut collected = Vec::new();
+) -> CapturedOutput {
+    let mut redactor = crate::output_redaction::StreamRedactor::new();
+    let mut capture = BoundedStreamCapture::new(cap);
+    let mut channel_bytes = 0usize;
     let mut buffer = [0_u8; 8192];
-    let mut truncated = false;
+
+    let mut emit = |chunk: String| {
+        if chunk.is_empty() {
+            return;
+        }
+        capture.push(&chunk);
+        if channel_bytes < cap
+            && let Some(channel) = channel.as_ref()
+        {
+            let event = if stream == "stderr" {
+                CommandStreamEvent::Stderr {
+                    chunk: chunk.clone(),
+                }
+            } else {
+                CommandStreamEvent::Stdout {
+                    chunk: chunk.clone(),
+                }
+            };
+            let _ = channel.send(event);
+            channel_bytes += chunk.len();
+        }
+    };
 
     loop {
         match reader.read(&mut buffer) {
             Ok(0) | Err(_) => break,
             Ok(read) => {
-                let mut streamed = 0usize;
-
-                if collected.len() < cap {
-                    let remaining = cap - collected.len();
-                    let take = read.min(remaining);
-                    collected.extend_from_slice(&buffer[..take]);
-                    truncated |= take < read;
-                    streamed = take;
-                } else {
-                    truncated = true;
-                }
-
-                if streamed > 0 {
-                    if let Some(channel) = channel.as_ref() {
-                        let chunk = String::from_utf8_lossy(&buffer[..streamed]).into_owned();
-                        let event = if stream == "stderr" {
-                            CommandStreamEvent::Stderr { chunk }
-                        } else {
-                            CommandStreamEvent::Stdout { chunk }
-                        };
-                        let _ = channel.send(event);
-                    }
-                }
+                let chunk = redactor.push(&buffer[..read]);
+                emit(chunk);
             }
         }
     }
-
-    (String::from_utf8_lossy(&collected).into_owned(), truncated)
+    let final_chunk = redactor.finish();
+    emit(final_chunk);
+    capture.finish()
 }
 
 #[cfg(test)]
@@ -735,60 +970,79 @@ pub fn approve_command_stream(
     id: &str,
     channel: Option<Channel<CommandStreamEvent>>,
 ) -> CommandResult<CommandRunDetail> {
-    let command = database.with_connection(|connection| find_command(connection, id))?;
+    let (command, root, started_at) = database.with_immediate_transaction(|transaction| {
+        let command = find_command(transaction, id)?;
+        ensure_legacy_command_allowed(transaction, id)?;
 
-    if command.summary.status != "pending" {
-        return Err(CommandError::new(
-            "command_not_pending",
-            "This command is no longer pending.",
-        ));
-    }
+        if command.summary.status != "pending" {
+            return Err(CommandError::new(
+                "command_not_pending",
+                "This command is no longer pending.",
+            ));
+        }
 
-    let root = database.with_connection(|connection| {
-        crate::projects::project_root(connection, &command.summary.project_id)
+        let root = crate::projects::project_root(transaction, &command.summary.project_id)?;
+        let started_at = now_millis();
+        let updated = transaction.execute(
+            "UPDATE command_runs
+             SET status = 'running', started_at = ?1, error = NULL
+             WHERE id = ?2 AND status = 'pending'",
+            params![started_at, id],
+        )?;
+        if updated != 1 {
+            return Err(CommandError::new(
+                "command_not_pending",
+                "This command is no longer pending.",
+            ));
+        }
+
+        Ok((command, root, started_at))
     })?;
-    let cwd = resolve_project_path(&root, &command.summary.cwd_relative)?;
+
+    let mark_failed = |message: &str| {
+        let _ = database.with_connection(|connection| {
+            connection.execute(
+                "UPDATE command_runs
+                 SET status = 'failed', error = ?1, finished_at = ?2
+                 WHERE id = ?3 AND status = 'running'",
+                params![message, now_millis(), id],
+            )?;
+            Ok(())
+        });
+    };
+
+    let cwd = resolve_project_path(&root, &command.summary.cwd_relative).map_err(|error| {
+        mark_failed(&error.message);
+        error
+    })?;
 
     let (mut process, timeout_seconds) = build_process(
         &command.summary.program,
         &command.summary.arguments,
         &cwd,
         command.summary.timeout_seconds,
-    )?;
+    )
+    .map_err(|error| {
+        mark_failed(&error.message);
+        error
+    })?;
 
     let mut child = process.spawn().map_err(|error| {
         let message = format!("Could not start the command: {error}");
-        let _ = database.with_connection(|connection| {
-            connection.execute(
-                "UPDATE command_runs
-                 SET status = 'failed', error = ?1, finished_at = ?2
-                 WHERE id = ?3",
-                params![message, now_millis(), id],
-            )?;
-            Ok(())
-        });
+        mark_failed(&message);
         CommandError::new("command_spawn_failed", message)
     })?;
 
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
-    let child = Arc::new(Mutex::new(child));
+    let process = Arc::new(Mutex::new(ProcessTreeChild::new(child)));
     let cancel = Arc::new(AtomicBool::new(false));
-    let started_at = now_millis();
-
-    database.with_connection(|connection| {
-        connection.execute(
-            "UPDATE command_runs SET status = 'running', started_at = ?1, error = NULL WHERE id = ?2",
-            params![started_at, id],
-        )?;
-        Ok(())
-    })?;
 
     runtime.insert(
         id.to_string(),
         RunningProcess {
             cancel: cancel.clone(),
-            child: child.clone(),
+            process: process.clone(),
         },
     );
 
@@ -805,74 +1059,127 @@ pub fn approve_command_stream(
     let runtime = runtime.clone();
 
     thread::spawn(move || {
-        let stdout_channel = channel.clone();
-        let stderr_channel = channel.clone();
-        let stdout_handle = stdout.map(|stdout| {
+        let (stdout_tx, stdout_rx) = mpsc::channel::<CapturedOutput>();
+        let (stderr_tx, stderr_rx) = mpsc::channel::<CapturedOutput>();
+        if let Some(stdout) = stdout {
+            let stdout_channel = channel.clone();
             thread::spawn(move || {
-                read_capped_stream(stdout, MAX_OUTPUT_BYTES, stdout_channel, "stdout")
-            })
-        });
-        let stderr_handle = stderr.map(|stderr| {
-            thread::spawn(move || {
-                read_capped_stream(stderr, MAX_OUTPUT_BYTES, stderr_channel, "stderr")
-            })
-        });
-        let deadline = Instant::now() + Duration::from_secs(timeout_seconds.max(1) as u64);
-        let mut cancelled = false;
-        let mut timed_out = false;
-        let mut exit_status = None;
-
-        loop {
-            if cancel.load(Ordering::SeqCst) {
-                cancelled = true;
-                if let Ok(mut child) = child.lock() {
-                    let _ = child.kill();
-                }
-                break;
-            }
-
-            if let Ok(mut child) = child.lock() {
-                match child.try_wait() {
-                    Ok(Some(status)) => {
-                        exit_status = Some(status);
-                        break;
-                    }
-                    Ok(None) => {}
-                    Err(_) => break,
-                }
-            }
-
-            if Instant::now() >= deadline {
-                timed_out = true;
-                if let Ok(mut child) = child.lock() {
-                    let _ = child.kill();
-                }
-                break;
-            }
-
-            thread::sleep(Duration::from_millis(50));
-        }
-
-        if exit_status.is_none() {
-            if let Ok(mut child) = child.lock() {
-                exit_status = child.wait().ok();
-            }
-        }
-
-        let (stdout, stdout_truncated) = stdout_handle
-            .and_then(|handle| handle.join().ok())
-            .unwrap_or_else(|| (String::new(), false));
-        let (stderr, stderr_truncated) = stderr_handle
-            .and_then(|handle| handle.join().ok())
-            .unwrap_or_else(|| (String::new(), false));
-        let exit_code = exit_status.and_then(|status| status.code());
-        let status = if cancelled {
-            "cancelled"
-        } else if timed_out {
-            "timed_out"
-        } else if exit_status.is_some_and(|status| status.success()) {
-            "completed"
+                let _ = stdout_tx.send(read_capped_stream(
+                    stdout,
+                    MAX_OUTPUT_BYTES,
+                    stdout_channel,
+                    "stdout",
+                ));
+            });
         } else {
+            let _ = stdout_tx.send(CapturedOutput::default());
+        }
+        if let Some(stderr) = stderr {
+            let stderr_channel = channel.clone();
+            thread::spawn(move || {
+                let _ = stderr_tx.send(read_capped_stream(
+                    stderr,
+                    MAX_OUTPUT_BYTES,
+                    stderr_channel,
+                    "stderr",
+                ));
+            });
+        } else {
+            let _ = stderr_tx.send(CapturedOutput::default());
+        }
+
+        let ProcessWaitOutcome {
+            exit_status,
+            termination,
+            wait_error,
+            kill_deadline,
+        } = process_tree::monitor_process(&process, &cancel, timeout_seconds);
+        let mut exit_code = exit_status.as_ref().and_then(|status| status.code());
+        let mut error_message: Option<String> = None;
+        let mut stdout = String::new();
+        let mut stderr = String::new();
+        let mut output_truncated = false;
+
+        let status = if let Some(exit_status) = exit_status {
+            let tree_confirmed = process_tree::settle_process_tree(
+                &process,
+                termination,
+                kill_deadline,
+                KILL_CONFIRMATION_GRACE,
+            );
+            process_tree::close_process_tree(&process);
+
+            let drain_deadline = Instant::now() + OUTPUT_DRAIN_GRACE;
+            let stdout_result = process_tree::recv_before(&stdout_rx, drain_deadline);
+            let stderr_result = process_tree::recv_before(&stderr_rx, drain_deadline);
+            if stdout_result.is_none() || stderr_result.is_none() {
+                error_message = Some(match termination {
+                    Some(TerminationReason::Cancelled) => {
+                        "The command was cancelled, but its output streams did not close; process-tree termination could not be confirmed."
+                    }
+                    Some(TerminationReason::TimedOut) => {
+                        "The command timed out, but its output streams did not close; process-tree termination could not be confirmed."
+                    }
+                    None => {
+                        "The command process exited, but its output streams did not close; child processes may still be running and termination could not be confirmed."
+                    }
+                }
+                .to_string());
+                exit_code = None;
+                "failed"
+            } else {
+                let captured_stdout = stdout_result.unwrap_or_default();
+                let captured_stderr = stderr_result.unwrap_or_default();
+                stdout = captured_stdout.text;
+                stderr = captured_stderr.text;
+                output_truncated = captured_stdout.truncated || captured_stderr.truncated;
+                match termination {
+                    Some(TerminationReason::Cancelled) if tree_confirmed => "cancelled",
+                    Some(TerminationReason::TimedOut) if tree_confirmed => "timed_out",
+                    Some(TerminationReason::Cancelled) => {
+                        error_message = Some(
+                            "The command was cancelled, but process-tree termination could not be confirmed."
+                                .to_string(),
+                        );
+                        "failed"
+                    }
+                    Some(TerminationReason::TimedOut) => {
+                        error_message = Some(
+                            "The command timed out, but process-tree termination could not be confirmed."
+                                .to_string(),
+                        );
+                        "failed"
+                    }
+                    None if !tree_confirmed => {
+                        error_message = Some(
+                            "The command exited, but process-tree termination could not be confirmed."
+                                .to_string(),
+                        );
+                        exit_code = None;
+                        "failed"
+                    }
+                    None if exit_status.success() => "completed",
+                    None => "failed",
+                }
+            }
+        } else {
+            process_tree::close_process_tree(&process);
+            error_message = Some(match termination {
+                Some(TerminationReason::Cancelled) => {
+                    "The command was cancelled, but process-tree termination could not be confirmed."
+                        .to_string()
+                }
+                Some(TerminationReason::TimedOut) => {
+                    "The command timed out, but process-tree termination could not be confirmed."
+                        .to_string()
+                }
+                None => wait_error
+                    .map(|error| format!("The command process could not be observed: {error}"))
+                    .unwrap_or_else(|| {
+                        "The command process outcome could not be determined.".to_string()
+                    }),
+            });
+            exit_code = None;
             "failed"
         };
         let finished_at = now_millis();
@@ -881,14 +1188,15 @@ pub fn approve_command_stream(
             connection.execute(
                 "UPDATE command_runs
                  SET status = ?1, exit_code = ?2, stdout = ?3, stderr = ?4,
-                     output_truncated = ?5, error = NULL, finished_at = ?6
-                 WHERE id = ?7",
+                     output_truncated = ?5, error = ?6, finished_at = ?7
+                 WHERE id = ?8",
                 params![
                     status,
                     exit_code,
                     stdout,
                     stderr,
-                    i64::from(stdout_truncated || stderr_truncated),
+                    i64::from(output_truncated),
+                    error_message,
                     finished_at,
                     id
                 ],
@@ -901,7 +1209,7 @@ pub fn approve_command_stream(
                 id: id.clone(),
                 status: status.to_string(),
                 exit_code,
-                output_truncated: stdout_truncated || stderr_truncated,
+                output_truncated,
             });
         }
 
@@ -956,12 +1264,55 @@ pub fn approve_terminal_command(
     )
 }
 
+pub fn cancel_command(
+    database: &Database,
+    runtime: &CommandRuntime,
+    id: &str,
+) -> CommandResult<bool> {
+    let cancelled = database.with_immediate_transaction(|transaction| {
+        let active: Option<i64> = transaction
+            .query_row(
+                "SELECT 1 FROM command_runs cr
+                 JOIN projects p ON p.id = cr.project_id
+                 LEFT JOIN chats c ON c.id = cr.chat_id
+                 WHERE cr.id = ?1
+                   AND p.archived_at IS NULL
+                   AND (cr.chat_id IS NULL OR (c.id IS NOT NULL AND c.archived_at IS NULL))",
+                params![id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if active.is_some() {
+            ensure_legacy_command_allowed(transaction, id)?;
+            return Ok(Some(runtime.cancel(id)));
+        }
+
+        let any: Option<i64> = transaction
+            .query_row(
+                "SELECT 1 FROM command_runs WHERE id = ?1",
+                params![id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if any.is_some() {
+            return Err(CommandError::new(
+                "command_not_found",
+                "The command no longer exists.",
+            ));
+        }
+
+        Ok(None)
+    })?;
+
+    Ok(cancelled.unwrap_or(false))
+}
+
 #[tauri::command]
 pub fn cancel_terminal_command(
     state: tauri::State<'_, AppState>,
     id: String,
 ) -> CommandResult<bool> {
-    Ok(state.processes.cancel(&id))
+    cancel_command(&state.db, &state.processes, &id)
 }
 
 #[tauri::command]
@@ -999,6 +1350,7 @@ mod tests {
     use super::*;
     use crate::db::Database;
     use crate::projects::create_project;
+    use std::time::Duration;
     use tempfile::tempdir;
 
     fn project(database: &Arc<Database>) -> (String, tempfile::TempDir) {
@@ -1055,19 +1407,28 @@ mod tests {
                 let rejected = reject_command(connection, &proposal.summary.id)?;
                 assert_eq!(rejected.status, "rejected");
 
-                let shell = propose_command(
-                    connection,
-                    &project_id,
-                    None,
-                    None,
+                for shell_name in [
                     "powershell",
-                    &[],
-                    "",
-                    None,
-                    None,
-                )
-                .expect_err("shell");
-                assert_eq!(shell.code, "shell_not_allowed");
+                    "cmd",
+                    "cmd.",
+                    "cmd.exe.",
+                    "CMD...",
+                    "powershell.exe.",
+                ] {
+                    let shell = propose_command(
+                        connection,
+                        &project_id,
+                        None,
+                        None,
+                        shell_name,
+                        &[],
+                        "",
+                        None,
+                        None,
+                    )
+                    .expect_err("shell");
+                    assert_eq!(shell.code, "shell_not_allowed", "{shell_name}");
+                }
 
                 let path = propose_command(
                     connection,
@@ -1086,6 +1447,36 @@ mod tests {
                 Ok(())
             })
             .expect("command repository");
+    }
+
+    #[test]
+    fn capped_stream_capture_preserves_redacted_head_tail_and_marker() {
+        let payload = format!(
+            "head sk-abcdefghijklmnopqrstuvwxyz123456\n{}\ntail-marker\n",
+            "y".repeat(MAX_OUTPUT_BYTES + 10_000)
+        );
+        let captured = read_capped_stream(
+            std::io::Cursor::new(payload.into_bytes()),
+            MAX_OUTPUT_BYTES,
+            None,
+            "stdout",
+        );
+        assert!(captured.truncated);
+        assert!(captured.text.len() <= MAX_OUTPUT_BYTES);
+        assert!(captured.text.starts_with("head [REDACTED]"));
+        assert!(captured.text.ends_with("tail-marker\n"));
+        assert!(captured.text.contains("[... output omitted:"));
+        assert!(captured.text.contains("characters ...]"));
+        assert!(
+            !captured
+                .text
+                .contains("sk-abcdefghijklmnopqrstuvwxyz123456")
+        );
+        assert!(captured.total_chars > MAX_OUTPUT_BYTES);
+        assert_eq!(
+            captured.omitted_chars,
+            captured.total_chars - captured.head.chars().count() - captured.tail.chars().count()
+        );
     }
 
     #[test]
@@ -1128,6 +1519,107 @@ mod tests {
                 Ok(())
             })
             .expect("command repository");
+    }
+
+    #[test]
+    fn cancels_a_running_command_process_tree() {
+        let database = Arc::new(Database::open_in_memory().expect("database"));
+        let runtime = Arc::new(CommandRuntime::new());
+        let (project_id, directory) = project(&database);
+        let root = directory.path();
+
+        std::fs::write(
+            root.join("tree-parent.js"),
+            r#"
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+
+const timer = setInterval(() => {
+  if (!fs.existsSync('arm.txt')) return;
+  clearInterval(timer);
+  const child = spawn(process.execPath, ['tree-child.js'], {
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  child.on('error', () => process.exit(2));
+}, 10);
+
+setInterval(() => {}, 1000);
+"#,
+        )
+        .expect("parent script");
+        std::fs::write(
+            root.join("tree-child.js"),
+            r#"
+const fs = require('node:fs');
+
+fs.writeFileSync('child-ready.txt', String(process.pid));
+
+const timer = setInterval(() => {
+  if (!fs.existsSync('trigger.txt')) return;
+  clearInterval(timer);
+  fs.writeFileSync('marker.txt', 'child survived');
+  process.exit(0);
+}, 10);
+
+setInterval(() => {}, 1000);
+"#,
+        )
+        .expect("child script");
+
+        let id = database
+            .with_connection(|connection| {
+                let proposal = propose_command(
+                    connection,
+                    &project_id,
+                    None,
+                    None,
+                    "node",
+                    &["tree-parent.js".to_string()],
+                    "",
+                    Some("Cancel legacy command tree"),
+                    Some(10),
+                )?;
+                Ok(proposal.summary.id)
+            })
+            .expect("proposal");
+
+        let started = approve_command(database.clone(), runtime.clone(), &id).expect("approve");
+        assert_eq!(started.summary.status, "running");
+        std::fs::write(root.join("arm.txt"), "go").expect("arm parent");
+        let child_ready = root.join("child-ready.txt");
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !child_ready.exists() {
+            assert!(
+                Instant::now() < deadline,
+                "descendant process did not start"
+            );
+            thread::sleep(Duration::from_millis(20));
+        }
+
+        assert!(cancel_command(&database, &runtime, &id).expect("cancel"));
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let finished = loop {
+            let current = database
+                .with_connection(|connection| get_command(connection, &id))
+                .expect("command");
+            if current.summary.status != "running" {
+                break current;
+            }
+            assert!(Instant::now() < deadline, "command did not finish");
+            thread::sleep(Duration::from_millis(25));
+        };
+        assert_eq!(finished.summary.status, "cancelled");
+
+        std::fs::write(root.join("trigger.txt"), "go").expect("trigger");
+        let marker = root.join("marker.txt");
+        let deadline = Instant::now() + Duration::from_millis(750);
+        while Instant::now() < deadline {
+            assert!(
+                !marker.exists(),
+                "descendant process survived cancellation and wrote a marker"
+            );
+            thread::sleep(Duration::from_millis(25));
+        }
     }
 
     #[test]
@@ -1179,5 +1671,46 @@ mod tests {
         assert_eq!(finished.summary.status, "completed");
         assert!(finished.stdout.unwrap_or_default().contains("rustc"));
         assert_eq!(finished.summary.exit_code, Some(0));
+
+        let secret = "sk-abcdefghijklmnopqrstuvwxyz123456";
+        let script = format!(
+            "process.stdout.write('key={secret}'); process.stderr.write('Authorization: Bearer {secret}')"
+        );
+        let redacted_id = database
+            .with_connection(|connection| {
+                let proposal = propose_command(
+                    connection,
+                    &project_id,
+                    None,
+                    None,
+                    "node",
+                    &["-e".to_string(), script],
+                    "",
+                    None,
+                    Some(10),
+                )?;
+                Ok(proposal.summary.id)
+            })
+            .expect("redaction proposal");
+        approve_command(database.clone(), runtime.clone(), &redacted_id)
+            .expect("approve redaction");
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let redacted = loop {
+            let current = database
+                .with_connection(|connection| get_command(connection, &redacted_id))
+                .expect("redacted command");
+            if current.summary.status != "running" {
+                break current;
+            }
+            assert!(Instant::now() < deadline, "redacted command did not finish");
+            thread::sleep(Duration::from_millis(25));
+        };
+        assert_eq!(redacted.summary.status, "completed");
+        let stdout = redacted.stdout.unwrap_or_default();
+        let stderr = redacted.stderr.unwrap_or_default();
+        assert!(stdout.contains("key=[REDACTED]"));
+        assert!(stderr.contains("Authorization: Bearer [REDACTED]"));
+        assert!(!stdout.contains(secret));
+        assert!(!stderr.contains(secret));
     }
 }

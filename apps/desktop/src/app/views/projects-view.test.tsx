@@ -127,7 +127,7 @@ describe("ProjectsView", () => {
 
     expect(await screen.findByText("hello world")).toBeInTheDocument();
     expect(mocks.readFilePreview).toHaveBeenCalledWith("project-1", "README.md");
-    expect(screen.getAllByText("Read-only").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Scoped access").length).toBeGreaterThan(0);
   });
 
   it("registers a project chosen in the folder picker", async () => {

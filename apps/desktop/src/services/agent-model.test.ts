@@ -1,12 +1,18 @@
 import { trimMessages, type AgentModelMessage } from "@kloster/agent-core";
-import { describe, expect, it, vi } from "vitest";
-import { toChatMessages } from "@/services/agent-model";
+import type { StreamRequest } from "@kloster/ai-protocol";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { startCompletionStream } from "@/services/ai";
+import { createAgentModelCaller, toChatMessages } from "@/services/agent-model";
 
 vi.mock("@/services/ai", () => ({
   startCompletionStream: vi.fn(),
 }));
 
 describe("agent model message conversion", () => {
+  beforeEach(() => {
+    vi.mocked(startCompletionStream).mockReset();
+  });
+
   it("preserves assistant tool calls and tool results for provider payloads", () => {
     const messages: AgentModelMessage[] = [
       { role: "user", content: "Inspect" },
@@ -61,5 +67,154 @@ describe("agent model message conversion", () => {
     expect(converted.map((message) => message.role)).toEqual(["user", "assistant", "tool"]);
     expect(converted[2].toolCallId).toBe("new-call");
     expect(converted.some((message) => message.toolCallId === "old-call")).toBe(false);
+  });
+
+  it("does not fall back to a second provider request after provider_timeout", async () => {
+    const start = vi.mocked(startCompletionStream);
+    start.mockImplementation((_request, onEvent) => {
+      onEvent({
+        type: "error",
+        code: "provider_timeout",
+        message: "The provider request timed out; its outcome may be unknown.",
+      });
+      return {
+        requestId: "request-1",
+        started: Promise.resolve(),
+        cancel: vi.fn().mockResolvedValue(true),
+      };
+    });
+    const caller = createAgentModelCaller({
+      provider: "openai",
+      model: "gpt-test",
+      systemInstructions: "Inspect first.",
+      tools: [
+        {
+          name: "read_file",
+          description: "Read a file",
+          parameters: { type: "object", properties: {} },
+        },
+      ],
+    });
+
+    await expect(
+      caller([{ role: "user", content: "Inspect" }], new AbortController().signal),
+    ).rejects.toMatchObject({ code: "provider_timeout" });
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries without tools after provider_tools_unsupported and resolves", async () => {
+    const start = vi.mocked(startCompletionStream);
+    const requests: StreamRequest[] = [];
+    start.mockImplementation((request, onEvent) => {
+      requests.push(request);
+      if (requests.length === 1) {
+        onEvent({
+          type: "error",
+          code: "provider_tools_unsupported",
+          message: "The provider rejected native tool calling; retry with the JSON fallback.",
+        });
+      } else {
+        onEvent({ type: "text_delta", text: '{"action":"finish","summary":"Done."}' });
+        onEvent({ type: "completed", stopReason: "stop", toolCalls: [] });
+      }
+      return {
+        requestId: `request-${requests.length}`,
+        started: Promise.resolve(),
+        cancel: vi.fn().mockResolvedValue(true),
+      };
+    });
+    const caller = createAgentModelCaller({
+      provider: "openai",
+      model: "gpt-test",
+      systemInstructions: "Inspect first.",
+      fallbackSystemInstructions: "Fallback instructions.",
+      tools: [
+        {
+          name: "read_file",
+          description: "Read a file",
+          parameters: { type: "object", properties: {} },
+        },
+      ],
+    });
+
+    const response = await caller(
+      [{ role: "user", content: "Inspect" }],
+      new AbortController().signal,
+    );
+
+    expect(response).toEqual({
+      text: '{"action":"finish","summary":"Done."}',
+      toolCalls: [],
+    });
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(requests[0].tools).toHaveLength(1);
+    expect(requests[1].tools).toBeUndefined();
+    expect("tools" in requests[1]).toBe(false);
+    expect(requests[1].systemInstructions).toBe("Fallback instructions.");
+  });
+
+  it("uses an injected startStream instead of the default completion stream", async () => {
+    const start = vi.mocked(startCompletionStream);
+    const startStream = vi.fn((_request: StreamRequest, onEvent: (event: never) => void) => {
+      onEvent({ type: "text_delta", text: "Injected" } as never);
+      onEvent({ type: "completed", stopReason: "stop", toolCalls: [] } as never);
+      return {
+        requestId: "durable-request-1",
+        started: Promise.resolve(),
+        cancel: vi.fn().mockResolvedValue(true),
+      };
+    });
+    const caller = createAgentModelCaller({
+      provider: "openai",
+      model: "gpt-test",
+      systemInstructions: "Inspect first.",
+      startStream: startStream as never,
+    });
+
+    const response = await caller(
+      [{ role: "user", content: "Inspect" }],
+      new AbortController().signal,
+    );
+
+    expect(response).toEqual({ text: "Injected", toolCalls: [] });
+    expect(startStream).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("does not fall back when tool fallback is disabled for durable dispatch", async () => {
+    const start = vi.mocked(startCompletionStream);
+    const startStream = vi.fn((_request: StreamRequest, onEvent: (event: never) => void) => {
+      onEvent({
+        type: "error",
+        code: "provider_tools_unsupported",
+        message: "The provider rejected native tool calling.",
+      } as never);
+      return {
+        requestId: "durable-request-1",
+        started: Promise.resolve(),
+        cancel: vi.fn().mockResolvedValue(true),
+      };
+    });
+    const caller = createAgentModelCaller({
+      provider: "openai",
+      model: "gpt-test",
+      systemInstructions: "Inspect first.",
+      fallbackSystemInstructions: "Fallback instructions.",
+      allowToolFallback: false,
+      startStream: startStream as never,
+      tools: [
+        {
+          name: "read_file",
+          description: "Read a file",
+          parameters: { type: "object", properties: {} },
+        },
+      ],
+    });
+
+    await expect(
+      caller([{ role: "user", content: "Inspect" }], new AbortController().signal),
+    ).rejects.toMatchObject({ code: "provider_tools_unsupported" });
+    expect(startStream).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalled();
   });
 });

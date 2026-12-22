@@ -83,6 +83,20 @@ pub fn http_error(
         ),
         _ => {
             let message = detail.unwrap_or_else(|| "The provider returned an error.".to_string());
+            let lower = message.to_ascii_lowercase();
+            if lower.contains("tool")
+                && (lower.contains("not support")
+                    || lower.contains("unsupported")
+                    || lower.contains("does not support"))
+            {
+                return CommandError::new(
+                    "provider_tools_unsupported",
+                    format!(
+                        "{} rejected native tool calling; retry with the JSON action fallback.",
+                        provider.display_name()
+                    ),
+                );
+            }
             CommandError::new(
                 "provider_error",
                 format!("{}: {message}", provider.display_name()),
@@ -156,5 +170,13 @@ mod tests {
         assert_eq!(other.code, "provider_error");
         assert!(!other.message.contains("test-key-123"));
         assert!(other.message.contains("[redacted]"));
+
+        let unsupported = http_error(
+            ProviderId::Openai,
+            StatusCode::BAD_REQUEST,
+            r#"{"error":{"message":"tools are not supported for this model"}}"#,
+            Some(&key),
+        );
+        assert_eq!(unsupported.code, "provider_tools_unsupported");
     }
 }

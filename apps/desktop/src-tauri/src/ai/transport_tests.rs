@@ -1,16 +1,20 @@
 use crate::ai::Cancellation;
-use crate::ai::transport::stream_chat;
+use crate::ai::transport::{DEFAULT_REQUEST_TIMEOUT, stream_chat, stream_chat_with_timeout};
 use crate::ai::types::{
     AiEvent, ChatMessage, ChatRole, GenerationSettings, ProviderId, StreamOutcome, StreamRequest,
     ToolCall, ToolDefinition,
 };
+use crate::error::CommandResult;
 use secrecy::SecretString;
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+use tokio::sync::mpsc as tokio_mpsc;
 
 const TEST_KEY: &str = "test-only-dummy-key-not-a-secret";
 
@@ -83,7 +87,7 @@ fn spawn_mock_server(
 
     let handle = thread::spawn(move || {
         for response in responses {
-            let (mut stream, _) = listener.accept().expect("accept request");
+            let mut stream = accept_connection(&listener);
             let request = read_http_request(&mut stream);
             captured_thread.lock().expect("captured lock").push(request);
 
@@ -673,5 +677,751 @@ async fn incomplete_anthropic_tool_use_blocks_are_ignored() {
         events
             .iter()
             .any(|event| matches!(event, AiEvent::TextDelta { text } if text == "No usable tool."))
+    );
+}
+
+fn bind_test_listener() -> (TcpListener, String) {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind test server");
+    listener
+        .set_nonblocking(true)
+        .expect("set listener nonblocking");
+    let address = listener.local_addr().expect("test server address");
+    (listener, format!("http://{address}"))
+}
+
+fn accept_connection(listener: &TcpListener) -> TcpStream {
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        match listener.accept() {
+            Ok((stream, _)) => {
+                stream
+                    .set_nonblocking(false)
+                    .expect("set accepted stream blocking");
+                return stream;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(
+                    Instant::now() < deadline,
+                    "test server timed out waiting for connection"
+                );
+                thread::sleep(Duration::from_millis(1));
+            }
+            Err(error) => panic!("accept request failed: {error}"),
+        }
+    }
+}
+
+fn json_reply_parts(body: &Value) -> (Vec<u8>, Vec<u8>) {
+    let body = body.to_string().into_bytes();
+    let headers = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    )
+    .into_bytes();
+    (headers, body)
+}
+
+fn json_reply(body: &Value) -> Vec<u8> {
+    let (mut headers, body) = json_reply_parts(body);
+    headers.extend_from_slice(&body);
+    headers
+}
+
+fn sse_reply_prefix() -> &'static [u8] {
+    b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n"
+}
+
+fn write_ignored(stream: &mut TcpStream, bytes: &[u8]) {
+    let _ = stream.write_all(bytes);
+    let _ = stream.flush();
+}
+
+fn openai_tool_request() -> StreamRequest {
+    request_for(
+        ProviderId::Openai,
+        vec![user_message("Make a plan.")],
+        Some(tool_definitions()),
+    )
+}
+
+fn openai_tool_response() -> Value {
+    response_for_calls(
+        ProviderId::Openai,
+        &[provider_call(
+            ProviderId::Openai,
+            "plan",
+            "plan",
+            json!({ "steps": ["Inspect src/main.ts"] }),
+        )],
+    )
+}
+
+fn openai_compatible_sse_request() -> StreamRequest {
+    request_for(
+        ProviderId::OpenaiCompatible,
+        vec![user_message("hello")],
+        None,
+    )
+}
+
+async fn invoke_with_options(
+    base_url: &str,
+    request: &StreamRequest,
+    cancellation: &Cancellation,
+    request_timeout: Duration,
+) -> (CommandResult<StreamOutcome>, Vec<AiEvent>) {
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("http client");
+    let key = SecretString::from(TEST_KEY.to_string());
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+
+    let result = stream_chat_with_timeout(
+        &client,
+        request,
+        base_url,
+        Some(&key),
+        cancellation,
+        request_timeout,
+        move |event| {
+            sink.lock().expect("events lock").push(event);
+            Ok(())
+        },
+    )
+    .await;
+
+    let collected = events.lock().expect("events lock").clone();
+    (result, collected)
+}
+
+async fn bounded<F>(future: F) -> F::Output
+where
+    F: std::future::Future,
+{
+    tokio::time::timeout(Duration::from_secs(2), future)
+        .await
+        .expect("test exceeded outer deadline")
+}
+
+fn assert_provider_timeout(result: CommandResult<StreamOutcome>) {
+    let error = result.expect_err("expected provider_timeout");
+    assert_eq!(error.code, "provider_timeout");
+    assert_eq!(
+        error.message,
+        "The provider request timed out; its outcome may be unknown."
+    );
+}
+
+#[test]
+fn default_request_timeout_is_bounded() {
+    assert_eq!(DEFAULT_REQUEST_TIMEOUT, Duration::from_secs(180));
+}
+
+#[tokio::test]
+async fn delayed_headers_success_within_request_timeout() {
+    let (listener, base_url) = bind_test_listener();
+    let response = openai_tool_response();
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        thread::sleep(Duration::from_millis(30));
+        write_ignored(&mut stream, &json_reply(&response));
+    });
+
+    let request = openai_tool_request();
+    let cancellation = Cancellation::new();
+    let (result, _) = bounded(invoke_with_options(
+        &base_url,
+        &request,
+        &cancellation,
+        Duration::from_millis(500),
+    ))
+    .await;
+
+    server.join().expect("server thread");
+    let outcome = result.expect("delayed headers should complete");
+    assert_eq!(outcome.stop_reason.as_deref(), Some("tool_calls"));
+    assert_eq!(outcome.tool_calls.len(), 1);
+    assert_eq!(outcome.tool_calls[0].name, "plan");
+}
+
+#[tokio::test]
+async fn delayed_non_streaming_body_success_within_request_timeout() {
+    let (listener, base_url) = bind_test_listener();
+    let response = openai_tool_response();
+    let (headers, body) = json_reply_parts(&response);
+    let split = body.len() / 2;
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        write_ignored(&mut stream, &headers);
+        write_ignored(&mut stream, &body[..split]);
+        thread::sleep(Duration::from_millis(30));
+        write_ignored(&mut stream, &body[split..]);
+    });
+
+    let request = openai_tool_request();
+    let cancellation = Cancellation::new();
+    let (result, _) = bounded(invoke_with_options(
+        &base_url,
+        &request,
+        &cancellation,
+        Duration::from_millis(500),
+    ))
+    .await;
+
+    server.join().expect("server thread");
+    let outcome = result.expect("delayed body should complete");
+    assert_eq!(outcome.tool_calls.len(), 1);
+    assert_eq!(outcome.tool_calls[0].name, "plan");
+}
+
+#[tokio::test]
+async fn delayed_sse_chunks_success_within_request_timeout() {
+    let (listener, base_url) = bind_test_listener();
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        write_ignored(&mut stream, sse_reply_prefix());
+        write_ignored(
+            &mut stream,
+            b"data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}]}\n\n",
+        );
+        thread::sleep(Duration::from_millis(30));
+        write_ignored(
+            &mut stream,
+            b"data: {\"choices\":[{\"delta\":{\"content\":\"lo\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":1}}\n\ndata: [DONE]\n\n",
+        );
+    });
+
+    let request = openai_compatible_sse_request();
+    let cancellation = Cancellation::new();
+    let (result, events) = bounded(invoke_with_options(
+        &base_url,
+        &request,
+        &cancellation,
+        Duration::from_millis(500),
+    ))
+    .await;
+
+    server.join().expect("server thread");
+    let outcome = result.expect("delayed SSE chunks should complete");
+    assert_eq!(outcome.stop_reason.as_deref(), Some("stop"));
+    assert_eq!(outcome.input_tokens, Some(3));
+    assert_eq!(outcome.output_tokens, Some(1));
+    let text = events
+        .iter()
+        .filter_map(|event| match event {
+            AiEvent::TextDelta { text } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect::<String>();
+    assert_eq!(text, "Hello");
+}
+
+#[tokio::test]
+async fn timeout_while_waiting_for_headers_returns_provider_timeout() {
+    let (listener, base_url) = bind_test_listener();
+    let (release_tx, release_rx) = mpsc::channel::<()>();
+    let response = openai_tool_response();
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        let _ = release_rx.recv_timeout(Duration::from_secs(2));
+        write_ignored(&mut stream, &json_reply(&response));
+    });
+
+    let request = openai_tool_request();
+    let cancellation = Cancellation::new();
+    let started = Instant::now();
+    let (result, events) = bounded(invoke_with_options(
+        &base_url,
+        &request,
+        &cancellation,
+        Duration::from_millis(40),
+    ))
+    .await;
+    let elapsed = started.elapsed();
+
+    release_tx.send(()).expect("release server");
+    server.join().expect("server thread");
+
+    assert_provider_timeout(result);
+    assert!(events.is_empty());
+    assert!(
+        elapsed < Duration::from_millis(500),
+        "header timeout took too long: {elapsed:?}"
+    );
+}
+
+#[tokio::test]
+async fn timeout_while_reading_non_streaming_body_returns_provider_timeout() {
+    let (listener, base_url) = bind_test_listener();
+    let (release_tx, release_rx) = mpsc::channel::<()>();
+    let response = openai_tool_response();
+    let (headers, body) = json_reply_parts(&response);
+    let split = body.len() / 2;
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        write_ignored(&mut stream, &headers);
+        write_ignored(&mut stream, &body[..split]);
+        let _ = release_rx.recv_timeout(Duration::from_secs(2));
+        write_ignored(&mut stream, &body[split..]);
+    });
+
+    let request = openai_tool_request();
+    let cancellation = Cancellation::new();
+    let started = Instant::now();
+    let (result, events) = bounded(invoke_with_options(
+        &base_url,
+        &request,
+        &cancellation,
+        Duration::from_millis(40),
+    ))
+    .await;
+    let elapsed = started.elapsed();
+
+    release_tx.send(()).expect("release server");
+    server.join().expect("server thread");
+
+    assert_provider_timeout(result);
+    assert!(events.is_empty());
+    assert!(
+        elapsed < Duration::from_millis(500),
+        "body timeout took too long: {elapsed:?}"
+    );
+}
+
+#[tokio::test]
+async fn timeout_during_sse_stream_returns_provider_timeout() {
+    let (listener, base_url) = bind_test_listener();
+    let (release_tx, release_rx) = mpsc::channel::<()>();
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        write_ignored(&mut stream, sse_reply_prefix());
+        write_ignored(
+            &mut stream,
+            b"data: {\"choices\":[{\"delta\":{\"content\":\"Part\"}}]}\n\n",
+        );
+        let _ = release_rx.recv_timeout(Duration::from_secs(2));
+        write_ignored(&mut stream, b"data: [DONE]\n\n");
+    });
+
+    let request = openai_compatible_sse_request();
+    let cancellation = Cancellation::new();
+    let started = Instant::now();
+    let (result, _events) = bounded(invoke_with_options(
+        &base_url,
+        &request,
+        &cancellation,
+        Duration::from_millis(60),
+    ))
+    .await;
+    let elapsed = started.elapsed();
+
+    release_tx.send(()).expect("release server");
+    server.join().expect("server thread");
+
+    assert_provider_timeout(result);
+    assert!(
+        elapsed < Duration::from_millis(500),
+        "SSE timeout took too long: {elapsed:?}"
+    );
+}
+
+#[tokio::test]
+async fn cancellation_before_dispatch_returns_cancelled_without_request() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind test server");
+    listener
+        .set_nonblocking(true)
+        .expect("set listener nonblocking");
+    let address = listener.local_addr().expect("test server address");
+    let base_url = format!("http://{address}");
+    let cancellation = Cancellation::new();
+    cancellation.cancel();
+    let request = openai_tool_request();
+    let started = Instant::now();
+
+    let (result, events) = bounded(invoke_with_options(
+        &base_url,
+        &request,
+        &cancellation,
+        Duration::from_millis(100),
+    ))
+    .await;
+    let elapsed = started.elapsed();
+
+    let outcome = result.expect("pre-dispatch cancellation is an outcome");
+    assert_eq!(outcome.stop_reason.as_deref(), Some("cancelled"));
+    assert!(outcome.tool_calls.is_empty());
+    assert!(events.is_empty());
+    assert!(elapsed < Duration::from_millis(500));
+    match listener.accept() {
+        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {}
+        Err(error) => panic!("unexpected accept error: {error}"),
+        Ok(_) => panic!("server received a request after pre-dispatch cancellation"),
+    }
+}
+
+#[tokio::test]
+async fn cancellation_during_header_wait_returns_cancelled_promptly() {
+    let (listener, base_url) = bind_test_listener();
+    let (seen_tx, mut seen_rx) = tokio_mpsc::unbounded_channel::<()>();
+    let (release_tx, release_rx) = mpsc::channel::<()>();
+    let response = openai_tool_response();
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        seen_tx.send(()).expect("signal request received");
+        let _ = release_rx.recv_timeout(Duration::from_secs(2));
+        write_ignored(&mut stream, &json_reply(&response));
+    });
+
+    let request = openai_tool_request();
+    let cancellation = Cancellation::new();
+    let started = Instant::now();
+    let (result, events) = bounded(async {
+        let invoke =
+            invoke_with_options(&base_url, &request, &cancellation, Duration::from_secs(1));
+        let cancel_after_request = async {
+            seen_rx.recv().await.expect("server received request");
+            cancellation.cancel();
+        };
+        tokio::join!(invoke, cancel_after_request).0
+    })
+    .await;
+    let elapsed = started.elapsed();
+
+    release_tx.send(()).expect("release server");
+    server.join().expect("server thread");
+
+    let outcome = result.expect("cancellation is an outcome, not an error");
+    assert_eq!(outcome.stop_reason.as_deref(), Some("cancelled"));
+    assert!(outcome.tool_calls.is_empty());
+    assert!(events.is_empty());
+    assert!(
+        elapsed < Duration::from_millis(400),
+        "header cancellation took too long: {elapsed:?}"
+    );
+}
+
+#[tokio::test]
+async fn cancellation_during_body_read_returns_cancelled_promptly() {
+    let (listener, base_url) = bind_test_listener();
+    let (partial_tx, mut partial_rx) = tokio_mpsc::unbounded_channel::<()>();
+    let (release_tx, release_rx) = mpsc::channel::<()>();
+    let response = openai_tool_response();
+    let (headers, body) = json_reply_parts(&response);
+    let split = body.len() / 2;
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        write_ignored(&mut stream, &headers);
+        write_ignored(&mut stream, &body[..split]);
+        partial_tx.send(()).expect("signal partial body sent");
+        let _ = release_rx.recv_timeout(Duration::from_secs(2));
+        write_ignored(&mut stream, &body[split..]);
+    });
+
+    let request = openai_tool_request();
+    let cancellation = Cancellation::new();
+    let started = Instant::now();
+    let (result, events) = bounded(async {
+        let invoke =
+            invoke_with_options(&base_url, &request, &cancellation, Duration::from_secs(1));
+        let cancel_after_partial = async {
+            partial_rx.recv().await.expect("partial body sent");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            cancellation.cancel();
+        };
+        tokio::join!(invoke, cancel_after_partial).0
+    })
+    .await;
+    let elapsed = started.elapsed();
+
+    release_tx.send(()).expect("release server");
+    server.join().expect("server thread");
+
+    let outcome = result.expect("cancellation is an outcome, not an error");
+    assert_eq!(outcome.stop_reason.as_deref(), Some("cancelled"));
+    assert!(outcome.tool_calls.is_empty());
+    assert!(events.is_empty());
+    assert!(
+        elapsed < Duration::from_millis(400),
+        "body cancellation took too long: {elapsed:?}"
+    );
+}
+
+#[tokio::test]
+async fn cancellation_during_sse_stream_returns_cancelled_promptly() {
+    let (listener, base_url) = bind_test_listener();
+    let (release_tx, release_rx) = mpsc::channel::<()>();
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        write_ignored(&mut stream, sse_reply_prefix());
+        write_ignored(
+            &mut stream,
+            b"data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n",
+        );
+        let _ = release_rx.recv_timeout(Duration::from_secs(2));
+        write_ignored(
+            &mut stream,
+            b"data: {\"choices\":[{\"delta\":{\"content\":\" late\"}}]}\n\ndata: [DONE]\n\n",
+        );
+    });
+
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("http client");
+    let key = SecretString::from(TEST_KEY.to_string());
+    let request = openai_compatible_sse_request();
+    let cancellation = Cancellation::new();
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+    let (delta_tx, mut delta_rx) = tokio_mpsc::unbounded_channel::<()>();
+    let started = Instant::now();
+
+    let (result, ()) = bounded(async {
+        let invoke = stream_chat_with_timeout(
+            &client,
+            &request,
+            &base_url,
+            Some(&key),
+            &cancellation,
+            Duration::from_millis(500),
+            move |event| {
+                let is_delta = matches!(event, AiEvent::TextDelta { .. });
+                sink.lock().expect("events lock").push(event);
+                if is_delta {
+                    let _ = delta_tx.send(());
+                }
+                Ok(())
+            },
+        );
+        let cancel_after_delta = async {
+            delta_rx.recv().await.expect("first SSE delta");
+            cancellation.cancel();
+        };
+        tokio::join!(invoke, cancel_after_delta)
+    })
+    .await;
+    let elapsed = started.elapsed();
+
+    release_tx.send(()).expect("release server");
+    server.join().expect("server thread");
+
+    let outcome = result.expect("cancellation is an outcome, not an error");
+    assert_eq!(outcome.stop_reason.as_deref(), Some("cancelled"));
+    assert!(elapsed < Duration::from_millis(400));
+    let events = events.lock().expect("events lock").clone();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, AiEvent::TextDelta { text } if text == "Hello"))
+    );
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, AiEvent::TextDelta { text } if text == " late"))
+    );
+}
+
+#[tokio::test]
+async fn response_and_cancellation_race_is_always_valid_with_single_request() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind test server");
+    listener
+        .set_nonblocking(true)
+        .expect("set listener nonblocking");
+    let address = listener.local_addr().expect("test server address");
+    let base_url = format!("http://{address}");
+    let response = openai_tool_response();
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let server_captured = Arc::clone(&captured);
+    let stop = Arc::new(AtomicBool::new(false));
+    let server_stop = Arc::clone(&stop);
+    let (received_tx, mut received_rx) = tokio_mpsc::unbounded_channel::<usize>();
+
+    let server = thread::spawn(move || {
+        let mut handled = 0_usize;
+        while !server_stop.load(Ordering::SeqCst) {
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    let _ = stream.set_nonblocking(false);
+                    let request = read_http_request(&mut stream);
+                    server_captured.lock().expect("captured lock").push(request);
+                    handled += 1;
+                    let _ = received_tx.send(handled);
+                    let delay_ms = match handled % 4 {
+                        0 => 0,
+                        1 => 0,
+                        2 => 5,
+                        _ => 2,
+                    };
+                    if delay_ms > 0 {
+                        thread::sleep(Duration::from_millis(delay_ms));
+                    }
+                    write_ignored(&mut stream, &json_reply(&response));
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(1));
+                }
+                Err(error) => panic!("accept failed: {error}"),
+            }
+        }
+    });
+
+    let request = openai_tool_request();
+    let iterations = 12_usize;
+    for iteration in 0..iterations {
+        let cancellation = Cancellation::new();
+        let cancel_delay_ms = match iteration % 4 {
+            0 => 0,
+            1 => 3,
+            2 => 0,
+            _ => 5,
+        };
+        let (result, events) = bounded(async {
+            let invoke = invoke_with_options(
+                &base_url,
+                &request,
+                &cancellation,
+                Duration::from_millis(500),
+            );
+            let cancel_after_request = async {
+                let seen = received_rx.recv().await.expect("server received request");
+                assert_eq!(seen, iteration + 1);
+                if cancel_delay_ms > 0 {
+                    tokio::time::sleep(Duration::from_millis(cancel_delay_ms)).await;
+                }
+                cancellation.cancel();
+            };
+            tokio::join!(invoke, cancel_after_request).0
+        })
+        .await;
+
+        let outcome = result.expect("race must never produce an error");
+        match outcome.stop_reason.as_deref() {
+            Some("cancelled") => {
+                assert!(outcome.tool_calls.is_empty());
+                assert!(events.is_empty());
+            }
+            Some("tool_calls") => {
+                assert_eq!(outcome.tool_calls.len(), 1);
+                assert_eq!(outcome.tool_calls[0].name, "plan");
+                assert_eq!(
+                    outcome.tool_calls[0].arguments,
+                    json!({ "steps": ["Inspect src/main.ts"] })
+                );
+            }
+            other => panic!("unexpected race outcome stop_reason: {other:?}"),
+        }
+    }
+
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    stop.store(true, Ordering::SeqCst);
+    server.join().expect("server thread");
+    let captured = captured.lock().expect("captured lock").clone();
+    assert_eq!(captured.len(), iterations);
+}
+
+#[tokio::test]
+async fn transport_disconnect_before_headers_maps_to_provider_unreachable() {
+    let (listener, base_url) = bind_test_listener();
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+    });
+
+    let request = openai_tool_request();
+    let cancellation = Cancellation::new();
+    let (result, events) = bounded(invoke_with_options(
+        &base_url,
+        &request,
+        &cancellation,
+        Duration::from_secs(1),
+    ))
+    .await;
+    server.join().expect("server thread");
+
+    let error = result.expect_err("disconnect before headers should fail");
+    assert_eq!(error.code, "provider_unreachable");
+    assert_eq!(
+        error.message,
+        "Could not reach OpenAI. Check the network connection and endpoint."
+    );
+    assert!(events.is_empty());
+}
+
+#[tokio::test]
+async fn non_streaming_body_disconnect_maps_to_provider_unreachable() {
+    let (listener, base_url) = bind_test_listener();
+    let response = openai_tool_response();
+    let (headers, body) = json_reply_parts(&response);
+    let split = body.len() / 2;
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        write_ignored(&mut stream, &headers);
+        write_ignored(&mut stream, &body[..split]);
+    });
+
+    let request = openai_tool_request();
+    let cancellation = Cancellation::new();
+    let (result, events) = bounded(invoke_with_options(
+        &base_url,
+        &request,
+        &cancellation,
+        Duration::from_secs(1),
+    ))
+    .await;
+    server.join().expect("server thread");
+
+    let error = result.expect_err("truncated body should fail");
+    assert_eq!(error.code, "provider_unreachable");
+    assert_eq!(
+        error.message,
+        "Could not reach OpenAI. Check the network connection and endpoint."
+    );
+    assert!(events.is_empty());
+}
+
+#[tokio::test]
+async fn sse_transport_disconnect_mid_body_maps_to_provider_stream_error() {
+    let (listener, base_url) = bind_test_listener();
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        write_ignored(
+            &mut stream,
+            b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n",
+        );
+        write_ignored(
+            &mut stream,
+            b"data: {\"choices\":[{\"delta\":{\"content\":\"Partial\"}}]}\n\n",
+        );
+    });
+
+    let request = openai_compatible_sse_request();
+    let cancellation = Cancellation::new();
+    let (result, _events) = bounded(invoke_with_options(
+        &base_url,
+        &request,
+        &cancellation,
+        Duration::from_secs(1),
+    ))
+    .await;
+    server.join().expect("server thread");
+
+    let error = result.expect_err("truncated SSE body should fail");
+    assert_eq!(error.code, "provider_stream_error");
+    assert_eq!(
+        error.message,
+        "The provider stream was interrupted before completion."
     );
 }

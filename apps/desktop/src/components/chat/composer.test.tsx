@@ -83,6 +83,29 @@ describe("Composer", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("defaults the stop control label and allows a workload-specific stop label", async () => {
+    const user = userEvent.setup();
+    const onStop = vi.fn();
+    const { rerender } = renderWithProviders(
+      <Composer isGenerating onStop={onStop} />,
+    );
+
+    const stopButton = screen.getByRole("button", { name: "Stop generation" });
+    expect(stopButton).toHaveAttribute("title", "Stop generation");
+    await user.click(stopButton);
+    expect(onStop).toHaveBeenCalledTimes(1);
+
+    rerender(<Composer isGenerating stopLabel="Cancel run" onStop={onStop} />);
+
+    const cancelButton = screen.getByRole("button", { name: "Cancel run" });
+    expect(cancelButton).toHaveAttribute("title", "Cancel run");
+    expect(
+      screen.queryByRole("button", { name: "Stop generation" }),
+    ).not.toBeInTheDocument();
+    await user.click(cancelButton);
+    expect(onStop).toHaveBeenCalledTimes(2);
+  });
+
   it("attaches a validated project file to the submission", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
@@ -129,5 +152,60 @@ describe("Composer", () => {
       "project-1",
       "D:/work/demo/src/main.ts",
     );
+  });
+
+  it("renders the persisted composer mode and keeps it across rerenders", async () => {
+    const user = userEvent.setup();
+    useUIStore.getState().setComposerMode("edit");
+
+    const { rerender } = renderWithProviders(<Composer />);
+    expect(screen.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name: "Agent" }));
+    expect(useUIStore.getState().composerMode).toBe("agent");
+
+    rerender(<Composer />);
+    expect(screen.getByRole("button", { name: "Agent" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("blocks submitting while disabled but still allows stopping a generating run", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const onStop = vi.fn();
+
+    useUIStore.getState().setComposerMode("ask");
+    useUIStore.getState().setSelectedModel({
+      provider: "openai",
+      model: "model-1",
+      displayName: "Model One",
+    });
+
+    const { rerender } = renderWithProviders(
+      <Composer projectId="project-1" onSubmit={onSubmit} disabled />,
+    );
+
+    await user.type(screen.getByLabelText("Describe a task"), "Draft");
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Attach a project file" })).toBeDisabled();
+
+    await user.keyboard("{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    rerender(
+      <Composer
+        projectId="project-1"
+        onSubmit={onSubmit}
+        disabled
+        isGenerating
+        stopLabel="Cancel run"
+        onStop={onStop}
+      />,
+    );
+
+    const cancelButton = screen.getByRole("button", { name: "Cancel run" });
+    expect(cancelButton).toBeEnabled();
+    await user.click(cancelButton);
+    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

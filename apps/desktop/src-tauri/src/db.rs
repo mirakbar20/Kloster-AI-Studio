@@ -1,7 +1,7 @@
 use crate::error::{CommandError, CommandResult};
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MIGRATIONS: &[&str] = &[
@@ -11,6 +11,9 @@ const MIGRATIONS: &[&str] = &[
     MIGRATION_004,
     MIGRATION_005,
     MIGRATION_006,
+    MIGRATION_007,
+    MIGRATION_008,
+    MIGRATION_009,
 ];
 
 #[cfg(test)]
@@ -173,8 +176,369 @@ CREATE TRIGGER messages_fts_ad AFTER DELETE ON messages BEGIN
 END;
 "#;
 
+const MIGRATION_007: &str = r#"
+ALTER TABLE projects ADD COLUMN archived_at INTEGER;
+ALTER TABLE chats ADD COLUMN archived_at INTEGER;
+
+DROP INDEX idx_projects_root_path;
+CREATE UNIQUE INDEX idx_projects_root_path_active
+    ON projects (root_path) WHERE archived_at IS NULL;
+
+ALTER TABLE agent_runs ADD COLUMN workflow_kind TEXT NOT NULL DEFAULT 'legacy';
+ALTER TABLE agent_runs ADD COLUMN lease_owner TEXT;
+ALTER TABLE agent_runs ADD COLUMN lease_epoch INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE agent_runs ADD COLUMN lease_expires_at INTEGER;
+ALTER TABLE agent_runs ADD COLUMN run_version INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE agent_runs ADD COLUMN checkpoint_seq INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE agent_runs ADD COLUMN cancel_requested_at INTEGER;
+ALTER TABLE agent_runs ADD COLUMN model_settings_json TEXT;
+ALTER TABLE agent_runs ADD COLUMN loop_limits_json TEXT;
+ALTER TABLE agent_runs ADD COLUMN prompt_version TEXT;
+ALTER TABLE agent_runs ADD COLUMN tool_defs_hash TEXT;
+ALTER TABLE agent_runs ADD COLUMN context_snapshot TEXT;
+ALTER TABLE agent_runs ADD COLUMN workspace_fingerprint TEXT;
+ALTER TABLE agent_runs ADD COLUMN reported_workspace_fingerprint TEXT;
+ALTER TABLE agent_runs ADD COLUMN error_code TEXT;
+ALTER TABLE agent_runs ADD COLUMN plan_json TEXT;
+ALTER TABLE agent_runs ADD COLUMN steps_used INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE agent_runs ADD COLUMN non_final_failures INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE agent_runs ADD COLUMN parse_failures INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE agent_runs ADD COLUMN plan_recovery_failures INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE agent_runs ADD COLUMN plan_recorded INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE agent_runs ADD COLUMN tool_calls_used INTEGER NOT NULL DEFAULT 0;
+
+CREATE INDEX idx_agent_runs_chat_workflow
+    ON agent_runs (chat_id, workflow_kind, created_at DESC);
+
+CREATE TRIGGER trg_chats_no_delete_with_runs
+BEFORE DELETE ON chats
+WHEN EXISTS (SELECT 1 FROM agent_runs WHERE chat_id = OLD.id)
+BEGIN
+    SELECT RAISE(ABORT, 'chat_has_retained_runs');
+END;
+
+CREATE TABLE agent_model_requests (
+    id TEXT PRIMARY KEY NOT NULL,
+    run_id TEXT NOT NULL REFERENCES agent_runs (id) ON DELETE RESTRICT,
+    model_turn_index INTEGER NOT NULL CHECK (model_turn_index >= 1),
+    attempt_number INTEGER NOT NULL CHECK (attempt_number >= 1),
+    retry_of_attempt_id TEXT,
+    status TEXT NOT NULL CHECK (
+        status IN ('in_flight', 'succeeded', 'failed', 'unknown', 'cancelled')
+    ),
+    client_request_id TEXT NOT NULL UNIQUE,
+    provider_request_id TEXT,
+    request_hash TEXT NOT NULL,
+    response_json TEXT,
+    error_code TEXT,
+    error_message TEXT,
+    created_at INTEGER NOT NULL,
+    started_at INTEGER,
+    finished_at INTEGER,
+    UNIQUE (run_id, model_turn_index, attempt_number),
+    UNIQUE (run_id, id),
+    FOREIGN KEY (run_id, retry_of_attempt_id)
+        REFERENCES agent_model_requests (run_id, id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX idx_agent_model_requests_one_inflight
+    ON agent_model_requests (run_id) WHERE status = 'in_flight';
+CREATE UNIQUE INDEX idx_agent_model_requests_one_retry
+    ON agent_model_requests (retry_of_attempt_id)
+    WHERE retry_of_attempt_id IS NOT NULL;
+CREATE INDEX idx_agent_model_requests_run_turn
+    ON agent_model_requests (run_id, model_turn_index, attempt_number);
+
+CREATE TABLE agent_messages (
+    id TEXT PRIMARY KEY NOT NULL,
+    run_id TEXT NOT NULL REFERENCES agent_runs (id) ON DELETE RESTRICT,
+    model_turn_index INTEGER NOT NULL,
+    sequence INTEGER NOT NULL CHECK (sequence >= 1),
+    role TEXT NOT NULL CHECK (role IN ('assistant', 'tool', 'user')),
+    content TEXT NOT NULL DEFAULT '',
+    synthetic INTEGER NOT NULL DEFAULT 0 CHECK (synthetic IN (0, 1)),
+    tool_calls_json TEXT,
+    tool_call_id TEXT,
+    tool_name TEXT,
+    result_state TEXT CHECK (result_state IN ('provisional', 'final')),
+    result_json TEXT,
+    model_request_id TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE (run_id, sequence),
+    UNIQUE (run_id, id),
+    FOREIGN KEY (run_id, model_request_id)
+        REFERENCES agent_model_requests (run_id, id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX idx_agent_messages_one_tool_result
+    ON agent_messages (run_id, tool_call_id)
+    WHERE tool_call_id IS NOT NULL;
+
+CREATE TABLE agent_checkpoints (
+    run_id TEXT NOT NULL REFERENCES agent_runs (id) ON DELETE RESTRICT,
+    seq INTEGER NOT NULL CHECK (seq >= 1),
+    checkpoint_kind TEXT NOT NULL CHECK (checkpoint_kind = 'model_response'),
+    model_turn_index INTEGER NOT NULL,
+    model_request_id TEXT NOT NULL UNIQUE,
+    assistant_message_id TEXT UNIQUE,
+    response_outcome TEXT NOT NULL CHECK (response_outcome IN (
+        'native_tool_calls',
+        'json_tool_action',
+        'json_plan_action',
+        'json_finish_action',
+        'native_non_final_continuation',
+        'native_non_final_failure',
+        'json_parse_continuation',
+        'json_parse_failure',
+        'tool_budget_exhausted'
+    )),
+    state_after TEXT NOT NULL CHECK (state_after IN (
+        'executing_tools', 'executing_model', 'completed', 'failed'
+    )),
+    tool_call_count INTEGER NOT NULL DEFAULT 0,
+    response_excerpt TEXT NOT NULL DEFAULT '',
+    error_code TEXT,
+    precommitted_results_json TEXT,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (run_id, seq),
+    FOREIGN KEY (run_id, model_request_id)
+        REFERENCES agent_model_requests (run_id, id) ON DELETE RESTRICT,
+    FOREIGN KEY (run_id, assistant_message_id)
+        REFERENCES agent_messages (run_id, id) ON DELETE RESTRICT
+);
+
+CREATE TABLE agent_state_events (
+    id TEXT PRIMARY KEY NOT NULL,
+    run_id TEXT NOT NULL REFERENCES agent_runs (id) ON DELETE RESTRICT,
+    run_version INTEGER NOT NULL,
+    event_kind TEXT NOT NULL,
+    payload_json TEXT,
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_agent_state_events_run_created
+    ON agent_state_events (run_id, created_at, id);
+"#;
+
+const MIGRATION_008: &str = r#"
+CREATE UNIQUE INDEX idx_agent_messages_run_tool_call_fk
+    ON agent_messages (run_id, tool_call_id);
+CREATE UNIQUE INDEX idx_agent_checkpoints_run_request_seq
+    ON agent_checkpoints (run_id, model_request_id, seq);
+
+CREATE TABLE agent_pending_operations (
+    id TEXT PRIMARY KEY NOT NULL,
+    run_id TEXT NOT NULL REFERENCES agent_runs (id) ON DELETE RESTRICT,
+    model_request_id TEXT NOT NULL,
+    checkpoint_seq INTEGER NOT NULL CHECK (checkpoint_seq >= 1),
+    model_turn_index INTEGER NOT NULL CHECK (model_turn_index >= 1),
+    origin_kind TEXT NOT NULL CHECK (
+        origin_kind IN ('native_tool_call', 'json_fallback_action')
+    ),
+    tool_call_id TEXT,
+    action_index INTEGER NOT NULL DEFAULT 0 CHECK (action_index >= 0),
+    tool_name TEXT NOT NULL CHECK (
+        tool_name IN ('create_file', 'edit_file', 'apply_patch', 'delete_file')
+    ),
+    change_kind TEXT NOT NULL CHECK (change_kind IN ('create', 'modify', 'delete')),
+    relative_path TEXT NOT NULL,
+    base_hash TEXT,
+    base_content TEXT,
+    proposed_content TEXT,
+    proposed_hash TEXT,
+    patch_text TEXT,
+    result_message_id TEXT NOT NULL,
+    staged_change_id TEXT REFERENCES staged_changes (id) ON DELETE RESTRICT,
+    decision_state TEXT NOT NULL DEFAULT 'pending' CHECK (
+        decision_state IN ('pending', 'approved', 'rejected', 'cancelled')
+    ),
+    execution_state TEXT NOT NULL DEFAULT 'not_started' CHECK (
+        execution_state IN (
+            'not_started', 'claimed', 'applying_or_starting', 'running',
+            'succeeded', 'failed', 'unknown', 'not_required'
+        )
+    ),
+    claimed_by TEXT,
+    claimed_at INTEGER,
+    started_at INTEGER,
+    finished_at INTEGER,
+    execution_error_code TEXT,
+    execution_error_message TEXT,
+    result_json TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE (run_id, id),
+    UNIQUE (result_message_id),
+    CHECK (
+        (origin_kind = 'native_tool_call' AND tool_call_id IS NOT NULL)
+        OR (origin_kind = 'json_fallback_action' AND tool_call_id IS NULL)
+    ),
+    CHECK (
+        (decision_state IN ('rejected', 'cancelled') AND execution_state = 'not_required')
+        OR (decision_state IN ('pending', 'approved') AND execution_state <> 'not_required')
+    ),
+    FOREIGN KEY (run_id, model_request_id, checkpoint_seq)
+        REFERENCES agent_checkpoints (run_id, model_request_id, seq) ON DELETE RESTRICT,
+    FOREIGN KEY (run_id, tool_call_id)
+        REFERENCES agent_messages (run_id, tool_call_id) ON DELETE RESTRICT,
+    FOREIGN KEY (run_id, result_message_id)
+        REFERENCES agent_messages (run_id, id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX idx_agent_operations_native_identity
+    ON agent_pending_operations (run_id, model_request_id, tool_call_id)
+    WHERE origin_kind = 'native_tool_call';
+CREATE UNIQUE INDEX idx_agent_operations_json_identity
+    ON agent_pending_operations (run_id, model_request_id, action_index)
+    WHERE origin_kind = 'json_fallback_action';
+CREATE INDEX idx_agent_operations_run_state
+    ON agent_pending_operations (run_id, decision_state, execution_state, created_at);
+CREATE INDEX idx_agent_operations_result_message
+    ON agent_pending_operations (result_message_id);
+CREATE INDEX idx_agent_operations_staged_change
+    ON agent_pending_operations (staged_change_id)
+    WHERE staged_change_id IS NOT NULL;
+
+CREATE TABLE agent_operation_events (
+    id TEXT PRIMARY KEY NOT NULL,
+    operation_id TEXT NOT NULL,
+    run_id TEXT NOT NULL REFERENCES agent_runs (id) ON DELETE RESTRICT,
+    event_type TEXT NOT NULL,
+    previous_decision_state TEXT,
+    next_decision_state TEXT,
+    previous_execution_state TEXT,
+    next_execution_state TEXT,
+    metadata_json TEXT,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (run_id, operation_id)
+        REFERENCES agent_pending_operations (run_id, id) ON DELETE RESTRICT
+);
+
+CREATE INDEX idx_agent_operation_events_operation
+    ON agent_operation_events (operation_id, created_at, id);
+CREATE INDEX idx_agent_operation_events_run
+    ON agent_operation_events (run_id, created_at, id);
+"#;
+
+const MIGRATION_009: &str = r#"
+CREATE TABLE agent_command_operations (
+    id TEXT PRIMARY KEY NOT NULL,
+    run_id TEXT NOT NULL REFERENCES agent_runs (id) ON DELETE RESTRICT,
+    model_request_id TEXT NOT NULL,
+    checkpoint_seq INTEGER NOT NULL CHECK (checkpoint_seq >= 1),
+    model_turn_index INTEGER NOT NULL CHECK (model_turn_index >= 1),
+    origin_kind TEXT NOT NULL CHECK (
+        origin_kind IN ('native_tool_call', 'json_fallback_action')
+    ),
+    tool_call_id TEXT,
+    action_index INTEGER NOT NULL DEFAULT 0 CHECK (action_index >= 0),
+    result_message_id TEXT NOT NULL,
+    program TEXT NOT NULL,
+    arguments_json TEXT NOT NULL,
+    cwd_relative TEXT NOT NULL DEFAULT '',
+    reason TEXT,
+    risk_level TEXT NOT NULL,
+    timeout_seconds INTEGER NOT NULL CHECK (timeout_seconds >= 1),
+    pre_execution_fingerprint TEXT NOT NULL,
+    decision_state TEXT NOT NULL DEFAULT 'pending' CHECK (
+        decision_state IN ('pending', 'approved', 'rejected', 'cancelled')
+    ),
+    execution_state TEXT NOT NULL DEFAULT 'not_started' CHECK (
+        execution_state IN (
+            'not_started', 'claimed', 'starting', 'running',
+            'succeeded', 'failed', 'cancelled', 'timed_out', 'unknown', 'not_required'
+        )
+    ),
+    execution_attempt_id TEXT,
+    claim_id TEXT,
+    claimed_by TEXT,
+    claimed_at INTEGER,
+    started_at INTEGER,
+    finished_at INTEGER,
+    process_id INTEGER,
+    process_identity TEXT,
+    exit_code INTEGER,
+    cancel_requested_at INTEGER,
+    termination_confirmed INTEGER NOT NULL DEFAULT 0 CHECK (
+        termination_confirmed IN (0, 1)
+    ),
+    stdout TEXT,
+    stderr TEXT,
+    output_truncated INTEGER NOT NULL DEFAULT 0 CHECK (output_truncated IN (0, 1)),
+    unknown_reason TEXT,
+    acknowledged_at INTEGER,
+    verification_state TEXT NOT NULL DEFAULT 'not_required' CHECK (
+        verification_state IN ('not_required', 'required', 'verified')
+    ),
+    verification_outcome TEXT CHECK (
+        verification_outcome IS NULL
+        OR verification_outcome IN ('completed', 'not_applied', 'partial', 'unresolved')
+    ),
+    verification_fingerprint TEXT,
+    verification_note TEXT,
+    verified_at INTEGER,
+    execution_error_code TEXT,
+    execution_error_message TEXT,
+    result_json TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE (run_id, id),
+    UNIQUE (result_message_id),
+    UNIQUE (execution_attempt_id),
+    CHECK (
+        (origin_kind = 'native_tool_call' AND tool_call_id IS NOT NULL)
+        OR (origin_kind = 'json_fallback_action' AND tool_call_id IS NULL)
+    ),
+    CHECK (
+        (decision_state IN ('rejected', 'cancelled') AND execution_state = 'not_required')
+        OR (decision_state IN ('pending', 'approved') AND execution_state <> 'not_required')
+    ),
+    FOREIGN KEY (run_id, model_request_id, checkpoint_seq)
+        REFERENCES agent_checkpoints (run_id, model_request_id, seq) ON DELETE RESTRICT,
+    FOREIGN KEY (run_id, tool_call_id)
+        REFERENCES agent_messages (run_id, tool_call_id) ON DELETE RESTRICT,
+    FOREIGN KEY (run_id, result_message_id)
+        REFERENCES agent_messages (run_id, id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX idx_agent_command_operations_native_identity
+    ON agent_command_operations (run_id, model_request_id, tool_call_id)
+    WHERE origin_kind = 'native_tool_call';
+CREATE UNIQUE INDEX idx_agent_command_operations_json_identity
+    ON agent_command_operations (run_id, model_request_id, action_index)
+    WHERE origin_kind = 'json_fallback_action';
+CREATE INDEX idx_agent_command_operations_run_state
+    ON agent_command_operations (run_id, decision_state, execution_state, created_at);
+CREATE INDEX idx_agent_command_operations_result_message
+    ON agent_command_operations (result_message_id);
+CREATE INDEX idx_agent_command_operations_execution_attempt
+    ON agent_command_operations (execution_attempt_id);
+
+CREATE TABLE agent_command_events (
+    id TEXT PRIMARY KEY NOT NULL,
+    operation_id TEXT NOT NULL,
+    run_id TEXT NOT NULL REFERENCES agent_runs (id) ON DELETE RESTRICT,
+    event_type TEXT NOT NULL,
+    previous_decision_state TEXT,
+    next_decision_state TEXT,
+    previous_execution_state TEXT,
+    next_execution_state TEXT,
+    metadata_json TEXT,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (run_id, operation_id)
+        REFERENCES agent_command_operations (run_id, id) ON DELETE RESTRICT
+);
+
+CREATE INDEX idx_agent_command_events_operation
+    ON agent_command_events (operation_id, created_at, id);
+CREATE INDEX idx_agent_command_events_run
+    ON agent_command_events (run_id, created_at, id);
+"#;
+
+#[derive(Clone)]
 pub struct Database {
-    connection: Mutex<Connection>,
+    connection: Arc<Mutex<Connection>>,
 }
 
 impl Database {
@@ -187,7 +551,7 @@ impl Database {
         configure(&connection)?;
 
         let database = Self {
-            connection: Mutex::new(connection),
+            connection: Arc::new(Mutex::new(connection)),
         };
         database.apply_migrations()?;
 
@@ -200,7 +564,7 @@ impl Database {
         configure(&connection)?;
 
         let database = Self {
-            connection: Mutex::new(connection),
+            connection: Arc::new(Mutex::new(connection)),
         };
         database.apply_migrations()?;
 
@@ -240,6 +604,24 @@ impl Database {
 
         operation(&connection)
     }
+
+    pub fn with_immediate_transaction<T>(
+        &self,
+        operation: impl FnOnce(&Transaction<'_>) -> CommandResult<T>,
+    ) -> CommandResult<T> {
+        let mut connection = self.connection.lock().map_err(|_| {
+            CommandError::new("database_locked", "The local database is unavailable.")
+        })?;
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let result = operation(&transaction)?;
+        transaction.commit()?;
+
+        Ok(result)
+    }
+}
+
+pub fn begin_immediate_transaction(connection: &Connection) -> CommandResult<Transaction<'_>> {
+    Transaction::new_unchecked(connection, TransactionBehavior::Immediate).map_err(Into::into)
 }
 
 fn configure(connection: &Connection) -> CommandResult<()> {
@@ -310,7 +692,15 @@ mod tests {
             .with_connection(|connection| {
                 let tables = table_names(connection);
                 for expected in [
+                    "agent_command_events",
+                    "agent_command_operations",
+                    "agent_operation_events",
+                    "agent_pending_operations",
+                    "agent_checkpoints",
+                    "agent_messages",
+                    "agent_model_requests",
                     "agent_runs",
+                    "agent_state_events",
                     "agent_steps",
                     "app_settings",
                     "chats",
@@ -364,6 +754,18 @@ mod tests {
                     .collect::<Result<Vec<_>, _>>()?;
 
                 for expected in [
+                    "idx_agent_command_events_operation",
+                    "idx_agent_command_events_run",
+                    "idx_agent_command_operations_execution_attempt",
+                    "idx_agent_command_operations_json_identity",
+                    "idx_agent_command_operations_native_identity",
+                    "idx_agent_command_operations_result_message",
+                    "idx_agent_command_operations_run_state",
+                    "idx_agent_messages_one_tool_result",
+                    "idx_agent_operations_json_identity",
+                    "idx_agent_operations_native_identity",
+                    "idx_agent_model_requests_one_inflight",
+                    "idx_agent_model_requests_one_retry",
                     "idx_agent_runs_chat_created",
                     "idx_agent_steps_run_index",
                     "idx_command_runs_project_created",
@@ -373,7 +775,7 @@ mod tests {
                     "idx_chats_project_updated",
                     "idx_messages_chat_created",
                     "idx_projects_last_opened",
-                    "idx_projects_root_path",
+                    "idx_projects_root_path_active",
                 ] {
                     assert!(
                         indexes.iter().any(|index| index == expected),
@@ -414,6 +816,274 @@ mod tests {
                 Ok(())
             })
             .expect("inspect upgraded database");
+    }
+
+    #[test]
+    fn upgrades_a_version_seven_database_to_operations_schema() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster-v7.db");
+        let connection = Connection::open(&path).expect("open fixture");
+        configure(&connection).expect("configure fixture");
+        for (index, migration) in MIGRATIONS.iter().take(7).enumerate() {
+            connection
+                .execute_batch(migration)
+                .expect("apply v7 migration");
+            connection
+                .pragma_update(None, "user_version", (index + 1) as i64)
+                .expect("set version");
+        }
+        connection
+            .execute_batch(
+                "INSERT INTO projects (id, name, root_path, created_at, updated_at, last_opened_at)
+                 VALUES ('project-v7', 'Demo', '/tmp/demo-v7', 1, 1, 1);
+                 INSERT INTO chats (id, project_id, title, created_at, updated_at)
+                 VALUES ('chat-v7', 'project-v7', 'Legacy chat', 1, 1);
+                 INSERT INTO messages (id, chat_id, role, content, status, attachments, created_at, updated_at)
+                 VALUES ('message-v7', 'chat-v7', 'user', 'hello', 'complete', '[]', 1, 1);
+                 INSERT INTO agent_runs (id, chat_id, goal, mode, provider, model_id, status, summary, error, step_count, created_at, updated_at)
+                 VALUES ('run-v7', 'chat-v7', 'Legacy goal', 'agent', 'openai', 'model', 'completed', 'done', NULL, 0, 1, 1);
+                 INSERT INTO staged_changes (id, project_id, chat_id, agent_run_id, relative_path, change_kind, base_hash, base_content, proposed_content, status, error, created_at, updated_at)
+                 VALUES ('staged-v7', 'project-v7', 'chat-v7', 'run-v7', 'a.txt', 'create', NULL, NULL, 'new', 'pending', NULL, 1, 1);",
+            )
+            .expect("seed version seven data");
+        drop(connection);
+
+        let database = Database::open(&path).expect("upgrade v7 database");
+        database
+            .with_connection(|connection| {
+                let version: i64 =
+                    connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+                assert_eq!(version, SCHEMA_VERSION);
+                assert_eq!(version, 9);
+                let fk_errors: Vec<(String, String, String, i64)> = connection
+                    .prepare("PRAGMA foreign_key_check")?
+                    .query_map([], |row| {
+                        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+                    })?
+                    .collect::<Result<Vec<_>, _>>()?;
+                assert!(fk_errors.is_empty());
+                let preserved: (i64, i64, i64, i64) = connection.query_row(
+                    "SELECT
+                        (SELECT COUNT(*) FROM messages WHERE id = 'message-v7'),
+                        (SELECT COUNT(*) FROM agent_runs WHERE id = 'run-v7'),
+                        (SELECT COUNT(*) FROM staged_changes WHERE id = 'staged-v7'),
+                        (SELECT COUNT(*) FROM agent_pending_operations)",
+                    [],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                )?;
+                assert_eq!(preserved, (1, 1, 1, 0));
+                Ok(())
+            })
+            .expect("inspect upgraded v7 database");
+    }
+
+    #[test]
+    fn upgrades_a_version_eight_database_to_command_operations_schema() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster-v8.db");
+        let connection = Connection::open(&path).expect("open fixture");
+        configure(&connection).expect("configure fixture");
+        for (index, migration) in MIGRATIONS.iter().take(8).enumerate() {
+            connection
+                .execute_batch(migration)
+                .expect("apply v8 migration");
+            connection
+                .pragma_update(None, "user_version", (index + 1) as i64)
+                .expect("set version");
+        }
+        connection
+            .execute_batch(
+                "INSERT INTO projects (id, name, root_path, created_at, updated_at, last_opened_at)
+                 VALUES ('project-v8', 'Demo', '/tmp/demo-v8', 1, 1, 1);
+                 INSERT INTO chats (id, project_id, title, created_at, updated_at)
+                 VALUES ('chat-v8', 'project-v8', 'Durable chat', 1, 1);
+                 INSERT INTO messages (id, chat_id, role, content, status, attachments, created_at, updated_at)
+                 VALUES ('message-v8', 'chat-v8', 'user', 'hello', 'complete', '[]', 1, 1);
+                 INSERT INTO agent_runs (id, chat_id, goal, mode, provider, model_id, status, summary, error, step_count, created_at, updated_at, workflow_kind, run_version, checkpoint_seq)
+                 VALUES ('run-v8', 'chat-v8', 'Durable goal', 'agent', 'openai', 'model', 'completed', 'done', NULL, 1, 1, 1, 'durable', 3, 1);
+                 INSERT INTO agent_model_requests (id, run_id, model_turn_index, attempt_number, status, client_request_id, request_hash, created_at, finished_at)
+                 VALUES ('request-v8', 'run-v8', 1, 1, 'succeeded', 'client-v8', 'hash-v8', 1, 1);
+                 INSERT INTO agent_messages (id, run_id, model_turn_index, sequence, role, content, synthetic, result_state, model_request_id, created_at, updated_at)
+                 VALUES ('assistant-v8', 'run-v8', 1, 1, 'assistant', 'finished', 0, NULL, 'request-v8', 1, 1);
+                 INSERT INTO agent_checkpoints (run_id, seq, checkpoint_kind, model_turn_index, model_request_id, assistant_message_id, response_outcome, state_after, created_at)
+                 VALUES ('run-v8', 1, 'model_response', 1, 'request-v8', 'assistant-v8', 'json_finish_action', 'completed', 1);",
+            )
+            .expect("seed version eight data");
+        drop(connection);
+
+        let database = Database::open(&path).expect("upgrade v8 database");
+        database
+            .with_connection(|connection| {
+                let version: i64 =
+                    connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+                assert_eq!(version, SCHEMA_VERSION);
+                assert_eq!(version, 9);
+
+                let foreign_key_errors: Vec<(String, String, String, i64)> = connection
+                    .prepare("PRAGMA foreign_key_check")?
+                    .query_map([], |row| {
+                        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+                    })?
+                    .collect::<Result<Vec<_>, _>>()?;
+                assert!(foreign_key_errors.is_empty());
+
+                let preserved: (i64, i64, i64, i64, i64, i64, i64) = connection.query_row(
+                    "SELECT
+                        (SELECT COUNT(*) FROM messages WHERE id = 'message-v8'),
+                        (SELECT COUNT(*) FROM agent_runs WHERE id = 'run-v8' AND workflow_kind = 'durable' AND run_version = 3),
+                        (SELECT COUNT(*) FROM agent_model_requests WHERE id = 'request-v8'),
+                        (SELECT COUNT(*) FROM agent_messages WHERE id = 'assistant-v8'),
+                        (SELECT COUNT(*) FROM agent_checkpoints WHERE run_id = 'run-v8' AND seq = 1),
+                        (SELECT COUNT(*) FROM agent_command_operations),
+                        (SELECT COUNT(*) FROM agent_command_events)",
+                    [],
+                    |row| {
+                        Ok((
+                            row.get(0)?,
+                            row.get(1)?,
+                            row.get(2)?,
+                            row.get(3)?,
+                            row.get(4)?,
+                            row.get(5)?,
+                            row.get(6)?,
+                        ))
+                    },
+                )?;
+                assert_eq!(preserved, (1, 1, 1, 1, 1, 0, 0));
+
+                let command_columns = connection
+                    .prepare("PRAGMA table_info(agent_command_operations)")?
+                    .query_map([], |row| row.get::<_, String>(1))?
+                    .collect::<Result<Vec<_>, _>>()?;
+                for expected in [
+                    "execution_state",
+                    "decision_state",
+                    "execution_attempt_id",
+                    "pre_execution_fingerprint",
+                    "verification_state",
+                ] {
+                    assert!(
+                        command_columns.iter().any(|column| column == expected),
+                        "expected agent_command_operations.{expected}, got {command_columns:?}"
+                    );
+                }
+                Ok(())
+            })
+            .expect("inspect upgraded v8 database");
+    }
+
+    #[test]
+    fn upgrades_a_version_six_database_with_existing_data() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster.db");
+        let connection = Connection::open(&path).expect("open fixture");
+        configure(&connection).expect("configure fixture");
+        for (index, migration) in MIGRATIONS.iter().take(6).enumerate() {
+            connection
+                .execute_batch(migration)
+                .expect("apply legacy migration");
+            connection
+                .pragma_update(None, "user_version", (index + 1) as i64)
+                .expect("set version");
+        }
+        connection
+            .execute_batch(
+                "INSERT INTO projects (id, name, root_path, created_at, updated_at, last_opened_at)
+                 VALUES ('project-v6', 'Demo', '/tmp/demo-v6', 1, 1, 1);
+                 INSERT INTO chats (id, project_id, title, created_at, updated_at)
+                 VALUES ('chat-v6', 'project-v6', 'Legacy chat', 1, 1);
+                 INSERT INTO messages (id, chat_id, role, content, status, attachments, created_at, updated_at)
+                 VALUES ('message-v6', 'chat-v6', 'user', 'hello', 'complete', '[]', 1, 1);
+                 INSERT INTO agent_runs (id, chat_id, goal, mode, provider, model_id, status, summary, error, step_count, created_at, updated_at)
+                 VALUES ('run-v6', 'chat-v6', 'Legacy goal', 'agent', 'openai', 'model', 'completed', 'done', NULL, 1, 1, 1);
+                 INSERT INTO agent_steps (id, run_id, step_index, kind, title, detail, status, created_at)
+                 VALUES ('step-v6', 'run-v6', 1, 'plan', 'Plan', NULL, 'ok', 1);
+                 INSERT INTO staged_changes (id, project_id, chat_id, agent_run_id, relative_path, change_kind, base_hash, base_content, proposed_content, status, error, created_at, updated_at)
+                 VALUES ('staged-v6', 'project-v6', 'chat-v6', 'run-v6', 'a.txt', 'create', NULL, NULL, 'new', 'pending', NULL, 1, 1);
+                 INSERT INTO command_runs (id, project_id, chat_id, agent_run_id, program, arguments, cwd_relative, reason, risk_level, status, exit_code, stdout, stderr, error, output_truncated, timeout_seconds, created_at, started_at, finished_at)
+                 VALUES ('command-v6', 'project-v6', 'chat-v6', 'run-v6', 'cmd', '[]', '', 'test', 'medium', 'completed', 0, '', '', NULL, 0, 30, 1, 1, 1);",
+            )
+            .expect("seed version six data");
+        drop(connection);
+
+        let database = Database::open(&path).expect("upgrade database");
+        database
+            .with_connection(|connection| {
+                let version: i64 =
+                    connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+                assert_eq!(version, SCHEMA_VERSION);
+                assert_eq!(version, 9);
+
+                let foreign_key_errors: Vec<(String, String, String, i64)> = connection
+                    .prepare("PRAGMA foreign_key_check")?
+                    .query_map([], |row| {
+                        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+                    })?
+                    .collect::<Result<Vec<_>, _>>()?;
+                assert!(foreign_key_errors.is_empty());
+
+                let run: (String, i64, Option<i64>, i64, i64, String) = connection.query_row(
+                    "SELECT workflow_kind, run_version, lease_expires_at, checkpoint_seq,
+                            steps_used, status
+                     FROM agent_runs WHERE id = 'run-v6'",
+                    [],
+                    |row| {
+                        Ok((
+                            row.get(0)?,
+                            row.get(1)?,
+                            row.get(2)?,
+                            row.get(3)?,
+                            row.get(4)?,
+                            row.get(5)?,
+                        ))
+                    },
+                )?;
+                assert_eq!(
+                    run,
+                    (
+                        "legacy".to_string(),
+                        0,
+                        None,
+                        0,
+                        0,
+                        "completed".to_string()
+                    )
+                );
+
+                let counts: (i64, i64, i64, i64, i64, i64, i64) = connection.query_row(
+                    "SELECT
+                        (SELECT COUNT(*) FROM projects WHERE id = 'project-v6' AND archived_at IS NULL),
+                        (SELECT COUNT(*) FROM chats WHERE id = 'chat-v6' AND archived_at IS NULL),
+                        (SELECT COUNT(*) FROM messages WHERE id = 'message-v6'),
+                        (SELECT COUNT(*) FROM agent_steps WHERE id = 'step-v6'),
+                        (SELECT COUNT(*) FROM staged_changes WHERE id = 'staged-v6'),
+                        (SELECT COUNT(*) FROM command_runs WHERE id = 'command-v6'),
+                        (SELECT COUNT(*) FROM agent_state_events)",
+                    [],
+                    |row| {
+                        Ok((
+                            row.get(0)?,
+                            row.get(1)?,
+                            row.get(2)?,
+                            row.get(3)?,
+                            row.get(4)?,
+                            row.get(5)?,
+                            row.get(6)?,
+                        ))
+                    },
+                )?;
+                assert_eq!(counts, (1, 1, 1, 1, 1, 1, 0));
+
+                let trigger: i64 = connection.query_row(
+                    "SELECT COUNT(*) FROM sqlite_master
+                     WHERE type = 'trigger' AND name = 'trg_chats_no_delete_with_runs'",
+                    [],
+                    |row| row.get(0),
+                )?;
+                assert_eq!(trigger, 1);
+                Ok(())
+            })
+            .expect("inspect migrated database");
     }
 
     #[test]

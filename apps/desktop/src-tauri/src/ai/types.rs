@@ -1,4 +1,4 @@
-use crate::error::{CommandError, CommandResult};
+use crate::error::CommandResult;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -191,78 +191,8 @@ pub struct StreamRequest {
 
 impl StreamRequest {
     pub fn validate(&self) -> CommandResult<()> {
-        let model = self.model.trim();
-
-        if model.is_empty() {
-            return Err(CommandError::new(
-                "invalid_request",
-                "Select a model before streaming.",
-            ));
-        }
-
-        if model.chars().count() > 200 || model.chars().any(char::is_control) {
-            return Err(CommandError::new(
-                "invalid_request",
-                "The selected model id is not valid.",
-            ));
-        }
-
-        if self.messages.is_empty() || self.messages.len() > 64 {
-            return Err(CommandError::new(
-                "invalid_request",
-                "A request needs between 1 and 64 messages.",
-            ));
-        }
-
-        let mut total_chars = 0usize;
-
-        for message in &self.messages {
-            total_chars += message.content.chars().count();
-
-            if message.content.chars().count() > 100_000 {
-                return Err(CommandError::new(
-                    "invalid_request",
-                    "A single message is too large to send.",
-                ));
-            }
-        }
-
-        if total_chars == 0 || total_chars > 200_000 {
-            return Err(CommandError::new(
-                "invalid_request",
-                "The message content is empty or exceeds the request limit.",
-            ));
-        }
-
-        if let Some(system) = &self.system_instructions {
-            if system.chars().count() > 32_000 {
-                return Err(CommandError::new(
-                    "invalid_request",
-                    "System instructions exceed the request limit.",
-                ));
-            }
-        }
-
-        if let Some(settings) = &self.settings {
-            if let Some(max_tokens) = settings.max_tokens {
-                if !(1..=32_768).contains(&max_tokens) {
-                    return Err(CommandError::new(
-                        "invalid_request",
-                        "maxTokens must be between 1 and 32768.",
-                    ));
-                }
-            }
-
-            if let Some(temperature) = settings.temperature {
-                if !(0.0..=2.0).contains(&temperature) {
-                    return Err(CommandError::new(
-                        "invalid_request",
-                        "temperature must be between 0 and 2.",
-                    ));
-                }
-            }
-        }
-
+        crate::context_budget::validate_request_basics(self)?;
+        crate::context_budget::validate_request_budget(self, None)?;
         Ok(())
     }
 }

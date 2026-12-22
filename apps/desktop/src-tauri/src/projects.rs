@@ -1,5 +1,6 @@
 use crate::AppState;
-use crate::db::now_millis;
+use crate::db::{begin_immediate_transaction, now_millis};
+use crate::durable_agent::freeze_runs_for_archived_chat;
 use crate::error::{CommandError, CommandResult};
 use crate::path_guard::canonicalize_grant_root;
 use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
@@ -62,6 +63,7 @@ pub fn all_projects(connection: &Connection) -> CommandResult<Vec<Project>> {
     let mut statement = connection.prepare(
         "SELECT id, name, root_path, created_at, updated_at, last_opened_at
          FROM projects
+         WHERE archived_at IS NULL
          ORDER BY last_opened_at IS NULL, last_opened_at DESC, created_at DESC, name COLLATE NOCASE",
     )?;
     let projects = statement
@@ -75,7 +77,7 @@ pub fn find_project(connection: &Connection, id: &str) -> CommandResult<Project>
     connection
         .query_row(
             "SELECT id, name, root_path, created_at, updated_at, last_opened_at
-             FROM projects WHERE id = ?1",
+             FROM projects WHERE id = ?1 AND archived_at IS NULL",
             params![id],
             row_to_project,
         )
@@ -122,7 +124,8 @@ pub fn update_project_name(
 ) -> CommandResult<Project> {
     let name = validate_name(name)?;
     let updated = connection.execute(
-        "UPDATE projects SET name = ?1, updated_at = ?2 WHERE id = ?3",
+        "UPDATE projects SET name = ?1, updated_at = ?2
+         WHERE id = ?3 AND archived_at IS NULL",
         params![name, now_millis(), id],
     )?;
 
@@ -137,21 +140,89 @@ pub fn update_project_name(
 }
 
 pub fn delete_project(connection: &Connection, id: &str) -> CommandResult<()> {
-    let removed = connection.execute("DELETE FROM projects WHERE id = ?1", params![id])?;
+    let transaction = begin_immediate_transaction(connection)?;
 
+    let archived_at: Option<Option<i64>> = transaction
+        .query_row(
+            "SELECT archived_at FROM projects WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(archived_at) = archived_at else {
+        return Err(CommandError::new(
+            "project_not_found",
+            "The project no longer exists.",
+        ));
+    };
+    if archived_at.is_some() {
+        transaction.commit()?;
+        return Ok(());
+    }
+
+    let chat_with_runs: Option<String> = transaction
+        .query_row(
+            "SELECT c.id FROM chats c
+             WHERE c.project_id = ?1
+               AND EXISTS (SELECT 1 FROM agent_runs r WHERE r.chat_id = c.id)
+             LIMIT 1",
+            params![id],
+            |row| row.get(0),
+        )
+        .optional()?;
+
+    if chat_with_runs.is_some() {
+        let now = now_millis();
+        transaction.execute(
+            "UPDATE projects SET archived_at = ?1, updated_at = ?1
+             WHERE id = ?2 AND archived_at IS NULL",
+            params![now, id],
+        )?;
+        transaction.execute(
+            "UPDATE chats SET archived_at = COALESCE(archived_at, ?1), updated_at = ?1
+             WHERE project_id = ?2",
+            params![now, id],
+        )?;
+
+        let chat_ids: Vec<String> = {
+            let mut statement =
+                transaction.prepare("SELECT id FROM chats WHERE project_id = ?1 ORDER BY id")?;
+            let rows = statement.query_map(params![id], |row| row.get::<_, String>(0))?;
+            rows.collect::<Result<Vec<_>, _>>()?
+        };
+        for chat_id in chat_ids {
+            freeze_runs_for_archived_chat(&transaction, &chat_id, "project_archived", now)?;
+        }
+        transaction.execute(
+            "UPDATE agent_runs
+             SET cancel_requested_at = COALESCE(cancel_requested_at, ?1), updated_at = ?1
+             WHERE workflow_kind = 'legacy' AND status = 'running'
+               AND chat_id IN (SELECT id FROM chats WHERE project_id = ?2)",
+            params![now, id],
+        )?;
+        transaction.commit()?;
+        return Ok(());
+    }
+
+    let removed = transaction.execute(
+        "DELETE FROM projects WHERE id = ?1 AND archived_at IS NULL",
+        params![id],
+    )?;
     if removed == 0 {
         return Err(CommandError::new(
             "project_not_found",
             "The project no longer exists.",
         ));
     }
+    transaction.commit()?;
 
     Ok(())
 }
 
 pub fn touch_project(connection: &Connection, id: &str) -> CommandResult<Project> {
     let updated = connection.execute(
-        "UPDATE projects SET last_opened_at = ?1 WHERE id = ?2",
+        "UPDATE projects SET last_opened_at = ?1
+         WHERE id = ?2 AND archived_at IS NULL",
         params![now_millis(), id],
     )?;
 

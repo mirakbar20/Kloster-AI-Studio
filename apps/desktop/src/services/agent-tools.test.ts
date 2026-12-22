@@ -149,6 +149,57 @@ describe("agent tools", () => {
     expect(mocks.readFilePreview).toHaveBeenCalledWith("project-1", "README.md");
   });
 
+  it("slices read_file ranges and rejects invalid or truncated-before-range requests", async () => {
+    mocks.readFilePreview.mockResolvedValueOnce({
+      relativePath: "src/lines.ts",
+      content: "one\ntwo\nthree\nfour\nfive\n",
+      isBinary: false,
+      isTruncated: false,
+      size: 24,
+    });
+
+    const range = await executeAgentTool({ projectId: "project-1" }, "read_file", {
+      path: "src/lines.ts",
+      start_line: 2,
+      line_count: 2,
+    });
+    expect(range.ok).toBe(true);
+    expect(range.content).toContain("two\nthree");
+    expect(range.content).not.toContain("one");
+    expect(range.content).not.toContain("four");
+    expect(mocks.readFilePreview).toHaveBeenCalledTimes(1);
+
+    const invalidStart = await executeAgentTool({ projectId: "project-1" }, "read_file", {
+      path: "src/lines.ts",
+      start_line: 0,
+    });
+    expect(invalidStart.ok).toBe(false);
+    expect(invalidStart.error).toMatch(/start_line/i);
+
+    const invalidCount = await executeAgentTool({ projectId: "project-1" }, "read_file", {
+      path: "src/lines.ts",
+      line_count: 2001,
+    });
+    expect(invalidCount.ok).toBe(false);
+    expect(invalidCount.error).toMatch(/line_count/i);
+    expect(mocks.readFilePreview).toHaveBeenCalledTimes(1);
+
+    mocks.readFilePreview.mockResolvedValueOnce({
+      relativePath: "src/lines.ts",
+      content: "one\ntwo\n",
+      isBinary: false,
+      isTruncated: true,
+      size: 8,
+    });
+
+    const truncated = await executeAgentTool({ projectId: "project-1" }, "read_file", {
+      path: "src/lines.ts",
+      start_line: 5,
+    });
+    expect(truncated.ok).toBe(false);
+    expect(truncated.error).toMatch(/truncated/i);
+  });
+
   it("excludes sensitive files from listing and reads", async () => {
     mocks.listDirectory.mockResolvedValueOnce({
       relativePath: "",

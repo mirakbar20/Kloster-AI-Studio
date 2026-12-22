@@ -14,6 +14,14 @@ interface DiffViewerProps {
   onReject: () => void;
 }
 
+export interface DiffPreviewProps {
+  relativePath: string;
+  changeKind: string | null | undefined;
+  baseContent: string | null | undefined;
+  proposedContent: string | null | undefined;
+  className?: string;
+}
+
 interface DiffRow {
   type: "added" | "removed" | "context";
   text: string;
@@ -43,11 +51,17 @@ function toRows(changes: Change[]): DiffRow[] {
   return rows;
 }
 
-export function DiffViewer({ detail, busy, error, onAccept, onReject }: DiffViewerProps) {
-  const deleting = detail.summary.changeKind === "delete";
-  const creating = detail.summary.changeKind === "create";
+export function DiffPreview({
+  relativePath,
+  changeKind,
+  baseContent,
+  proposedContent,
+  className,
+}: DiffPreviewProps) {
+  const deleting = changeKind === "delete";
+  const creating = changeKind === "create";
   const { rows, added, removed, truncated } = useMemo(() => {
-    const changes = diffLines(detail.baseContent ?? "", detail.proposedContent);
+    const changes = diffLines(baseContent ?? "", proposedContent ?? "");
     const allRows = toRows(changes);
     const limit = 1_500;
 
@@ -57,19 +71,20 @@ export function DiffViewer({ detail, busy, error, onAccept, onReject }: DiffView
       removed: allRows.filter((row) => row.type === "removed").length,
       truncated: allRows.length > limit,
     };
-  }, [detail.baseContent, detail.proposedContent]);
+  }, [baseContent, proposedContent]);
 
   return (
-    <div className="flex min-h-0 flex-col rounded-lg border border-line bg-white/[0.02]">
+    <div
+      role="group"
+      aria-label={`Diff preview: ${relativePath}`}
+      className={cn("flex min-h-0 flex-col", className)}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <FileDiff className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
-            <p
-              className="truncate text-xs font-medium text-foreground"
-              title={detail.summary.relativePath}
-            >
-              {detail.summary.relativePath}
+            <p className="truncate text-xs font-medium text-foreground" title={relativePath}>
+              {relativePath}
             </p>
           </div>
           <p className="mt-0.5 text-2xs text-ink-subtle">
@@ -111,6 +126,21 @@ export function DiffViewer({ detail, busy, error, onAccept, onReject }: DiffView
           </p>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+export function DiffViewer({ detail, busy, error, onAccept, onReject }: DiffViewerProps) {
+  const deleting = detail.summary.changeKind === "delete";
+
+  return (
+    <div className="flex min-h-0 flex-col rounded-lg border border-line bg-white/[0.02]">
+      <DiffPreview
+        relativePath={detail.summary.relativePath}
+        changeKind={detail.summary.changeKind}
+        baseContent={detail.baseContent}
+        proposedContent={detail.proposedContent}
+      />
 
       {error ? (
         <p className="border-t border-line px-3 py-2 text-2xs text-danger" role="alert">

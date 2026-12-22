@@ -79,4 +79,26 @@ describe("ui store", () => {
       displayName: "GPT Test",
     });
   });
+
+  it("starts a new task in Chat and preserves the project and composer mode", () => {
+    useUIStore.getState().setActiveProjectId("project-1");
+    useUIStore.getState().setActiveChatId("chat-1");
+    useUIStore.getState().setComposerMode("edit");
+    useUIStore.getState().setView("projects");
+    useUIStore.getState().setMobileSidebarOpen(true);
+
+    useUIStore.getState().startNewTask();
+
+    const state = useUIStore.getState();
+    expect(state.view).toBe("chat");
+    expect(state.activeChatId).toBeNull();
+    expect(state.mobileSidebarOpen).toBe(false);
+    expect(state.activeProjectId).toBe("project-1");
+    expect(state.composerMode).toBe("edit");
+
+    const stored = JSON.parse(localStorage.getItem("kloster.ui.v1") ?? "{}") as {
+      state?: Record<string, unknown>;
+    };
+    expect(stored.state?.composerMode).toBe("edit");
+  });
 });

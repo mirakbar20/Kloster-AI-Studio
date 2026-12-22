@@ -30,6 +30,7 @@ vi.mock("@/services/ai", () => ({
 }));
 
 const serviceMocks = vi.hoisted(() => ({
+  buildProjectContextSnapshot: vi.fn(),
   listDirectory: vi.fn(),
   readFilePreview: vi.fn(),
   searchProjectFiles: vi.fn(),
@@ -51,6 +52,10 @@ vi.mock("@/services/files", () => ({
 vi.mock("@/services/agent", () => ({
   searchProjectFiles: serviceMocks.searchProjectFiles,
   getProjectInfo: serviceMocks.getProjectInfo,
+}));
+
+vi.mock("@/services/durable-agent", () => ({
+  buildProjectContextSnapshot: serviceMocks.buildProjectContextSnapshot,
 }));
 
 vi.mock("@/services/staged-changes", () => ({
@@ -150,6 +155,27 @@ function installServiceDoubles() {
     readFilePreview(projectId, path),
   );
   serviceMocks.searchProjectFiles.mockResolvedValue([]);
+  serviceMocks.buildProjectContextSnapshot.mockImplementation(async () =>
+    JSON.stringify({
+      schemaVersion: 1,
+      capturedAt: 1,
+      capturedBy: "native",
+      workspaceFingerprint: `v2:${"a".repeat(64)}`,
+      projectName: "Flow Fixture",
+      topLevelEntries: listDirectory("project-1", "").entries.map((entry) =>
+        entry.kind === "directory" ? `${entry.name}/` : entry.name,
+      ),
+      manifests: {
+        readme: true,
+        git: false,
+        packageJson: true,
+        cargoToml: false,
+        pyproject: false,
+      },
+      truncated: false,
+      refreshReason: "initial",
+    }),
+  );
   serviceMocks.getProjectInfo.mockImplementation(async () => ({
     name: "Flow Fixture",
     rootPath: fixture.root,

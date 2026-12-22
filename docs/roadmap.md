@@ -361,13 +361,344 @@ Remaining:
 1. Live QA with official provider keys; compatible provider chat/agent/staged/command QA is done.
 2. Phase 8: sign/package for release and finish cross-platform validation.
 
+## Agent 0.2.2.1 — Durable workflow foundation
+
+**Status:** implemented as a native persistence foundation; existing legacy Agent/Edit UI remains on
+the legacy path. No migration 8, durable file/command operations, approvals UI, unknown-outcome
+verification, resume orchestration, or retention UX is implemented.
+
+Delivered:
+
+- Migration 7 (version 6 upgrade tested with existing data): archive fields, active root unique
+  index, delete trigger, durable run snapshot/lease/counter fields, model attempts, messages,
+  checkpoints, and state events.
+- Archive-safe chat/project deletion and active-only lists/search; run freeze events.
+- `create_durable_agent_run`, lease acquire/renew/release, attempt allocation/explicit unknown retry,
+  nine-outcome atomic response checkpoints, atomic per-call native tool-budget accounting and
+  idempotent compatibility lookup, model-request failure, and idempotent durable recovery.
+- Every native call finalizes immediately: mutating calls use `durable_operations_not_implemented`;
+  unsupported plan/read-only/unknown/invalid/duplicate categories use
+  `durable_native_tool_processing_not_implemented`; native finish terminal-fails with an explicit
+  error and marks later calls not eligible. No provisional native results remain.
+- Shared canonical tool/prompt manifest (`packages/agent-core/src/agent-manifest.json`) consumed by
+  TypeScript and embedded by Rust, with full-schema/description hash and prompt-template version
+  parity tests.
+- Response-scoped, one-time precommitted Agent Loop results keyed by response ID + tool call or JSON
+  action input.
+- Archive-safe chat/project deletion and active-record checks across staged changes, terminal
+  commands, and legacy runs; run freeze events. Transactional admission for staged apply/reject and
+  command approve/reject; command approval claims before spawn.
+- Legacy mutation paths reject durable-linked rows; no legacy mutation IPC, filesystem write, or
+  process spawn for durable runs.
+- Rust SQLite integration tests covering v6 migration, archives, fencing races, attempts/retries,
+  native/JSON outcomes/counters, budget accounting/rollback/recovery, and legacy guards; TypeScript
+  tests for manifest parity and response-scoped precommitted consumption.
+
+Known boundaries: full durable native read-only/plan/finish tool execution, durable operations,
+reconciliation/verification, resume orchestration, UI, and retention/purge belong to later phases.
+Native plan/read-only calls return explicit unsupported final results rather than executing;
+`plan_recovery_failures` increment paths remain in Agent Loop tool processing and are not native
+foundation behavior.
+
+## Agent 0.2.2.2 — Durable file operations and approvals
+
+**Status:** implemented as a native persistence and explicit-approval foundation; production UI remains
+on the legacy path. Terminal command execution, unknown-command verification, resume orchestration, and
+retention/purge are unimplemented.
+
+Delivered:
+
+- Migration 8: `agent_pending_operations` (separate decision/execution states, same-run checkpoint and
+  tool-call ownership, stable native/JSON identities, immutable base/proposed payloads, result-message
+  link, audit-restrictive FKs) and `agent_operation_events`.
+- Native proposal creation for `create_file`, `edit_file`, `apply_patch`, `delete_file` from native and
+  JSON fallback model responses; path/symlink/sensitive/binary/size validation; provisional tool result;
+  run enters `awaiting_approval`; `propose_command` remains fail-closed.
+- Explicit approve/reject/cancel native commands with expected-version fencing, idempotent repeats, and
+  transactional operation/run audit events.
+- Approved-operation execution with short claim and applying transactions around filesystem side
+  effects, original-state precondition checks, atomic replacements, conflict/failure preservation, and
+  structured result finalization into the single tool result.
+- Recovery reconciliation by observable file state (claimed reset, original reset without auto-retry,
+  desired reconciled success, neither => unknown), preserving paused runs and blocking model allocation
+  until a future resume phase.
+- Legacy operation-link guards and durable-aware `prune_resolved`.
+
+## Agent 0.2.2.3 — Durable command execution, verification, and resume
+
+**Status:** implemented with native command lifecycle, unknown-outcome verification, explicit native
+resume, durable production runner routing, and a minimal production Agent workflow panel.
+
+Delivered:
+
+- Additive Migration 9 command-operation and command-event schema with same-run checkpoint/tool-call
+  ownership, unique native/JSON identities, provisional result links, audit-restrictive FKs, bounded
+  process output fields, and verification persistence.
+- Durable `propose_command` proposals from native and JSON fallback responses; explicit approve,
+  reject, execute, and cancel lifecycle with expected-version fencing and one-time execution claims.
+- Native process runtime with existing safe command validation, sanitized environment, bounded
+  stdout/stderr/truncation, timeout/cancellation through live child handles, exit-status evidence,
+  and unknown outcome when termination/observation is unconfirmed.
+- Separate unknown-outcome acknowledgment and fresh-fingerprint user-attestation verification
+  (`completed`, `not_applied`, `partial`, `unresolved`); partial/unresolved remain blocked and
+  user-attested completion never fabricates an exit code.
+- Unknown file-operation reconciliation (desired => succeeded, original => failed
+  `operation_not_applied` without retry, neither => unresolved unknown).
+- Native `resume_agent_run` atomic lease/attempt admission with history/operation/verification gates,
+  duplicate-safe fencing, and recoverable provider-failure suspension/resume.
+- Production ChatView durable runner routing; right-panel Agent workflow UI for file/command
+  approvals, previews, execution status/output, cancellation, acknowledgment/verification, file
+  reconciliation, and explicit resume.
+
+Hardening (Agent 0.2.2.3.1) without modifying migrations 7–9:
+
+- Windows Job Object process-tree ownership with bounded output-drain and kill-confirmation
+  timeouts, conservative `unknown` outcomes when termination or stream closure is unconfirmed, and
+  Unix process-group wiring (host-untested).
+- Persisted command-output redaction for common token prefixes, bearer tokens, and private-key
+  blocks before SQLite storage, plus a line-buffered stateful redactor for legacy live stream events;
+  pattern-based heuristic, not an arbitrary-secret guarantee.
+- Shared native/JSON normalized duplicate accounting that survives database reopen, deterministic
+  sorted-prefix workspace fingerprinting (`v2:`), canonical parent/root and symlink/base-hash
+  rechecks with unique temp-file replacement, and explicit step-limit terminalization on resume.
+- Agent Panel E2E workflow suite (mocked Tauri bridge: 16 workflow scenarios plus 2 axe scans)
+  covering approval, execution, rejection, cancel, timeout, unknown file reconciliation, unknown
+  acknowledgment/verification including blocked partial outcomes, stale errors, reload,
+  multi-operation blockers, interrupted-run resume, duplicate resume prevention, and resume
+  completion.
+
+Limitations: commands remain unsandboxed; Windows process-tree assignment has a spawn race where a
+descendant that escapes before assignment and closes inherited pipes can evade confirmation; Unix
+process-group behavior is not host-tested; command-output redaction is heuristic; file mutations
+retain a narrow same-user TOCTOU window; fingerprints do not prove external side effects;
+`maxContextChars` trimming is renderer-side transcript-only (system prompt, context snapshot, and
+tool definitions are not counted); retention/purge, live-provider release QA, and macOS/Linux host
+QA remain outside this phase.
+
+## Agent 0.2.3.1 — Durable observation tools and deterministic evaluation baseline
+
+Implemented:
+
+- Native durable execution of `list_files`, `read_file`, `search_files`, and `project_info` in both
+  native tool-call and JSON fallback paths, without mutation approval or operation/command rows.
+- Bounded ranged reads (`start_line`, `line_count`) with line numbers, total lines, truncation
+  metadata, fresh workspace fingerprint provenance, binary/UTF-8/size guards, and an 8 MiB scan cap
+  with bounded line-by-line reading.
+- Deterministic sorted recursive listings (depth 1–3, 500-entry cap, inaccessible/truncation flags),
+  deterministic filtered search with line numbers, bounded snippets, glob/case options, root
+  `.gitignore` subset, 4,000-file scan cap, and explicit result/scan truncation.
+- Segment-aware sensitive-path policy covering `.env*`, `.npmrc`, `.netrc`, `.git-credentials`,
+  `.pypirc`, `.aws/`, `.ssh/`, `.gnupg/`, credential JSON, and additional key/certificate names.
+- Explicit per-call `tool_call_overflow` final results for native calls 9–32; native responses over
+  32 calls fail validation without a checkpoint; no silently dropped calls. Read calls are
+  repeatable after workspace changes.
+- Deterministic Rust eval baseline E1 (project explanation), E6 (retrieval relevance), E7
+  (sensitive/symlink/injection protection), plus native/JSON read-only equivalence; machine-readable
+  reports under `apps/desktop/src-tauri/target/agent-eval/`.
+
+Limitations: root `.gitignore` subset only (no nested ignore files or `!` negation); search glob has
+no brace/extglob; the initial implementation does not include a project profile cache, symbol index,
+authoritative context assembler, or structured plan revisions; Windows symlink tests skip when
+symlink creation privilege is unavailable.
+
+## Agent 0.2.3.2 — Runtime liveness, cancellation, and in-session recovery
+
+Implemented without schema changes (existing run/attempt/operation/event fields and statuses):
+
+- Renderer lease heartbeat every 15 seconds against the 60-second TTL: single-flight renewal, latest
+  token tracking, no run-version bump on renewal, stop on all exit states, renewal-failure abort and
+  native reconciliation without continuing under lost ownership.
+- Native `cancel_agent_run` idempotent run cancellation with expected-version fencing, in-flight
+  attempt marked `unknown`, approved+`not_started` file-operation cancellation, provisional-result
+  finalization, lease clearing, audit event, and terminal `cancelled` state; commit/allocate/renew/
+  acquire/resume reject cancelled runs.
+- Native `recover_agent_run` safe in-session recovery with owner/epoch fencing, non-interference with
+  other active leases, stale attempt → `unknown`, active in-progress → `interrupted`, idempotent
+  repeated calls, and no provider/command/file-operation replay.
+- Provider transport full-lifecycle 180-second timeout (`provider_timeout`, no auto retry) and
+  pre-dispatch/post-dispatch cancellation raced against non-streaming send/body and SSE waits using
+  local mock HTTP tests; timeout/cancel after possible dispatch keeps outcome uncertainty explicit.
+- Approved-but-not-started file operations can be cancelled individually or by run cancellation;
+  claimed/applying/running/unknown operations retain their execution/recovery lifecycle.
+- Startup recovery is lease-aware (unexpired active leases are preserved; expired/absent leases
+  recover), stray leases on created/paused runs clear idempotently, and late outcomes from
+  applying/running operations or running commands persist on terminal cancelled runs without
+  reopening them. Provider timeout maps to unknown-attempt in-session recovery and never triggers
+  automatic tool-less fallback (fallback requires explicit tool-unsupported error codes). Terminal
+  runs disable mutating workflow actions in the Agent Panel.
+- Minimal Agent Panel Cancel run, Recover run, stale-lease/unknown-outcome hints, and approved
+  operation cancellation; runner reconciles uncertain commit/allocate/resume/IPC failures by querying
+  native state and never blindly retries non-idempotent actions.
+
+Limitations: provider cancellation/timeout after dispatch cannot prove the provider did not process
+the request; run cancellation does not interrupt an already-running approved command (command
+cancellation remains separate); heartbeat timers are renderer-lifetime bound and native lease
+expiry still governs recovery; no automatic continuation/retry policy; Windows host only for new
+transport tests.
+
+## Agent 0.2.3.2.2 — Runtime safety remediation
+
+- Native OS single-instance lock acquired before database open/startup recovery and held for process
+  lifetime; second instance shows an explicit already-running message and exits without recovery or
+  execution. Process-level contention test covers lock acquire/release across child process.
+- UI Cancel run disclosure explains that running approved commands are not stopped and points to
+  command-specific Cancel execution; command hint distinguishes confirmed cancellation from
+  request/unknown; Chat stop label reads Cancel run during durable runs.
+- Terminal runs keep operation/command list polling while rows remain claimed/starting/applying/
+  running, merge fresh detail summaries into cached list rows by run version, and clear stale cancel
+  controls; unknown file reconciliation and command acknowledge/verify remain available on terminal
+  runs without reopening them.
+- Command cancel treats confirmed `command_cancelled` metadata as success, distinguishes requested
+  vs unknown outcomes, and allows safe terminal cleanup (reject pending, cancel approved
+  not_started/running) while approve/execute remain blocked. Attention/pending summaries include
+  in-flight executions so cancelled runs with active work stay visible until resolved.
+- Tool-less fallback allowlist reduced to the Rust-produced `provider_tools_unsupported` code;
+  provider timeout cannot fallback. Focused tests added for runner timeout routing, heartbeat
+  interval/single-flight, cancelled-run startup recovery, late command/file outcomes, stale
+  owner/epoch and version-only stale allocation/commit, paused stray-lease cleanup, terminal action
+  codes, and unknown-state reconciliation. No schema migration added.
+
+## Agent 0.2.3.3 — Authoritative context envelope, compaction, and snapshot lifecycle
+
+Implemented without schema changes:
+
+- Shared TS/Rust Unicode-scalar canonical accounting (`systemChars + toolsChars + messagesChars`,
+  diagnostic `toolCallArgsChars`, global 32k/32k/200k/100k/264k limits, durable `maxContextChars`
+  over the complete envelope, canonical JSON profile restricted to safe integer numbers).
+- Native-bound durable provider dispatch validates lease/owner/epoch/expiry, matching attempt,
+  provider/model, and manifest compatibility; validates actual envelope before transport; records a
+  `dispatch:<attemptId>` `context_request_prepared` event atomically for one-time dispatch; duplicate
+  attempts fail `attempt_already_dispatched`; budget/global rejection persists failed attempt/run
+  with `context_budget_exceeded` and zero HTTP requests. Durable turns disable the second-request
+  tool fallback; legacy/Ask fallback remains explicit-tool-unsupported only.
+- Deterministic critical-state-preserving compaction pins goal, complete latest tool batch/results,
+  system/tools/snapshot, and re-injected informational plan block; drops oldest complete groups;
+  fails closed when pinned state exceeds budget; leaves persisted history untouched; covers 1 MiB
+  tool arguments.
+- Native-built/validated `ProjectContextSnapshotV1` (≤16k chars, ≤60 entries, no absolute root in
+  model-visible rendered text, before/after fingerprint coherence); native run creation rebuilds V1
+  itself; malformed JSON-like snapshots rejected; legacy plain snapshots remain schema 0.
+- Version-fenced native `refresh_durable_run_context` on resume (no active lease; unchanged
+  fingerprint no-op; changed fingerprint updates snapshot/fingerprint/version + hash-only
+  `context_refreshed`; I/O outside transaction); serves as the bounded freshness path after
+  run-owned mutations because paused runs cannot dispatch until resume.
+- Embedded manifest identity compatibility enforced on allocation, resume, and dispatch precheck;
+  mismatches return `run_incompatible` without mutating/terminalizing existing runs.
+- Tests: shared golden parity, snapshot V1/refresh/dispatch-once/manifest-mismatch eval scenarios,
+  compaction pinning/fail-closed, and full regression gates.
+
+Limitations: char budget is not tokenizer-level and model token context windows remain unwired;
+prompt assembly remains renderer-side with native validation; snapshot refresh occurs on explicit
+resume; durable one-time dispatch disables second-request tool fallback; no live-provider QA.
+
+## Agent 0.2.3.3.1 — Native resume freshness and snapshot validator parity
+
+- Native `resume_durable_run` now enforces context freshness for every caller: preflight validates
+  active/manifest/status/version/in-flight/lease, computes native V1 snapshot + fingerprint outside
+  the SQLite transaction, and inside the resume transaction revalidates lifecycle/history/version/
+  old snapshot guard and persists refreshed snapshot/fingerprint in the same single resume version
+  bump before attempt allocation/request hash. Changed workspace/legacy schema-0 emits one
+  hash-only `context_refreshed` event (reason `resume`, old/new fingerprint, snapshot hash, version
+  transition); unchanged V1 emits no refresh event and keeps snapshot/fingerprint. Renderer no
+  longer pre-calls refresh before resume; direct native resume/`resume_agent_run` callers cannot
+  bypass freshness. The legacy `allocate_model_request` explicit unknown-retry path is retired and
+  returns `resume_required` (retry must go through native resume so freshness and history checks
+  apply). Terminal/cancelled/stale-version/active-lease/manifest-mismatch protections are
+  unchanged and non-destructive; duplicate resume still creates no duplicate attempts.
+- Shared TS/Rust snapshot validator contract aligned: C0/DEL/C1 controls rejected (legacy allows
+  newline/CR/tab only), entry structure unified (non-empty, ≤200 scalars, no leading/absolute/
+  drive/traversal/empty components, one trailing `/` allowed, internal backslash preserved as
+  literal filename metadata), bounded size/name/entries, null/absent optionals, unknown fields,
+  capturedAt bounds. Native builder sanitizes/skips invalid platform names and marks truncated;
+  shared golden fixture covers platform-safe filenames and invalid matrices.
+- Tests: 9 native resume freshness tests, native snapshot builder/validator tests, TS snapshot
+  parity fixture/tests; full gates green. No schema migration; migrations 007–009 unchanged.
+
+Limitations: snapshots refresh on explicit resume only (no watcher/background indexer); control or
+path-component-unsafe filesystem names are sanitized/skipped in snapshots; no live-provider or
+macOS/Linux runtime QA.
+
+## Agent 0.2.4 � Observable & Controllable Durable Agent
+
+Implemented without schema changes:
+
+- Native read-only projection commands `get_durable_run_timeline` and `list_durable_attention`
+  with bounded allowlisted activity, control stripping, plan revisions via `plan_recorded` events,
+  pending/unknown/interrupted counts, and unresolved-terminal attention.
+- Transactional per-chat active-run admission guard (`chat_run_active` with existing run id/status)
+  and project-wide mutation claim serialization across chats (`workspace_mutation_busy`).
+- Shared React Query hooks/shared active-run state with poll-only-when-needed behavior, version-safe
+  merging, and native-authoritative cache invalidation.
+- Chat durable activity card with informational recorded plan, budgets, activity timeline, pending
+  blockers, reload hydration, cancelled/failed/interrupted notices, native-confirmed Cancel run,
+  resumed-run composer lock, attention banner, and preserved mode/fresh New task draft.
+- Agent/Changes/Commands attention badges and durable-aware review notices; durable line diff via
+  reused `DiffPreview` with raw fallback; durable command test summaries via `parseTestSummary`;
+  truthful provider/model status and updated labels.
+- Tests: Rust projection/guard/cross-chat guard tests; hook/component tests; Playwright scenarios
+  from default-closed UI state including plan/attention/reload/review/cancel/test-summary/mode/new
+  task plus axe scans. No migration; schema remains 9.
+
+Deferred: structured plan revisions/replanning, project intelligence/profile/index, patch-engine
+rewrite, verification loop, Ask project context, token-window budgeting, release hardening.
+## Agent 0.2.5.1 — Evidence-based verification diagnostics & truthful completion
+
+Implemented without schema changes:
+
+- Durable command timeout decoupled from model `toolTimeoutMs` (default 120s, native clamp 1–300s);
+  redacted bounded head+tail stdout/stderr capture with byte/char counts, per-stream truncation,
+  explicit omitted marker, and structured ≤12k model-facing diagnostics with failure tail.
+- Native `VerificationReceipt` metadata (identity, sanitized command display, kind/confidence,
+  execution/termination/exit/timeout/cancel, output/parser/fingerprint/freshness/evidenceKind),
+  conservative classifier rejects metadata/no-run/watch/mutating flags including `=value` forms
+  and no-test filters, advisory parser parity for Cargo/Vitest/Jest/pytest/generic via shared golden
+  fixtures (12 failure names × 240 chars max, production `characters`/legacy `bytes` omitted-marker
+  detection, multi-target Cargo aggregation at high confidence, explicit no-tests summaries incl.
+  `[no test files]`/`0 passing`/`0 examples`, `parser_no_tests` rejection), and proposal,
+  verification, execution-start, and post-execution fingerprints outside SQLite write
+  transactions.
+- Freshness treats start/end fingerprint divergence (`workspace_changed_during_verification`),
+  zero-executed-test summaries, and truncated/low-confidence/failed parser output as non-fresh,
+  excluding them from passed summaries and completion confirmation; completion evidence results are
+  bounded to the latest 20 commands; standard verifier cache/artifact paths are excluded from the
+  workspace fingerprint so passing tools do not self-invalidate.
+- Native `CompletionAssessment` event committed atomically with finish; `completed` remains
+  lifecycle-only; kinds `unverified|execution_confirmed|partially_verified|verification_confirmed`;
+  model-reported summary kept separate; user attestation and stale/failed/unclassified evidence
+  cannot verify; later mutations invalidate freshness; unresolved-work finish guard preserved.
+- Projection/timeline adds completion, verification summary (bounded receipts/current/stale
+  reasons), sanitized command display, effective timeout, parser confidence/truncation; attention
+  surfaces unverified/partial/failed/stale terminal verification without retaining verified runs;
+  completion events with blockers/stale reasons render as warnings; partial/unresolved outcomes are
+  never labelled as user-attested completion.
+- Chat truthful completion labels, separate model-reported summary, compact verification summary
+  with scoped pass wording, failure tail/truncation/stale/attestation messaging, and review CTA.
+  Agent panel Verification section/history with observed vs `User-attested — no observed exit code`
+  styling, partial/unresolved “Verification still required — run remains blocked”, advisory-only
+  receipt-less raw output, and no green pass for non-qualifying/unknown kinds, zero-test or
+  missing verification data, or failed/timeout/cancel/unknown/truncated/low-confidence/stale
+  evidence.
+- Durable operation path validation aligned with `path_guard` Windows ADS/reserved-name rejection.
+- Independent QA remediation closed all reported findings (including equals-form flag bypasses,
+  zero-test/no-match verification, multi-target Cargo low-confidence regression, and verifier-cache
+  false staleness): start/end fingerprint divergence, metadata/no-run classifier false positives,
+  truncated/low-confidence evidence confirmation, omitted-marker parity, failure-name/completion
+  bounds, write-transaction fingerprint I/O, partial/unresolved attestation labels, and
+  receipt-less green test summaries.
+- Tests: Rust parser/receipt/freshness/completion/projection/path/fingerprint tests (332 passed
+  +1 ignored), 41 Vitest files / 386 tests, 41 Playwright scenarios incl. verification/unverified/
+  stale/attested/truncation and axe scans. Deferred to 0.2.5.2: static verification discovery,
+  explicit timeout/purpose tool schema, bounded guided repair/continue policy.
+
 ## Agent 0.2 follow-up backlog (deferred)
 
 The following review findings remain tracked and are **not implemented** in Phase 0.2.1 / 0.2.1.6:
 
 - **P2-2:** Tool-call arguments and tool definitions are not included in context character-budget
   accounting.
-- **P2-3:** Native tool calls beyond eight are silently truncated.
+- **P2-3:** Native tool calls beyond eight were silently truncated; fixed in Agent 0.2.3.1 with
+  explicit `tool_call_overflow` results and a hard admitted-response limit.
 - **P2-4:** Duplicate tracking prevents retries of identical calls after timeout or failure.
-- **P2-5:** Native-tool fallback retries on all first-turn errors, potentially duplicating
-  auth/rate-limit requests.
+- **P2-5:** Native-tool fallback on first-turn errors — fixed in Agent 0.2.3.2.2; fallback is
+  restricted to explicit `provider_tools_unsupported` errors and timeout/cancel/unknown/other
+  provider errors never trigger a second request.

@@ -3,6 +3,7 @@ import { useUIStore } from "@/stores/ui-store";
 
 export function useAppShortcuts(): void {
   const setView = useUIStore((state) => state.setView);
+  const startNewTask = useUIStore((state) => state.startNewTask);
   const toggleSidebar = useUIStore((state) => state.toggleSidebar);
   const toggleRightPanel = useUIStore((state) => state.toggleRightPanel);
 
@@ -28,7 +29,7 @@ export function useAppShortcuts(): void {
 
       if (key === "n") {
         event.preventDefault();
-        setView("chat");
+        startNewTask();
         return;
       }
 
@@ -43,5 +44,5 @@ export function useAppShortcuts(): void {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [setView, toggleRightPanel, toggleSidebar]);
+  }, [setView, startNewTask, toggleRightPanel, toggleSidebar]);
 }

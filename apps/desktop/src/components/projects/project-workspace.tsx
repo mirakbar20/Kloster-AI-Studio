@@ -26,7 +26,7 @@ export function ProjectWorkspace({ project }: ProjectWorkspaceProps) {
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <Badge variant="success">Granted</Badge>
-          <Badge variant="outline">Read-only</Badge>
+          <Badge variant="outline">Scoped access</Badge>
         </div>
       </header>
 

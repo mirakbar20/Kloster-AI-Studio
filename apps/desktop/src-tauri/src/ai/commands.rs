@@ -3,10 +3,13 @@ use super::config::{clear_provider_cache, resolve_base_url, save_base_url, store
 use super::types::{
     AiEvent, ModelCatalog, ProviderId, ProviderInfo, ProviderTestResult, StreamRequest,
 };
-use super::{transport, vault};
+use super::{Cancellation, transport, vault};
 use crate::AppState;
+use crate::durable_agent::LeaseToken;
 use crate::error::{CommandError, CommandResult};
+use rusqlite::OptionalExtension;
 use secrecy::SecretString;
+use std::sync::Arc;
 use tauri::ipc::Channel;
 
 fn prepare_provider(
@@ -162,25 +165,19 @@ pub async fn list_provider_models(
     })
 }
 
-#[tauri::command]
-pub fn stream_completion(
-    state: tauri::State<'_, AppState>,
+fn spawn_stream(
+    http: reqwest::Client,
+    ai: Arc<super::AiRuntime>,
     request_id: String,
     request: StreamRequest,
+    base_url: String,
+    key: Option<SecretString>,
+    cancellation: Arc<Cancellation>,
     on_event: Channel<AiEvent>,
-) -> CommandResult<()> {
-    validate_request_id(&request_id)?;
-    request.validate()?;
-    let (base_url, key) = prepare_provider(state.inner(), request.provider)?;
-    let cancellation = state.ai.begin_stream(&request_id)?;
-    let http = state.ai.http.clone();
-    let ai = state.ai.clone();
-    let id = request_id.clone();
-    let channel = on_event.clone();
-
+) {
     tauri::async_runtime::spawn(async move {
         let emit = |event: AiEvent| {
-            channel.send(event).map_err(|_| {
+            on_event.send(event).map_err(|_| {
                 CommandError::new(
                     "stream_closed",
                     "The stream listener is no longer available.",
@@ -213,8 +210,182 @@ pub fn stream_completion(
             }
         }
 
-        ai.finish_stream(&id);
+        ai.finish_stream(&request_id);
     });
+}
+
+#[tauri::command]
+pub fn stream_completion(
+    state: tauri::State<'_, AppState>,
+    request_id: String,
+    request: StreamRequest,
+    on_event: Channel<AiEvent>,
+) -> CommandResult<()> {
+    validate_request_id(&request_id)?;
+    request.validate()?;
+    let (base_url, key) = prepare_provider(state.inner(), request.provider)?;
+    let cancellation = state.ai.begin_stream(&request_id)?;
+    spawn_stream(
+        state.ai.http.clone(),
+        state.ai.clone(),
+        request_id,
+        request,
+        base_url,
+        key,
+        cancellation,
+        on_event,
+    );
+
+    Ok(())
+}
+
+pub(crate) fn validate_and_authorize_durable_dispatch(
+    database: &crate::db::Database,
+    token: &LeaseToken,
+    run_id: &str,
+    attempt_id: &str,
+    record: &crate::durable_agent::RunRecord,
+    request: &StreamRequest,
+) -> CommandResult<()> {
+    let already_dispatched: Option<String> = database.with_connection(|connection| {
+        Ok(connection
+            .query_row(
+                "SELECT id FROM agent_state_events WHERE id = ?1",
+                rusqlite::params![format!("dispatch:{attempt_id}")],
+                |row| row.get(0),
+            )
+            .optional()?)
+    })?;
+    if already_dispatched.is_some() {
+        return Err(CommandError::new(
+            "attempt_already_dispatched",
+            "This model attempt has already been dispatched.",
+        ));
+    }
+
+    let fail_dispatch_request = |persisted_code: &str, message: &str| -> CommandResult<()> {
+        crate::durable_agent::fail_model_request_in_db(
+            database,
+            token,
+            attempt_id,
+            Some(persisted_code.to_string()),
+            message.to_string(),
+        )
+        .map(|_| ())
+    };
+
+    if let Err(error) = crate::context_budget::validate_request_basics(request) {
+        fail_dispatch_request("invalid_model_request", &error.message)?;
+        return Err(error);
+    }
+
+    let max_context_chars = crate::durable_agent::durable_run_max_context_chars(record)?;
+    let report = match crate::context_budget::measure_request_envelope(
+        request,
+        Some(max_context_chars as usize),
+    ) {
+        Ok(report) => report,
+        Err(error) => {
+            fail_dispatch_request("invalid_model_request", &error.message)?;
+            return Err(error);
+        }
+    };
+
+    if let Err(error) = crate::context_budget::validate_request_envelope(request, &report) {
+        let persisted_code = if error.code == "context_budget_exceeded" {
+            "context_budget_exceeded"
+        } else {
+            "invalid_model_request"
+        };
+        fail_dispatch_request(persisted_code, &error.message)?;
+        return Err(error);
+    }
+
+    let envelope_hash = match crate::context_budget::envelope_hash(request) {
+        Ok(hash) => hash,
+        Err(error) => {
+            fail_dispatch_request("invalid_model_request", &error.message)?;
+            return Err(error);
+        }
+    };
+    let report_json = serde_json::to_string(&report)?;
+
+    crate::durable_agent::authorize_durable_dispatch_in_db(
+        database,
+        token,
+        run_id,
+        attempt_id,
+        &report_json,
+        &envelope_hash,
+        request.provider.as_str(),
+        request.model.trim(),
+    )?;
+
+    Ok(())
+}
+
+pub(crate) fn authorize_and_spawn_durable_completion<F>(
+    database: &crate::db::Database,
+    token: &LeaseToken,
+    run_id: &str,
+    attempt_id: &str,
+    record: &crate::durable_agent::RunRecord,
+    request: &StreamRequest,
+    spawn: F,
+) -> CommandResult<()>
+where
+    F: FnOnce() -> CommandResult<()>,
+{
+    validate_and_authorize_durable_dispatch(database, token, run_id, attempt_id, record, request)?;
+    spawn()
+}
+
+#[tauri::command]
+pub fn stream_durable_completion(
+    state: tauri::State<'_, AppState>,
+    request_id: String,
+    run_id: String,
+    attempt_id: String,
+    token: LeaseToken,
+    request: StreamRequest,
+    on_event: Channel<AiEvent>,
+) -> CommandResult<()> {
+    validate_request_id(&request_id)?;
+
+    let record = crate::durable_agent::precheck_durable_dispatch(
+        &state.db,
+        &token,
+        &run_id,
+        &attempt_id,
+        request.provider.as_str(),
+        request.model.trim(),
+    )?;
+
+    let (base_url, key) = prepare_provider(state.inner(), request.provider)?;
+
+    let spawn_request = request.clone();
+    authorize_and_spawn_durable_completion(
+        &state.db,
+        &token,
+        &run_id,
+        &attempt_id,
+        &record,
+        &request,
+        || {
+            let cancellation = state.ai.begin_stream(&request_id)?;
+            spawn_stream(
+                state.ai.http.clone(),
+                state.ai.clone(),
+                request_id,
+                spawn_request,
+                base_url,
+                key,
+                cancellation,
+                on_event,
+            );
+            Ok(())
+        },
+    )?;
 
     Ok(())
 }
@@ -227,6 +398,19 @@ pub fn cancel_stream(state: tauri::State<'_, AppState>, request_id: String) -> C
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ai::types::{ChatMessage, ChatRole, ToolCall};
+    use crate::chats::create_chat_shell;
+    use crate::db::{Database, now_millis};
+    use crate::durable_agent::{
+        CreateDurableAgentRunInput, DurableLoopLimits, acquire_lease, allocate_model_request_in_db,
+        authorize_durable_dispatch_in_db, create_durable_run, precheck_durable_dispatch,
+    };
+    use crate::path_guard::canonicalize_grant_root;
+    use crate::projects::create_project;
+    use rusqlite::params;
+    use serde_json::json;
+    use std::fs;
+    use tempfile::tempdir;
 
     #[test]
     fn validates_stream_request_ids() {
@@ -239,5 +423,851 @@ mod tests {
             validate_request_id("bad id").expect_err("space").code,
             "invalid_request"
         );
+    }
+
+    struct DispatchFixture {
+        _directory: tempfile::TempDir,
+        _root: String,
+        _project_id: String,
+        chat_id: String,
+    }
+
+    fn make_dispatch_fixture(database: &Database) -> DispatchFixture {
+        let directory = tempdir().expect("temp project");
+        fs::write(
+            directory.path().join("package.json"),
+            "{\"name\":\"dispatch-test\"}",
+        )
+        .expect("manifest");
+        let root = canonicalize_grant_root(directory.path().to_str().expect("project root str"))
+            .expect("canonical root")
+            .to_string_lossy()
+            .into_owned();
+        let (project_id, chat_id) = database
+            .with_connection(|connection| {
+                let project = create_project(connection, "Dispatch Demo", &root)?;
+                let chat = create_chat_shell(connection, &project.id, None)?;
+                Ok((project.id, chat.id))
+            })
+            .expect("project and chat");
+        DispatchFixture {
+            _directory: directory,
+            _root: root,
+            _project_id: project_id,
+            chat_id,
+        }
+    }
+
+    fn start_dispatch_attempt(database: &Database, chat_id: &str) -> (LeaseToken, String, String) {
+        let limits = DurableLoopLimits {
+            max_steps: 6,
+            max_context_chars: 60_000,
+            max_tool_calls: 8,
+            tool_timeout_ms: 30_000,
+            max_duplicate_tool_calls: 1,
+            require_plan: false,
+        };
+        let run = create_durable_run(
+            database,
+            CreateDurableAgentRunInput {
+                chat_id: chat_id.to_string(),
+                goal: "Inspect the project and finish".to_string(),
+                mode: "agent".to_string(),
+                provider: "openai-compatible".to_string(),
+                model_id: "test-model".to_string(),
+                model_settings: json!({"maxTokens": 1024, "temperature": 0.2}),
+                loop_limits: serde_json::to_value(limits).expect("limits json"),
+                context_snapshot: Some("project snapshot".to_string()),
+                initial_workspace_fingerprint: None,
+            },
+        )
+        .expect("durable run");
+        let lease = acquire_lease(database, &run.id, Some(0)).expect("lease");
+        let allocation = allocate_model_request_in_db(database, &lease, None).expect("allocation");
+        (allocation.lease_token, run.id, allocation.attempt.id)
+    }
+
+    fn request_with_content(content: &str) -> StreamRequest {
+        StreamRequest {
+            provider: ProviderId::OpenaiCompatible,
+            model: "test-model".to_string(),
+            messages: vec![ChatMessage {
+                role: ChatRole::User,
+                content: content.to_string(),
+                tool_calls: Vec::new(),
+                tool_call_id: None,
+                tool_name: None,
+            }],
+            system_instructions: Some("system marker".to_string()),
+            settings: None,
+            tools: None,
+        }
+    }
+
+    fn run_failure_state(
+        database: &Database,
+        run_id: &str,
+        attempt_id: &str,
+    ) -> (
+        String,
+        Option<String>,
+        Option<String>,
+        String,
+        Option<String>,
+    ) {
+        database
+            .with_connection(|connection| {
+                let run: (String, Option<String>, Option<String>) = connection.query_row(
+                    "SELECT status, error_code, lease_owner FROM agent_runs WHERE id = ?1",
+                    params![run_id],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )?;
+                let attempt: (String, Option<String>) = connection.query_row(
+                    "SELECT status, error_code FROM agent_model_requests WHERE id = ?1",
+                    params![attempt_id],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )?;
+                Ok((run.0, run.1, run.2, attempt.0, attempt.1))
+            })
+            .expect("failure state")
+    }
+
+    fn dispatch_event_count(database: &Database, attempt_id: &str) -> i64 {
+        database
+            .with_connection(|connection| {
+                Ok(connection.query_row(
+                    "SELECT COUNT(*) FROM agent_state_events WHERE id = ?1",
+                    params![format!("dispatch:{attempt_id}")],
+                    |row| row.get(0),
+                )?)
+            })
+            .expect("dispatch event count")
+    }
+
+    #[test]
+    fn authorize_durable_dispatch_persists_context_budget_failure_without_event() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_dispatch_fixture(&database);
+        let (token, run_id, attempt_id) = start_dispatch_attempt(&database, &fixture.chat_id);
+        let record = precheck_durable_dispatch(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            "openai-compatible",
+            "test-model",
+        )
+        .expect("precheck");
+        let request = request_with_content(&"x".repeat(70_000));
+
+        let error = validate_and_authorize_durable_dispatch(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            &record,
+            &request,
+        )
+        .expect_err("budget exceeded");
+        assert_eq!(error.code, "context_budget_exceeded");
+        assert!(error.message.contains("\"limitChars\":60000"));
+        assert!(error.message.contains("\"withinBudget\":false"));
+
+        let (run_status, run_error_code, lease_owner, attempt_status, attempt_error_code) =
+            run_failure_state(&database, &run_id, &attempt_id);
+        assert_eq!(run_status, "failed");
+        assert_eq!(run_error_code.as_deref(), Some("context_budget_exceeded"));
+        assert!(lease_owner.is_none());
+        assert_eq!(attempt_status, "failed");
+        assert_eq!(
+            attempt_error_code.as_deref(),
+            Some("context_budget_exceeded")
+        );
+        assert_eq!(dispatch_event_count(&database, &attempt_id), 0);
+    }
+
+    #[test]
+    fn durable_spawn_hook_is_not_invoked_on_budget_rejection_or_duplicate_dispatch() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_dispatch_fixture(&database);
+        let (token, run_id, attempt_id) = start_dispatch_attempt(&database, &fixture.chat_id);
+        let record = precheck_durable_dispatch(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            "openai-compatible",
+            "test-model",
+        )
+        .expect("precheck");
+        let oversized = request_with_content(&"x".repeat(70_000));
+        let mut spawn_calls = 0_u32;
+        let error = authorize_and_spawn_durable_completion(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            &record,
+            &oversized,
+            || {
+                spawn_calls += 1;
+                Ok(())
+            },
+        )
+        .expect_err("budget rejected before spawn");
+        assert_eq!(error.code, "context_budget_exceeded");
+        assert_eq!(spawn_calls, 0);
+
+        let (second_token, second_run, second_attempt) =
+            start_dispatch_attempt(&database, &fixture.chat_id);
+        let second_record = precheck_durable_dispatch(
+            &database,
+            &second_token,
+            &second_run,
+            &second_attempt,
+            "openai-compatible",
+            "test-model",
+        )
+        .expect("second precheck");
+        let valid = request_with_content("small request");
+        authorize_and_spawn_durable_completion(
+            &database,
+            &second_token,
+            &second_run,
+            &second_attempt,
+            &second_record,
+            &valid,
+            || {
+                spawn_calls += 1;
+                Ok(())
+            },
+        )
+        .expect("first dispatch authorized");
+        assert_eq!(spawn_calls, 1);
+        let duplicate_error = authorize_and_spawn_durable_completion(
+            &database,
+            &second_token,
+            &second_run,
+            &second_attempt,
+            &second_record,
+            &valid,
+            || {
+                spawn_calls += 1;
+                Ok(())
+            },
+        )
+        .expect_err("duplicate dispatch rejected");
+        assert_eq!(duplicate_error.code, "attempt_already_dispatched");
+        assert_eq!(spawn_calls, 1);
+    }
+
+    #[test]
+    fn authorize_durable_dispatch_persists_invalid_request_failure_without_event() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_dispatch_fixture(&database);
+        let (token, run_id, attempt_id) = start_dispatch_attempt(&database, &fixture.chat_id);
+        let record = precheck_durable_dispatch(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            "openai-compatible",
+            "test-model",
+        )
+        .expect("precheck");
+        let mut request = request_with_content("hello");
+        request.messages.clear();
+
+        let error = validate_and_authorize_durable_dispatch(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            &record,
+            &request,
+        )
+        .expect_err("invalid request");
+        assert_eq!(error.code, "invalid_request");
+
+        let (run_status, run_error_code, lease_owner, attempt_status, attempt_error_code) =
+            run_failure_state(&database, &run_id, &attempt_id);
+        assert_eq!(run_status, "failed");
+        assert_eq!(run_error_code.as_deref(), Some("invalid_model_request"));
+        assert!(lease_owner.is_none());
+        assert_eq!(attempt_status, "failed");
+        assert_eq!(attempt_error_code.as_deref(), Some("invalid_model_request"));
+        assert_eq!(dispatch_event_count(&database, &attempt_id), 0);
+    }
+
+    #[test]
+    fn authorize_durable_dispatch_persists_canonical_number_failure_without_event() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_dispatch_fixture(&database);
+        let (token, run_id, attempt_id) = start_dispatch_attempt(&database, &fixture.chat_id);
+        let record = precheck_durable_dispatch(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            "openai-compatible",
+            "test-model",
+        )
+        .expect("precheck");
+        let mut request = request_with_content("hello");
+        request.messages[0].tool_calls.push(ToolCall {
+            id: "call_1".to_string(),
+            name: "tool".to_string(),
+            arguments: json!({ "ratio": 1.5 }),
+        });
+
+        let error = validate_and_authorize_durable_dispatch(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            &record,
+            &request,
+        )
+        .expect_err("unsupported number");
+        assert_eq!(error.code, "unsupported_canonical_number");
+
+        let (run_status, run_error_code, lease_owner, attempt_status, attempt_error_code) =
+            run_failure_state(&database, &run_id, &attempt_id);
+        assert_eq!(run_status, "failed");
+        assert_eq!(run_error_code.as_deref(), Some("invalid_model_request"));
+        assert!(lease_owner.is_none());
+        assert_eq!(attempt_status, "failed");
+        assert_eq!(attempt_error_code.as_deref(), Some("invalid_model_request"));
+        assert_eq!(dispatch_event_count(&database, &attempt_id), 0);
+    }
+
+    #[test]
+    fn authorize_durable_dispatch_is_one_time_and_keeps_run_version() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_dispatch_fixture(&database);
+        let (token, run_id, attempt_id) = start_dispatch_attempt(&database, &fixture.chat_id);
+        let record = precheck_durable_dispatch(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            "openai-compatible",
+            "test-model",
+        )
+        .expect("precheck");
+        let request = request_with_content("hello");
+
+        validate_and_authorize_durable_dispatch(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            &record,
+            &request,
+        )
+        .expect("authorized");
+        assert_eq!(dispatch_event_count(&database, &attempt_id), 1);
+
+        let state = database
+            .with_connection(|connection| {
+                let run: (String, i64, Option<String>) = connection.query_row(
+                    "SELECT status, run_version, lease_owner FROM agent_runs WHERE id = ?1",
+                    params![run_id],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )?;
+                let event: (String, i64, String, String) = connection.query_row(
+                    "SELECT id, run_version, event_kind, payload_json FROM agent_state_events WHERE id = ?1",
+                    params![format!("dispatch:{attempt_id}")],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                )?;
+                let attempt_started_at: Option<i64> = connection.query_row(
+                    "SELECT started_at FROM agent_model_requests WHERE id = ?1",
+                    params![attempt_id],
+                    |row| row.get(0),
+                )?;
+                Ok((run, event, attempt_started_at))
+            })
+            .expect("dispatch state");
+        assert_eq!(state.0.0, "executing_model");
+        assert_eq!(state.0.1, token.run_version);
+        assert_eq!(state.0.2.as_deref(), Some(token.lease_owner.as_str()));
+        assert_eq!(state.1.0, format!("dispatch:{attempt_id}"));
+        assert_eq!(state.1.1, token.run_version);
+        assert_eq!(state.1.2, "context_request_prepared");
+        assert!(state.2.is_some_and(|value| value <= now_millis()));
+
+        let payload: serde_json::Value = serde_json::from_str(&state.1.3).expect("event payload");
+        assert_eq!(payload["attemptId"], json!(attempt_id));
+        assert_eq!(payload["runId"], json!(run_id));
+        let report = crate::context_budget::measure_request_envelope(&request, Some(60_000))
+            .expect("report");
+        let envelope_hash = crate::context_budget::envelope_hash(&request).expect("hash");
+        assert_eq!(payload["envelopeHash"], json!(envelope_hash));
+        assert_eq!(
+            payload["report"],
+            serde_json::to_value(&report).expect("report json")
+        );
+        assert_eq!(
+            payload["contextSnapshotHash"],
+            json!(crate::context_snapshot::snapshot_hash(Some(
+                "project snapshot"
+            )))
+        );
+        assert_eq!(
+            payload["manifest"]["promptVersion"],
+            json!(crate::durable_agent::durable_prompt_version())
+        );
+        assert_eq!(
+            payload["manifest"]["toolDefsHash"],
+            json!(crate::durable_agent::durable_tool_defs_hash())
+        );
+        assert_eq!(payload["leaseOwner"], json!(token.lease_owner));
+        assert_eq!(payload["leaseEpoch"], json!(token.lease_epoch));
+        assert_eq!(payload["runVersion"], json!(token.run_version));
+        let payload_text = serde_json::to_string(&payload).expect("payload text");
+        assert!(!payload_text.contains("hello"));
+        assert!(!payload_text.contains("system marker"));
+        assert!(!payload_text.contains("test-model"));
+
+        let duplicate = validate_and_authorize_durable_dispatch(
+            &database,
+            &token,
+            &run_id,
+            &attempt_id,
+            &record,
+            &request,
+        )
+        .expect_err("duplicate dispatch");
+        assert_eq!(duplicate.code, "attempt_already_dispatched");
+        assert_eq!(
+            duplicate.message,
+            "This model attempt has already been dispatched."
+        );
+        assert_eq!(dispatch_event_count(&database, &attempt_id), 1);
+        assert_eq!(
+            database
+                .with_connection(|connection| {
+                    Ok(connection.query_row(
+                        "SELECT run_version FROM agent_runs WHERE id = ?1",
+                        params![run_id],
+                        |row| row.get::<_, i64>(0),
+                    )?)
+                })
+                .expect("run version"),
+            token.run_version
+        );
+    }
+
+    #[test]
+    fn dispatch_authorization_rejects_stale_expired_and_wrong_attempt_tokens() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_dispatch_fixture(&database);
+        let (token, run_id, attempt_id) = start_dispatch_attempt(&database, &fixture.chat_id);
+        let request = request_with_content("hello");
+        let report = crate::context_budget::measure_request_envelope(&request, Some(60_000))
+            .expect("report");
+        let report_json = serde_json::to_string(&report).expect("report json");
+        let envelope_hash = crate::context_budget::envelope_hash(&request).expect("hash");
+
+        let wrong_owner = LeaseToken {
+            lease_owner: "other-owner".to_string(),
+            ..token.clone()
+        };
+        let wrong_epoch = LeaseToken {
+            lease_epoch: token.lease_epoch + 1,
+            ..token.clone()
+        };
+        let wrong_version = LeaseToken {
+            run_version: token.run_version + 1,
+            ..token.clone()
+        };
+        for (candidate, code) in [
+            (&wrong_owner, "lease_lost"),
+            (&wrong_epoch, "lease_lost"),
+            (&wrong_version, "stale_run_version"),
+        ] {
+            assert_eq!(
+                precheck_durable_dispatch(
+                    &database,
+                    candidate,
+                    &run_id,
+                    &attempt_id,
+                    "openai-compatible",
+                    "test-model",
+                )
+                .expect_err("precheck stale token")
+                .code,
+                code
+            );
+            assert_eq!(
+                authorize_durable_dispatch_in_db(
+                    &database,
+                    candidate,
+                    &run_id,
+                    &attempt_id,
+                    &report_json,
+                    &envelope_hash,
+                    "openai-compatible",
+                    "test-model",
+                )
+                .expect_err("authorize stale token")
+                .code,
+                code
+            );
+        }
+
+        let wrong_run = LeaseToken {
+            run_id: "other-run".to_string(),
+            ..token.clone()
+        };
+        assert_eq!(
+            precheck_durable_dispatch(
+                &database,
+                &wrong_run,
+                &run_id,
+                &attempt_id,
+                "openai-compatible",
+                "test-model",
+            )
+            .expect_err("wrong run id")
+            .code,
+            "lease_lost"
+        );
+
+        assert_eq!(
+            precheck_durable_dispatch(
+                &database,
+                &token,
+                &run_id,
+                "missing-attempt",
+                "openai-compatible",
+                "test-model",
+            )
+            .expect_err("missing attempt")
+            .code,
+            "model_attempt_not_found"
+        );
+        assert_eq!(
+            precheck_durable_dispatch(
+                &database,
+                &token,
+                &run_id,
+                &attempt_id,
+                "openai",
+                "test-model",
+            )
+            .expect_err("provider mismatch")
+            .code,
+            "request_binding_mismatch"
+        );
+        assert_eq!(
+            precheck_durable_dispatch(
+                &database,
+                &token,
+                &run_id,
+                &attempt_id,
+                "openai-compatible",
+                "other-model",
+            )
+            .expect_err("model mismatch")
+            .code,
+            "request_binding_mismatch"
+        );
+
+        let other_fixture = make_dispatch_fixture(&database);
+        let (_other_token, _other_run, other_attempt) =
+            start_dispatch_attempt(&database, &other_fixture.chat_id);
+        assert_eq!(
+            precheck_durable_dispatch(
+                &database,
+                &token,
+                &run_id,
+                &other_attempt,
+                "openai-compatible",
+                "test-model",
+            )
+            .expect_err("attempt from other run")
+            .code,
+            "model_attempt_not_in_flight"
+        );
+
+        database
+            .with_connection(|connection| {
+                connection.execute(
+                    "UPDATE agent_runs SET lease_expires_at = ?1 WHERE id = ?2",
+                    params![now_millis() - 1, run_id],
+                )?;
+                Ok(())
+            })
+            .expect("expire lease");
+        assert_eq!(
+            precheck_durable_dispatch(
+                &database,
+                &token,
+                &run_id,
+                &attempt_id,
+                "openai-compatible",
+                "test-model",
+            )
+            .expect_err("expired lease")
+            .code,
+            "lease_expired"
+        );
+        assert_eq!(dispatch_event_count(&database, &attempt_id), 0);
+    }
+
+    #[test]
+    fn dispatch_authorization_rejects_cancelled_terminal_and_manifest_mismatch() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_dispatch_fixture(&database);
+        let (token, run_id, attempt_id) = start_dispatch_attempt(&database, &fixture.chat_id);
+        let request = request_with_content("hello");
+        let report = crate::context_budget::measure_request_envelope(&request, Some(60_000))
+            .expect("report");
+        let report_json = serde_json::to_string(&report).expect("report json");
+        let envelope_hash = crate::context_budget::envelope_hash(&request).expect("hash");
+
+        database
+            .with_connection(|connection| {
+                connection.execute(
+                    "UPDATE agent_runs SET cancel_requested_at = ?1 WHERE id = ?2",
+                    params![now_millis(), run_id],
+                )?;
+                Ok(())
+            })
+            .expect("cancel fixture");
+        assert_eq!(
+            precheck_durable_dispatch(
+                &database,
+                &token,
+                &run_id,
+                &attempt_id,
+                "openai-compatible",
+                "test-model",
+            )
+            .expect_err("cancelled run")
+            .code,
+            "run_cancelled"
+        );
+        assert_eq!(
+            authorize_durable_dispatch_in_db(
+                &database,
+                &token,
+                &run_id,
+                &attempt_id,
+                &report_json,
+                &envelope_hash,
+                "openai-compatible",
+                "test-model",
+            )
+            .expect_err("authorize cancelled run")
+            .code,
+            "run_cancelled"
+        );
+
+        database
+            .with_connection(|connection| {
+                connection.execute(
+                    "UPDATE agent_runs SET cancel_requested_at = NULL, status = 'completed' WHERE id = ?1",
+                    params![run_id],
+                )?;
+                Ok(())
+            })
+            .expect("terminal fixture");
+        assert_eq!(
+            precheck_durable_dispatch(
+                &database,
+                &token,
+                &run_id,
+                &attempt_id,
+                "openai-compatible",
+                "test-model",
+            )
+            .expect_err("terminal run")
+            .code,
+            "invalid_durable_state"
+        );
+        assert_eq!(
+            authorize_durable_dispatch_in_db(
+                &database,
+                &token,
+                &run_id,
+                &attempt_id,
+                &report_json,
+                &envelope_hash,
+                "openai-compatible",
+                "test-model",
+            )
+            .expect_err("authorize terminal run")
+            .code,
+            "invalid_durable_state"
+        );
+
+        let manifest_fixture = make_dispatch_fixture(&database);
+        let (manifest_token, manifest_run, manifest_attempt) =
+            start_dispatch_attempt(&database, &manifest_fixture.chat_id);
+        let original_version = manifest_token.run_version;
+        database
+            .with_connection(|connection| {
+                connection.execute(
+                    "UPDATE agent_runs SET prompt_version = 'stale-prompt' WHERE id = ?1",
+                    params![manifest_run],
+                )?;
+                Ok(())
+            })
+            .expect("stale manifest fixture");
+        assert_eq!(
+            precheck_durable_dispatch(
+                &database,
+                &manifest_token,
+                &manifest_run,
+                &manifest_attempt,
+                "openai-compatible",
+                "test-model",
+            )
+            .expect_err("manifest precheck")
+            .code,
+            "run_incompatible"
+        );
+        assert_eq!(
+            authorize_durable_dispatch_in_db(
+                &database,
+                &manifest_token,
+                &manifest_run,
+                &manifest_attempt,
+                &report_json,
+                &envelope_hash,
+                "openai-compatible",
+                "test-model",
+            )
+            .expect_err("manifest authorize")
+            .code,
+            "run_incompatible"
+        );
+        let preserved = database
+            .with_connection(|connection| {
+                let row: (String, i64, Option<String>) = connection.query_row(
+                    "SELECT status, run_version, context_snapshot FROM agent_runs WHERE id = ?1",
+                    params![manifest_run],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )?;
+                Ok(row)
+            })
+            .expect("preserved run");
+        assert_eq!(preserved.0, "executing_model");
+        assert_eq!(preserved.1, original_version);
+        assert_eq!(preserved.2.as_deref(), Some("project snapshot"));
+        assert_eq!(dispatch_event_count(&database, &manifest_attempt), 0);
+    }
+
+    #[test]
+    fn manifest_compatibility_blocks_allocate_and_resume_without_mutation() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_dispatch_fixture(&database);
+        let limits = DurableLoopLimits {
+            max_steps: 6,
+            max_context_chars: 60_000,
+            max_tool_calls: 8,
+            tool_timeout_ms: 30_000,
+            max_duplicate_tool_calls: 1,
+            require_plan: false,
+        };
+        let run = create_durable_run(
+            &database,
+            CreateDurableAgentRunInput {
+                chat_id: fixture.chat_id.clone(),
+                goal: "Inspect the project and finish".to_string(),
+                mode: "agent".to_string(),
+                provider: "openai-compatible".to_string(),
+                model_id: "test-model".to_string(),
+                model_settings: json!({"maxTokens": 1024, "temperature": 0.2}),
+                loop_limits: serde_json::to_value(limits).expect("limits json"),
+                context_snapshot: Some("legacy snapshot".to_string()),
+                initial_workspace_fingerprint: None,
+            },
+        )
+        .expect("run");
+        let lease = acquire_lease(&database, &run.id, Some(0)).expect("lease");
+        database
+            .with_connection(|connection| {
+                connection.execute(
+                    "UPDATE agent_runs SET prompt_version = 'stale-prompt' WHERE id = ?1",
+                    params![run.id],
+                )?;
+                Ok(())
+            })
+            .expect("stale prompt");
+        let error =
+            allocate_model_request_in_db(&database, &lease, None).expect_err("allocation blocked");
+        assert_eq!(error.code, "run_incompatible");
+        let state = database
+            .with_connection(|connection| {
+                let row: (String, i64, Option<String>, Option<String>) = connection.query_row(
+                    "SELECT status, run_version, prompt_version, context_snapshot FROM agent_runs WHERE id = ?1",
+                    params![run.id],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                )?;
+                let attempts: i64 = connection.query_row(
+                    "SELECT COUNT(*) FROM agent_model_requests WHERE run_id = ?1",
+                    params![run.id],
+                    |row| row.get(0),
+                )?;
+                Ok((row, attempts))
+            })
+            .expect("preserved allocation state");
+        assert_eq!(state.0.0, "created");
+        assert_eq!(state.0.1, lease.run_version);
+        assert_eq!(state.0.2.as_deref(), Some("stale-prompt"));
+        assert_eq!(state.0.3.as_deref(), Some("legacy snapshot"));
+        assert_eq!(state.1, 0);
+
+        let resume_fixture = make_dispatch_fixture(&database);
+        let (resume_token, resume_run, resume_attempt) =
+            start_dispatch_attempt(&database, &resume_fixture.chat_id);
+        let interrupted = crate::durable_agent::suspend_model_request_in_db(
+            &database,
+            &resume_token,
+            &resume_attempt,
+            Some("model_request_failed".to_string()),
+            "interrupted".to_string(),
+        )
+        .expect("suspended");
+        database
+            .with_connection(|connection| {
+                connection.execute(
+                    "UPDATE agent_runs SET tool_defs_hash = 'stale-tools' WHERE id = ?1",
+                    params![resume_run],
+                )?;
+                Ok(())
+            })
+            .expect("stale tools");
+        let error = crate::durable_agent::resume_durable_run(
+            &database,
+            &resume_run,
+            interrupted.run_version,
+        )
+        .expect_err("resume blocked");
+        assert_eq!(error.code, "run_incompatible");
+        let state = database
+            .with_connection(|connection| {
+                let row: (String, i64, Option<String>, Option<String>) = connection.query_row(
+                    "SELECT status, run_version, tool_defs_hash, context_snapshot FROM agent_runs WHERE id = ?1",
+                    params![resume_run],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                )?;
+                let events: i64 = connection.query_row(
+                    "SELECT COUNT(*) FROM agent_state_events
+                     WHERE run_id = ?1 AND event_kind = 'run_resumed'",
+                    params![resume_run],
+                    |row| row.get(0),
+                )?;
+                Ok((row, events))
+            })
+            .expect("preserved resume state");
+        assert_eq!(state.0.0, "interrupted");
+        assert_eq!(state.0.1, interrupted.run_version);
+        assert_eq!(state.0.2.as_deref(), Some("stale-tools"));
+        assert_eq!(state.0.3.as_deref(), Some("project snapshot"));
+        assert_eq!(state.1, 0);
     }
 }

@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   CheckCheck,
   FolderClosed,
   GitBranch,
@@ -7,13 +8,21 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DiffViewer } from "@/components/changes/diff-viewer";
 import { CommandPanel } from "@/components/commands/command-panel";
+import {
+  DurableWorkflowPanel,
+  type DurableWorkflowResumeResult,
+} from "@/components/durable/durable-workflow-panel";
 import { GitPanel } from "@/components/git/git-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useActiveDurableRun } from "@/hooks/use-active-durable-run";
+import { invalidateDurableWorkflow } from "@/hooks/use-durable-workflow";
+import { messageKeys } from "@/hooks/use-messages";
 import { useActiveProject } from "@/hooks/use-projects";
 import {
   useApplyStagedChange,
@@ -23,8 +32,151 @@ import {
 } from "@/hooks/use-staged-changes";
 import { getModeDefinition, DEFAULT_CONTEXT_EXCLUSIONS } from "@/lib/workspace-config";
 import { cn } from "@/lib/utils";
+import { appendMessage } from "@/services/messages";
 import { toErrorMessage } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
+import type {
+  DurableAgentRun,
+  DurableAttentionSummary,
+} from "@/types/durable-agent";
+
+interface DurableAttentionTotals {
+  pendingApprovals: number;
+  pendingExecutions: number;
+  unknownCount: number;
+  interrupted: boolean;
+  count: number;
+}
+
+function needsAttention(row: DurableAttentionSummary): boolean {
+  return (
+    row.pendingApprovals > 0 ||
+    row.pendingExecutions > 0 ||
+    row.unknownCount > 0 ||
+    row.interrupted ||
+    row.status === "awaiting_approval" ||
+    row.status === "awaiting_operation_results" ||
+    row.status === "interrupted"
+  );
+}
+
+function summarizeAttentionRows(rows: DurableAttentionSummary[]): DurableAttentionTotals {
+  let pendingApprovals = 0;
+  let pendingExecutions = 0;
+  let unknownCount = 0;
+  let interrupted = false;
+  let count = 0;
+
+  for (const row of rows) {
+    if (!needsAttention(row)) {
+      continue;
+    }
+
+    const rowCount = row.pendingApprovals + row.pendingExecutions + row.unknownCount;
+    pendingApprovals += row.pendingApprovals;
+    pendingExecutions += row.pendingExecutions;
+    unknownCount += row.unknownCount;
+    interrupted = interrupted || row.interrupted;
+    count += rowCount > 0 ? rowCount : 1;
+  }
+
+  return { pendingApprovals, pendingExecutions, unknownCount, interrupted, count };
+}
+
+function countPhrase(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+function activeRunNeedsAttention(run: DurableAgentRun | null): boolean {
+  return (
+    run !== null &&
+    (run.status === "awaiting_approval" ||
+      run.status === "awaiting_operation_results" ||
+      run.status === "interrupted")
+  );
+}
+
+function durableReviewStatus(
+  attention: DurableAttentionTotals,
+  activeRun: DurableAgentRun | null,
+): string {
+  if (attention.interrupted || activeRun?.status === "interrupted") {
+    return "Agent interrupted";
+  }
+
+  if (attention.pendingApprovals > 0 || activeRun?.status === "awaiting_approval") {
+    return "Awaiting approval";
+  }
+
+  if (attention.pendingExecutions > 0 || activeRun?.status === "awaiting_operation_results") {
+    return "Awaiting operation results";
+  }
+
+  if (attention.unknownCount > 0) {
+    return "Unresolved unknown outcome";
+  }
+
+  if (activeRun) {
+    return `Agent ${activeRun.status.replace(/_/g, " ")}`;
+  }
+
+  return "Agent needs review";
+}
+
+function DurableReviewNotice({
+  status,
+  runGoal,
+  pendingApprovals,
+  pendingExecutions,
+  unknownCount,
+  onReview,
+}: {
+  status: string;
+  runGoal: string | null;
+  pendingApprovals: number;
+  pendingExecutions: number;
+  unknownCount: number;
+  onReview: () => void;
+}) {
+  return (
+    <section
+      aria-label="Durable agent review"
+      className="space-y-2 rounded-lg border border-warning/30 bg-warning/[0.06] p-3"
+    >
+      <div className="flex items-start gap-2">
+        <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-xs font-medium text-foreground">{status}</p>
+          {runGoal ? (
+            <p className="truncate text-2xs text-ink-muted" title={runGoal}>
+              {runGoal}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      {pendingApprovals > 0 || pendingExecutions > 0 || unknownCount > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {pendingApprovals > 0 ? (
+            <Badge variant="warning">
+              {countPhrase(pendingApprovals, "approval")} pending
+            </Badge>
+          ) : null}
+          {pendingExecutions > 0 ? (
+            <Badge variant="accent">
+              {countPhrase(pendingExecutions, "operation")} pending or active
+            </Badge>
+          ) : null}
+          {unknownCount > 0 ? (
+            <Badge variant="danger">{unknownCount} unresolved/unknown</Badge>
+          ) : null}
+        </div>
+      ) : null}
+      <Button variant="secondary" size="sm" onClick={onReview}>
+        Review in Agent
+      </Button>
+    </section>
+  );
+}
 
 function PanelSection({
   icon: Icon,
@@ -47,17 +199,59 @@ function PanelSection({
 }
 
 export function RightPanel() {
+  const queryClient = useQueryClient();
   const open = useUIStore((state) => state.rightPanelOpen);
   const tab = useUIStore((state) => state.rightPanelTab);
   const setTab = useUIStore((state) => state.setRightPanelTab);
   const setOpen = useUIStore((state) => state.setRightPanelOpen);
   const setView = useUIStore((state) => state.setView);
+  const activeChatId = useUIStore((state) => state.activeChatId);
   const mode = useUIStore((state) => state.composerMode);
   const modeDefinition = getModeDefinition(mode);
   const ModeIcon = modeDefinition.icon;
   const { project } = useActiveProject();
+  const activeDurable = useActiveDurableRun(activeChatId, project?.id ?? null);
+  const projectAttention = useMemo(
+    () => summarizeAttentionRows(activeDurable.attention),
+    [activeDurable.attention],
+  );
+  const chatAttention = useMemo<DurableAttentionTotals>(() => {
+    const rows = activeChatId
+      ? summarizeAttentionRows(
+          activeDurable.attention.filter((row) => row.chatId === activeChatId),
+        )
+      : summarizeAttentionRows([]);
+    const pendingApprovals = Math.max(rows.pendingApprovals, activeDurable.pendingApprovals);
+    const pendingExecutions = Math.max(rows.pendingExecutions, activeDurable.pendingExecutions);
+    const unknownCount = Math.max(rows.unknownCount, activeDurable.unknownCount);
+    const interrupted = rows.interrupted || activeDurable.interrupted;
+    const count = Math.max(
+      rows.count,
+      pendingApprovals + pendingExecutions + unknownCount,
+      interrupted ? 1 : 0,
+    );
+
+    return { pendingApprovals, pendingExecutions, unknownCount, interrupted, count };
+  }, [
+    activeChatId,
+    activeDurable.attention,
+    activeDurable.interrupted,
+    activeDurable.pendingApprovals,
+    activeDurable.pendingExecutions,
+    activeDurable.unknownCount,
+  ]);
+  const activeRun = activeDurable.activeRun;
+  const hasDurableAttention =
+    chatAttention.pendingApprovals > 0 ||
+    chatAttention.pendingExecutions > 0 ||
+    chatAttention.unknownCount > 0 ||
+    chatAttention.interrupted ||
+    activeRunNeedsAttention(activeRun);
+  const durableReviewStatusLabel = durableReviewStatus(chatAttention, activeRun);
   const stagedChanges = useStagedChanges(project?.id ?? null);
   const changes = useMemo(() => stagedChanges.data ?? [], [stagedChanges.data]);
+  const changesBadgeCount = changes.length + chatAttention.pendingApprovals;
+  const commandsBadgeCount = hasDurableAttention ? Math.max(chatAttention.count, 1) : 0;
   const [selectedChangeId, setSelectedChangeId] = useState<string | null>(null);
   const [changeError, setChangeError] = useState<string | null>(null);
   const [acceptAllBusy, setAcceptAllBusy] = useState(false);
@@ -65,6 +259,31 @@ export function RightPanel() {
   const applyChange = useApplyStagedChange(project?.id ?? null);
   const rejectChange = useRejectStagedChange(project?.id ?? null);
   const changeBusy = applyChange.isPending || rejectChange.isPending || acceptAllBusy;
+
+  const handleDurableResumed = async (result: DurableWorkflowResumeResult) => {
+    try {
+      if (result.status === "completed" && result.summary) {
+        await appendMessage({
+          chatId: result.run.chatId,
+          role: "assistant",
+          content: result.summary,
+          provider: result.run.provider,
+          modelId: result.run.modelId,
+          status: "complete",
+          attachments: [],
+        });
+        await queryClient.invalidateQueries({
+          queryKey: messageKeys.chat(result.run.chatId),
+        });
+      }
+    } finally {
+      await invalidateDurableWorkflow(queryClient, {
+        projectId: result.run.projectId ?? project?.id ?? null,
+        chatId: result.run.chatId,
+        runId: result.run.id,
+      });
+    }
+  };
 
   const handleAcceptAll = async () => {
     if (changes.length === 0 || changeBusy) {
@@ -146,8 +365,15 @@ export function RightPanel() {
               )}
             >
               Changes
-              <span className="rounded-full border border-line bg-white/[0.03] px-1.5 text-2xs text-ink-subtle">
-                {changes.length}
+              <span
+                className={cn(
+                  "rounded-full border px-1.5 text-2xs",
+                  chatAttention.pendingApprovals > 0
+                    ? "border-warning/30 bg-warning/10 text-warning"
+                    : "border-line bg-white/[0.03] text-ink-subtle",
+                )}
+              >
+                {changesBadgeCount}
               </span>
             </button>
             <button
@@ -155,13 +381,36 @@ export function RightPanel() {
               aria-pressed={tab === "commands"}
               onClick={() => setTab("commands")}
               className={cn(
-                "shrink-0 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                 tab === "commands"
                   ? "bg-white/[0.06] text-foreground"
                   : "text-ink-muted hover:text-foreground",
               )}
             >
               Commands
+              {commandsBadgeCount > 0 ? (
+                <span className="rounded-full border border-warning/30 bg-warning/10 px-1.5 text-2xs text-warning">
+                  {commandsBadgeCount}
+                </span>
+              ) : null}
+            </button>
+            <button
+              type="button"
+              aria-pressed={tab === "workflow"}
+              onClick={() => setTab("workflow")}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                tab === "workflow"
+                  ? "bg-white/[0.06] text-foreground"
+                  : "text-ink-muted hover:text-foreground",
+              )}
+            >
+              Agent
+              {projectAttention.count > 0 ? (
+                <span className="rounded-full border border-warning/30 bg-warning/10 px-1.5 text-2xs text-warning">
+                  {projectAttention.count}
+                </span>
+              ) : null}
             </button>
             <button
               type="button"
@@ -208,7 +457,7 @@ export function RightPanel() {
                       {project.rootPath}
                     </p>
                     <div className="mt-2">
-                      <Badge variant="success">Read-only grant</Badge>
+                      <Badge variant="success">Scoped project grant</Badge>
                     </div>
                     <Button
                       variant="secondary"
@@ -266,6 +515,16 @@ export function RightPanel() {
             </div>
           ) : tab === "changes" ? (
             <div className="space-y-3">
+              {hasDurableAttention ? (
+                <DurableReviewNotice
+                  status={durableReviewStatusLabel}
+                  runGoal={activeRun?.goal ?? null}
+                  pendingApprovals={chatAttention.pendingApprovals}
+                  pendingExecutions={chatAttention.pendingExecutions}
+                  unknownCount={chatAttention.unknownCount}
+                  onReview={() => setTab("workflow")}
+                />
+              ) : null}
               {!project ? (
                 <div className="flex min-h-[280px] items-center justify-center">
                   <EmptyState
@@ -281,15 +540,17 @@ export function RightPanel() {
                   {toErrorMessage(stagedChanges.error)}
                 </p>
               ) : changes.length === 0 ? (
-                <div className="flex min-h-[300px] flex-col items-center justify-center">
-                  <EmptyState
-                    icon={GitCompareArrows}
-                    title="No pending changes"
-                    description="Agent or Edit mode changes appear here. Every write needs your explicit approval."
-                  >
-                    <Badge variant="success">Review gate active</Badge>
-                  </EmptyState>
-                </div>
+                hasDurableAttention ? null : (
+                  <div className="flex min-h-[300px] flex-col items-center justify-center">
+                    <EmptyState
+                      icon={GitCompareArrows}
+                      title="No pending changes"
+                      description="Agent or Edit mode changes appear here. Every write needs your explicit approval."
+                    >
+                      <Badge variant="success">Review gate active</Badge>
+                    </EmptyState>
+                  </div>
+                )
               ) : (
                 <>
                   <div className="flex items-center justify-between gap-2">
@@ -399,17 +660,34 @@ export function RightPanel() {
               )}
             </div>
           ) : tab === "commands" ? (
-            project ? (
-              <CommandPanel projectId={project.id} />
-            ) : (
-              <div className="flex min-h-[280px] items-center justify-center">
-                <EmptyState
-                  icon={GitCompareArrows}
-                  title="Open a project"
-                  description="Select a project to review terminal commands."
+            <div className="space-y-3">
+              {hasDurableAttention ? (
+                <DurableReviewNotice
+                  status={durableReviewStatusLabel}
+                  runGoal={activeRun?.goal ?? null}
+                  pendingApprovals={chatAttention.pendingApprovals}
+                  pendingExecutions={chatAttention.pendingExecutions}
+                  unknownCount={chatAttention.unknownCount}
+                  onReview={() => setTab("workflow")}
                 />
-              </div>
-            )
+              ) : null}
+              {project ? (
+                <CommandPanel projectId={project.id} />
+              ) : (
+                <div className="flex min-h-[280px] items-center justify-center">
+                  <EmptyState
+                    icon={GitCompareArrows}
+                    title="Open a project"
+                    description="Select a project to review terminal commands."
+                  />
+                </div>
+              )}
+            </div>
+          ) : tab === "workflow" ? (
+            <DurableWorkflowPanel
+              chatId={activeChatId}
+              onResumed={(result) => void handleDurableResumed(result)}
+            />
           ) : tab === "git" ? (
             project ? (
               <GitPanel projectId={project.id} />

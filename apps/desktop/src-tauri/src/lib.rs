@@ -1,15 +1,28 @@
 mod agent;
 mod ai;
 mod chats;
+mod context_budget;
+mod context_snapshot;
 mod db;
+mod durable_agent;
+mod durable_commands;
+mod durable_operations;
+mod durable_projection;
+mod durable_read_tools;
 mod error;
 mod files;
 mod git;
 mod messages;
+mod output_redaction;
 mod path_guard;
 mod process;
 mod projects;
+mod single_instance;
 mod staged_changes;
+mod verification;
+
+#[cfg(test)]
+mod agent_eval;
 
 use std::sync::Arc;
 
@@ -22,16 +35,30 @@ pub struct AppState {
     pub db: Arc<Database>,
     pub ai: Arc<AiRuntime>,
     pub processes: Arc<process::CommandRuntime>,
+    pub durable_commands: Arc<durable_commands::DurableCommandRuntime>,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let _instance_lock = match single_instance::acquire_application_lock() {
+        Ok(single_instance::InstanceLockOutcome::Acquired(lock)) => lock,
+        Ok(single_instance::InstanceLockOutcome::AlreadyRunning) => {
+            single_instance::report_already_running();
+            return;
+        }
+        Err(error) => {
+            single_instance::report_lock_error(&error);
+            std::process::exit(1);
+        }
+    };
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             let database = Arc::new(Database::open(&data_dir.join("kloster.db"))?);
             database.with_connection(agent::interrupt_stale_runs)?;
+            durable_agent::recover_durable_runs(&database)?;
             database.with_connection(process::interrupt_stale_commands)?;
             let staged_retention_cutoff = db::now_millis() - staged_changes::RESOLVED_RETENTION_MS;
             database.with_connection(|connection| {
@@ -39,10 +66,12 @@ pub fn run() {
             })?;
             let ai = Arc::new(AiRuntime::new()?);
             let processes = Arc::new(process::CommandRuntime::new());
+            let durable_commands = Arc::new(durable_commands::DurableCommandRuntime::new());
             app.manage(AppState {
                 db: database,
                 ai,
                 processes,
+                durable_commands,
             });
 
             Ok(())
@@ -75,12 +104,49 @@ pub fn run() {
             ai::commands::save_provider_base_url,
             ai::commands::save_provider_key,
             ai::commands::stream_completion,
+            ai::commands::stream_durable_completion,
             ai::commands::test_provider,
+            context_snapshot::build_project_context_snapshot,
+            context_snapshot::refresh_durable_run_context,
             agent::append_agent_step,
             agent::create_agent_run,
             agent::list_agent_runs,
             agent::list_agent_steps,
             agent::update_agent_run,
+            durable_agent::create_durable_agent_run,
+            durable_agent::get_durable_agent_run,
+            durable_agent::acquire_agent_lease,
+            durable_agent::renew_agent_lease,
+            durable_agent::release_agent_lease,
+            durable_agent::allocate_model_request,
+            durable_agent::commit_model_response,
+            durable_agent::consume_durable_tool_call,
+            durable_agent::fail_model_request,
+            durable_agent::suspend_agent_model_request,
+            durable_agent::cancel_agent_run,
+            durable_agent::recover_agent_run,
+            durable_agent::list_durable_agent_runs,
+            durable_agent::get_durable_run_messages,
+            durable_agent::resume_agent_run,
+            durable_projection::get_durable_run_timeline,
+            durable_projection::list_durable_attention,
+            durable_commands::list_durable_commands,
+            durable_commands::list_pending_durable_commands,
+            durable_commands::get_durable_command,
+            durable_commands::approve_durable_command,
+            durable_commands::reject_durable_command,
+            durable_commands::cancel_durable_command,
+            durable_commands::execute_durable_command,
+            durable_commands::acknowledge_durable_command_unknown,
+            durable_commands::verify_durable_command_unknown,
+            durable_operations::list_durable_operations,
+            durable_operations::list_pending_durable_operations,
+            durable_operations::get_durable_operation,
+            durable_operations::approve_durable_operation,
+            durable_operations::reject_durable_operation,
+            durable_operations::cancel_durable_operation,
+            durable_operations::execute_durable_operation,
+            durable_operations::reconcile_unknown_file_operation,
             staged_changes::stage_file_change,
             staged_changes::list_staged_changes,
             staged_changes::get_staged_change,

@@ -25,6 +25,7 @@ interface ComposerProps {
   projectRootPath?: string | null;
   onSubmit?: (submission: ComposerSubmission) => Promise<void> | void;
   isGenerating?: boolean;
+  stopLabel?: string;
   onStop?: () => void;
   disabled?: boolean;
 }
@@ -37,6 +38,7 @@ export function Composer({
   projectRootPath = null,
   onSubmit,
   isGenerating = false,
+  stopLabel = "Stop generation",
   onStop,
   disabled = false,
 }: ComposerProps) {
@@ -274,8 +276,8 @@ export function Composer({
               <Button
                 type="button"
                 size="icon"
-                aria-label="Stop generation"
-                title="Stop generation"
+                aria-label={stopLabel}
+                title={stopLabel}
                 onClick={onStop}
                 className="ml-1 size-8 rounded-full"
               >
