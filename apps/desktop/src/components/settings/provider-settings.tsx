@@ -18,6 +18,9 @@ import {
 import { toErrorMessage, isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
 
+const KEY_REMOVED_NOTICE =
+  "The stored API key was removed because it belonged to the previous server. Enter the key for this one if it needs one.";
+
 export function ProviderSettings() {
   const desktop = isDesktopRuntime();
   const providers = useAiProviders();
@@ -133,10 +136,11 @@ function ProviderCard({ provider }: { provider: ProviderInfo }) {
     }
 
     setBusy(true);
+    let keyRemoved = false;
 
     try {
       if (compatible) {
-        await saveProviderBaseUrl(provider.id, baseUrl.trim());
+        keyRemoved = (await saveProviderBaseUrl(provider.id, baseUrl.trim())).keyRemoved;
       }
 
       if (trimmedKey) {
@@ -144,11 +148,17 @@ function ProviderCard({ provider }: { provider: ProviderInfo }) {
       }
 
       const result = await testProvider(provider.id);
-      setMessage(result.message);
+      setMessage(
+        keyRemoved && !trimmedKey ? `${result.message} ${KEY_REMOVED_NOTICE}` : result.message,
+      );
       setEditing(false);
       setExpanded(true);
     } catch (saveError) {
-      setError(toErrorMessage(saveError));
+      setError(
+        keyRemoved && !trimmedKey
+          ? `${KEY_REMOVED_NOTICE} ${toErrorMessage(saveError)}`
+          : toErrorMessage(saveError),
+      );
     } finally {
       setBusy(false);
       setApiKey("");

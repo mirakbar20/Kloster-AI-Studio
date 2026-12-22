@@ -11,7 +11,6 @@ import {
   addProject,
   listProjects,
   markProjectOpened,
-  pickProjectFolder,
   removeProject,
   renameProject,
 } from "@/services/projects";
@@ -48,7 +47,7 @@ describe("desktop services", () => {
     setDesktopRuntime(false);
 
     await expect(listProjects()).rejects.toBeInstanceOf(DesktopOnlyError);
-    await expect(pickProjectFolder()).rejects.toBeInstanceOf(DesktopOnlyError);
+    await expect(addProject()).rejects.toBeInstanceOf(DesktopOnlyError);
     expect(mocks.invoke).not.toHaveBeenCalled();
     expect(mocks.open).not.toHaveBeenCalled();
   });
@@ -57,8 +56,8 @@ describe("desktop services", () => {
     await listProjects();
     expect(mocks.invoke).toHaveBeenLastCalledWith("list_projects", undefined);
 
-    await addProject("D:/work/demo");
-    expect(mocks.invoke).toHaveBeenLastCalledWith("add_project", { path: "D:/work/demo" });
+    await addProject();
+    expect(mocks.invoke).toHaveBeenLastCalledWith("add_project", undefined);
 
     await renameProject("project-1", "Renamed");
     expect(mocks.invoke).toHaveBeenLastCalledWith("rename_project", {
@@ -71,20 +70,6 @@ describe("desktop services", () => {
 
     await markProjectOpened("project-1");
     expect(mocks.invoke).toHaveBeenLastCalledWith("mark_project_opened", { id: "project-1" });
-  });
-
-  it("returns the selected folder or null when the picker is cancelled", async () => {
-    mocks.open.mockResolvedValueOnce("D:/work/demo");
-    await expect(pickProjectFolder()).resolves.toBe("D:/work/demo");
-
-    mocks.open.mockResolvedValueOnce(null);
-    await expect(pickProjectFolder()).resolves.toBeNull();
-
-    expect(mocks.open).toHaveBeenCalledWith({
-      directory: true,
-      multiple: false,
-      title: "Open project folder",
-    });
   });
 
   it("invokes file commands with project-scoped paths", async () => {

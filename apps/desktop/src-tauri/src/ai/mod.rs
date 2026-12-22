@@ -53,7 +53,10 @@ pub struct AiRuntime {
 
 impl AiRuntime {
     pub fn new() -> CommandResult<Self> {
+        // Redirects are refused: custom key headers and the prompt itself would follow them to
+        // another host.
         let http = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(Duration::from_secs(15))
             .user_agent(concat!("KlosterAIStudio/", env!("CARGO_PKG_VERSION")))
             .build()

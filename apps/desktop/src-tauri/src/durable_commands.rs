@@ -1,17 +1,19 @@
+use crate::command_policy::classify_risk;
 use crate::db::{Database, now_millis};
 use crate::durable_agent::{
     BUDGET_DISPOSITION_CONSUMED, RunRecord, compute_workspace_fingerprint, ensure_transition,
     insert_state_event, require_run_record,
 };
 use crate::error::{CommandError, CommandResult};
+use crate::native_dialog::{CommandApproval, confirm_command};
 use crate::path_guard::{canonicalize_grant_root, resolve_project_path};
 use crate::process::process_tree::{
     self, KILL_CONFIRMATION_GRACE, OUTPUT_DRAIN_GRACE, ProcessTreeChild, ProcessWaitOutcome,
     TerminationReason,
 };
 use crate::process::{
-    CapturedOutput, DEFAULT_TIMEOUT_SECONDS, MAX_OUTPUT_BYTES, build_process, classify_risk,
-    read_capped_stream, validate_command,
+    CapturedOutput, DEFAULT_TIMEOUT_SECONDS, MAX_OUTPUT_BYTES, build_process, read_capped_stream,
+    validate_command,
 };
 use crate::verification::{
     OUTPUT_PREVIEW_CHARS, OUTPUT_PREVIEW_VERSION, VerificationCommand, VerificationExecution,
@@ -2846,11 +2848,26 @@ pub fn get_durable_command(
 }
 
 #[tauri::command]
-pub fn approve_durable_command(
+pub async fn approve_durable_command(
+    window: tauri::WebviewWindow,
     state: tauri::State<'_, crate::AppState>,
     command_id: String,
     expected_run_version: i64,
 ) -> CommandResult<DurableCommandDetail> {
+    let command = get_operation(&state.db, &command_id)?.summary;
+    if command.decision_state == "pending" {
+        confirm_command(
+            &window,
+            CommandApproval {
+                program: &command.program,
+                arguments: &command.arguments,
+                cwd_relative: &command.cwd_relative,
+                risk_level: &command.risk_level,
+            },
+        )
+        .await?;
+    }
+
     approve_operation(&state.db, &command_id, expected_run_version)
 }
 

@@ -3,13 +3,14 @@ use crate::db::{begin_immediate_transaction, now_millis};
 use crate::durable_agent::{
     LEGACY_DURABLE_GUARD_CODE, ensure_legacy_agent_run_allowed, ensure_legacy_staged_change_allowed,
 };
+use crate::durable_operations::resolve_durable_path;
 use crate::error::{CommandError, CommandResult};
 use crate::files::is_sensitive_relative_path;
-use crate::path_guard::{canonicalize_grant_root, resolve_project_path};
+use crate::path_guard::canonicalize_grant_root;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 pub(crate) const MAX_CONTENT_BYTES: usize = 1024 * 1024;
@@ -149,44 +150,12 @@ pub(crate) fn read_text_file(path: &Path) -> CommandResult<String> {
         .map_err(|_| CommandError::new("invalid_utf8", "The file is not valid UTF-8 text."))
 }
 
-pub(crate) fn new_file_target(root: &Path, relative_path: &str) -> CommandResult<PathBuf> {
-    let relative = Path::new(relative_path);
+fn existing_file_target(root: &Path, relative_path: &str) -> CommandResult<PathBuf> {
+    resolve_durable_path(root, relative_path, false)
+}
 
-    if relative.is_absolute() {
-        return Err(CommandError::outside_project());
-    }
-
-    let mut has_file_name = false;
-
-    for component in relative.components() {
-        match component {
-            Component::Normal(_) => has_file_name = true,
-            Component::CurDir => {}
-            _ => return Err(CommandError::outside_project()),
-        }
-    }
-
-    if !has_file_name {
-        return Err(CommandError::invalid_path("The new file needs a name."));
-    }
-
-    let file_name = relative
-        .file_name()
-        .ok_or_else(|| CommandError::invalid_path("The new file needs a name."))?;
-    let parent_relative = relative
-        .parent()
-        .map(|parent| parent.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let parent = resolve_project_path(root, &parent_relative)?;
-
-    if !parent.is_dir() {
-        return Err(CommandError::new(
-            "path_not_directory",
-            "The parent folder does not exist.",
-        ));
-    }
-
-    let target = parent.join(file_name);
+fn new_file_target(root: &Path, relative_path: &str) -> CommandResult<PathBuf> {
+    let target = resolve_durable_path(root, relative_path, true)?;
 
     if target.exists() {
         return Err(CommandError::new(
@@ -215,28 +184,12 @@ pub(crate) fn write_atomic(
         }
     }
 
-    match std::fs::rename(&temporary, target) {
-        Ok(()) => Ok(()),
-        Err(error) => {
-            if target.exists() {
-                if let Err(remove_error) = std::fs::remove_file(target) {
-                    let _ = std::fs::remove_file(&temporary);
-                    return Err(remove_error.into());
-                }
-
-                match std::fs::rename(&temporary, target) {
-                    Ok(()) => Ok(()),
-                    Err(rename_error) => {
-                        let _ = std::fs::remove_file(&temporary);
-                        Err(rename_error.into())
-                    }
-                }
-            } else {
-                let _ = std::fs::remove_file(&temporary);
-                Err(error.into())
-            }
-        }
-    }
+    // `rename` replaces an existing file on every supported platform. On failure the original stays
+    // untouched and only the temporary copy is removed.
+    std::fs::rename(&temporary, target).map_err(|error| {
+        let _ = std::fs::remove_file(&temporary);
+        error.into()
+    })
 }
 
 fn validate_association(
@@ -332,13 +285,13 @@ pub fn stage_change(
 
     let (base_content, base_hash, proposed_content) = match change_kind {
         "modify" => {
-            let target = resolve_project_path(&canonical_root, relative_path)?;
+            let target = existing_file_target(&canonical_root, relative_path)?;
             let base = read_text_file(&target)?;
             let hash = hash_content(&base);
             (Some(base), Some(hash), content.to_string())
         }
         "delete" => {
-            let target = resolve_project_path(&canonical_root, relative_path)?;
+            let target = existing_file_target(&canonical_root, relative_path)?;
             let base = read_text_file(&target)?;
             let hash = hash_content(&base);
             (Some(base), Some(hash), String::new())
@@ -469,12 +422,12 @@ pub fn apply_change(connection: &Connection, id: &str) -> CommandResult<StagedCh
                 write_atomic(&target, &change.proposed_content, None)?;
             }
             "delete" => {
-                let target = resolve_project_path(&canonical_root, &change.summary.relative_path)?;
+                let target = existing_file_target(&canonical_root, &change.summary.relative_path)?;
                 ensure_current_base(&transaction, id, &change, &target)?;
                 std::fs::remove_file(&target)?;
             }
             _ => {
-                let target = resolve_project_path(&canonical_root, &change.summary.relative_path)?;
+                let target = existing_file_target(&canonical_root, &change.summary.relative_path)?;
                 ensure_current_base(&transaction, id, &change, &target)?;
                 write_atomic(&target, &change.proposed_content, Some(&target))?;
             }
@@ -668,6 +621,58 @@ mod tests {
                 Ok(())
             })
             .expect("staged changes");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_links_that_lead_to_protected_files() {
+        use std::os::unix::fs::symlink;
+
+        let database = Database::open_in_memory().expect("database");
+        let (project_id, directory) = project(&database);
+        let root = directory.path();
+        fs::write(root.join(".env"), "SECRET=fixture\n").expect("env");
+        fs::create_dir_all(root.join(".git/hooks")).expect("hooks");
+        fs::create_dir(root.join("scripts")).expect("scripts");
+        symlink(".env", root.join("notes.txt")).expect("file link");
+        symlink(".git/hooks", root.join("tools")).expect("folder link");
+
+        database
+            .with_connection(|connection| {
+                for (path, kind) in [
+                    ("notes.txt", "modify"),
+                    ("notes.txt", "delete"),
+                    ("tools/pre-commit", "create"),
+                ] {
+                    let error = stage_change(connection, &project_id, None, None, path, kind, "x")
+                        .expect_err("link must be refused");
+                    assert_eq!(error.code, "symlink_not_allowed", "{path} {kind}");
+                }
+
+                // A folder swapped for a link after staging is caught when the change is applied.
+                let staged = stage_change(
+                    connection,
+                    &project_id,
+                    None,
+                    None,
+                    "scripts/pre-commit",
+                    "create",
+                    "x",
+                )?;
+                fs::remove_dir(root.join("scripts")).expect("remove folder");
+                symlink(".git/hooks", root.join("scripts")).expect("swap link");
+                let error = apply_change(connection, &staged.summary.id).expect_err("swapped link");
+                assert_eq!(error.code, "symlink_not_allowed");
+
+                Ok(())
+            })
+            .expect("staged changes");
+
+        assert!(!root.join(".git/hooks/pre-commit").exists());
+        assert_eq!(
+            fs::read_to_string(root.join(".env")).expect("env"),
+            "SECRET=fixture\n"
+        );
     }
 
     #[test]

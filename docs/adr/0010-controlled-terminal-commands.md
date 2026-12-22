@@ -1,6 +1,6 @@
 # ADR-0010: Controlled terminal commands with explicit approval
 
-Status: Accepted — Phase 7.
+Status: Accepted — Phase 7. Approval dialog, launcher, and risk rules extended by ADR-0012.
 
 ## Context
 

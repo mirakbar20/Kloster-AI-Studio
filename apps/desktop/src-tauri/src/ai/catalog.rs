@@ -1,5 +1,6 @@
 use super::config::models_cache_key;
 use super::errors::{http_error, network_error};
+use super::transport::{read_error_text, read_limited_text};
 use super::types::{ModelInfo, ProviderId};
 use crate::db::{Database, get_setting, now_millis, set_setting};
 use crate::error::{CommandError, CommandResult};
@@ -59,11 +60,9 @@ pub async fn fetch_models(
             let mut url = Url::parse(&format!("{base_url}/models")).map_err(|_| {
                 CommandError::new("invalid_base_url", "The Gemini endpoint is invalid.")
             })?;
-            url.query_pairs_mut()
-                .append_pair("key", key.expose_secret())
-                .append_pair("pageSize", "1000");
+            url.query_pairs_mut().append_pair("pageSize", "1000");
 
-            http.get(url)
+            http.get(url).header("x-goog-api-key", key.expose_secret())
         }
     };
 
@@ -71,11 +70,12 @@ pub async fn fetch_models(
     let status = response.status();
 
     if !status.is_success() {
-        let body = response.text().await.unwrap_or_default();
+        let body = read_error_text(response).await;
         return Err(http_error(provider, status, &body, key));
     }
 
-    let value: Value = response.json().await.map_err(|_| {
+    let body = read_limited_text(response, provider).await?;
+    let value: Value = serde_json::from_str(&body).map_err(|_| {
         CommandError::new(
             "provider_error",
             format!(

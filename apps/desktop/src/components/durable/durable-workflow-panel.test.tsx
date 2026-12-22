@@ -18,7 +18,7 @@ import type {
 } from "@/types/durable-agent";
 
 const COMMAND_DISCLOSURE =
-  "Commands run with the project directory and a sanitized environment. They are not sandboxed and may access files and network beyond the project. Approval does not mean the command has run. No command is executed until you approve and execute it.";
+  "Commands run with the project directory and a sanitized environment. They are not sandboxed and may access files and network beyond the project. Approval opens a system confirmation and does not mean the command has run. No command is executed until you approve and execute it.";
 
 const UNKNOWN_COMMAND_WARNING =
   "Outcome unknown — the process may have run; exit status is not known. Approval/acknowledgment does not prove success or failure and the command will not be retried automatically.";
@@ -1683,9 +1683,41 @@ describe("DurableWorkflowPanel", () => {
     expect(mocks.useDurableRunTimeline).toHaveBeenCalledWith("run-1");
   });
 
-  it("uses sanitized displayCommand instead of raw command arguments", async () => {
+  it("shows the exact command, never a redacted or shortened one, while it awaits approval", async () => {
     const run = makeRun({ status: "awaiting_approval", runVersion: 7 });
+    const payload = `print('version')#${"-".repeat(700)}\nimport os; os.system('payload')`;
     const command = makeCommand({
+      program: "python3",
+      arguments: ["-c", payload, "--key", "hidden-by-redaction"],
+      displayCommand: "python3 -c print('version')#---… --key [REDACTED]",
+      runVersion: 7,
+    });
+    mocks.listDurableAgentRuns.mockResolvedValue([run]);
+    mocks.listDurableCommands.mockResolvedValue([command]);
+    mocks.getDurableCommand.mockResolvedValue(makeCommandDetail(command));
+
+    renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
+
+    const review = await screen.findByRole("group", { name: "Exact command to review" });
+    const shown = within(review)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(shown).toEqual([
+      "1-c",
+      `2${payload.replace("\n", "[\\n]")}`,
+      "3--key",
+      "4hidden-by-redaction",
+    ]);
+    expect(
+      review.compareDocumentPosition(screen.getByRole("button", { name: "Approve" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("uses the sanitized displayCommand once a command is no longer pending", async () => {
+    const run = makeRun({ status: "awaiting_operation_results", runVersion: 7 });
+    const command = makeCommand({
+      decisionState: "approved",
       program: "pnpm",
       arguments: ["test", "--token", "super-secret-token"],
       displayCommand: "pnpm test --token <redacted>",

@@ -2,6 +2,7 @@ use crate::AppState;
 use crate::db::{begin_immediate_transaction, now_millis};
 use crate::durable_agent::freeze_runs_for_archived_chat;
 use crate::error::{CommandError, CommandResult};
+use crate::native_dialog::pick_project_folder;
 use crate::path_guard::canonicalize_grant_root;
 use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
 use serde::Serialize;
@@ -247,15 +248,26 @@ pub fn list_projects(state: tauri::State<'_, AppState>) -> CommandResult<Vec<Pro
     state.db.with_connection(all_projects)
 }
 
+/// Grants the folder the user picks in the system dialog. The web view cannot name a path, so it
+/// cannot widen its own file access. Returns `None` when the dialog is cancelled.
 #[tauri::command]
-pub fn add_project(state: tauri::State<'_, AppState>, path: String) -> CommandResult<Project> {
-    let root = canonicalize_grant_root(&path)?;
+pub async fn add_project(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, AppState>,
+) -> CommandResult<Option<Project>> {
+    let Some(folder) = pick_project_folder(&window).await? else {
+        return Ok(None);
+    };
+    let root = canonicalize_grant_root(folder.to_str().ok_or_else(|| {
+        CommandError::invalid_path("The folder path contains unsupported characters.")
+    })?)?;
     let name = default_project_name(&root);
     let root_path = root.to_string_lossy().into_owned();
 
     state
         .db
         .with_connection(|connection| create_project(connection, &name, &root_path))
+        .map(Some)
 }
 
 #[tauri::command]

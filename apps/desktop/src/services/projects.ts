@@ -1,12 +1,13 @@
-import { DesktopOnlyError, invokeDesktop, isDesktopRuntime } from "@/services/tauri";
+import { invokeDesktop } from "@/services/tauri";
 import type { Project } from "@/types/project";
 
 export async function listProjects(): Promise<Project[]> {
   return invokeDesktop<Project[]>("list_projects");
 }
 
-export async function addProject(path: string): Promise<Project> {
-  return invokeDesktop<Project>("add_project", { path });
+/** Opens the system folder dialog in the native host. Resolves to `null` when it is cancelled. */
+export async function addProject(): Promise<Project | null> {
+  return invokeDesktop<Project | null>("add_project");
 }
 
 export async function renameProject(id: string, name: string): Promise<Project> {
@@ -19,19 +20,4 @@ export async function removeProject(id: string): Promise<void> {
 
 export async function markProjectOpened(id: string): Promise<Project> {
   return invokeDesktop<Project>("mark_project_opened", { id });
-}
-
-export async function pickProjectFolder(): Promise<string | null> {
-  if (!isDesktopRuntime()) {
-    throw new DesktopOnlyError();
-  }
-
-  const { open } = await import("@tauri-apps/plugin-dialog");
-  const selected = await open({
-    directory: true,
-    multiple: false,
-    title: "Open project folder",
-  });
-
-  return typeof selected === "string" ? selected : null;
 }

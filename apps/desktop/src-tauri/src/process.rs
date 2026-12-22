@@ -1,9 +1,11 @@
 use crate::AppState;
+use crate::command_policy::{classify_risk, is_shell_program, launches_shell};
 use crate::db::{Database, begin_immediate_transaction, now_millis};
 use crate::durable_agent::{
     LEGACY_DURABLE_GUARD_CODE, ensure_legacy_agent_run_allowed, ensure_legacy_command_allowed,
 };
 use crate::error::{CommandError, CommandResult};
+use crate::native_dialog::{CommandApproval, confirm_command};
 use crate::path_guard::resolve_project_path;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
@@ -32,21 +34,6 @@ const MAX_TOTAL_ARGUMENT_CHARS: usize = 32_768;
 pub(crate) const MAX_OUTPUT_BYTES: usize = 256 * 1024;
 pub(crate) const DEFAULT_TIMEOUT_SECONDS: i64 = 120;
 pub(crate) const MAX_TIMEOUT_SECONDS: i64 = 300;
-
-const SHELL_PROGRAMS: &[&str] = &[
-    "cmd",
-    "cmd.exe",
-    "powershell",
-    "powershell.exe",
-    "pwsh",
-    "pwsh.exe",
-    "sh",
-    "bash",
-    "zsh",
-    "fish",
-    "cscript",
-    "wscript",
-];
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -165,13 +152,11 @@ fn detail(command: StoredCommand) -> CommandRunDetail {
     }
 }
 
-fn is_shell_program(program: &str) -> bool {
-    let normalized = program
-        .trim()
-        .to_lowercase()
-        .trim_end_matches([' ', '.'])
-        .to_string();
-    SHELL_PROGRAMS.contains(&normalized.as_str())
+fn shell_not_allowed_error() -> CommandError {
+    CommandError::new(
+        "shell_not_allowed",
+        "Shell interpreters cannot be executed directly.",
+    )
 }
 
 pub(crate) fn validate_program(program: &str) -> CommandResult<String> {
@@ -202,10 +187,7 @@ pub(crate) fn validate_program(program: &str) -> CommandResult<String> {
     }
 
     if is_shell_program(trimmed) {
-        return Err(CommandError::new(
-            "shell_not_allowed",
-            "Shell interpreters cannot be executed directly.",
-        ));
+        return Err(shell_not_allowed_error());
     }
 
     Ok(trimmed.to_string())
@@ -244,81 +226,6 @@ pub(crate) fn validate_arguments(arguments: &[String]) -> CommandResult<()> {
     Ok(())
 }
 
-pub(crate) fn classify_risk(program: &str, arguments: &[String]) -> &'static str {
-    let program = program.to_lowercase();
-    let args = arguments.join(" ").to_lowercase();
-    let git = program == "git";
-
-    let high = [
-        "sudo",
-        "runas",
-        "sc",
-        "reg",
-        "net",
-        "systemctl",
-        "service",
-        "rm",
-        "rmdir",
-        "del",
-        "erase",
-        "format",
-        "mkfs",
-        "shutdown",
-        "reboot",
-        "taskkill",
-        "kill",
-        "curl",
-        "wget",
-        "ssh",
-        "scp",
-        "sftp",
-        "ftp",
-        "telnet",
-        "nc",
-        "ncat",
-        "rsync",
-    ]
-    .contains(&program.as_str())
-        || ([
-            "npm", "pnpm", "yarn", "pip", "pip3", "cargo", "go", "dotnet", "brew", "choco",
-            "winget", "apt", "apt-get",
-        ]
-        .contains(&program.as_str())
-            && args.split_whitespace().any(|word| {
-                ["install", "add", "update", "upgrade", "remove", "uninstall"].contains(&word)
-            }))
-        || (git
-            && [
-                "reset --hard",
-                "clean -fd",
-                "clean -fdx",
-                "push --force",
-                "push -f",
-            ]
-            .iter()
-            .any(|needle| args.contains(needle)))
-        || (git
-            && ["clone", "fetch", "pull", "push", "remote"]
-                .iter()
-                .any(|needle| args.starts_with(needle)));
-
-    if high {
-        return "high";
-    }
-
-    let low = (git
-        && ["status", "diff", "log", "show"]
-            .iter()
-            .any(|needle| args.starts_with(needle)))
-        || args.contains("--version");
-
-    if low {
-        return "low";
-    }
-
-    "medium"
-}
-
 pub(crate) fn validate_command(
     program: &str,
     arguments: &[String],
@@ -326,6 +233,9 @@ pub(crate) fn validate_command(
 ) -> CommandResult<(String, String)> {
     let program = validate_program(program)?;
     validate_arguments(arguments)?;
+    if launches_shell(&program, arguments) {
+        return Err(shell_not_allowed_error());
+    }
     let cwd = cwd_relative.trim();
 
     if cwd.contains("..") {
@@ -615,10 +525,7 @@ fn ensure_resolved_program_allowed(path: &Path) -> CommandResult<()> {
         ));
     };
     if is_shell_program(name) {
-        return Err(CommandError::new(
-            "shell_not_allowed",
-            "Shell interpreters cannot be executed directly.",
-        ));
+        return Err(shell_not_allowed_error());
     }
     Ok(())
 }
@@ -688,6 +595,9 @@ pub(crate) fn build_process(
     cwd: &Path,
     timeout_seconds: i64,
 ) -> CommandResult<(Command, i64)> {
+    if launches_shell(program, arguments) {
+        return Err(shell_not_allowed_error());
+    }
     let resolved = resolve_program(program)?;
     let mut command = match resolved {
         ResolvedProgram::Direct(path) => {
@@ -1251,11 +1161,29 @@ pub fn propose_terminal_command(
 }
 
 #[tauri::command]
-pub fn approve_terminal_command(
+pub async fn approve_terminal_command(
+    window: tauri::WebviewWindow,
     state: tauri::State<'_, AppState>,
     id: String,
     on_event: Channel<CommandStreamEvent>,
 ) -> CommandResult<CommandRunDetail> {
+    let command = state
+        .db
+        .with_connection(|connection| get_command(connection, &id))?
+        .summary;
+    if command.status == "pending" {
+        confirm_command(
+            &window,
+            CommandApproval {
+                program: &command.program,
+                arguments: &command.arguments,
+                cwd_relative: &command.cwd_relative,
+                risk_level: &command.risk_level,
+            },
+        )
+        .await?;
+    }
+
     approve_command_stream(
         state.db.clone(),
         state.processes.clone(),
@@ -1414,6 +1342,8 @@ mod tests {
                     "cmd.exe.",
                     "CMD...",
                     "powershell.exe.",
+                    "dash",
+                    "busybox",
                 ] {
                     let shell = propose_command(
                         connection,
@@ -1429,6 +1359,20 @@ mod tests {
                     .expect_err("shell");
                     assert_eq!(shell.code, "shell_not_allowed", "{shell_name}");
                 }
+
+                let launched = propose_command(
+                    connection,
+                    &project_id,
+                    None,
+                    None,
+                    "env",
+                    &["bash".to_string(), "-c".to_string(), "id".to_string()],
+                    "",
+                    None,
+                    None,
+                )
+                .expect_err("launched shell");
+                assert_eq!(launched.code, "shell_not_allowed");
 
                 let path = propose_command(
                     connection,

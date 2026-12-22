@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Play, Square, Terminal, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { CommandReview } from "@/components/commands/command-review";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,7 @@ import {
   useCommands,
   useRejectCommand,
 } from "@/hooks/use-commands";
+import { formatCommandLine } from "@/lib/command-display";
 import { parseTestSummary } from "@/lib/test-summary";
 import { cn } from "@/lib/utils";
 import { proposeCommand } from "@/services/commands";
@@ -25,9 +27,7 @@ interface CommandPanelProps {
 }
 
 function formatCommand(command: CommandRunSummary): string {
-  return [command.program, ...command.arguments]
-    .map((part) => (/\s/.test(part) ? `"${part}"` : part))
-    .join(" ");
+  return formatCommandLine(command.program, command.arguments);
 }
 
 function statusVariant(status: CommandStatus) {
@@ -276,9 +276,16 @@ export function CommandPanel({ projectId }: CommandPanelProps) {
       {selected ? (
         <div className="rounded-lg border border-line bg-white/[0.02]">
           <div className="border-b border-line px-3 py-2">
-            <p className="break-all font-mono text-2xs text-foreground">
-              {formatCommand(selected.summary)}
-            </p>
+            {selected.summary.status === "pending" ? (
+              <CommandReview
+                program={selected.summary.program}
+                commandArguments={selected.summary.arguments}
+              />
+            ) : (
+              <p className="break-all font-mono text-2xs text-foreground">
+                {formatCommand(selected.summary)}
+              </p>
+            )}
             <p className="mt-1 text-2xs text-ink-subtle">
               cwd {selected.summary.cwdRelative || "."} · {selected.summary.riskLevel} risk
               {selected.summary.reason ? ` · ${selected.summary.reason}` : ""}
@@ -287,8 +294,9 @@ export function CommandPanel({ projectId }: CommandPanelProps) {
 
           {selected.summary.status === "pending" ? (
             <div className="border-b border-line bg-warning/[0.04] px-3 py-2 text-2xs leading-4 text-ink-muted">
-              Review the exact program and arguments. Commands are not sandboxed; approval runs them
-              with the project directory and a sanitized environment.
+              Review the exact program and arguments. Commands are not sandboxed; approval asks once
+              more in a system dialog, then runs them with the project directory and a sanitized
+              environment.
             </div>
           ) : null}
 

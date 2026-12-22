@@ -19,6 +19,61 @@ use url::Url;
 /// automatic retry and without claiming the provider rolled the request back.
 pub(crate) const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
 
+/// Limits on what a provider or custom endpoint can make the app hold in memory.
+const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
+const MAX_ERROR_BYTES: usize = 64 * 1024;
+const MAX_STREAM_BYTES: usize = 64 * 1024 * 1024;
+
+fn response_too_large(provider: ProviderId) -> CommandError {
+    CommandError::new(
+        "provider_response_too_large",
+        format!(
+            "{} sent a response that is too large.",
+            provider.display_name()
+        ),
+    )
+}
+
+/// Reads at most `limit` bytes. The flag tells whether the body went past the limit.
+async fn read_capped_body(
+    response: reqwest::Response,
+    limit: usize,
+) -> Result<(String, bool), reqwest::Error> {
+    let mut body = Vec::new();
+    let mut stream = response.bytes_stream();
+
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk?;
+        let remaining = limit - body.len();
+        if chunk.len() > remaining {
+            body.extend_from_slice(&chunk[..remaining]);
+            return Ok((String::from_utf8_lossy(&body).into_owned(), true));
+        }
+        body.extend_from_slice(&chunk);
+    }
+
+    Ok((String::from_utf8_lossy(&body).into_owned(), false))
+}
+
+pub(crate) async fn read_limited_text(
+    response: reqwest::Response,
+    provider: ProviderId,
+) -> CommandResult<String> {
+    match read_capped_body(response, MAX_RESPONSE_BYTES).await {
+        Ok((body, false)) => Ok(body),
+        Ok((_, true)) => Err(response_too_large(provider)),
+        Err(_) => Err(network_error(provider)),
+    }
+}
+
+/// Error bodies only feed a short message, so a long one is cut instead of rejected.
+pub(crate) async fn read_error_text(response: reqwest::Response) -> String {
+    read_capped_body(response, MAX_ERROR_BYTES)
+        .await
+        .map(|(body, _)| body)
+        .unwrap_or_default()
+}
+
 fn uses_tools(request: &StreamRequest) -> bool {
     request
         .tools
@@ -121,18 +176,19 @@ where
     let status = response.status();
 
     if !status.is_success() {
-        let Some(body) = read_text_cancellable(response, cancellation).await else {
+        let Some(body) = until_cancelled(read_error_text(response), cancellation).await else {
             return Ok(cancelled_outcome());
         };
-        let body = body.unwrap_or_default();
         return Err(http_error(request.provider, status, &body, key));
     }
 
     if uses_tools(request) {
-        let Some(body) = read_text_cancellable(response, cancellation).await else {
+        let Some(body) =
+            until_cancelled(read_limited_text(response, request.provider), cancellation).await
+        else {
             return Ok(cancelled_outcome());
         };
-        let body = body.map_err(|_| network_error(request.provider))?;
+        let body = body?;
         let chunk = match request.provider {
             ProviderId::Openai | ProviderId::OpenaiCompatible => {
                 parse_non_streaming_openai(request.provider, &body, key)?
@@ -164,10 +220,12 @@ where
         .is_some_and(|value| value.contains("text/event-stream"));
 
     if !is_event_stream {
-        let Some(body) = read_text_cancellable(response, cancellation).await else {
+        let Some(body) =
+            until_cancelled(read_limited_text(response, request.provider), cancellation).await
+        else {
             return Ok(cancelled_outcome());
         };
-        let body = body.map_err(|_| network_error(request.provider))?;
+        let body = body?;
 
         let chunk = match request.provider {
             ProviderId::Openai | ProviderId::OpenaiCompatible => {
@@ -204,6 +262,7 @@ where
     let mut decoder = SseDecoder::default();
     let mut outcome = StreamOutcome::default();
     let mut terminated = false;
+    let mut received = 0usize;
 
     'stream: loop {
         if cancellation.is_cancelled() {
@@ -230,6 +289,11 @@ where
                 "The provider stream was interrupted before completion.",
             )
         })?;
+
+        received += bytes.len();
+        if received > MAX_STREAM_BYTES {
+            return Err(response_too_large(request.provider));
+        }
 
         for data in decoder.push(&bytes)? {
             if handle_event_data(request.provider, &data, key, &emit, &mut outcome)? {
@@ -259,14 +323,14 @@ where
     Ok(outcome)
 }
 
-async fn read_text_cancellable(
-    response: reqwest::Response,
+async fn until_cancelled<T>(
+    work: impl Future<Output = T>,
     cancellation: &Cancellation,
-) -> Option<Result<String, reqwest::Error>> {
+) -> Option<T> {
     tokio::select! {
         biased;
         _ = cancellation.notified() => None,
-        result = response.text() => Some(result),
+        result = work => Some(result),
     }
 }
 
@@ -345,15 +409,13 @@ fn build_http_request(
             let mut url = Url::parse(&format!("{base}/models/{model}:{method}")).map_err(|_| {
                 CommandError::new("invalid_base_url", "The Gemini endpoint is invalid.")
             })?;
-            url.query_pairs_mut()
-                .append_pair("key", key.expose_secret());
-
             if !uses_tools(request) {
                 url.query_pairs_mut().append_pair("alt", "sse");
             }
 
             Ok(http
                 .post(url)
+                .header("x-goog-api-key", key.expose_secret())
                 .header(reqwest::header::ACCEPT, accept)
                 .header(reqwest::header::CONTENT_TYPE, "application/json")
                 .json(&gemini_payload(request)))

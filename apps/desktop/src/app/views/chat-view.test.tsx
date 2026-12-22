@@ -46,7 +46,6 @@ vi.mock("@/services/tauri", async (importOriginal) => {
 vi.mock("@/services/projects", () => ({
   listProjects: mocks.listProjects,
   addProject: vi.fn(),
-  pickProjectFolder: vi.fn(),
   markProjectOpened: vi.fn(),
   removeProject: vi.fn(),
   renameProject: vi.fn(),

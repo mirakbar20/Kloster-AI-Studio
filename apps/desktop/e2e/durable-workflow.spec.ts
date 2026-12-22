@@ -15,7 +15,7 @@ import {
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const COMMAND_DISCLOSURE =
-  "Commands run with the project directory and a sanitized environment. They are not sandboxed and may access files and network beyond the project. Approval does not mean the command has run. No command is executed until you approve and execute it.";
+  "Commands run with the project directory and a sanitized environment. They are not sandboxed and may access files and network beyond the project. Approval opens a system confirmation and does not mean the command has run. No command is executed until you approve and execute it.";
 
 const UNKNOWN_COMMAND_WARNING =
   "Outcome unknown — the process may have run; exit status is not known. Approval/acknowledgment does not prove success or failure and the command will not be retried automatically.";

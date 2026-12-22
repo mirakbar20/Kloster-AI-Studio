@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { DiffPreview } from "@/components/changes/diff-viewer";
+import { CommandReview } from "@/components/commands/command-review";
 import {
   CommandTestSummary,
   DURABLE_COMMANDS_SECTION_ID,
@@ -36,6 +37,7 @@ import {
   useDurableRunWorkflow,
 } from "@/hooks/use-durable-workflow";
 import { parseTestSummary } from "@/lib/test-summary";
+import { formatCommandLine, toVisibleText } from "@/lib/command-display";
 import { cn } from "@/lib/utils";
 import {
   acknowledgeDurableCommandUnknown,
@@ -83,7 +85,7 @@ const RUNNING_EXECUTION_STATES = new Set<string>([
 ]);
 
 const COMMAND_DISCLOSURE =
-  "Commands run with the project directory and a sanitized environment. They are not sandboxed and may access files and network beyond the project. Approval does not mean the command has run. No command is executed until you approve and execute it.";
+  "Commands run with the project directory and a sanitized environment. They are not sandboxed and may access files and network beyond the project. Approval opens a system confirmation and does not mean the command has run. No command is executed until you approve and execute it.";
 
 const UNKNOWN_COMMAND_WARNING =
   "Outcome unknown — the process may have run; exit status is not known. Approval/acknowledgment does not prove success or failure and the command will not be retried automatically.";
@@ -123,27 +125,11 @@ function normalized(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-function commandArgumentText(argument: string): string {
-  if (argument.length === 0) {
-    return '""';
-  }
-
-  if (!/[\s"]/.test(argument)) {
-    return argument;
-  }
-
-  const escaped = argument.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, "$1$1");
-  return `"${escaped}"`;
-}
-
+/** Redacted one-line label for lists and history. Approval uses the exact command instead. */
 function commandDisplayText(command: DurableCommandSummary): string {
   const display = command.displayCommand?.trim();
 
-  if (display) {
-    return display;
-  }
-
-  return [command.program, ...command.arguments].map(commandArgumentText).join(" ");
+  return display ? toVisibleText(display) : formatCommandLine(command.program, command.arguments);
 }
 
 function isQualifyingVerificationKind(kind: string, confidence: string): boolean {
@@ -1471,7 +1457,11 @@ function CommandsSection({
       {selected ? (
         <div className="rounded-md border border-line bg-white/[0.02]">
           <div className="space-y-1 border-b border-line px-3 py-2">
-            <p className="break-all font-mono text-2xs text-foreground">{commandText}</p>
+            {decision === "pending" ? (
+              <CommandReview program={selected.program} commandArguments={selected.arguments} />
+            ) : (
+              <p className="break-all font-mono text-2xs text-foreground">{commandText}</p>
+            )}
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant={decisionVariant(decision)}>{decision ?? "unknown"}</Badge>
               <Badge variant={headerExecutionVariant}>{execution ?? "unknown"}</Badge>

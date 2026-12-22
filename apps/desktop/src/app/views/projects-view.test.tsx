@@ -9,7 +9,6 @@ import { renderWithProviders } from "@/test/utils";
 const mocks = vi.hoisted(() => ({
   runtime: { desktop: true },
   listProjects: vi.fn(),
-  pickProjectFolder: vi.fn(),
   addProject: vi.fn(),
   renameProject: vi.fn(),
   removeProject: vi.fn(),
@@ -29,7 +28,6 @@ vi.mock("@/services/tauri", async (importOriginal) => {
 
 vi.mock("@/services/projects", () => ({
   listProjects: mocks.listProjects,
-  pickProjectFolder: mocks.pickProjectFolder,
   addProject: mocks.addProject,
   renameProject: mocks.renameProject,
   removeProject: mocks.removeProject,
@@ -64,7 +62,6 @@ describe("ProjectsView", () => {
     resetUIStoreForTests();
     mocks.runtime.desktop = true;
     mocks.listProjects.mockReset();
-    mocks.pickProjectFolder.mockReset();
     mocks.addProject.mockReset();
     mocks.renameProject.mockReset();
     mocks.removeProject.mockReset();
@@ -141,7 +138,6 @@ describe("ProjectsView", () => {
       updatedAt: 3,
     };
 
-    mocks.pickProjectFolder.mockResolvedValue("D:/work/new");
     mocks.addProject.mockResolvedValue(created);
     mocks.listProjects.mockResolvedValueOnce([project]).mockResolvedValue([project, created]);
 
@@ -150,7 +146,7 @@ describe("ProjectsView", () => {
     await user.click(await screen.findByRole("button", { name: "Open folder" }));
 
     await waitFor(() => {
-      expect(mocks.addProject).toHaveBeenCalledWith("D:/work/new");
+      expect(mocks.addProject).toHaveBeenCalledTimes(1);
     });
     expect(
       await screen.findByRole("button", { name: "Open project New project" }, { timeout: 3_000 }),
@@ -159,16 +155,17 @@ describe("ProjectsView", () => {
 
   it("does nothing when the folder picker is cancelled", async () => {
     const user = userEvent.setup();
-    mocks.pickProjectFolder.mockResolvedValue(null);
+    mocks.addProject.mockResolvedValue(null);
 
     renderWithProviders(<ProjectsView />);
 
     await user.click(await screen.findByRole("button", { name: "Open folder" }));
 
     await waitFor(() => {
-      expect(mocks.pickProjectFolder).toHaveBeenCalled();
+      expect(mocks.addProject).toHaveBeenCalledTimes(1);
     });
-    expect(mocks.addProject).not.toHaveBeenCalled();
+    expect(mocks.listProjects).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("requires the desktop runtime for folder grants", async () => {

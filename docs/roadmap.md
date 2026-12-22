@@ -690,6 +690,17 @@ Implemented without schema changes:
   stale/attested/truncation and axe scans. Deferred to 0.2.5.2: static verification discovery,
   explicit timeout/purpose tool schema, bounded guided repair/continue policy.
 
+## Security audit follow-up (December 2026)
+
+Implemented from the full audit; details and known gaps are in
+[ADR-0012](adr/0012-security-hardening-after-audit.md).
+
+- Done: Git inspection that runs nothing a repository configures, full command review plus a system
+  confirmation dialog, folder grants chosen only in the system dialog, stricter endpoint, key, and
+  redirect rules, wider sensitive-file and redaction coverage, private database files on Unix, and CI.
+- Open: code-signing certificate, encryption of the local database, and native confirmation for file
+  changes. The changes were run on Linux; the Windows and macOS dialogs still need a manual check.
+
 ## Agent 0.2 follow-up backlog (deferred)
 
 The following review findings remain tracked and are **not implemented** in Phase 0.2.1 / 0.2.1.6:

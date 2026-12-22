@@ -17,11 +17,17 @@ export async function saveProviderKey(provider: ProviderId, apiKey: string): Pro
   return invokeDesktop<void>("save_provider_key", { provider, apiKey });
 }
 
+export interface SavedBaseUrl {
+  baseUrl: string | null;
+  /** The stored key belonged to the previous server and was removed from the OS vault. */
+  keyRemoved: boolean;
+}
+
 export async function saveProviderBaseUrl(
   provider: ProviderId,
   baseUrl: string | null,
-): Promise<string | null> {
-  return invokeDesktop<string | null>("save_provider_base_url", { provider, baseUrl });
+): Promise<SavedBaseUrl> {
+  return invokeDesktop<SavedBaseUrl>("save_provider_base_url", { provider, baseUrl });
 }
 
 export async function removeProviderCredentials(provider: ProviderId): Promise<void> {
