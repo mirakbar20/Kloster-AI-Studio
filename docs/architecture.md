@@ -542,19 +542,22 @@ serialize active mutations per project across chats (`workspace_mutation_busy`) 
 
 React Query hooks (`useDurableAttention`, `useDurableRunTimeline`, `useActiveDurableRun`,
 `mergeDurableRunIntoCache`) treat native state as authoritative, poll only while active/unresolved,
-merge run versions safely, and invalidate after workflow actions. Chat renders a durable activity
-card (status/phase, informational recorded plan, step/tool/context budgets, pending blockers,
-bounded timeline, summary/error, cancelled/failed/interrupted notices, native-confirmed Cancel run)
-and hydrates from persisted state on reload even with the Agent panel closed. Attention banners,
-Agent-tab/Changes/Commands badges, and durable-aware Changes/Commands notices make pending reviews
-discoverable from the default UI without auto-opening the panel or showing a misleading empty
-state. Resumed runs join shared active state, disable sending, and expose Cancel. Durable file ops
+merge run versions safely, and invalidate after workflow actions. Chat places the run in the
+conversation, between the message that started it and the answer that followed: one status line, one
+card with every proposed change and command, and a closed Details section (informational recorded
+plan, step/tool/context budgets, bounded timeline, model-reported summary). It hydrates from
+persisted state on reload even with the Agent panel closed. Decisions are taken in the card through
+the same native commands as the Agent panel (`useFileOperationActions`, `useCommandActions`):
+approval and execution stay two calls, and the second click of a double click is ignored so it cannot
+do both. Unknown command outcomes are recorded in the Agent panel. Home lists chats that wait for the
+user from `list_durable_attention`; Agent-tab/Changes/Commands badges and durable-aware
+Changes/Commands notices remain. Resumed runs join shared active state, disable sending, and expose Cancel. Durable file ops
 reuse line-diff `DiffPreview` with raw-patch fallback; durable commands reuse `parseTestSummary`.
-Home-to-Chat mode is preserved, New task opens a fresh draft, provider/model status is derived from
+Home hands its draft to Chat in memory (`taskDraft`, never persisted), where it is sent once in a new
+chat. Home-to-Chat mode is preserved, New task opens a fresh draft, provider/model status is derived from
 actual configuration, and stale Phase/read-only labels are removed. No schema migration was needed.
 
-Remaining limitations: workflow projection is bounded/derived and refreshes by polling; Chat still
-does not execute new agent runs from the Home surface (honest CTA into Chat); structured plan
+Remaining limitations: workflow projection is bounded/derived and refreshes by polling; structured plan
 revisions/replanning, project intelligence, patch-engine rewrite, verification loop, Ask project
 context, token-window budgeting and release hardening remain deferred.
 ## Evidence-based verification diagnostics and truthful completion (Agent 0.2.5.1)

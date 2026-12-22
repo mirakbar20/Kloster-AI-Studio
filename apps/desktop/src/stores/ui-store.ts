@@ -1,7 +1,14 @@
 import type { SelectedModel } from "@kloster/ai-protocol";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { MessageAttachment } from "@/types/message";
 import type { RightPanelTab, WorkspaceMode, WorkspaceView } from "@/types/workspace";
+
+/** A task written on Home, on its way to Chat. It lives in memory only and is never persisted. */
+export interface TaskDraft {
+  content: string;
+  attachments: MessageAttachment[];
+}
 
 export interface UIState {
   view: WorkspaceView;
@@ -14,6 +21,7 @@ export interface UIState {
   activeProjectId: string | null;
   activeChatId: string | null;
   selectedModel: SelectedModel | null;
+  taskDraft: TaskDraft | null;
 }
 
 interface UIActions {
@@ -28,6 +36,8 @@ interface UIActions {
   setActiveProjectId: (projectId: string | null) => void;
   setActiveChatId: (chatId: string | null) => void;
   startNewTask: () => void;
+  sendTaskToChat: (draft: TaskDraft) => void;
+  clearTaskDraft: () => void;
   setSelectedModel: (model: SelectedModel | null) => void;
   resetUiPreferences: () => void;
 }
@@ -45,6 +55,7 @@ export const initialUIState: UIState = {
   activeProjectId: null,
   activeChatId: null,
   selectedModel: null,
+  taskDraft: null,
 };
 
 export const useUIStore = create<UIStore>()(
@@ -66,6 +77,9 @@ export const useUIStore = create<UIStore>()(
         })),
       setActiveChatId: (activeChatId) => set({ activeChatId }),
       startNewTask: () => set({ view: "chat", activeChatId: null, mobileSidebarOpen: false }),
+      sendTaskToChat: (taskDraft) =>
+        set({ taskDraft, view: "chat", activeChatId: null, mobileSidebarOpen: false }),
+      clearTaskDraft: () => set({ taskDraft: null }),
       setSelectedModel: (selectedModel) => set({ selectedModel }),
       resetUiPreferences: () => set({ ...initialUIState }),
     }),

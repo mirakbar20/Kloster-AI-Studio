@@ -481,7 +481,7 @@ function ProviderCard({ provider }: { provider: ProviderInfo }) {
                   value={testModel}
                   onChange={(event) => setTestModel(event.target.value)}
                   aria-label={`Test model for ${provider.displayName}`}
-                  className="h-8 w-full rounded-md border border-line bg-white/[0.03] px-2 text-xs text-foreground focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/15"
+                  className="h-8 w-full rounded-md border border-line bg-white/[0.03] px-2 text-xs text-foreground focus:border-ring/50 focus:outline-none focus:ring-2 focus:ring-ring/15"
                 >
                   {models.data.models.map((model) => (
                     <option key={model.id} value={model.id} className="bg-surface">

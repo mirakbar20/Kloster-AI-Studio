@@ -52,7 +52,7 @@ export function SegmentedControl<T extends string>({
           >
             {Icon ? (
               <Icon
-                className={cn("size-3.5", active ? "text-accent" : "text-ink-subtle")}
+                className={cn("size-3.5", active ? "text-foreground" : "text-ink-subtle")}
                 aria-hidden="true"
               />
             ) : null}

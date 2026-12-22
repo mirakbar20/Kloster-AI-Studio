@@ -15,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { DiffPreview } from "@/components/changes/diff-viewer";
 import { CommandReview } from "@/components/commands/command-review";
 import {
   CommandTestSummary,
@@ -25,42 +24,42 @@ import {
   ReceiptFreshnessBadge,
   TextPreview,
 } from "@/components/durable/durable-verification-section";
+import { OperationPreview } from "@/components/durable/operation-preview";
+import {
+  collectResumeBlockers,
+  commandBlockKind,
+  commandDisplayText,
+  countPhrase,
+  formatErrorSummary,
+  normalized,
+  operationBlockKind,
+  RUNNING_EXECUTION_STATES,
+} from "@/components/durable/workflow-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  useCommandActions,
+  useFileOperationActions,
+  type CommandAction,
+  type FileOperationAction,
+} from "@/hooks/use-durable-decisions";
 import { useDurableRunTimeline } from "@/hooks/use-durable-run-timeline";
 import {
-  invalidateDurableWorkflow,
   useDurableCommandDetail,
   useDurableOperationDetail,
   useDurableRuns,
   useDurableRunWorkflow,
 } from "@/hooks/use-durable-workflow";
 import { parseTestSummary } from "@/lib/test-summary";
-import { formatCommandLine, toVisibleText } from "@/lib/command-display";
 import { cn } from "@/lib/utils";
-import {
-  acknowledgeDurableCommandUnknown,
-  approveDurableCommand,
-  approveDurableOperation,
-  cancelAgentRun,
-  cancelDurableCommand,
-  cancelDurableOperation,
-  executeDurableCommand,
-  executeDurableOperation,
-  reconcileUnknownFileOperation,
-  recoverAgentRun,
-  rejectDurableCommand,
-  rejectDurableOperation,
-  verifyDurableCommandUnknown,
-} from "@/services/durable-agent";
+import { cancelAgentRun, recoverAgentRun } from "@/services/durable-agent";
 import { resumeDurableProjectAgent } from "@/services/durable-runner";
 import { isDesktopRuntime, toErrorMessage } from "@/services/tauri";
 import type {
   DurableAgentRun,
   DurableCommandSummary,
-  DurableOperationDetail,
-  DurableOperationExecutionResult,
+  DurableCommandVerificationOutcome,
   DurableOperationSummary,
   VerificationReceipt,
   VerificationSummary,
@@ -73,17 +72,9 @@ export interface DurableWorkflowPanelProps {
   onResumed?: (result: DurableWorkflowResumeResult) => void;
 }
 
-type VerificationOutcome = "completed" | "not_applied" | "partial" | "unresolved";
 type BadgeVariant = "neutral" | "accent" | "success" | "warning" | "danger" | "outline" | "planned";
 
 const TERMINAL_RUN_STATUSES = new Set<string>(["completed", "failed", "cancelled"]);
-const RUNNING_EXECUTION_STATES = new Set<string>([
-  "claimed",
-  "applying_or_starting",
-  "starting",
-  "running",
-]);
-
 const COMMAND_DISCLOSURE =
   "Commands run with the project directory and a sanitized environment. They are not sandboxed and may access files and network beyond the project. Approval opens a system confirmation and does not mean the command has run. No command is executed until you approve and execute it.";
 
@@ -98,8 +89,6 @@ const COMMAND_CANCEL_RUNNING_HINT =
 
 const COMMAND_CANCEL_NOT_STARTED_HINT =
   "Cancels this approved command separately from cancelling the agent run.";
-
-const MAX_INLINE_DIFF_CHARS = 200_000;
 
 function isPausedRunStatus(status: DurableAgentRun["status"]): boolean {
   return status === "awaiting_approval" || status === "awaiting_operation_results";
@@ -119,17 +108,6 @@ function canRecoverRun(run: DurableAgentRun): boolean {
   }
 
   return !run.leaseExpiresAt || run.leaseExpiresAt <= Date.now();
-}
-
-function normalized(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-
-/** Redacted one-line label for lists and history. Approval uses the exact command instead. */
-function commandDisplayText(command: DurableCommandSummary): string {
-  const display = command.displayCommand?.trim();
-
-  return display ? toVisibleText(display) : formatCommandLine(command.program, command.arguments);
 }
 
 function isQualifyingVerificationKind(kind: string, confidence: string): boolean {
@@ -220,20 +198,6 @@ function parserTestSummary(parser: NonNullable<VerificationReceipt["parser"]>) {
   };
 }
 
-function formatErrorSummary(
-  code: string | null | undefined,
-  message: string | null | undefined,
-): string | null {
-  const messageText = normalized(message);
-  const codeText = normalized(code);
-
-  if (messageText && codeText) {
-    return `${messageText} (${codeText})`;
-  }
-
-  return messageText ?? codeText;
-}
-
 function stringifyResult(result: unknown): string {
   if (typeof result === "string") {
     return result;
@@ -244,10 +208,6 @@ function stringifyResult(result: unknown): string {
   } catch {
     return String(result);
   }
-}
-
-function countPhrase(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 function recordedPlanSteps(run: DurableAgentRun): string[] {
@@ -305,33 +265,6 @@ function collectPendingWorkCounts(
   return { pendingApprovals, pendingExecutions, unresolved };
 }
 
-function canRenderOperationDiff(
-  changeKind: string | null,
-  detail: Pick<DurableOperationDetail, "baseContent" | "proposedContent">,
-): boolean {
-  const base = detail.baseContent;
-  const proposed = detail.proposedContent;
-  const baseAvailable = typeof base === "string";
-  const proposedAvailable = typeof proposed === "string";
-
-  if (changeKind === "create") {
-    if (!proposedAvailable) {
-      return false;
-    }
-  } else if (changeKind === "delete") {
-    if (!baseAvailable) {
-      return false;
-    }
-  } else if (!baseAvailable || !proposedAvailable) {
-    return false;
-  }
-
-  const baseLength = baseAvailable ? base.length : 0;
-  const proposedLength = proposedAvailable ? proposed.length : 0;
-
-  return baseLength <= MAX_INLINE_DIFF_CHARS && proposedLength <= MAX_INLINE_DIFF_CHARS;
-}
-
 function runStatusVariant(status: DurableAgentRun["status"]): BadgeVariant {
   if (status === "completed") {
     return "success";
@@ -341,20 +274,11 @@ function runStatusVariant(status: DurableAgentRun["status"]): BadgeVariant {
     return "danger";
   }
 
-  if (
-    status === "awaiting_approval" ||
-    status === "awaiting_operation_results" ||
-    status === "resuming" ||
-    status === "interrupted"
-  ) {
-    return "warning";
+  if (isPausedRunStatus(status) || status === "interrupted") {
+    return "accent";
   }
 
-  if (status === "cancelled") {
-    return "neutral";
-  }
-
-  return "accent";
+  return "neutral";
 }
 
 function runStatusHint(status: DurableAgentRun["status"]): string | null {
@@ -429,12 +353,7 @@ function resumeStatusVariant(status: string): BadgeVariant {
 function decisionVariant(state: string | null): BadgeVariant {
   switch (state) {
     case "pending":
-      return "warning";
-    case "approved":
       return "accent";
-    case "rejected":
-    case "cancelled":
-      return "neutral";
     default:
       return "neutral";
   }
@@ -448,11 +367,6 @@ function executionVariant(state: string | null): BadgeVariant {
       return "danger";
     case "unknown":
       return "warning";
-    case "claimed":
-    case "applying_or_starting":
-    case "starting":
-    case "running":
-      return "accent";
     default:
       return "neutral";
   }
@@ -465,10 +379,6 @@ function changeKindVariant(changeKind: string | null): BadgeVariant {
 
   if (changeKind === "delete") {
     return "danger";
-  }
-
-  if (changeKind === "modify") {
-    return "accent";
   }
 
   return "neutral";
@@ -486,204 +396,6 @@ function verificationOutcomeVariant(outcome: string | null): BadgeVariant {
     default:
       return "neutral";
   }
-}
-
-function operationBlockKind(
-  operation: DurableOperationSummary,
-): "pending" | "notExecuted" | "running" | "unknown" | null {
-  const decision = normalized(operation.decisionState);
-  const execution = normalized(operation.executionState);
-
-  if (decision === "pending") {
-    return "pending";
-  }
-
-  if (decision !== "approved") {
-    return null;
-  }
-
-  if (execution === "not_started") {
-    return "notExecuted";
-  }
-
-  if (execution !== null && RUNNING_EXECUTION_STATES.has(execution)) {
-    return "running";
-  }
-
-  if (execution === "unknown") {
-    return "unknown";
-  }
-
-  return null;
-}
-
-type CommandBlockKind =
-  | "pending"
-  | "notExecuted"
-  | "running"
-  | "unknownUnacknowledged"
-  | "unknownVerificationRequired"
-  | "unknownBlocked";
-
-function commandBlockKind(command: DurableCommandSummary): CommandBlockKind | null {
-  const decision = normalized(command.decisionState);
-  const execution = normalized(command.executionState);
-
-  if (decision === "pending") {
-    return "pending";
-  }
-
-  if (decision !== "approved") {
-    return null;
-  }
-
-  if (execution === "not_started") {
-    return "notExecuted";
-  }
-
-  if (execution !== null && RUNNING_EXECUTION_STATES.has(execution)) {
-    return "running";
-  }
-
-  if (execution === "unknown") {
-    const acknowledged = command.acknowledgedAt !== null && command.acknowledgedAt !== undefined;
-
-    if (!acknowledged) {
-      return "unknownUnacknowledged";
-    }
-
-    const outcome = normalized(command.verificationOutcome);
-
-    if (outcome === "partial" || outcome === "unresolved") {
-      return "unknownBlocked";
-    }
-
-    if (outcome === "completed" || outcome === "not_applied") {
-      return null;
-    }
-
-    return "unknownVerificationRequired";
-  }
-
-  return null;
-}
-
-function collectResumeBlockers(
-  operations: DurableOperationSummary[],
-  commands: DurableCommandSummary[],
-): string[] {
-  const operationCounts = { pending: 0, notExecuted: 0, running: 0, unknown: 0 };
-
-  for (const operation of operations) {
-    const kind = operationBlockKind(operation);
-
-    if (kind) {
-      operationCounts[kind] += 1;
-    }
-  }
-
-  const commandCounts: Record<CommandBlockKind, number> = {
-    pending: 0,
-    notExecuted: 0,
-    running: 0,
-    unknownUnacknowledged: 0,
-    unknownVerificationRequired: 0,
-    unknownBlocked: 0,
-  };
-
-  for (const command of commands) {
-    const kind = commandBlockKind(command);
-
-    if (kind) {
-      commandCounts[kind] += 1;
-    }
-  }
-
-  const blockers: string[] = [];
-
-  if (operationCounts.pending > 0) {
-    blockers.push(`${countPhrase(operationCounts.pending, "file operation")} awaiting approval`);
-  }
-
-  if (operationCounts.notExecuted > 0) {
-    blockers.push(
-      `${countPhrase(operationCounts.notExecuted, "approved file operation")} not executed`,
-    );
-  }
-
-  if (operationCounts.running > 0) {
-    blockers.push(`${countPhrase(operationCounts.running, "file operation")} still running`);
-  }
-
-  if (operationCounts.unknown > 0) {
-    blockers.push(
-      `${countPhrase(operationCounts.unknown, "file operation")} with unknown outcome (reconcile required)`,
-    );
-  }
-
-  if (commandCounts.pending > 0) {
-    blockers.push(`${countPhrase(commandCounts.pending, "command")} awaiting approval`);
-  }
-
-  if (commandCounts.notExecuted > 0) {
-    blockers.push(`${countPhrase(commandCounts.notExecuted, "approved command")} not executed`);
-  }
-
-  if (commandCounts.running > 0) {
-    blockers.push(`${countPhrase(commandCounts.running, "command")} still running`);
-  }
-
-  if (commandCounts.unknownUnacknowledged > 0) {
-    blockers.push(
-      `${countPhrase(commandCounts.unknownUnacknowledged, "unknown command outcome")} awaiting acknowledgment`,
-    );
-  }
-
-  if (commandCounts.unknownVerificationRequired > 0) {
-    blockers.push(
-      `${countPhrase(commandCounts.unknownVerificationRequired, "unknown command outcome")} awaiting verification`,
-    );
-  }
-
-  if (commandCounts.unknownBlocked > 0) {
-    blockers.push(
-      `${countPhrase(commandCounts.unknownBlocked, "command verification")} marked partial or unresolved`,
-    );
-  }
-
-  return blockers;
-}
-
-function describeFileExecutionResult(result: DurableOperationExecutionResult): {
-  error: string | null;
-  notice: string | null;
-} {
-  const errorSummary = formatErrorSummary(result.errorCode, result.error);
-
-  if (result.outcome === "unknown") {
-    return {
-      error:
-        errorSummary ??
-        "Outcome unknown — the file may or may not have changed. Review and reconcile before retrying.",
-      notice: null,
-    };
-  }
-
-  if (result.outcome === "failed") {
-    return {
-      error: errorSummary ?? "The operation failed.",
-      notice: null,
-    };
-  }
-
-  if (result.applied) {
-    return { error: null, notice: "Operation applied." };
-  }
-
-  return {
-    error: null,
-    notice: "Operation did not apply any file changes.",
-  };
 }
 
 function FingerprintRow({ label, value }: { label: string; value: string | null | undefined }) {
@@ -715,7 +427,7 @@ function RunStatusHeader({ run }: { run: DurableAgentRun }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="min-w-0 flex-1 break-words text-sm font-medium text-foreground">{run.goal}</p>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-          {paused ? <Badge variant="warning">paused</Badge> : null}
+          {paused ? <Badge variant="neutral">paused</Badge> : null}
           <Badge variant={runStatusVariant(run.status)}>{run.status}</Badge>
         </div>
       </div>
@@ -794,7 +506,6 @@ function RunStatusHeader({ run }: { run: DurableAgentRun }) {
 }
 
 interface FileOperationsSectionProps {
-  chatId: string;
   run: DurableAgentRun;
   operations: DurableOperationSummary[];
   isLoading: boolean;
@@ -803,83 +514,24 @@ interface FileOperationsSectionProps {
 }
 
 function FileOperationsSection({
-  chatId,
   run,
   operations,
   isLoading,
   isError,
   errorMessage,
 }: FileOperationsSectionProps) {
-  const queryClient = useQueryClient();
   const headingId = useId();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const selected =
     operations.find((operation) => operation.id === selectedId) ?? operations[0] ?? null;
   const selectedOperationId = selected?.id ?? null;
   const detailQuery = useDurableOperationDetail(selectedOperationId);
+  const { busy, error: actionError, notice, perform, reset } = useFileOperationActions(run);
 
-  useEffect(() => {
-    setActionError(null);
-    setNotice(null);
-  }, [selectedOperationId]);
+  useEffect(reset, [reset, selectedOperationId]);
 
-  const runAction = async (
-    action: "approve" | "reject" | "execute" | "reconcile" | "cancel",
-  ) => {
-    if (!selected || busy) {
-      return;
-    }
-
-    const operationId = selected.id;
-    const expectedRunVersion = selected.runVersion;
-
-    setBusy(true);
-    setActionError(null);
-    setNotice(null);
-
-    try {
-      if (action === "approve") {
-        await approveDurableOperation(operationId, expectedRunVersion);
-        setNotice(
-          "Approved. The file has not been changed yet — execute the operation to apply it.",
-        );
-      } else if (action === "reject") {
-        await rejectDurableOperation(operationId, expectedRunVersion);
-        setNotice("Rejected. The operation will not be applied.");
-      } else if (action === "cancel") {
-        const detail = await cancelDurableOperation(operationId, expectedRunVersion);
-
-        if (normalized(detail.summary.decisionState) === "cancelled") {
-          setNotice("Operation cancelled. The file will not be changed.");
-        } else {
-          setNotice("Cancellation requested.");
-        }
-      } else if (action === "execute") {
-        const result = await executeDurableOperation(operationId, expectedRunVersion);
-        const feedback = describeFileExecutionResult(result);
-        setActionError(feedback.error);
-        setNotice(feedback.notice);
-      } else {
-        const result = await reconcileUnknownFileOperation(operationId, expectedRunVersion);
-        const feedback = describeFileExecutionResult(result);
-        setActionError(feedback.error);
-        setNotice(feedback.notice);
-      }
-
-      await invalidateDurableWorkflow(queryClient, {
-        chatId,
-        runId: run.id,
-        operationId,
-      });
-    } catch (failure) {
-      setActionError(toErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const runAction = (action: FileOperationAction) =>
+    selected ? perform(action, selected) : Promise.resolve();
 
   const decision = selected ? normalized(selected.decisionState) : null;
   const execution = selected ? normalized(selected.executionState) : null;
@@ -931,13 +583,12 @@ function FileOperationsSection({
                 aria-pressed={active}
                 onClick={() => {
                   setSelectedId(operation.id);
-                  setActionError(null);
-                  setNotice(null);
+                  reset();
                 }}
                 className={cn(
                   "w-full rounded-md border px-2.5 py-1.5 text-left transition-colors",
                   active
-                    ? "border-accent/35 bg-accent/[0.06]"
+                    ? "border-line-strong bg-white/[0.06]"
                     : "border-line bg-white/[0.02] hover:border-line-strong",
                 )}
               >
@@ -993,7 +644,7 @@ function FileOperationsSection({
           <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-2">
             {canApprove ? (
               <Button
-                variant="primary"
+                variant="decision"
                 size="sm"
                 disabled={busy}
                 onClick={() => void runAction("approve")}
@@ -1015,7 +666,7 @@ function FileOperationsSection({
             ) : null}
             {canExecute ? (
               <Button
-                variant="primary"
+                variant="decision"
                 size="sm"
                 disabled={busy}
                 onClick={() => void runAction("execute")}
@@ -1090,34 +741,12 @@ function FileOperationsSection({
 
           {detail ? (
             <div className="space-y-2 px-3 py-2">
-              {canRenderOperationDiff(selectedChangeKind, detail) ? (
-                <div className="overflow-hidden rounded-md border border-line bg-white/[0.02]">
-                  <DiffPreview
-                    relativePath={selected?.relativePath ?? detail.summary.relativePath}
-                    changeKind={selectedChangeKind}
-                    baseContent={detail.baseContent}
-                    proposedContent={detail.proposedContent}
-                  />
-                </div>
-              ) : detail.patchText ? (
-                <TextPreview label="Patch" ariaLabel="Operation patch" content={detail.patchText} />
-              ) : detail.baseContent !== null && detail.baseContent !== undefined ? (
-                <TextPreview
-                  label="Base content"
-                  ariaLabel="Base content"
-                  content={detail.baseContent}
-                />
-              ) : detail.proposedContent !== null && detail.proposedContent !== undefined ? (
-                <TextPreview
-                  label="Proposed content"
-                  ariaLabel="Proposed content"
-                  content={detail.proposedContent}
-                />
-              ) : (
-                <p className="text-2xs text-ink-subtle">
-                  No diff or patch preview is available for this operation.
-                </p>
-              )}
+              <OperationPreview
+                detail={detail}
+                relativePath={selected.relativePath}
+                changeKind={selectedChangeKind}
+                className="overflow-hidden rounded-md border border-line bg-white/[0.02]"
+              />
               {detail.result !== null && detail.result !== undefined ? (
                 <TextPreview
                   label="Result"
@@ -1134,7 +763,6 @@ function FileOperationsSection({
 }
 
 interface CommandsSectionProps {
-  chatId: string;
   run: DurableAgentRun;
   commands: DurableCommandSummary[];
   verification: VerificationSummary | null;
@@ -1144,7 +772,6 @@ interface CommandsSectionProps {
 }
 
 function CommandsSection({
-  chatId,
   run,
   commands,
   verification,
@@ -1152,173 +779,37 @@ function CommandsSection({
   isError,
   errorMessage,
 }: CommandsSectionProps) {
-  const queryClient = useQueryClient();
   const headingId = useId();
   const cancelHintId = useId();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [verificationOutcome, setVerificationOutcome] = useState<VerificationOutcome | "">("");
+  const [verificationOutcome, setVerificationOutcome] = useState<
+    DurableCommandVerificationOutcome | ""
+  >("");
   const [verificationNote, setVerificationNote] = useState("");
   const selected = commands.find((command) => command.id === selectedId) ?? commands[0] ?? null;
   const selectedCommandId = selected?.id ?? null;
   const detailQuery = useDurableCommandDetail(selectedCommandId);
+  const { busy, error: actionError, notice, perform, reset, verify } = useCommandActions(run);
 
   useEffect(() => {
     setVerificationOutcome("");
     setVerificationNote("");
-    setActionError(null);
-    setNotice(null);
-  }, [selectedCommandId]);
+    reset();
+  }, [reset, selectedCommandId]);
 
-  const runCommandAction = async (
-    action: "approve" | "reject" | "execute" | "cancel" | "acknowledge",
-  ) => {
-    if (!selected || busy) {
-      return;
-    }
-
-    const commandId = selected.id;
-    const expectedRunVersion = selected.runVersion;
-
-    setBusy(true);
-    setActionError(null);
-    setNotice(null);
-
-    try {
-      if (action === "approve") {
-        await approveDurableCommand(commandId, expectedRunVersion);
-        setNotice("Approved. The command has not been executed.");
-      } else if (action === "reject") {
-        await rejectDurableCommand(commandId, expectedRunVersion);
-        setNotice("Rejected. The command will not be executed.");
-      } else if (action === "execute") {
-        const detail = await executeDurableCommand(commandId, expectedRunVersion);
-        const errorSummary = formatErrorSummary(
-          detail.summary.errorCode,
-          detail.summary.errorMessage,
-        );
-        const executionState = normalized(detail.summary.executionState);
-
-        if (errorSummary) {
-          setActionError(errorSummary);
-        } else if (executionState === "succeeded") {
-          setNotice("Command completed.");
-        } else if (executionState === "failed") {
-          setActionError("The command failed.");
-        } else if (executionState === "unknown") {
-          setNotice("Command execution outcome is unknown. Review the warning below.");
-        } else {
-          setNotice("Execution requested. The command may still be running.");
-        }
-      } else if (action === "cancel") {
-        const detail = await cancelDurableCommand(commandId, expectedRunVersion);
-        const decisionState = normalized(detail.summary.decisionState);
-        const executionState = normalized(detail.summary.executionState);
-        const errorSummary = formatErrorSummary(
-          detail.summary.errorCode,
-          detail.summary.errorMessage,
-        );
-
-        if (executionState === "unknown") {
-          setActionError(
-            "Cancellation requested, but the command outcome is unknown; verify it below.",
-          );
-        } else if (
-          decisionState === "cancelled" ||
-          executionState === "cancelled" ||
-          executionState === "not_required"
-        ) {
-          setNotice("Command cancelled.");
-        } else if (executionState !== null && RUNNING_EXECUTION_STATES.has(executionState)) {
-          setNotice("Cancellation requested. The command is still running.");
-        } else if (errorSummary) {
-          setActionError(errorSummary);
-        } else {
-          setNotice("Cancellation requested.");
-        }
-      } else {
-        const detail = await acknowledgeDurableCommandUnknown(commandId, expectedRunVersion);
-        const errorSummary = formatErrorSummary(
-          detail.summary.errorCode,
-          detail.summary.errorMessage,
-        );
-
-        if (errorSummary) {
-          setActionError(errorSummary);
-        } else {
-          setNotice("Unknown outcome acknowledged. Record verification to unblock the run.");
-        }
-      }
-
-      await invalidateDurableWorkflow(queryClient, {
-        chatId,
-        runId: run.id,
-        commandId,
-      });
-    } catch (failure) {
-      setActionError(toErrorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const runCommandAction = (action: CommandAction) =>
+    selected ? perform(action, selected) : Promise.resolve();
 
   const handleVerify = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!selected || busy || !verificationOutcome) {
+    if (!selected || !verificationOutcome) {
       return;
     }
 
-    const commandId = selected.id;
-    const expectedRunVersion = selected.runVersion;
-    const submittedOutcome = verificationOutcome;
-
-    setBusy(true);
-    setActionError(null);
-    setNotice(null);
-
-    try {
-      const detail = await verifyDurableCommandUnknown(
-        commandId,
-        expectedRunVersion,
-        submittedOutcome,
-        verificationNote.trim() || null,
-      );
-      const errorSummary = formatErrorSummary(
-        detail.summary.errorCode,
-        detail.summary.errorMessage,
-      );
-
-      if (errorSummary) {
-        setActionError(errorSummary);
-      } else {
-        const recordedOutcome = normalized(detail.summary.verificationOutcome) ?? submittedOutcome;
-
-        if (recordedOutcome === "completed" || recordedOutcome === "not_applied") {
-          setNotice(
-            `Verification recorded as ${recordedOutcome}. This is your attestation, not an observed exit code.`,
-          );
-        } else {
-          setNotice(
-            `Verification recorded as ${recordedOutcome}. The run stays blocked until this is resolved.`,
-          );
-        }
-
-        setVerificationOutcome("");
-        setVerificationNote("");
-      }
-
-      await invalidateDurableWorkflow(queryClient, {
-        chatId,
-        runId: run.id,
-        commandId,
-      });
-    } catch (failure) {
-      setActionError(toErrorMessage(failure));
-    } finally {
-      setBusy(false);
+    if (await verify(selected, verificationOutcome, verificationNote.trim() || null)) {
+      setVerificationOutcome("");
+      setVerificationNote("");
     }
   };
 
@@ -1424,13 +915,12 @@ function CommandsSection({
                 aria-pressed={active}
                 onClick={() => {
                   setSelectedId(command.id);
-                  setActionError(null);
-                  setNotice(null);
+                  reset();
                 }}
                 className={cn(
                   "w-full rounded-md border px-2.5 py-1.5 text-left transition-colors",
                   active
-                    ? "border-accent/35 bg-accent/[0.06]"
+                    ? "border-line-strong bg-white/[0.06]"
                     : "border-line bg-white/[0.02] hover:border-line-strong",
                 )}
               >
@@ -1503,7 +993,7 @@ function CommandsSection({
           <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-2">
             {canApprove ? (
               <Button
-                variant="primary"
+                variant="decision"
                 size="sm"
                 disabled={busy}
                 onClick={() => void runCommandAction("approve")}
@@ -1525,7 +1015,7 @@ function CommandsSection({
             ) : null}
             {canExecute ? (
               <Button
-                variant="primary"
+                variant="decision"
                 size="sm"
                 disabled={busy}
                 onClick={() => void runCommandAction("execute")}
@@ -1679,9 +1169,9 @@ function CommandsSection({
                         value={verificationOutcome}
                         disabled={busy}
                         onChange={(event) =>
-                          setVerificationOutcome(event.target.value as VerificationOutcome | "")
+                          setVerificationOutcome(event.target.value as DurableCommandVerificationOutcome | "")
                         }
-                        className="h-8 w-full rounded-md border border-line bg-white/[0.03] px-2 text-xs text-foreground focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/15 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="h-8 w-full rounded-md border border-line bg-white/[0.03] px-2 text-xs text-foreground focus:border-ring/50 focus:outline-none focus:ring-2 focus:ring-ring/15 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <option value="">Select outcome…</option>
                         <option value="completed">completed</option>
@@ -1701,12 +1191,12 @@ function CommandsSection({
                         rows={2}
                         onChange={(event) => setVerificationNote(event.target.value)}
                         spellCheck={false}
-                        className="scrollbar-thin block w-full resize-y rounded-md border border-line bg-white/[0.03] px-2 py-1.5 text-xs text-foreground placeholder:text-ink-subtle focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/15 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="scrollbar-thin block w-full resize-y rounded-md border border-line bg-white/[0.03] px-2 py-1.5 text-xs text-foreground placeholder:text-ink-subtle focus:border-ring/50 focus:outline-none focus:ring-2 focus:ring-ring/15 disabled:cursor-not-allowed disabled:opacity-50"
                       />
                     </label>
                     <Button
                       type="submit"
-                      variant="primary"
+                      variant="decision"
                       size="sm"
                       disabled={busy || !verificationOutcome}
                     >
@@ -1910,7 +1400,7 @@ function ResumeSection({
       </p>
 
       <Button
-        variant="primary"
+        variant="decision"
         size="sm"
         disabled={disabled}
         aria-describedby={reasonId}
@@ -2074,7 +1564,7 @@ function PendingWorkSummary({ counts }: { counts: PendingWorkCounts }) {
       </h3>
       <div className="flex flex-wrap items-center gap-1.5">
         {counts.pendingApprovals > 0 ? (
-          <Badge variant="warning">
+          <Badge variant="accent">
             {countPhrase(counts.pendingApprovals, "approval")} pending
           </Badge>
         ) : null}
@@ -2092,12 +1582,11 @@ function PendingWorkSummary({ counts }: { counts: PendingWorkCounts }) {
 }
 
 interface RunWorkflowProps {
-  chatId: string;
   run: DurableAgentRun;
   onResumed?: (result: DurableWorkflowResumeResult) => void;
 }
 
-function RunWorkflow({ chatId, run, onResumed }: RunWorkflowProps) {
+function RunWorkflow({ run, onResumed }: RunWorkflowProps) {
   const active = !TERMINAL_RUN_STATUSES.has(run.status);
   const { operations: operationsQuery, commands: commandsQuery } = useDurableRunWorkflow(
     run.id,
@@ -2133,7 +1622,6 @@ function RunWorkflow({ chatId, run, onResumed }: RunWorkflowProps) {
         errorMessage={timelineQuery.isError ? toErrorMessage(timelineQuery.error) : null}
       />
       <FileOperationsSection
-        chatId={chatId}
         run={run}
         operations={operations}
         isLoading={operationsQuery.isPending}
@@ -2141,7 +1629,6 @@ function RunWorkflow({ chatId, run, onResumed }: RunWorkflowProps) {
         errorMessage={operationsQuery.isError ? toErrorMessage(operationsQuery.error) : null}
       />
       <CommandsSection
-        chatId={chatId}
         run={run}
         commands={commands}
         verification={verification}
@@ -2267,7 +1754,7 @@ export function DurableWorkflowPanel({ chatId, onResumed }: DurableWorkflowPanel
           <select
             value={selectedRun.id}
             onChange={(event) => setSelectedRunId(event.target.value)}
-            className="h-8 w-full rounded-md border border-line bg-white/[0.03] px-2 text-xs text-foreground focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/15"
+            className="h-8 w-full rounded-md border border-line bg-white/[0.03] px-2 text-xs text-foreground focus:border-ring/50 focus:outline-none focus:ring-2 focus:ring-ring/15"
           >
             {runs.map((run) => (
               <option key={run.id} value={run.id}>
@@ -2279,7 +1766,7 @@ export function DurableWorkflowPanel({ chatId, onResumed }: DurableWorkflowPanel
       ) : null}
 
       <RunStatusHeader run={selectedRun} />
-      <RunWorkflow key={selectedRun.id} chatId={chatId} run={selectedRun} onResumed={onResumed} />
+      <RunWorkflow key={selectedRun.id} run={selectedRun} onResumed={onResumed} />
     </div>
   );
 }

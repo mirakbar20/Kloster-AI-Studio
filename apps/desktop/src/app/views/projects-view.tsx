@@ -199,7 +199,7 @@ export function ProjectsView() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="accent">Local projects · Phase 2</Badge>
+              <Badge variant="neutral">Local projects · Phase 2</Badge>
               <Button variant="ghost" size="sm" onClick={() => setView("home")}>
                 Back to home
               </Button>

@@ -701,6 +701,19 @@ Implemented from the full audit; details and known gaps are in
 - Open: code-signing certificate, encryption of the local database, and native confirmation for file
   changes. The changes were run on Linux; the Windows and macOS dialogs still need a manual check.
 
+## Conversation-first workspace (December 2026)
+
+- Chat uses the full window: the second chat list and the "Conversations" header are gone. History,
+  search, and chat opening stay in the sidebar; rename and delete sit next to the chat title.
+- File changes and commands are reviewed in one card inside the conversation, with line numbers and
+  folded unchanged lines in the diff. Approve and Apply/Run remain separate steps. This replaces the
+  attention banner.
+- Home starts with the composer, followed by "Waiting for you" and "Recent". Without a project it
+  shows three first steps. A task sent from Home starts a new chat.
+- Ember is reserved for decisions; focus rings, selection, and other controls are neutral.
+- No Rust, permission, or schema change. Checked in Chromium against the mock host at 1440×900 and
+  390×844; the native windows on Windows and macOS still need a manual look.
+
 ## Agent 0.2 follow-up backlog (deferred)
 
 The following review findings remain tracked and are **not implemented** in Phase 0.2.1 / 0.2.1.6:

@@ -32,13 +32,58 @@ describe("Composer", () => {
     expect(useUIStore.getState().composerMode).toBe("ask");
   });
 
-  it("keeps home generation gated until a conversation is opened", () => {
+  it("keeps sending off in the browser preview and says why", () => {
     renderWithProviders(<Composer />);
 
     expect(screen.getByLabelText("Describe a task")).toBeEnabled();
     expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Attach a project file" })).toBeDisabled();
-    expect(screen.getByText(/home composer activates/i)).toBeInTheDocument();
+    expect(screen.getByText(/sending works in the desktop app/i)).toBeInTheDocument();
+  });
+
+  it("sends a starting draft once, as soon as sending is possible", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const initialDraft = { content: "Fix the login form", attachments: [] };
+    useUIStore.getState().setSelectedModel({
+      provider: "openai",
+      model: "model-1",
+      displayName: "Model One",
+    });
+
+    const { rerender } = renderWithProviders(
+      <Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} disabled />,
+    );
+    expect(screen.getByLabelText("Describe a task")).toHaveValue("Fix the login form");
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    rerender(<Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} />);
+    await waitFor(() => {
+      expect(screen.getByLabelText("Describe a task")).toHaveValue("");
+    });
+    rerender(<Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} />);
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith(initialDraft);
+  });
+
+  it("does not send a starting draft on its own after the user has edited it", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const initialDraft = { content: "Fix the login form", attachments: [] };
+    useUIStore.getState().setSelectedModel({
+      provider: "openai",
+      model: "model-1",
+      displayName: "Model One",
+    });
+
+    const { rerender } = renderWithProviders(
+      <Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} disabled />,
+    );
+    await user.type(screen.getByLabelText("Describe a task"), " today");
+    rerender(<Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} />);
+
+    expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("submits text in Ask mode when a project and model are selected", async () => {

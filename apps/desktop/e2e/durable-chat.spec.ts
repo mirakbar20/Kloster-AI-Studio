@@ -19,7 +19,7 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 async function openChatFromSidebar(page: Page) {
   const sidebar = page.getByRole("complementary", { name: "Primary navigation" });
   await sidebar.getByRole("button", { name: /Durable agent chat/ }).click();
-  await expect(page.getByRole("heading", { name: "Conversations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Durable agent chat", level: 1 })).toBeVisible();
 }
 
 async function expectNoWcagViolations(page: Page) {
@@ -38,6 +38,10 @@ function chatActivity(page: Page) {
   return page.getByRole("region", { name: "Agent run activity" });
 }
 
+function decisions(page: Page) {
+  return chatActivity(page).getByRole("list", { name: "Changes and commands" });
+}
+
 function chatVerification(page: Page) {
   return chatActivity(page).getByRole("region", { name: "Run verification summary" });
 }
@@ -46,7 +50,7 @@ function panelVerification(page: Page) {
   return page.getByRole("region", { name: "Verification", exact: true });
 }
 
-test("default workspace surfaces recorded plan, activity, and pending approval banner across reload", async ({
+test("a waiting run shows its decision in the conversation and its plan in Details across reload", async ({
   page,
 }) => {
   const backend = new DurableMockBackend({
@@ -72,7 +76,13 @@ test("default workspace surfaces recorded plan, activity, and pending approval b
 
   const activity = page.getByRole("region", { name: "Agent run activity" });
   await expect(activity).toBeVisible();
-  await expect(activity.getByText("Recorded plan (informational)")).toBeVisible();
+  await expect(activity.getByRole("status")).toHaveText("Waiting for your decision");
+  await expect(activity.getByText("2 tool calls in 1 step")).toBeVisible();
+  await expect(decisions(page).getByRole("button", { name: "Approve change" })).toBeInViewport();
+  await expect(activity.getByRole("list", { name: "Recorded plan steps" })).toHaveCount(0);
+  await expectNoWcagViolations(page);
+
+  await activity.getByRole("button", { name: "Details" }).click();
   await expect(activity.getByRole("list", { name: "Recorded plan steps" })).toContainText(
     "Inspect src/main.ts",
   );
@@ -84,25 +94,15 @@ test("default workspace surfaces recorded plan, activity, and pending approval b
       .getByRole("list", { name: "Run activity" })
       .getByText("modify src/main.ts", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("Starting the agent…")).toHaveCount(0);
-
-  const banner = page.getByRole("region", { name: "Agent attention" });
-  await expect(banner).toBeVisible();
-  await expect(banner.getByText("Awaiting approval")).toBeVisible();
-  await expect(banner.getByText("1 approval pending")).toBeVisible();
   await expectNoWcagViolations(page);
 
   await page.reload();
   await openChatFromSidebar(page);
-  await expect(page.getByRole("region", { name: "Agent attention" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Agent run activity" })).toContainText(
-    "Recorded plan (informational)",
-  );
+  await expect(activity.getByRole("status")).toHaveText("Waiting for your decision");
+  await expect(page.getByRole("complementary", { name: "Context and changes" })).not.toBeInViewport();
 
-  await page
-    .getByRole("region", { name: "Agent attention" })
-    .getByRole("button", { name: "Review approvals" })
-    .click();
+  await activity.getByRole("button", { name: "Details" }).click();
+  await activity.getByRole("button", { name: "Open Agent panel" }).click();
   await expect(page.getByRole("region", { name: "File operations" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Changes\s*1/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Agent\s*1/ })).toBeVisible();
@@ -134,7 +134,7 @@ test("active durable run disables sending and cancels only after native confirma
   await openChatFromSidebar(page);
 
   const activity = page.getByRole("region", { name: "Agent run activity" });
-  await expect(activity.getByText("Executing model", { exact: true })).toBeVisible();
+  await expect(activity.getByRole("status")).toHaveText("Waiting for the model");
   await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   const cancel = activity.getByRole("button", { name: "Cancel run" });
   await expect(cancel).toBeVisible();
@@ -143,7 +143,6 @@ test("active durable run disables sending and cancels only after native confirma
   await cancel.click();
 
   await expect(activity.getByText("Run cancelled.")).toBeVisible();
-  await expect(activity.getByText("cancelled", { exact: true })).toBeVisible();
   expect(backend.callsFor("cancel_agent_run")).toHaveLength(1);
   expect(backend.callsFor("cancel_agent_run")[0]?.args).toMatchObject({
     runId: "run-1",
@@ -151,7 +150,7 @@ test("active durable run disables sending and cancels only after native confirma
   });
 });
 
-test("approved operation pending or active is discoverable from Chat and opens Agent review", async ({
+test("a change approved earlier can be applied from Chat without approving it again", async ({
   page,
 }) => {
   const backend = new DurableMockBackend({
@@ -169,15 +168,10 @@ test("approved operation pending or active is discoverable from Chat and opens A
   await openDurableWorkspace(page, backend, { rightPanelOpen: false });
   await openChatFromSidebar(page);
 
-  const banner = page.getByRole("region", { name: "Agent attention" });
-  await expect(banner.getByText("1 operation pending or active")).toBeVisible();
-  await expect(banner.getByRole("button", { name: "Review workflow" })).toBeVisible();
-  await banner.getByRole("button", { name: "Review workflow" }).click();
-
-  const operations = page.getByRole("region", { name: "File operations" });
-  await expect(operations).toBeVisible();
-  await expect(operations.getByRole("button", { name: "Execute", exact: true })).toBeVisible();
-  await expect(operations.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
+  await expect(chatActivity(page).getByRole("status")).toHaveText("Approved, not carried out yet");
+  await expect(decisions(page).getByRole("button", { name: "Apply change" })).toBeVisible();
+  await expect(decisions(page).getByRole("button", { name: "Approve change" })).toHaveCount(0);
+  expect(backend.callsFor("execute_durable_operation")).toHaveLength(0);
 });
 
 test("durable command result renders parsed test summary alongside output", async ({ page }) => {
@@ -207,6 +201,100 @@ test("durable command result renders parsed test summary alongside output", asyn
   await expect(commands.getByLabel("Command stdout")).toContainText("Tests  3 passed (3)");
 });
 
+test("file change is approved, applied, and continued from the conversation", async ({ page }) => {
+  const summary = "Added the check to the login form.";
+  const backend = new DurableMockBackend({
+    runs: [makeRun({ status: "awaiting_approval", runVersion: 4 })],
+    operations: [makeOperation({ runVersion: 4 })],
+    operationExtras: {
+      "op-1": { baseContent: "const before = true;\n", proposedContent: "const after = true;\n" },
+    },
+    messages: [makeUserMessage()],
+    resumeSummary: summary,
+  });
+
+  await openDurableWorkspace(page, backend, { rightPanelOpen: false });
+  await openChatFromSidebar(page);
+
+  const card = decisions(page);
+  await expect(card.getByText("const after = true;")).toBeVisible();
+  await expect(card.getByText("const before = true;")).toBeVisible();
+
+  const approve = card.getByRole("button", { name: "Approve change" });
+  await approve.hover();
+  await page.mouse.down({ clickCount: 1 });
+  await page.mouse.up({ clickCount: 1 });
+  const apply = card.getByRole("button", { name: "Apply change" });
+  await expect(apply).toBeEnabled();
+  await expect(card.getByRole("button", { name: /src\/main\.ts/ })).toBeFocused();
+
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await expect(apply).toBeEnabled();
+  expect(backend.callsFor("approve_durable_operation")).toHaveLength(1);
+  expect(backend.callsFor("execute_durable_operation")).toHaveLength(0);
+
+  await apply.click();
+  await expect(card.getByText("Applied", { exact: true })).toBeVisible();
+  expect(backend.callsFor("execute_durable_operation")).toHaveLength(1);
+  expect(backend.callsFor("resume_agent_run")).toHaveLength(0);
+
+  await chatActivity(page).getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("article").filter({ hasText: summary })).toHaveCount(1);
+  expect(backend.callsFor("resume_agent_run")).toHaveLength(1);
+  expect(backend.callsFor("append_message")).toHaveLength(1);
+  await expectNoWcagViolations(page);
+});
+
+test("command is approved and run from the conversation with the exact command in view", async ({
+  page,
+}) => {
+  const backend = new DurableMockBackend({
+    runs: [makeRun({ status: "awaiting_approval", runVersion: 4 })],
+    commands: [makeCommand({ runVersion: 4 })],
+    messages: [makeUserMessage()],
+  });
+
+  await openDurableWorkspace(page, backend, { rightPanelOpen: false });
+  await openChatFromSidebar(page);
+
+  const card = decisions(page);
+  await expect(card.getByText(/Commands are not sandboxed/)).toBeVisible();
+  await expect(card.getByText(/shown in full/)).toBeVisible();
+  await expectNoWcagViolations(page);
+
+  await card.getByRole("button", { name: "Approve command" }).click();
+  await expect(card.getByRole("button", { name: "Run command" })).toBeEnabled();
+  expect(backend.callsFor("execute_durable_command")).toHaveLength(0);
+
+  await card.getByRole("button", { name: "Run command" }).click();
+  await expect(card.getByText("Finished · exit 0")).toBeVisible();
+  expect(backend.callsFor("execute_durable_command")).toHaveLength(1);
+});
+
+test("the decision stays reachable on a phone-sized window", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const backend = new DurableMockBackend({
+    runs: [makeRun({ status: "awaiting_approval", runVersion: 4 })],
+    operations: [makeOperation({ runVersion: 4 })],
+    messages: [makeUserMessage()],
+  });
+
+  await openDurableWorkspace(page, backend, { rightPanelOpen: false });
+  await page
+    .getByRole("region", { name: "Waiting for you" })
+    .getByRole("button", { name: "Review Durable agent chat" })
+    .click();
+
+  await expect(decisions(page).getByRole("button", { name: "Approve change" })).toBeInViewport();
+  await expect(decisions(page).getByRole("button", { name: "Reject" })).toBeInViewport();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+  await expectNoWcagViolations(page);
+});
+
 test("Home mode selection survives into Chat and New task starts a fresh draft", async ({
   page,
 }) => {
@@ -216,26 +304,58 @@ test("Home mode selection survives into Chat and New task starts a fresh draft",
   });
 
   await openDurableWorkspace(page, backend, { rightPanelOpen: false });
-  const homeMode = page
-    .getByRole("button")
-    .filter({ hasText: "Plan multi-step work, use scoped tools" });
-  await homeMode.click();
-  await expect(homeMode).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Open Chat to start a task" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^New task in / })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Describe a task" })).toBeFocused();
+  await expect(page.getByRole("region", { name: "Waiting for you" })).toHaveCount(0);
+  await expectNoWcagViolations(page);
 
   const composerMode = page.getByRole("group", { name: "Working mode" });
-  await expect(composerMode.getByRole("button", { name: "Agent" })).toHaveAttribute(
+  await composerMode.getByRole("button", { name: "Edit" }).click();
+  await page
+    .getByRole("region", { name: "Recent" })
+    .getByRole("button", { name: /Durable agent chat/ })
+    .click();
+
+  await expect(page.getByText("Existing conversation message")).toBeVisible();
+  await expect(composerMode.getByRole("button", { name: "Edit" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(page.getByRole("textbox", { name: "Describe a task" })).toHaveValue("");
 
-  await openChatFromSidebar(page);
-  await expect(page.getByText("Existing conversation message")).toBeVisible();
   const sidebar = page.getByRole("complementary", { name: "Primary navigation" });
   await sidebar.getByRole("button", { name: /New task/ }).click();
   await expect(page.getByRole("textbox", { name: "Describe a task" })).toHaveValue("");
   await expect(page.getByText("Existing conversation message")).toHaveCount(0);
+});
+
+test("a task written on Home starts one new chat and is sent once", async ({ page }) => {
+  const answer = "The login form is in src/login.ts.";
+  const backend = new DurableMockBackend({
+    runs: [],
+    messages: [makeUserMessage({ content: "Existing conversation message" })],
+    resumeSummary: answer,
+  });
+
+  await openDurableWorkspace(page, backend, {
+    composerMode: "ask",
+    selectedModel: { provider: "openai", model: "mock-model", displayName: "Mock model" },
+  });
+
+  await page.getByRole("textbox", { name: "Describe a task" }).fill("Where is the login form?");
+  await page.keyboard.press("Enter");
+
+  const conversation = page.getByRole("region", { name: "Conversation" });
+  await expect(conversation.getByText(answer)).toBeVisible();
+  await expect(conversation.getByText("Where is the login form?")).toHaveCount(1);
+  await expect(conversation.getByText("Existing conversation message")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Describe a task" })).toHaveValue("");
+
+  expect(backend.callsFor("create_chat")).toHaveLength(1);
+  expect(backend.callsFor("stream_completion")).toHaveLength(1);
+  expect(backend.callsFor("append_message").map((call) => call.args)).toMatchObject([
+    { chatId: "chat-2", role: "user", content: "Where is the login form?" },
+    { chatId: "chat-2", role: "assistant", content: answer },
+  ]);
 });
 
 test("completed run without verification stays unverified and model-reported success cannot override it", async ({
@@ -260,12 +380,13 @@ test("completed run without verification stays unverified and model-reported suc
   const badge = activity.getByText("Run completed · Unverified", { exact: true });
   await expect(badge).toBeVisible();
   await expect(badge).not.toHaveClass(/text-success/);
+  await activity.getByRole("button", { name: "Details" }).click();
   await expect(activity.getByText("Model-reported summary", { exact: true })).toBeVisible();
   await expect(
     activity.getByText("Reported by the model — not verified by evidence."),
   ).toBeVisible();
   await expect(activity.getByText(modelSummary)).toBeVisible();
-  await expect(activity.getByText("Recorded plan (informational)")).toHaveCount(0);
+  await expect(activity.getByText("Recorded plan", { exact: true })).toHaveCount(0);
   await expect(activity.getByText("Verification passed")).toHaveCount(0);
 
   const verification = chatVerification(page);
@@ -446,6 +567,7 @@ test("failing test shows failure tail and never a green passed state", async ({ 
   const activity = chatActivity(page);
   await expect(activity.getByText("Run completed · Partially verified", { exact: true })).toBeVisible();
   await expect(activity.getByText("Run completed · Verification passed")).toHaveCount(0);
+  await activity.getByRole("button", { name: "Details" }).click();
   await expect(activity.getByText("Model-reported summary", { exact: true })).toBeVisible();
   await expect(activity.getByText("All tests passed.")).toBeVisible();
 

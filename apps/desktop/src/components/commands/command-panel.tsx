@@ -34,11 +34,11 @@ function statusVariant(status: CommandStatus) {
   if (status === "completed") {
     return "success" as const;
   }
-  if (status === "pending" || status === "running") {
-    return "warning" as const;
-  }
-  if (status === "failed" || status === "timed_out" || status === "cancelled") {
+  if (status === "pending") {
     return "accent" as const;
+  }
+  if (status === "failed" || status === "timed_out") {
+    return "danger" as const;
   }
   return "neutral" as const;
 }
@@ -172,7 +172,7 @@ export function CommandPanel({ projectId }: CommandPanelProps) {
               spellCheck={false}
               rows={3}
               placeholder={"test\n--runInBand"}
-              className="scrollbar-thin block w-full resize-y rounded-md border border-line bg-white/[0.03] px-2 py-1.5 font-mono text-xs text-foreground placeholder:text-ink-subtle focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/15"
+              className="scrollbar-thin block w-full resize-y rounded-md border border-line bg-white/[0.03] px-2 py-1.5 font-mono text-xs text-foreground placeholder:text-ink-subtle focus:border-ring/50 focus:outline-none focus:ring-2 focus:ring-ring/15"
             />
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -245,7 +245,7 @@ export function CommandPanel({ projectId }: CommandPanelProps) {
                 className={cn(
                   "w-full rounded-md border px-2.5 py-1.5 text-left transition-colors",
                   active
-                    ? "border-accent/35 bg-accent/[0.06]"
+                    ? "border-line-strong bg-white/[0.06]"
                     : "border-line bg-white/[0.02] hover:border-line-strong",
                 )}
               >
@@ -310,7 +310,7 @@ export function CommandPanel({ projectId }: CommandPanelProps) {
             {selected.summary.status === "pending" ? (
               <>
                 <Button
-                  variant="primary"
+                  variant="decision"
                   size="sm"
                   disabled={busy}
                   onClick={() => {
@@ -426,7 +426,7 @@ export function CommandPanel({ projectId }: CommandPanelProps) {
           ) : null}
 
           {selected.summary.status === "running" ? (
-            <p className="px-3 py-2 text-2xs text-accent">
+            <p className="px-3 py-2 text-2xs text-ink-muted">
               {hasOutput ? "Streaming output…" : "Running… waiting for output."}
             </p>
           ) : null}

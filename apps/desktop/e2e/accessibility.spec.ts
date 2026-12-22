@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("home has no detectable WCAG 2.2 A/AA violations", async ({ page }) => {
-  await expect(page.getByRole("heading", { name: /what are we shipping today/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kloster runs in the desktop app" })).toBeVisible();
   await expectNoWcagViolations(page);
 });
 
@@ -43,6 +43,6 @@ test("settings has no detectable WCAG 2.2 A/AA violations", async ({ page }) => 
 test("mobile home has no detectable WCAG 2.2 A/AA violations", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await expect(page.getByRole("heading", { name: /what are we shipping today/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kloster runs in the desktop app" })).toBeVisible();
   await expectNoWcagViolations(page);
 });

@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { listMessages, searchMessages } from "@/services/messages";
 import { isDesktopRuntime } from "@/services/tauri";
+import type { ChatMessageRecord } from "@/types/message";
 
 export const messageKeys = {
   all: ["messages"] as const,
@@ -8,6 +9,14 @@ export const messageKeys = {
   search: (projectId: string | null, query: string) =>
     ["messages", "search", projectId, query] as const,
 };
+
+export function appendToMessageCache(queryClient: QueryClient, message: ChatMessageRecord): void {
+  queryClient.setQueryData<ChatMessageRecord[]>(messageKeys.chat(message.chatId), (current) =>
+    current?.some((candidate) => candidate.id === message.id)
+      ? current
+      : [...(current ?? []), message],
+  );
+}
 
 export function useMessages(chatId: string | null) {
   return useQuery({

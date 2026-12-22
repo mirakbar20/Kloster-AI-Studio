@@ -1,0 +1,141 @@
+import type { ChatMessage, SelectedModel } from "@kloster/ai-protocol";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import type { StreamingMessage } from "@/components/chat/chat-message-list";
+import { appendToMessageCache } from "@/hooks/use-messages";
+import { startCompletionStream } from "@/services/ai";
+import { appendMessage } from "@/services/messages";
+import { toErrorMessage } from "@/services/tauri";
+
+interface CompletionStreamOptions {
+  activeChatId: string | null;
+  systemInstructions: string;
+  onError: (message: string | null) => void;
+  onSaved: (chatId: string) => Promise<void>;
+}
+
+/** Streams one Ask answer at a time and saves it when it ends, however it ends. */
+export function useCompletionStream({
+  activeChatId,
+  systemInstructions,
+  onError,
+  onSaved,
+}: CompletionStreamOptions) {
+  const queryClient = useQueryClient();
+  const [streaming, setStreaming] = useState<(StreamingMessage & { chatId: string }) | null>(null);
+  const activeRef = useRef(false);
+  const handleRef = useRef<{ chatId: string; cancel: () => Promise<boolean> } | null>(null);
+
+  useEffect(() => {
+    if (handleRef.current && handleRef.current.chatId !== activeChatId) {
+      void handleRef.current.cancel();
+      handleRef.current = null;
+      activeRef.current = false;
+      setStreaming(null);
+    }
+  }, [activeChatId]);
+
+  useEffect(() => {
+    return () => {
+      void handleRef.current?.cancel();
+    };
+  }, []);
+
+  const start = (chatId: string, messages: ChatMessage[], selected: SelectedModel) => {
+    if (activeRef.current) {
+      onError("A response is already streaming. Stop it before sending another message.");
+      return;
+    }
+
+    const { provider, model, displayName } = selected;
+    let accumulated = "";
+    let terminal = false;
+
+    const finish = async (
+      status: "complete" | "cancelled" | "error",
+      errorMessage: string | null,
+    ) => {
+      if (terminal) {
+        return;
+      }
+
+      terminal = true;
+      activeRef.current = false;
+      handleRef.current = null;
+
+      try {
+        const saved = await appendMessage({
+          chatId,
+          role: "assistant",
+          content: accumulated,
+          provider,
+          modelId: model,
+          status,
+          error: errorMessage?.slice(0, 2_000) ?? null,
+          attachments: [],
+        });
+
+        appendToMessageCache(queryClient, saved);
+      } catch (persistError) {
+        onError(toErrorMessage(persistError));
+      } finally {
+        setStreaming(null);
+        if (errorMessage) {
+          onError(errorMessage);
+        }
+        await onSaved(chatId);
+      }
+    };
+
+    activeRef.current = true;
+    setStreaming({ chatId, text: "", provider, model, displayName });
+    onError(null);
+
+    try {
+      const handle = startCompletionStream(
+        {
+          provider,
+          model,
+          messages,
+          systemInstructions,
+          settings: { maxTokens: 2_048, temperature: 0.2 },
+        },
+        (event) => {
+          if (terminal) {
+            return;
+          }
+
+          if (event.type === "text_delta") {
+            accumulated += event.text;
+            setStreaming((current) =>
+              current ? { ...current, text: current.text + event.text } : current,
+            );
+          } else if (event.type === "completed") {
+            void finish(event.stopReason === "cancelled" ? "cancelled" : "complete", null);
+          } else if (event.type === "error") {
+            void finish("error", event.message);
+          }
+        },
+      );
+
+      handleRef.current = { chatId, cancel: handle.cancel };
+
+      void handle.started.catch((startError) => {
+        onError(toErrorMessage(startError));
+        void finish("error", toErrorMessage(startError));
+      });
+    } catch (startError) {
+      activeRef.current = false;
+      setStreaming(null);
+      onError(toErrorMessage(startError));
+    }
+  };
+
+  return {
+    streaming,
+    start,
+    isActive: () => activeRef.current,
+    isActiveIn: (chatId: string) => handleRef.current?.chatId === chatId,
+    stop: () => void handleRef.current?.cancel(),
+  };
+}

@@ -946,6 +946,7 @@ export class DurableMockBackend {
     updatedAt: BASE_TIME,
   };
 
+  readonly createdChats: ChatShell[] = [];
   runs: DurableAgentRun[];
   operations: DurableOperationSummary[];
   commands: DurableCommandSummary[];
@@ -1038,6 +1039,7 @@ export class DurableMockBackend {
       throw new Error(`Unknown operation ${id}`);
     }
     this.operations[index] = { ...this.operations[index], ...patch, updatedAt: this.nextTime() };
+    this.settleDecisions(this.operations[index].runId);
   }
 
   patchCommand(id: string, patch: Partial<DurableCommandSummary>): void {
@@ -1046,6 +1048,19 @@ export class DurableMockBackend {
       throw new Error(`Unknown command ${id}`);
     }
     this.commands[index] = { ...this.commands[index], ...patch, updatedAt: this.nextTime() };
+    this.settleDecisions(this.commands[index].runId);
+  }
+
+  /** The native host moves a run on once none of its records is waiting for a decision. */
+  private settleDecisions(runId: string): void {
+    const undecided = [...this.operations, ...this.commands].some(
+      (record) => record.runId === runId && record.decisionState === "pending",
+    );
+    const run = this.runs.find((candidate) => candidate.id === runId);
+
+    if (run?.status === "awaiting_approval" && !undecided) {
+      this.patchRun(runId, { status: "awaiting_operation_results" });
+    }
   }
 
   async invoke(cmd: string, rawArgs: unknown): Promise<unknown> {
@@ -1077,7 +1092,11 @@ export class DurableMockBackend {
       case "list_projects":
         return [clone(this.project)];
       case "list_chats":
-        return [clone(this.chat)].filter((chat) => chat.projectId === args.projectId);
+        return clone([this.chat, ...this.createdChats]).filter(
+          (chat) => chat.projectId === args.projectId,
+        );
+      case "create_chat":
+        return this.createChat(args);
       case "list_messages":
         return clone(this.messages.filter((message) => message.chatId === args.chatId));
       case "list_agent_runs":
@@ -1160,7 +1179,7 @@ export class DurableMockBackend {
         });
       case "stream_completion":
       case "stream_durable_completion":
-        return this.streamCompletion(args);
+        return this.streamCompletion(args, cmd === "stream_completion");
       case "commit_model_response":
         return this.commitModelResponse(args);
       case "append_message":
@@ -1168,6 +1187,19 @@ export class DurableMockBackend {
       default:
         throw new MockNativeError("unhandled_mock_command", `Unhandled native command: ${cmd}`);
     }
+  }
+
+  private createChat(args: Record<string, unknown>): ChatShell {
+    const now = this.nextTime();
+    const chat: ChatShell = {
+      id: `chat-${this.createdChats.length + 2}`,
+      projectId: String(args.projectId),
+      title: "New chat",
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.createdChats.push(chat);
+    return clone(chat);
   }
 
   private nextTime(): number {
@@ -1969,9 +2001,11 @@ export class DurableMockBackend {
     };
   }
 
-  private streamCompletion(args: Record<string, unknown>) {
+  private streamCompletion(args: Record<string, unknown>, plainText: boolean) {
     const request = (args.request ?? {}) as Record<string, unknown>;
-    const text = JSON.stringify({ action: "finish", summary: this.resumeSummary });
+    const text = plainText
+      ? this.resumeSummary
+      : JSON.stringify({ action: "finish", summary: this.resumeSummary });
     return {
       provider: request.provider,
       model: request.model,
@@ -2187,6 +2221,7 @@ export interface DurableWorkspaceLayout {
   rightPanelTab?: "context" | "changes" | "commands" | "workflow" | "git";
   composerMode?: "ask" | "agent" | "edit";
   activeChatId?: string | null;
+  selectedModel?: { provider: string; model: string; displayName: string } | null;
 }
 
 export async function openDurableWorkspace(
@@ -2223,6 +2258,7 @@ export async function openDurableWorkspace(
       composerMode: overrides.composerMode ?? parsed.state.composerMode ?? "agent",
       activeChatId:
         overrides.activeChatId === undefined ? parsed.state.activeChatId : overrides.activeChatId,
+      selectedModel: overrides.selectedModel ?? parsed.state.selectedModel,
     };
     window.localStorage.setItem("kloster.ui.v1", JSON.stringify(parsed));
   }, layout);

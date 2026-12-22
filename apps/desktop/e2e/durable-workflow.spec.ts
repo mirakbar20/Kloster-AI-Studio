@@ -60,7 +60,7 @@ const EXIT_CODE_LINE = /^exit -?\d+$/;
 async function openChatFromSidebar(page: Page) {
   const sidebar = page.getByRole("complementary", { name: "Primary navigation" });
   await sidebar.getByRole("button", { name: "Durable agent chat", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Conversations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Durable agent chat", level: 1 })).toBeVisible();
 }
 
 test("file proposal approval and execution keep approval distinct from the applied result", async ({

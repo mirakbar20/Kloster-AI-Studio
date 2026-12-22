@@ -22,7 +22,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Desktop shell: window config, strict CSP, minimal `core:default` capability set | Verified in dev and packaged app                                 |
 | Responsive workspace UI: sidebar, top bar, home, projects, chat shell, settings | Implemented                                                      |
 | Optional Context / Changes panel                                                | Implemented; Context, staged diffs, commands                     |
-| Design system: dark graphite tokens, ember accent, Inter + JetBrains Mono       | Implemented                                                      |
+| Design system: dark graphite tokens, ember for decisions, Inter + JetBrains Mono       | Implemented                                                      |
 | UI preferences (sidebar, panel, mode, reduced motion)                           | Persisted to `localStorage`                                      |
 | Keyboard shortcuts `Ctrl+B`, `Ctrl+Shift+B`, `Ctrl+N`, `Ctrl+,`                 | Implemented                                                      |
 | Composer with Ask / Edit / Agent selector                                       | Ask chat; Edit/Agent stage changes for review                    |
@@ -89,8 +89,12 @@ written to the OS credential vault and are never returned to the UI, SQLite, or 
 To chat: open a project, create or select a chat, choose a connected model, keep **Ask** mode active,
 and send. Responses stream into the thread and are persisted locally; Stop cancels, and failed or
 cancelled responses offer Retry. Use the paperclip to attach text files from the granted project
-(max 4 files, 32 KiB each); files outside the project are rejected. The Home composer links to
-Conversations, where chat history lives.
+(max 4 files, 32 KiB each); files outside the project are rejected. A task sent from Home opens a new
+chat and starts there. Chat history lives in the sidebar.
+
+In Edit and Agent mode, each proposed file change and command appears in the conversation with its
+diff or full command. **Approve** and **Apply** (or **Run**) are separate steps, and nothing touches
+the disk before both. The ember color marks only what needs your decision.
 
 ## Repository layout
 
@@ -176,8 +180,6 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Known limitations
 
-- The Home composer is an entry point that links to Conversations; streaming starts in the chat
-  surface where persisted history and attachments live.
 - Ask chat, Edit mode, and Agent mode are available. Edit/Agent changes are staged and require an
   explicit diff approval before they touch disk.
 - Attachments are text files from a granted project only, capped at 4 files / 32 KiB each. External

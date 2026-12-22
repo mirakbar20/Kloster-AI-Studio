@@ -56,7 +56,7 @@ function SidebarRow({ icon: Icon, label, active = false, collapsed, onClick }: S
     >
       <span
         className={cn(
-          "absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent transition-opacity",
+          "absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-foreground transition-opacity",
           active ? "opacity-100" : "opacity-0",
         )}
         aria-hidden="true"
@@ -64,7 +64,7 @@ function SidebarRow({ icon: Icon, label, active = false, collapsed, onClick }: S
       <Icon
         className={cn(
           "size-4 shrink-0",
-          active ? "text-accent" : "text-ink-subtle group-hover:text-ink-muted",
+          active ? "text-foreground" : "text-ink-subtle group-hover:text-ink-muted",
         )}
         aria-hidden="true"
       />
@@ -209,18 +209,13 @@ export function Sidebar() {
           type="button"
           onClick={startNewTask}
           className={cn(
-            "inline-flex h-9 w-full items-center justify-start gap-2 rounded-md bg-accent px-3 text-sm font-medium text-accent-foreground shadow-sm transition-colors hover:bg-accent-strong",
+            "inline-flex h-9 w-full items-center justify-start gap-2 rounded-md border border-line-strong bg-white/[0.06] px-3 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.1]",
             collapsed && "md:justify-center md:px-0",
           )}
         >
           <Plus className="size-4 shrink-0" aria-hidden="true" />
           <span className={cn(collapsed && "md:hidden")}>New task</span>
-          <Kbd
-            className={cn(
-              "ml-auto border-accent-foreground/20 bg-accent-foreground/10 text-accent-foreground",
-              collapsed && "md:hidden",
-            )}
-          >
+          <Kbd className={cn("ml-auto text-ink-muted", collapsed && "md:hidden")}>
             {shortcutLabel("N")}
           </Kbd>
         </button>
@@ -265,7 +260,7 @@ export function Sidebar() {
             <div className="rounded-md border border-dashed border-line px-3 py-4 text-center">
               <p className="text-xs text-ink-subtle">No conversations yet</p>
               <p className="mt-1 text-2xs leading-4 text-ink-subtle">
-                Open a project to keep chat shells for its root.
+                Open a project to see its chats.
               </p>
             </div>
           ) : null}
@@ -283,7 +278,7 @@ export function Sidebar() {
                 {normalizedQuery ? "No matches" : "No conversations yet"}
               </p>
               <p className="mt-1 text-2xs leading-4 text-ink-subtle">
-                {normalizedQuery ? "Try a different search." : "Create a chat from the Chat view."}
+                {normalizedQuery ? "Try a different search." : "Your first task starts one."}
               </p>
             </div>
           ) : null}
@@ -302,16 +297,16 @@ export function Sidebar() {
                       }}
                       aria-current={active ? "true" : undefined}
                       className={cn(
-                        "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50",
+                        "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60",
                         active
-                          ? "bg-accent/10 text-foreground"
+                          ? "bg-white/[0.06] text-foreground"
                           : "text-ink-muted hover:bg-white/[0.04] hover:text-foreground",
                       )}
                     >
                       <MessageSquareText
                         className={cn(
                           "size-3.5 shrink-0",
-                          active ? "text-accent" : "text-ink-subtle",
+                          active ? "text-foreground" : "text-ink-subtle",
                         )}
                         aria-hidden="true"
                       />
@@ -347,7 +342,7 @@ export function Sidebar() {
                           setActiveChatId(hit.chatId);
                           setView("chat");
                         }}
-                        className="w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50"
+                        className="w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60"
                       >
                         <span className="flex items-center justify-between gap-2">
                           <span className="truncate text-2xs font-medium text-ink-muted">

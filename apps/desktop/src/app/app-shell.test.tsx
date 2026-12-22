@@ -16,7 +16,7 @@ describe("AppShell", () => {
     renderWithProviders(<AppShell />);
 
     expect(
-      screen.getByRole("heading", { name: /what are we shipping today/i }),
+      screen.getByRole("heading", { name: "Kloster runs in the desktop app", level: 1 }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Projects" }));

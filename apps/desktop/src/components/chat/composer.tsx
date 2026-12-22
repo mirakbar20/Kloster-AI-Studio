@@ -1,5 +1,5 @@
 import { ArrowUp, FileText, Info, Loader2, Paperclip, Square, X } from "lucide-react";
-import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ModelSelector } from "@/components/chat/model-selector";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -28,6 +28,10 @@ interface ComposerProps {
   stopLabel?: string;
   onStop?: () => void;
   disabled?: boolean;
+  /** Replaces the default hint, for example to say why sending is off right now. */
+  hint?: string;
+  /** Text and files to start with. They are sent once, as soon as sending is possible. */
+  initialDraft?: ComposerSubmission | null;
 }
 
 export function Composer({
@@ -41,9 +45,14 @@ export function Composer({
   stopLabel = "Stop generation",
   onStop,
   disabled = false,
+  hint,
+  initialDraft = null,
 }: ComposerProps) {
-  const [value, setValue] = useState("");
-  const [attachments, setAttachments] = useState<MessageAttachment[]>([]);
+  const [value, setValue] = useState(initialDraft?.content ?? "");
+  const [attachments, setAttachments] = useState<MessageAttachment[]>(
+    initialDraft?.attachments ?? [],
+  );
+  const sendDraftRef = useRef(initialDraft !== null);
   const [attaching, setAttaching] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
@@ -72,9 +81,7 @@ export function Composer({
     hint: `${definition.summary} (${definition.permission})`,
   }));
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
+  const submit = async () => {
     if (!canSend || !onSubmit) {
       return;
     }
@@ -92,6 +99,13 @@ export function Composer({
       setSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    if (canSend && sendDraftRef.current) {
+      sendDraftRef.current = false;
+      void submit();
+    }
+  });
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && canSend) {
@@ -155,7 +169,7 @@ export function Composer({
   };
 
   const sendTitle = !onSubmit
-    ? "Open a conversation to send messages"
+    ? "Sending works in the desktop app"
     : !projectId
       ? "Open a project first"
       : selectedModel === null
@@ -167,7 +181,7 @@ export function Composer({
             : `Send message (${shortcutLabel("Enter")})`;
 
   const notice = !onSubmit
-    ? "This home composer activates inside Chat. Open a conversation to stream messages."
+    ? "Sending works in the desktop app. This preview does not simulate conversations."
     : !projectId
       ? "Open a project to send messages."
       : selectedModel === null
@@ -178,19 +192,18 @@ export function Composer({
             ? "Edit mode stages proposed file changes for review. Nothing is written until you accept the diff."
             : isGenerating
               ? "Generating… stop at any time. The response is saved locally when it finishes."
-              : "Enter to send В· Shift+Enter for newline. Attached files stay read-only and are validated in Rust.";
+              : "Enter to send · Shift+Enter for newline. Attached files stay read-only and are validated in Rust.";
 
   return (
-    <div
-      className={cn("w-full", variant === "hero" ? "max-w-3xl" : "mx-auto max-w-3xl", className)}
-    >
+    <div className={cn("mx-auto w-full max-w-3xl", className)}>
       <form
         aria-label="Task composer"
-        onSubmit={(event) => {
-          void handleSubmit(event);
+        onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          event.preventDefault();
+          void submit();
         }}
         className={cn(
-          "relative overflow-hidden rounded-xl border bg-surface/80 shadow-composer backdrop-blur transition-[border-color,box-shadow] focus-within:border-accent/40 focus-within:ring-1 focus-within:ring-accent/20",
+          "relative overflow-hidden rounded-xl border bg-surface/80 shadow-composer backdrop-blur transition-[border-color,box-shadow] focus-within:border-ring/40 focus-within:ring-1 focus-within:ring-ring/15",
           variant === "hero" ? "border-line-strong" : "border-line",
         )}
       >
@@ -216,7 +229,7 @@ export function Composer({
                     )
                   }
                   aria-label={`Remove ${attachment.name}`}
-                  className="rounded p-0.5 text-ink-subtle transition-colors hover:bg-white/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50"
+                  className="rounded p-0.5 text-ink-subtle transition-colors hover:bg-white/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60"
                 >
                   <X className="size-3" aria-hidden="true" />
                 </button>
@@ -234,7 +247,10 @@ export function Composer({
           rows={2}
           value={value}
           autoFocus={autoFocus}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => {
+            sendDraftRef.current = false;
+            setValue(event.target.value);
+          }}
           onKeyDown={handleKeyDown}
           placeholder="Describe a task, ask about your code, or paste an error…"
           className="scrollbar-thin block min-h-[72px] w-full resize-none border-0 bg-transparent px-4 py-3.5 text-[0.9375rem] leading-6 text-foreground placeholder:text-ink-subtle focus:outline-none"
@@ -256,7 +272,7 @@ export function Composer({
               title={
                 canAttach
                   ? "Attach a text file from this project"
-                  : "Open a project in a conversation to attach files"
+                  : "Attaching files is not available right now"
               }
               disabled={!canAttach || attaching}
               onClick={() => {
@@ -286,6 +302,7 @@ export function Composer({
             ) : (
               <Button
                 type="submit"
+                variant="primary"
                 size="icon"
                 aria-label="Send message"
                 disabled={!canSend}
@@ -312,16 +329,7 @@ export function Composer({
       <div className="mt-2 flex items-start gap-2 px-1 text-2xs leading-5 text-ink-subtle">
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         <p>
-          {notice}{" "}
-          {!onSubmit ? (
-            <button
-              type="button"
-              onClick={() => setView("chat")}
-              className="text-ink-muted underline decoration-line-strong underline-offset-2 transition-colors hover:text-foreground"
-            >
-              Open conversations
-            </button>
-          ) : null}{" "}
+          {hint ?? notice}{" "}
           <button
             type="button"
             onClick={() => setView("settings")}
