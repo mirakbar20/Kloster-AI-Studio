@@ -1,6 +1,7 @@
 mod agent;
 mod ai;
 mod chats;
+mod command_policy;
 mod context_budget;
 mod context_snapshot;
 mod db;
@@ -13,6 +14,7 @@ mod error;
 mod files;
 mod git;
 mod messages;
+mod native_dialog;
 mod output_redaction;
 mod path_guard;
 mod process;

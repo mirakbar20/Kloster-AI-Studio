@@ -18,14 +18,14 @@ export function Switch({ checked, onCheckedChange, disabled, ...props }: SwitchP
       onClick={() => onCheckedChange(!checked)}
       className={cn(
         "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors",
-        checked ? "border-accent bg-accent" : "border-line-strong bg-white/[0.08]",
+        checked ? "border-foreground bg-foreground" : "border-line-strong bg-white/[0.08]",
         disabled && "opacity-50",
       )}
     >
       <span
         className={cn(
-          "pointer-events-none absolute left-0.5 top-0.5 block size-3.5 rounded-full bg-white shadow-sm transition-transform",
-          checked && "translate-x-4",
+          "pointer-events-none absolute left-0.5 top-0.5 block size-3.5 rounded-full shadow-sm transition-transform",
+          checked ? "translate-x-4 bg-background" : "bg-white",
         )}
       />
     </button>

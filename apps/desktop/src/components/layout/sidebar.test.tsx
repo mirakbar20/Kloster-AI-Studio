@@ -37,7 +37,6 @@ vi.mock("@/services/ai", () => ({
 vi.mock("@/services/projects", () => ({
   listProjects: mocks.listProjects,
   addProject: vi.fn(),
-  pickProjectFolder: vi.fn(),
   markProjectOpened: vi.fn(),
   removeProject: vi.fn(),
   renameProject: vi.fn(),

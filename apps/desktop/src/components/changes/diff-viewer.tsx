@@ -1,6 +1,6 @@
-import { diffLines, type Change } from "diff";
 import { Check, FileDiff, X } from "lucide-react";
-import { useMemo } from "react";
+import { Fragment, useMemo, useState } from "react";
+import { buildDiff, type DiffRow } from "@/components/changes/diff-rows";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -20,35 +20,31 @@ export interface DiffPreviewProps {
   baseContent: string | null | undefined;
   proposedContent: string | null | undefined;
   className?: string;
+  /** Leave out the path and counts when the surrounding card already shows them. */
+  hideHeader?: boolean;
 }
 
-interface DiffRow {
-  type: "added" | "removed" | "context";
-  text: string;
-  key: number;
-}
-
-function toRows(changes: Change[]): DiffRow[] {
-  const rows: DiffRow[] = [];
-  let key = 0;
-
-  for (const change of changes) {
-    const lines = change.value.split("\n");
-
-    if (lines.at(-1) === "") {
-      lines.pop();
-    }
-
-    for (const line of lines) {
-      rows.push({
-        type: change.added ? "added" : change.removed ? "removed" : "context",
-        text: line,
-        key: (key += 1),
-      });
-    }
-  }
-
-  return rows;
+function DiffRowLine({ row }: { row: DiffRow }) {
+  return (
+    <div
+      className={cn(
+        "flex whitespace-pre pr-3",
+        row.type === "added" && "bg-success/[0.08] text-success",
+        row.type === "removed" && "bg-danger/[0.08] text-danger",
+        row.type === "context" && "text-ink-muted",
+      )}
+    >
+      <span
+        data-line={row.line}
+        className="w-12 shrink-0 select-none pr-3 text-right text-ink-subtle before:content-[attr(data-line)]"
+        aria-hidden="true"
+      />
+      <span className="w-4 shrink-0 select-none text-ink-subtle">
+        {row.type === "added" ? "+" : row.type === "removed" ? "−" : " "}
+      </span>
+      <span>{row.text || " "}</span>
+    </div>
+  );
 }
 
 export function DiffPreview({
@@ -57,21 +53,15 @@ export function DiffPreview({
   baseContent,
   proposedContent,
   className,
+  hideHeader = false,
 }: DiffPreviewProps) {
   const deleting = changeKind === "delete";
   const creating = changeKind === "create";
-  const { rows, added, removed, truncated } = useMemo(() => {
-    const changes = diffLines(baseContent ?? "", proposedContent ?? "");
-    const allRows = toRows(changes);
-    const limit = 1_500;
-
-    return {
-      rows: allRows.slice(0, limit),
-      added: allRows.filter((row) => row.type === "added").length,
-      removed: allRows.filter((row) => row.type === "removed").length,
-      truncated: allRows.length > limit,
-    };
-  }, [baseContent, proposedContent]);
+  const [openGaps, setOpenGaps] = useState<ReadonlySet<number>>(new Set());
+  const { blocks, added, removed, truncated } = useMemo(
+    () => buildDiff(baseContent, proposedContent),
+    [baseContent, proposedContent],
+  );
 
   return (
     <div
@@ -79,49 +69,72 @@ export function DiffPreview({
       aria-label={`Diff preview: ${relativePath}`}
       className={cn("flex min-h-0 flex-col", className)}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <FileDiff className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
-            <p className="truncate text-xs font-medium text-foreground" title={relativePath}>
-              {relativePath}
+      {hideHeader ? null : (
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <FileDiff className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+              <p className="truncate text-xs font-medium text-foreground" title={relativePath}>
+                {relativePath}
+              </p>
+            </div>
+            <p className="mt-0.5 text-2xs text-ink-subtle">
+              {deleting ? "Delete file" : creating ? "New file" : "Modified file"} · +{added} / −
+              {removed}
             </p>
           </div>
-          <p className="mt-0.5 text-2xs text-ink-subtle">
-            {deleting ? "Delete file" : creating ? "New file" : "Modified file"} · +{added} / −
-            {removed}
-          </p>
+          <Badge variant={deleting ? "danger" : creating ? "success" : "neutral"}>
+            {deleting ? "Delete" : creating ? "Create" : "Modify"}
+          </Badge>
         </div>
-        <Badge variant={deleting ? "danger" : creating ? "success" : "accent"}>
-          {deleting ? "Delete" : creating ? "Create" : "Modify"}
-        </Badge>
-      </div>
+      )}
 
-      <div className="scrollbar-thin max-h-[360px] min-h-0 flex-1 overflow-auto bg-[#0b0e13]">
-        {rows.length === 0 ? (
-          <p className="px-3 py-4 text-2xs text-ink-subtle">No textual difference.</p>
+      <div
+        className="scrollbar-thin max-h-[360px] min-h-0 flex-1 overflow-auto bg-[#0b0e13]"
+        tabIndex={0}
+      >
+        {added + removed === 0 ? (
+          <p className="px-3 py-4 text-xs text-ink-subtle">No textual difference.</p>
         ) : (
-          <div className="min-w-max py-1 font-mono text-[0.68rem] leading-5">
-            {rows.map((row) => (
-              <div
-                key={row.key}
-                className={cn(
-                  "flex whitespace-pre px-3",
-                  row.type === "added" && "bg-success/[0.08] text-success",
-                  row.type === "removed" && "bg-danger/[0.08] text-danger",
-                  row.type === "context" && "text-ink-muted",
-                )}
-              >
-                <span className="w-4 shrink-0 select-none text-ink-subtle">
-                  {row.type === "added" ? "+" : row.type === "removed" ? "−" : " "}
-                </span>
-                <span>{row.text || " "}</span>
-              </div>
-            ))}
+          <div className="min-w-max py-1 font-mono text-xs leading-5">
+            {blocks.map((block, index) => {
+              if (block.rows) {
+                return (
+                  <Fragment key={index}>
+                    {block.rows.map((row) => (
+                      <DiffRowLine key={row.key} row={row} />
+                    ))}
+                  </Fragment>
+                );
+              }
+
+              if (openGaps.has(block.gap.key)) {
+                return (
+                  <Fragment key={index}>
+                    {block.gap.rows.map((row) => (
+                      <DiffRowLine key={row.key} row={row} />
+                    ))}
+                  </Fragment>
+                );
+              }
+
+              const { key, rows } = block.gap;
+
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => setOpenGaps((current) => new Set(current).add(key))}
+                  className="sticky left-0 block py-1 pl-16 pr-3 text-left font-sans text-xs text-ink-subtle transition-colors hover:text-foreground focus-visible:outline-offset-[-2px]"
+                >
+                  Show {rows.length.toLocaleString("en-US")} unchanged lines
+                </button>
+              );
+            })}
           </div>
         )}
         {truncated ? (
-          <p className="border-t border-line px-3 py-2 text-2xs text-warning">
+          <p className="border-t border-line px-3 py-2 text-xs text-warning">
             Diff display truncated after 1,500 lines.
           </p>
         ) : null}
@@ -155,7 +168,7 @@ export function DiffViewer({ detail, busy, error, onAccept, onReject }: DiffView
       ) : null}
 
       <div className="flex shrink-0 items-center gap-1.5 border-t border-line px-3 py-2">
-        <Button variant="primary" size="sm" onClick={onAccept} disabled={busy}>
+        <Button variant="decision" size="sm" onClick={onAccept} disabled={busy}>
           <Check aria-hidden="true" />
           {deleting ? "Delete file" : "Accept changes"}
         </Button>

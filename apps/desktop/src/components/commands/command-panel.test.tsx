@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CommandPanel } from "@/components/commands/command-panel";
@@ -95,5 +95,24 @@ describe("CommandPanel", () => {
         }),
       );
     });
+  });
+
+  it("shows every argument separately while a command awaits approval", async () => {
+    const pending = {
+      ...command("cmd-1", "pending"),
+      program: "tool",
+      arguments: ['a" --safe "b', `x${" ".repeat(400)}y`],
+    };
+    mocks.listCommands.mockResolvedValue([pending]);
+    mocks.getCommand.mockResolvedValue(detail(pending));
+
+    renderWithProviders(<CommandPanel projectId="project-1" />);
+
+    const review = await screen.findByRole("group", { name: "Exact command to review" });
+    expect(
+      within(review)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(['1a" --safe "b', "2x[400 spaces]y"]);
   });
 });

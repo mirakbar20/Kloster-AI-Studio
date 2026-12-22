@@ -142,7 +142,7 @@ describe("completionPresentation", () => {
     expect(completionPresentation(makeCompletion({ kind: "execution_confirmed" }), null)).toMatchObject(
       {
         label: "Run completed · Execution confirmed",
-        variant: "accent",
+        variant: "neutral",
       },
     );
     const partial = completionPresentation(

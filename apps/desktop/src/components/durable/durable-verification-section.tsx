@@ -293,7 +293,7 @@ function completionVariant(
 ): BadgeVariant {
   switch (kind) {
     case "execution_confirmed":
-      return "accent";
+      return "neutral";
     case "partially_verified":
       return "warning";
     case "verification_confirmed":
@@ -822,7 +822,7 @@ export function DurableVerificationSection({
             <div>
               <a
                 href={commandsHref}
-                className="inline-flex items-center rounded-sm text-2xs font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                className="inline-flex items-center rounded-sm text-2xs font-medium text-foreground underline decoration-line-strong underline-offset-2 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
               >
                 View in Commands
               </a>
@@ -830,7 +830,7 @@ export function DurableVerificationSection({
           </div>
 
           <details className="rounded-md border border-line bg-white/[0.02] p-2.5">
-            <summary className="flex cursor-pointer items-center gap-1.5 rounded-sm text-2xs font-medium text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
+            <summary className="flex cursor-pointer items-center gap-1.5 rounded-sm text-2xs font-medium text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
               <ListChecks className="size-3.5" aria-hidden="true" />
               <span>Verification history</span>
               <span className="text-ink-subtle">({sortedReceipts.length})</span>

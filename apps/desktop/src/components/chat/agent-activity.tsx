@@ -21,7 +21,7 @@ function StepIcon({ step }: { step: AgentStep }) {
     return <AlertCircle className="size-3.5 text-danger" aria-hidden="true" />;
   }
 
-  return <Wrench className="size-3.5 text-accent" aria-hidden="true" />;
+  return <Wrench className="size-3.5 text-ink-muted" aria-hidden="true" />;
 }
 
 export function AgentActivity({ run, steps, running }: AgentActivityProps) {
@@ -52,7 +52,7 @@ export function AgentActivity({ run, steps, running }: AgentActivityProps) {
         <span
           className={cn(
             "inline-flex items-center gap-1.5 text-2xs",
-            running ? "text-accent" : "text-ink-subtle",
+            running ? "text-foreground" : "text-ink-subtle",
           )}
         >
           {running ? <Loader2 className="size-3 animate-spin" aria-hidden="true" /> : null}

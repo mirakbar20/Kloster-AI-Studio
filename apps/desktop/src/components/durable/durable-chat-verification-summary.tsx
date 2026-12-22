@@ -258,7 +258,7 @@ export function completionPresentation(
       return {
         kind,
         label: "Run completed · Execution confirmed",
-        variant: "accent",
+        variant: "neutral",
         scopeNote:
           "Changes were executed, but no recorded verification check confirms the outcome.",
       };

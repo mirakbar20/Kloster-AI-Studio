@@ -32,6 +32,8 @@ const mocks = vi.hoisted(() => ({
   useActiveDurableRun: vi.fn(),
   mergeDurableRunIntoCache: vi.fn(),
   invalidateDurableWorkflow: vi.fn(),
+  resumeDurableProjectAgent: vi.fn(),
+  useDurableRunWorkflow: vi.fn(),
 }));
 
 vi.mock("@/services/tauri", async (importOriginal) => {
@@ -46,7 +48,6 @@ vi.mock("@/services/tauri", async (importOriginal) => {
 vi.mock("@/services/projects", () => ({
   listProjects: mocks.listProjects,
   addProject: vi.fn(),
-  pickProjectFolder: vi.fn(),
   markProjectOpened: vi.fn(),
   removeProject: vi.fn(),
   renameProject: vi.fn(),
@@ -77,10 +78,11 @@ vi.mock("@/services/ai", () => ({
 
 vi.mock("@/services/durable-runner", () => ({
   runDurableProjectAgent: mocks.runDurableProjectAgent,
-  resumeDurableProjectAgent: vi.fn(),
+  resumeDurableProjectAgent: mocks.resumeDurableProjectAgent,
 }));
 
-vi.mock("@/services/durable-agent", () => ({
+vi.mock("@/services/durable-agent", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/durable-agent")>()),
   cancelAgentRun: mocks.cancelAgentRun,
 }));
 
@@ -91,28 +93,9 @@ vi.mock("@/hooks/use-active-durable-run", () => ({
 
 vi.mock("@/hooks/use-durable-workflow", () => ({
   invalidateDurableWorkflow: mocks.invalidateDurableWorkflow,
+  useDurableRunWorkflow: mocks.useDurableRunWorkflow,
+  useDurableOperationDetail: () => ({ data: undefined, isPending: true, isError: false }),
 }));
-
-vi.mock("@/components/durable/durable-attention-banner", async () => {
-  const React = await import("react");
-
-  return {
-    DurableAttentionBanner: (props: { projectId: string; chatId: string; onReview: () => void }) =>
-      React.createElement(
-        "div",
-        {
-          "data-testid": "durable-attention-banner",
-          "data-project-id": props.projectId,
-          "data-chat-id": props.chatId,
-        },
-        React.createElement(
-          "button",
-          { type: "button", onClick: props.onReview },
-          "Review attention",
-        ),
-      ),
-  };
-});
 
 const project: Project = {
   id: "project-1",
@@ -258,6 +241,18 @@ function installMessageStore(): ChatMessageRecord[] {
   return stored;
 }
 
+/** The merged run is what the real hook would read back from the query cache. */
+function showMergedRun() {
+  let merged: DurableAgentRun | null = null;
+
+  mocks.mergeDurableRunIntoCache.mockImplementation(async (_client: unknown, run) => {
+    merged = run as DurableAgentRun;
+  });
+  mocks.useActiveDurableRun.mockImplementation(() =>
+    makeDurableState(merged ? { latestRun: merged, timeline: makeTimeline(merged) } : {}),
+  );
+}
+
 function setActiveChatState(chat: ChatShell) {
   useUIStore.getState().setActiveProjectId(project.id);
   useUIStore.getState().setActiveChatId(chat.id);
@@ -289,6 +284,11 @@ describe("ChatView", () => {
     mocks.useActiveDurableRun.mockReset();
     mocks.mergeDurableRunIntoCache.mockReset().mockResolvedValue(undefined);
     mocks.invalidateDurableWorkflow.mockReset().mockResolvedValue(undefined);
+    mocks.resumeDurableProjectAgent.mockReset();
+    mocks.useDurableRunWorkflow.mockReset().mockReturnValue({
+      operations: { data: [], isPending: false, error: null },
+      commands: { data: [], isPending: false, error: null },
+    });
 
     mocks.listProjects.mockResolvedValue([project]);
     mocks.listChats.mockResolvedValue([]);
@@ -297,25 +297,69 @@ describe("ChatView", () => {
     mocks.useActiveDurableRun.mockReturnValue(makeDurableState());
   });
 
-  it("creates a chat shell and keeps it selected after the list refreshes", async () => {
+  it("renames the chat from its header and keeps the form open when saving fails", async () => {
     const user = userEvent.setup();
-    const chat = makeChat({ title: "Fix login" });
-
-    mocks.listChats.mockResolvedValueOnce([]).mockResolvedValue([chat]);
-    mocks.createChat.mockResolvedValue(chat);
+    const chat = makeChat();
+    mocks.listChats.mockResolvedValue([chat]);
+    mocks.renameChat.mockRejectedValueOnce(new Error("Title could not be saved"));
+    mocks.renameChat.mockResolvedValue({ ...chat, title: "Fix sign-in" });
+    setActiveChatState(chat);
 
     renderWithProviders(<ChatView />);
 
-    const newChatButtons = await screen.findAllByRole("button", { name: /New chat/ });
-    await user.click(newChatButtons[0]);
+    await user.click(await screen.findByRole("button", { name: "Rename chat" }));
+    const title = screen.getByRole("textbox", { name: "Chat title" });
+    await user.clear(title);
+    await user.type(title, "Fix sign-in");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Title could not be saved");
+    expect(title).toHaveValue("Fix sign-in");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("textbox", { name: "Chat title" })).not.toBeInTheDocument();
+    });
+    expect(mocks.renameChat).toHaveBeenLastCalledWith("chat-1", "Fix sign-in");
+  });
+
+  it("deletes a chat only after the confirmation and never while its run is open", async () => {
+    const user = userEvent.setup();
+    const chat = makeChat();
+    const run = makeDurableRun({ status: "awaiting_approval" });
+    mocks.listChats.mockResolvedValue([chat]);
+    mocks.deleteChat.mockResolvedValue(undefined);
+    mocks.useActiveDurableRun.mockReturnValue(
+      makeDurableState({ activeRun: run, timeline: makeTimeline(run), blocking: true }),
+    );
+    setActiveChatState(chat);
+
+    renderWithProviders(<ChatView />);
+
+    const toggle = await screen.findByRole("button", { name: "Delete chat" });
+    await user.click(toggle);
+    const confirmation = screen.getByRole("group", { name: "Delete this chat?" });
+    expect(mocks.deleteChat).not.toHaveBeenCalled();
+    await user.click(within(confirmation).getByRole("button", { name: "Delete chat" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Stop or resolve the active run before deleting this chat.",
+    );
+    expect(mocks.deleteChat).not.toHaveBeenCalled();
+
+    mocks.useActiveDurableRun.mockReturnValue(makeDurableState());
+    await user.click(screen.getByRole("button", { name: "Dismiss error" }));
+    await user.click(screen.getByRole("button", { name: "Delete chat" }));
+    await user.click(
+      within(screen.getByRole("group", { name: "Delete this chat?" })).getByRole("button", {
+        name: "Delete chat",
+      }),
+    );
 
     await waitFor(() => {
-      expect(mocks.createChat).toHaveBeenCalledWith("project-1");
+      expect(mocks.deleteChat).toHaveBeenCalledWith("chat-1");
     });
-
-    expect(await screen.findByRole("button", { name: /^Fix login/ })).toBeInTheDocument();
-    expect(await screen.findByText("Send a message to start")).toBeInTheDocument();
-    expect(useUIStore.getState().activeChatId).toBe("chat-1");
+    expect(useUIStore.getState().activeChatId).toBeNull();
   });
 
   it("streams a completion, persists the assistant message, and renders it", async () => {
@@ -351,7 +395,7 @@ describe("ChatView", () => {
     renderWithProviders(<ChatView />);
 
     expect(
-      await screen.findByRole("button", { name: /^Ask about the project/ }),
+      await screen.findByRole("heading", { level: 1, name: "Ask about the project" }),
     ).toBeInTheDocument();
 
     const textarea = await screen.findByLabelText("Describe a task");
@@ -387,7 +431,7 @@ describe("ChatView", () => {
     expect(await screen.findByText("Explain this")).toBeInTheDocument();
   });
 
-  it("hydrates durable run activity, recorded plan, progress, and banner on reload", async () => {
+  it("shows the active run inside the conversation on reload and keeps sending off", async () => {
     const user = userEvent.setup();
     const chat = makeChat({ title: "Audit auth" });
     const run = makeDurableRun({
@@ -436,30 +480,26 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    expect(await screen.findByRole("button", { name: /^Audit auth/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Audit auth" }),
+    ).toBeInTheDocument();
     expect(mocks.useActiveDurableRun).toHaveBeenCalledWith(chat.id, project.id);
 
     const region = await screen.findByRole("region", { name: "Agent run activity" });
-    expect(within(region).getByText("Audit auth")).toBeInTheDocument();
-    expect(within(region).getByText("Status: Executing model")).toBeInTheDocument();
-    expect(within(region).getByText("Recorded plan (informational)")).toBeInTheDocument();
-    expect(within(region).getByText("Read auth module")).toBeInTheDocument();
-    expect(within(region).getByText("Report findings")).toBeInTheDocument();
-    expect(within(region).queryByText("Old step")).not.toBeInTheDocument();
-    expect(within(region).getByText("2 / 6")).toBeInTheDocument();
-    expect(within(region).getByText("3 / 20")).toBeInTheDocument();
-    expect(within(region).getByText("60,000 chars")).toBeInTheDocument();
-    expect(within(region).getByRole("list", { name: "Run activity" })).toHaveTextContent(
-      "read_file",
-    );
-    expect(within(region).getByText("2 pending approvals awaiting review")).toBeInTheDocument();
-    expect(screen.queryByText("Agent activity")).not.toBeInTheDocument();
-    expect(screen.getByText("Agent is working; changes require approval...")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Conversation" })).toContainElement(region);
+    expect(within(region).getByRole("status")).toHaveTextContent("Waiting for the model");
+    expect(within(region).getByText("3 tool calls in 2 steps")).toBeInTheDocument();
+    expect(within(region).getByText("read_file · src/auth.ts")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Conversations" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Project chats" })).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Finish or cancel the run above before you send another task/),
+    ).toBeInTheDocument();
 
-    const banner = screen.getByTestId("durable-attention-banner");
-    expect(banner).toHaveAttribute("data-project-id", project.id);
-    expect(banner).toHaveAttribute("data-chat-id", chat.id);
-    await user.click(screen.getByRole("button", { name: "Review attention" }));
+    await user.click(within(region).getByRole("button", { name: "Details" }));
+    expect(within(region).getByText("Read auth module")).toBeInTheDocument();
+    expect(within(region).queryByText("Old step")).not.toBeInTheDocument();
+    await user.click(within(region).getByRole("button", { name: "Open Agent panel" }));
     expect(useUIStore.getState().rightPanelOpen).toBe(true);
     expect(useUIStore.getState().rightPanelTab).toBe("workflow");
 
@@ -500,7 +540,9 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    expect(await screen.findByRole("button", { name: /^Explain auth/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Explain auth" }),
+    ).toBeInTheDocument();
     await user.type(screen.getByLabelText("Describe a task"), "Explain auth");
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
@@ -561,6 +603,7 @@ describe("ChatView", () => {
       runVersion: 5,
     });
     mocks.listChats.mockResolvedValue([chat]);
+    showMergedRun();
     mocks.runDurableProjectAgent.mockResolvedValue({
       run: cancelledRun,
       status: "cancelled",
@@ -572,7 +615,7 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    expect(await screen.findByRole("button", { name: /^Stop work/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Stop work" })).toBeInTheDocument();
     await user.type(screen.getByLabelText("Describe a task"), "Stop work");
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
@@ -601,6 +644,7 @@ describe("ChatView", () => {
       errorCode: "provider_request_failed",
     });
     mocks.listChats.mockResolvedValue([chat]);
+    showMergedRun();
     mocks.runDurableProjectAgent.mockResolvedValue({
       run: failedRun,
       status: "failed",
@@ -612,7 +656,7 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    expect(await screen.findByRole("button", { name: /^Fail work/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Fail work" })).toBeInTheDocument();
     await user.type(screen.getByLabelText("Describe a task"), "Fail work");
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
@@ -623,7 +667,7 @@ describe("ChatView", () => {
     expect(mocks.appendMessage).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the workflow panel when a run pauses and keeps the attention banner visible", async () => {
+  it("shows a paused run in place without opening the side panel", async () => {
     const user = userEvent.setup();
     const chat = makeChat({ title: "Pause work" });
     installMessageStore();
@@ -633,6 +677,7 @@ describe("ChatView", () => {
       runVersion: 6,
     });
     mocks.listChats.mockResolvedValue([chat]);
+    showMergedRun();
     mocks.runDurableProjectAgent.mockResolvedValue({
       run: pausedRun,
       status: "paused",
@@ -644,19 +689,17 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    expect(await screen.findByRole("button", { name: /^Pause work/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Pause work" }),
+    ).toBeInTheDocument();
     await user.type(screen.getByLabelText("Describe a task"), "Pause work");
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
     });
     await user.click(screen.getByRole("button", { name: "Send message" }));
 
-    expect(
-      await screen.findByText("Run paused — review the Agent panel to continue."),
-    ).toBeInTheDocument();
-    expect(useUIStore.getState().rightPanelOpen).toBe(true);
-    expect(useUIStore.getState().rightPanelTab).toBe("workflow");
-    expect(screen.getByTestId("durable-attention-banner")).toHaveAttribute("data-chat-id", chat.id);
+    expect(await screen.findByText("Waiting for your decision")).toBeInTheDocument();
+    expect(useUIStore.getState().rightPanelOpen).toBe(false);
   });
 
   it("shows a live active run on reload, disables the composer, and cancels through native state", async () => {
@@ -689,9 +732,11 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    expect(await screen.findByRole("button", { name: /^Resume work/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Resume work" }),
+    ).toBeInTheDocument();
     const region = await screen.findByRole("region", { name: "Agent run activity" });
-    expect(within(region).getByText("Status: Executing model")).toBeInTheDocument();
+    expect(within(region).getByText("Waiting for the model")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
 
     await user.click(within(region).getByRole("button", { name: "Cancel run" }));
@@ -709,9 +754,10 @@ describe("ChatView", () => {
     expect(mocks.runDurableProjectAgent).not.toHaveBeenCalled();
   });
 
-  it("shows the resume CTA for an interrupted run without a local promise", async () => {
+  it("continues an interrupted run from the conversation and saves its answer", async () => {
     const user = userEvent.setup();
     const chat = makeChat({ title: "Interrupted work" });
+    installMessageStore();
     const run = makeDurableRun({
       status: "interrupted",
       goal: "Interrupted work",
@@ -739,14 +785,38 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    expect(await screen.findByRole("button", { name: /^Interrupted work/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Interrupted work" }),
+    ).toBeInTheDocument();
     const region = await screen.findByRole("region", { name: "Agent run activity" });
-    expect(within(region).getByText("Status: Interrupted")).toBeInTheDocument();
+    expect(within(region).getByText("Stopped before it finished")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
 
-    await user.click(within(region).getByRole("button", { name: "Resume in Agent panel" }));
-    expect(useUIStore.getState().rightPanelOpen).toBe(true);
-    expect(useUIStore.getState().rightPanelTab).toBe("workflow");
+    mocks.resumeDurableProjectAgent.mockResolvedValue({
+      run: makeDurableRun({ status: "completed", runVersion: 9, modelId: "model-2" }),
+      status: "completed",
+      summary: "Finished the interrupted work.",
+      error: null,
+    } satisfies DurableAgentRunnerResult);
+    await user.click(within(region).getByRole("button", { name: "Continue" }));
+
+    expect(mocks.resumeDurableProjectAgent).toHaveBeenCalledWith(
+      run.id,
+      5,
+      expect.any(AbortSignal),
+      expect.any(Function),
+      expect.any(Function),
+    );
+    await waitFor(() => {
+      expect(mocks.appendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          role: "assistant",
+          content: "Finished the interrupted work.",
+          modelId: "model-2",
+        }),
+      );
+    });
+    expect(useUIStore.getState().rightPanelOpen).toBe(false);
     expect(mocks.runDurableProjectAgent).not.toHaveBeenCalled();
   });
 
@@ -768,7 +838,7 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    expect(await screen.findByRole("button", { name: /^Edit work/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Edit work" })).toBeInTheDocument();
     expect(useUIStore.getState().composerMode).toBe("edit");
     expect(screen.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-pressed", "true");
 
@@ -817,8 +887,7 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    expect(await screen.findByText("New task")).toBeInTheDocument();
-    expect(screen.queryByTestId("durable-attention-banner")).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "New task in Demo" })).toBeInTheDocument();
     expect(useUIStore.getState().activeChatId).toBeNull();
 
     await user.type(screen.getByLabelText("Describe a task"), "Fix login");
@@ -840,6 +909,67 @@ describe("ChatView", () => {
     expect(options.chatId).toBe(newChat.id);
     expect(options.mode).toBe("agent");
     expect(useUIStore.getState().activeChatId).toBe(newChat.id);
+  });
+
+  it("sends a task handed over from Home once and keeps the text when it cannot start", async () => {
+    const newChat = makeChat({ id: "chat-new", title: "Fix login" });
+    installMessageStore();
+    mocks.createChat.mockRejectedValueOnce(new Error("Chat store is locked"));
+    mocks.createChat.mockResolvedValue(newChat);
+    mocks.runDurableProjectAgent.mockResolvedValue({
+      run: makeDurableRun({ chatId: newChat.id, status: "completed" }),
+      status: "completed",
+      summary: null,
+      error: null,
+    } satisfies DurableAgentRunnerResult);
+    setActiveChatState(newChat);
+    useUIStore.getState().sendTaskToChat({ content: "Fix login", attachments: [] });
+
+    const user = userEvent.setup();
+    renderWithProviders(<ChatView />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Chat store is locked");
+    expect(screen.getByLabelText("Describe a task")).toHaveValue("Fix login");
+    expect(mocks.createChat).toHaveBeenCalledTimes(1);
+    expect(useUIStore.getState().taskDraft).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => {
+      expect(mocks.runDurableProjectAgent).toHaveBeenCalledTimes(1);
+    });
+    expect(mocks.appendMessage).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Describe a task")).toHaveValue("");
+  });
+
+  it("takes the message back when the chat already has a run", async () => {
+    const user = userEvent.setup();
+    const chat = makeChat();
+    const stored = installMessageStore();
+    mocks.listChats.mockResolvedValue([chat]);
+    mocks.deleteMessage.mockImplementation(async (id: string) => {
+      stored.splice(
+        stored.findIndex((message) => message.id === id),
+        1,
+      );
+    });
+    mocks.runDurableProjectAgent.mockRejectedValue({
+      code: "chat_run_active",
+      message: "A run is active.",
+      runId: "run-9",
+    });
+    setActiveChatState(chat);
+
+    renderWithProviders(<ChatView />);
+
+    await user.type(await screen.findByLabelText("Describe a task"), "Second task");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+    });
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(await screen.findByText(/already has a run in progress/)).toBeInTheDocument();
+    expect(mocks.deleteMessage).toHaveBeenCalledWith("message-1");
+    expect(screen.queryByText("Second task")).not.toBeInTheDocument();
   });
 
   it("labels the composer stop control as Cancel run during a durable agent run", async () => {
@@ -864,7 +994,9 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    expect(await screen.findByRole("button", { name: /^Fix the bug/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Fix the bug" }),
+    ).toBeInTheDocument();
     await user.type(screen.getByLabelText("Describe a task"), "Fix the bug");
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
@@ -908,12 +1040,13 @@ describe("ChatView", () => {
     expect(screen.getByRole("button", { name: "Open a project" })).toBeInTheDocument();
   });
 
-  it("renders a retry-free error when the chat list cannot load", async () => {
+  it("renders a retryable error when the chat list cannot load", async () => {
     mocks.listChats.mockRejectedValue(new Error("Chat store unavailable"));
 
     renderWithProviders(<ChatView />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Chat store unavailable");
+    expect(screen.getByRole("button", { name: "Retry loading conversations" })).toBeInTheDocument();
   });
 
   it("renders a retryable message-history error", async () => {

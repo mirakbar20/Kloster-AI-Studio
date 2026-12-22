@@ -18,6 +18,9 @@ import {
 import { toErrorMessage, isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
 
+const KEY_REMOVED_NOTICE =
+  "The stored API key was removed because it belonged to the previous server. Enter the key for this one if it needs one.";
+
 export function ProviderSettings() {
   const desktop = isDesktopRuntime();
   const providers = useAiProviders();
@@ -133,10 +136,11 @@ function ProviderCard({ provider }: { provider: ProviderInfo }) {
     }
 
     setBusy(true);
+    let keyRemoved = false;
 
     try {
       if (compatible) {
-        await saveProviderBaseUrl(provider.id, baseUrl.trim());
+        keyRemoved = (await saveProviderBaseUrl(provider.id, baseUrl.trim())).keyRemoved;
       }
 
       if (trimmedKey) {
@@ -144,11 +148,17 @@ function ProviderCard({ provider }: { provider: ProviderInfo }) {
       }
 
       const result = await testProvider(provider.id);
-      setMessage(result.message);
+      setMessage(
+        keyRemoved && !trimmedKey ? `${result.message} ${KEY_REMOVED_NOTICE}` : result.message,
+      );
       setEditing(false);
       setExpanded(true);
     } catch (saveError) {
-      setError(toErrorMessage(saveError));
+      setError(
+        keyRemoved && !trimmedKey
+          ? `${KEY_REMOVED_NOTICE} ${toErrorMessage(saveError)}`
+          : toErrorMessage(saveError),
+      );
     } finally {
       setBusy(false);
       setApiKey("");
@@ -471,7 +481,7 @@ function ProviderCard({ provider }: { provider: ProviderInfo }) {
                   value={testModel}
                   onChange={(event) => setTestModel(event.target.value)}
                   aria-label={`Test model for ${provider.displayName}`}
-                  className="h-8 w-full rounded-md border border-line bg-white/[0.03] px-2 text-xs text-foreground focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/15"
+                  className="h-8 w-full rounded-md border border-line bg-white/[0.03] px-2 text-xs text-foreground focus:border-ring/50 focus:outline-none focus:ring-2 focus:ring-ring/15"
                 >
                   {models.data.models.map((model) => (
                     <option key={model.id} value={model.id} className="bg-surface">

@@ -99,7 +99,7 @@ export function ModelSelector({ className }: { className?: string }) {
                   <span
                     className={cn(
                       "size-1.5 shrink-0 rounded-full",
-                      selectedModel?.provider === provider.id ? "bg-accent" : "bg-success",
+                      selectedModel?.provider === provider.id ? "bg-foreground" : "bg-success",
                     )}
                     aria-hidden="true"
                   />
@@ -162,7 +162,7 @@ export function ModelSelector({ className }: { className?: string }) {
                       >
                         <span className="min-w-0 flex-1 truncate">{model.displayName}</span>
                         {active ? (
-                          <Check className="size-3.5 text-accent" aria-hidden="true" />
+                          <Check className="size-3.5 text-foreground" aria-hidden="true" />
                         ) : null}
                       </DropdownMenuItem>
                     );

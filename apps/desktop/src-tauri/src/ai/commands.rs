@@ -1,5 +1,8 @@
 use super::catalog::{fetch_models, load_cached_models, store_cached_models};
-use super::config::{clear_provider_cache, resolve_base_url, save_base_url, stored_base_url};
+use super::config::{
+    SavedBaseUrl, change_base_url, clear_provider_cache, ensure_key_transport, resolve_base_url,
+    save_base_url, stored_base_url,
+};
 use super::types::{
     AiEvent, ModelCatalog, ProviderId, ProviderInfo, ProviderTestResult, StreamRequest,
 };
@@ -25,6 +28,8 @@ fn prepare_provider(
             format!("Connect {} with an API key first.", provider.display_name()),
         ));
     }
+
+    ensure_key_transport(&base_url, key.is_some())?;
 
     Ok((base_url, key))
 }
@@ -92,8 +97,14 @@ pub fn save_provider_base_url(
     state: tauri::State<'_, AppState>,
     provider: ProviderId,
     base_url: Option<String>,
-) -> CommandResult<Option<String>> {
-    let saved = save_base_url(&state.db, provider, base_url.as_deref())?;
+) -> CommandResult<SavedBaseUrl> {
+    let saved = change_base_url(
+        &state.db,
+        provider,
+        base_url.as_deref(),
+        || Ok(vault::get_provider_key(provider)?.is_some()),
+        || vault::delete_provider_key(provider),
+    )?;
     clear_provider_cache(&state.db, provider)?;
 
     Ok(saved)

@@ -64,7 +64,7 @@ describe("ProviderSettings", () => {
     mocks.startCompletionStream.mockReset();
 
     mocks.saveProviderKey.mockResolvedValue(undefined);
-    mocks.saveProviderBaseUrl.mockResolvedValue(null);
+    mocks.saveProviderBaseUrl.mockResolvedValue({ baseUrl: null, keyRemoved: false });
     mocks.testProvider.mockResolvedValue({
       provider: "openai",
       ok: true,
@@ -108,6 +108,36 @@ describe("ProviderSettings", () => {
     expect(await screen.findByText("Key stored")).toBeInTheDocument();
     expect(screen.queryByLabelText("OpenAI API key")).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue("sk-test-key")).not.toBeInTheDocument();
+  });
+
+  it("says when a new server address removed the stored key", async () => {
+    const user = userEvent.setup();
+    const compatible = {
+      ...baseProvider,
+      id: "openai-compatible" as const,
+      displayName: "OpenAI-compatible",
+      configured: true,
+      baseUrl: "https://old.example/v1",
+    };
+    mocks.listAiProviders.mockResolvedValue([compatible]);
+    mocks.saveProviderBaseUrl.mockResolvedValue({
+      baseUrl: "https://new.example/v1",
+      keyRemoved: true,
+    });
+    mocks.testProvider.mockRejectedValue(new Error("The provider rejected the API key."));
+
+    renderWithProviders(<ProviderSettings />);
+
+    await user.click(await screen.findByRole("button", { name: "Update credentials" }));
+    const address = screen.getByLabelText("OpenAI-compatible base URL");
+    await user.clear(address);
+    await user.type(address, "https://new.example/v1");
+    await user.click(screen.getByRole("button", { name: "Save & test" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /stored API key was removed.*provider rejected the API key/i,
+    );
+    expect(mocks.saveProviderKey).not.toHaveBeenCalled();
   });
 
   it("renders a credential-vault error", async () => {

@@ -20,7 +20,7 @@ const MILESTONE_BADGE: Record<
   Milestone["state"],
   { label: string; variant: NonNullable<BadgeProps["variant"]> }
 > = {
-  preview: { label: "In preview", variant: "accent" },
+  preview: { label: "In preview", variant: "neutral" },
   next: { label: "Next", variant: "warning" },
   planned: { label: "Planned", variant: "planned" },
 };

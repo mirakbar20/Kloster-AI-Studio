@@ -1,6 +1,6 @@
 # ADR-0006: BYOK vault in Rust with a Rust provider transport
 
-Status: Accepted — Phase 3.
+Status: Accepted — Phase 3. Endpoint, redirect, and size rules extended by ADR-0012.
 
 ## Context
 
@@ -39,22 +39,21 @@ Rust host that owns filesystem boundaries and will own secure storage and proces
   - OpenAI: `POST /v1/chat/completions`, `GET /v1/models` (Bearer auth).
   - Anthropic: `POST /v1/messages`, `GET /v1/models` (`x-api-key`, `anthropic-version`).
   - Gemini: `POST /v1beta/models/{model}:streamGenerateContent?alt=sse` and `GET /v1beta/models`
-    (key query parameter, as required by the official API).
+    (`x-goog-api-key` header).
   - OpenAI-compatible: the OpenAI Chat Completions shape against a validated user base URL.
 - Streaming uses Tauri's `Channel<AiEvent>` with typed events (`text_delta`, `usage`, `completed`,
   `error`). Cancellation is registered per request id and interrupts the stream wait via a
   `tokio::sync::Notify`.
 - Provider configuration (base URL) and non-secret model catalogs are stored in SQLite
   `app_settings`; secrets are never stored there. Base URLs must be absolute http/https URLs without
-  embedded credentials, query strings, or fragments; local http endpoints are allowed for local
-  servers.
+  embedded credentials, query strings, or fragments; plain http is allowed only for local servers
+  (ADR-0012).
 - Model lists are fetched from providers and cached, not hardcoded. Gemini exposes token limits and
   streaming capability; other providers often do not, so unknown model capabilities remain `null`
   rather than being guessed. Tool-call and image capabilities are reported as `false` because the
   gateway does not implement those paths yet.
 - Errors from HTTP, streams, and provider bodies are truncated and redacted against the active key
-  before reaching the UI. Raw URLs (including Gemini's key query parameter), headers, and request
-  bodies are never logged.
+  before reaching the UI. Raw URLs, headers, and request bodies are never logged.
 
 ### Phase boundary
 

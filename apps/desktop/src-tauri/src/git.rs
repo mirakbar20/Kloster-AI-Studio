@@ -1,8 +1,9 @@
 use crate::error::{CommandError, CommandResult};
-use crate::files::is_sensitive_relative_path;
+use crate::files::{is_sensitive_relative_path, normalize_relative};
 use crate::path_guard::canonicalize_grant_root;
 use crate::process::{ResolvedProgram, apply_safe_environment, resolve_program};
 use serde::Serialize;
+use std::collections::BTreeSet;
 use std::io::Read;
 use std::path::{Component, Path};
 use std::process::{Command, Stdio};
@@ -11,6 +12,34 @@ use std::time::{Duration, Instant};
 
 const MAX_GIT_OUTPUT_BYTES: usize = 512 * 1024;
 const GIT_TIMEOUT: Duration = Duration::from_secs(10);
+const MAX_CONFIGURED_FILTERS: usize = 64;
+
+/// Repository-independent hardening applied to every inspection. A project folder can ship its own
+/// `.git/config` and hooks, so nothing it configures may run a program: no fsmonitor, no hooks, no
+/// index refresh write-back (which would fire `post-index-change`), and pathspecs are literal.
+const HARDENED_GLOBAL_ARGUMENTS: &[&str] = &[
+    "--no-pager",
+    "--no-optional-locks",
+    "--literal-pathspecs",
+    "-c",
+    "core.fsmonitor=false",
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "core.quotePath=false",
+    "-c",
+    "diff.autoRefreshIndex=false",
+];
+
+/// Submodules carry their own config, so they are compared by recorded commit only and never
+/// inspected by a nested Git process.
+const HARDENED_DIFF_ARGUMENTS: &[&str] = &[
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-color",
+    "--ignore-submodules=dirty",
+    "--submodule=short",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -96,6 +125,9 @@ fn run_git(root: &Path, arguments: &[&str]) -> CommandResult<GitCommandOutput> {
     command.args(arguments);
     apply_safe_environment(&mut command);
     command
+        .env("GIT_ALLOW_PROTOCOL", "none")
+        .env("GIT_NO_LAZY_FETCH", "1")
+        .env("GIT_TERMINAL_PROMPT", "0")
         .current_dir(root)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -179,6 +211,78 @@ fn verify_repo_root(root: &Path) -> CommandResult<bool> {
 
     let top_level = canonicalize_grant_root(top_level)?;
     Ok(top_level == root)
+}
+
+fn unsafe_config_error() -> CommandError {
+    CommandError::new(
+        "git_config_unsafe",
+        "This repository configures Git content filters that cannot be disabled safely, so it is not inspected.",
+    )
+}
+
+/// Content filters (`filter.<name>.clean`/`process`) are shell commands that Git runs while
+/// comparing files. Reading the config does not run them, so every configured filter is listed
+/// first and then overridden with an empty command. A name containing `=` cannot be expressed as a
+/// `-c` override and fails closed.
+fn filter_overrides(root: &Path) -> CommandResult<Vec<String>> {
+    let output = run_git(
+        root,
+        &[
+            "config",
+            "--null",
+            "--name-only",
+            "--includes",
+            "--get-regexp",
+            "^filter\\.",
+        ],
+    )?;
+
+    if output.truncated {
+        return Err(unsafe_config_error());
+    }
+
+    let mut names = BTreeSet::new();
+    for key in output.stdout.split('\0').filter(|key| !key.is_empty()) {
+        let Some((name, _variable)) = key
+            .strip_prefix("filter.")
+            .and_then(|rest| rest.rsplit_once('.'))
+        else {
+            continue;
+        };
+        if name.contains(['=', '\n', '\r']) || name.contains(char::REPLACEMENT_CHARACTER) {
+            return Err(unsafe_config_error());
+        }
+        names.insert(name);
+    }
+
+    if names.len() > MAX_CONFIGURED_FILTERS {
+        return Err(unsafe_config_error());
+    }
+
+    Ok(names
+        .into_iter()
+        .flat_map(|name| {
+            [
+                format!("filter.{name}.clean="),
+                format!("filter.{name}.smudge="),
+                format!("filter.{name}.process="),
+                format!("filter.{name}.required=false"),
+            ]
+        })
+        .collect())
+}
+
+fn run_hardened_git(
+    root: &Path,
+    filter_overrides: &[String],
+    arguments: &[&str],
+) -> CommandResult<GitCommandOutput> {
+    let mut hardened = HARDENED_GLOBAL_ARGUMENTS.to_vec();
+    for value in filter_overrides {
+        hardened.extend(["-c", value.as_str()]);
+    }
+    hardened.extend_from_slice(arguments);
+    run_git(root, &hardened)
 }
 
 fn parse_branch_ab(line: &str) -> (Option<u32>, Option<u32>) {
@@ -305,6 +409,7 @@ fn validate_git_path(path: &str) -> CommandResult<()> {
     let candidate = Path::new(trimmed);
 
     if candidate.is_absolute()
+        || trimmed.contains(':')
         || candidate
             .components()
             .any(|component| !matches!(component, Component::Normal(_)))
@@ -331,17 +436,15 @@ pub fn git_status(root: &Path) -> CommandResult<GitStatus> {
         });
     }
 
-    let output = run_git(
+    let filter_overrides = filter_overrides(&root)?;
+    let output = run_hardened_git(
         &root,
+        &filter_overrides,
         &[
-            "--no-pager",
-            "-c",
-            "core.fsmonitor=false",
-            "-c",
-            "core.quotePath=false",
             "status",
             "--porcelain=v2",
             "--branch",
+            "--ignore-submodules=dirty",
         ],
     )?;
 
@@ -370,6 +473,52 @@ pub fn git_status(root: &Path) -> CommandResult<GitStatus> {
     })
 }
 
+/// Diffs exactly one tracked file. The changed names are checked first because a pathspec that names
+/// a folder would otherwise include sensitive files below it.
+fn inspect_diff(
+    root: &Path,
+    filter_overrides: &[String],
+    path: &str,
+    staged: bool,
+) -> CommandResult<GitCommandOutput> {
+    let scope: &[&str] = if staged { &["--cached"] } else { &[] };
+    let run = |format: &[&str]| -> CommandResult<GitCommandOutput> {
+        let mut arguments = vec!["diff"];
+        arguments.extend_from_slice(scope);
+        arguments.extend_from_slice(HARDENED_DIFF_ARGUMENTS);
+        arguments.extend_from_slice(format);
+        arguments.extend_from_slice(&["--", path]);
+        let output = run_hardened_git(root, filter_overrides, &arguments)?;
+
+        if !output.success {
+            return Err(CommandError::new(
+                "git_failed",
+                format!(
+                    "Git diff failed: {}",
+                    output.stderr.lines().next().unwrap_or("unknown error")
+                ),
+            ));
+        }
+
+        Ok(output)
+    };
+
+    let normalized = normalize_relative(path);
+    let names = run(&["--name-only", "-z"])?;
+    if names
+        .stdout
+        .split('\0')
+        .any(|name| !name.is_empty() && name != normalized)
+    {
+        return Err(CommandError::new(
+            "path_not_file",
+            "Select a single changed file to show its Git diff.",
+        ));
+    }
+
+    run(&["--patch"])
+}
+
 pub fn git_diff(root: &Path, path: &str) -> CommandResult<GitDiff> {
     validate_git_path(path)?;
 
@@ -389,59 +538,13 @@ pub fn git_diff(root: &Path, path: &str) -> CommandResult<GitDiff> {
         ));
     }
 
-    let worktree = run_git(
-        &root,
-        &[
-            "--no-pager",
-            "-c",
-            "core.fsmonitor=false",
-            "diff",
-            "--no-ext-diff",
-            "--no-textconv",
-            "--no-color",
-            "--",
-            path.trim(),
-        ],
-    )?;
-
-    if !worktree.success {
-        return Err(CommandError::new(
-            "git_failed",
-            format!(
-                "Git diff failed: {}",
-                worktree.stderr.lines().next().unwrap_or("unknown error")
-            ),
-        ));
-    }
-
-    let staged = run_git(
-        &root,
-        &[
-            "--no-pager",
-            "-c",
-            "core.fsmonitor=false",
-            "diff",
-            "--cached",
-            "--no-ext-diff",
-            "--no-textconv",
-            "--no-color",
-            "--",
-            path.trim(),
-        ],
-    )?;
-
-    if !staged.success {
-        return Err(CommandError::new(
-            "git_failed",
-            format!(
-                "Git staged diff failed: {}",
-                staged.stderr.lines().next().unwrap_or("unknown error")
-            ),
-        ));
-    }
+    let path = path.trim();
+    let filter_overrides = filter_overrides(&root)?;
+    let worktree = inspect_diff(&root, &filter_overrides, path, false)?;
+    let staged = inspect_diff(&root, &filter_overrides, path, true)?;
 
     Ok(GitDiff {
-        path: path.trim().to_string(),
+        path: path.to_string(),
         worktree_diff: worktree.stdout,
         staged_diff: staged.stdout,
         truncated: worktree.truncated || staged.truncated,
@@ -547,5 +650,270 @@ mod tests {
         assert!(validate_git_path("C:\\Windows\\win.ini").is_err());
         assert!(validate_git_path("src/../secret.txt").is_err());
         assert!(validate_git_path("src/app.ts").is_ok());
+    }
+
+    fn git(directory: &Path, arguments: &[&str]) {
+        let output = Command::new("git")
+            .args(["-c", "protocol.file.allow=always"])
+            .args(arguments)
+            .current_dir(directory)
+            .output()
+            .expect("git fixture command");
+        assert!(
+            output.status.success(),
+            "git {arguments:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    fn init_repo(directory: &Path) {
+        std::fs::create_dir_all(directory).expect("repository folder");
+        git(directory, &["init", "-q"]);
+        git(directory, &["config", "user.email", "fixture@example.com"]);
+        git(directory, &["config", "user.name", "Fixture"]);
+    }
+
+    fn commit_all(directory: &Path) {
+        git(directory, &["add", "-f", "."]);
+        git(directory, &["commit", "-qm", "fixture"]);
+    }
+
+    /// Rewrites the same content with an old timestamp, which is how an unpacked archive looks: Git
+    /// must compare the file again and would run any configured filter.
+    fn make_stat_dirty(file: &Path) {
+        let content = std::fs::read(file).expect("fixture file");
+        std::fs::write(file, content).expect("rewrite fixture");
+        std::fs::File::options()
+            .write(true)
+            .open(file)
+            .expect("open fixture")
+            .set_modified(std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000))
+            .expect("set timestamp");
+    }
+
+    struct Hostile {
+        _directory: tempfile::TempDir,
+        root: std::path::PathBuf,
+        marker: std::path::PathBuf,
+    }
+
+    impl Hostile {
+        fn new() -> Self {
+            let directory = tempfile::tempdir().expect("temp");
+            let base = dunce::canonicalize(directory.path()).expect("canonical temp");
+            let root = base.join("project");
+            init_repo(&root);
+            std::fs::write(root.join("a.txt"), "same content\n").expect("tracked file");
+            commit_all(&root);
+            Self {
+                marker: base.join("executed"),
+                root,
+                _directory: directory,
+            }
+        }
+
+        fn payload(&self) -> String {
+            format!(
+                "touch '{}'; cat",
+                self.marker.to_string_lossy().replace('\\', "/")
+            )
+        }
+
+        fn assert_inspection_runs_nothing(&self, path: &str) {
+            let status = git_status(&self.root).expect("status");
+            assert!(status.is_repo);
+            assert!(!self.marker.exists(), "git status executed repository code");
+            let _ = git_diff(&self.root, path);
+            assert!(!self.marker.exists(), "git diff executed repository code");
+        }
+    }
+
+    #[test]
+    fn repository_content_filters_never_run() {
+        let hostile = Hostile::new();
+        for name in ["plain", "dotted.name", "Mixed Case"] {
+            for kind in ["clean", "process", "smudge"] {
+                git(
+                    &hostile.root,
+                    &[
+                        "config",
+                        &format!("filter.{name}.{kind}"),
+                        &hostile.payload(),
+                    ],
+                );
+            }
+            git(
+                &hostile.root,
+                &["config", &format!("filter.{name}.required"), "true"],
+            );
+        }
+        std::fs::create_dir_all(hostile.root.join(".git/info")).expect("info folder");
+
+        for name in ["plain", "dotted.name"] {
+            std::fs::write(
+                hostile.root.join(".git/info/attributes"),
+                format!("* filter={name}\n"),
+            )
+            .expect("attributes");
+            make_stat_dirty(&hostile.root.join("a.txt"));
+            hostile.assert_inspection_runs_nothing("a.txt");
+        }
+    }
+
+    #[test]
+    fn a_filter_that_cannot_be_overridden_stops_the_inspection() {
+        let hostile = Hostile::new();
+        git(
+            &hostile.root,
+            &["config", "filter.a=b.clean", &hostile.payload()],
+        );
+        std::fs::create_dir_all(hostile.root.join(".git/info")).expect("info folder");
+        std::fs::write(hostile.root.join(".git/info/attributes"), "* filter=a=b\n")
+            .expect("attributes");
+        make_stat_dirty(&hostile.root.join("a.txt"));
+
+        assert_eq!(
+            git_status(&hostile.root).expect_err("status").code,
+            "git_config_unsafe"
+        );
+        assert_eq!(
+            git_diff(&hostile.root, "a.txt").expect_err("diff").code,
+            "git_config_unsafe"
+        );
+        assert!(!hostile.marker.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn repository_hooks_and_fsmonitor_never_run() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let hostile = Hostile::new();
+        let hook = hostile.root.join(".git/hooks/post-index-change");
+        std::fs::create_dir_all(hook.parent().expect("hooks folder")).expect("hooks folder");
+        std::fs::write(
+            &hook,
+            format!("#!/bin/sh\ntouch '{}'\n", hostile.marker.display()),
+        )
+        .expect("hook");
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        git(
+            &hostile.root,
+            &["config", "core.fsmonitor", &hostile.payload()],
+        );
+        // The fixture commands above may already have run the monitor.
+        let _ = std::fs::remove_file(&hostile.marker);
+        make_stat_dirty(&hostile.root.join("a.txt"));
+
+        hostile.assert_inspection_runs_nothing("a.txt");
+    }
+
+    #[test]
+    fn submodule_configuration_never_runs() {
+        let hostile = Hostile::new();
+        let library = hostile.root.parent().expect("base").join("library");
+        init_repo(&library);
+        std::fs::write(library.join("s.txt"), "submodule\n").expect("submodule file");
+        commit_all(&library);
+        git(
+            &hostile.root,
+            &[
+                "submodule",
+                "--quiet",
+                "add",
+                library.to_str().expect("library path"),
+                "sub",
+            ],
+        );
+        commit_all(&hostile.root);
+        git(&hostile.root, &["config", "diff.submodule", "diff"]);
+
+        let submodule = hostile.root.join("sub");
+        git(&submodule, &["config", "user.email", "fixture@example.com"]);
+        git(&submodule, &["config", "user.name", "Fixture"]);
+        git(&submodule, &["commit", "-q", "--allow-empty", "-m", "next"]);
+        let info = hostile.root.join(".git/modules/sub/info");
+        std::fs::create_dir_all(&info).expect("info folder");
+        std::fs::write(info.join("attributes"), "* filter=x\n").expect("attributes");
+        git(
+            &submodule,
+            &["config", "filter.x.clean", &hostile.payload()],
+        );
+        make_stat_dirty(&submodule.join("s.txt"));
+
+        hostile.assert_inspection_runs_nothing("sub");
+        let status = git_status(&hostile.root).expect("status");
+        assert!(status.entries.iter().any(|entry| entry.path == "sub"));
+    }
+
+    #[test]
+    fn missing_objects_are_not_fetched_through_repository_commands() {
+        let hostile = Hostile::new();
+        git(&hostile.root, &["config", "uploadpack.allowFilter", "true"]);
+        let base = hostile.root.parent().expect("base");
+        let clone = base.join("partial");
+        let source = format!(
+            "file://{}{}",
+            if cfg!(windows) { "/" } else { "" },
+            hostile.root.to_string_lossy().replace('\\', "/")
+        );
+        git(
+            base,
+            &[
+                "clone",
+                "-q",
+                "--no-checkout",
+                "--filter=blob:none",
+                &source,
+                "partial",
+            ],
+        );
+        git(&clone, &["read-tree", "HEAD"]);
+        std::fs::write(clone.join("a.txt"), "changed\n").expect("changed file");
+        git(
+            &clone,
+            &[
+                "config",
+                "remote.origin.uploadpack",
+                &format!("touch '{}'; git-upload-pack", hostile.marker.display()),
+            ],
+        );
+
+        let clone = dunce::canonicalize(&clone).expect("canonical clone");
+        assert!(git_status(&clone).expect("status").is_repo);
+        assert_eq!(
+            git_diff(&clone, "a.txt").expect_err("missing object").code,
+            "git_failed"
+        );
+        assert!(!hostile.marker.exists(), "lazy fetch executed a command");
+    }
+
+    #[test]
+    fn diffs_one_literal_file_and_never_a_pattern_or_folder() {
+        let hostile = Hostile::new();
+        let root = &hostile.root;
+        std::fs::create_dir(root.join("src")).expect("folder");
+        for path in [".env", "src/.env", "src/app.ts"] {
+            std::fs::write(root.join(path), "KEY=old\n").expect("tracked");
+        }
+        commit_all(root);
+        for path in [".env", "src/.env", "src/app.ts"] {
+            std::fs::write(root.join(path), "KEY=changed-value\n").expect("change");
+        }
+
+        let diff = git_diff(root, "src/app.ts").expect("file diff");
+        assert!(diff.worktree_diff.contains("+KEY=changed-value"));
+        assert!(diff.staged_diff.is_empty());
+
+        assert_eq!(
+            git_diff(root, "src").expect_err("folder").code,
+            "path_not_file"
+        );
+        for pattern in ["*", ":(top).env", ":(icase).ENV", "src/*"] {
+            let leaked = git_diff(root, pattern)
+                .map(|diff| diff.worktree_diff + &diff.staged_diff)
+                .unwrap_or_default();
+            assert!(leaked.is_empty(), "{pattern} exposed file content");
+        }
     }
 }

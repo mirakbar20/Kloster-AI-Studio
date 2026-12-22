@@ -4,7 +4,7 @@ use crate::durable_agent::{
     require_run_record,
 };
 use crate::error::{CommandError, CommandResult};
-use crate::files::is_sensitive_relative_path;
+use crate::files::{is_sensitive_path, is_sensitive_relative_path};
 use crate::path_guard::canonicalize_grant_root;
 use crate::staged_changes::{MAX_CONTENT_BYTES, hash_content, validate_content};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
@@ -436,10 +436,7 @@ fn validate_relative_file_path(raw: &str) -> CommandResult<String> {
         return Err(CommandError::invalid_path("The file path is invalid."));
     }
     if is_sensitive_relative_path(trimmed) {
-        return Err(CommandError::new(
-            "sensitive_file",
-            "Sensitive files cannot be staged for durable file operations.",
-        ));
+        return Err(sensitive_target_error());
     }
 
     let relative = Path::new(trimmed);
@@ -508,7 +505,7 @@ fn active_project_root(
 fn symlink_not_allowed_error() -> CommandError {
     CommandError::new(
         "symlink_not_allowed",
-        "Symlinks are not allowed for durable file operations.",
+        "Symlinks are not allowed for file changes.",
     )
 }
 
@@ -552,7 +549,39 @@ struct DurableTarget {
     path: PathBuf,
 }
 
+/// Resolves the target without following symlinks, then checks the resolved name again: on Windows a
+/// path such as `GIT~1/config` only reveals `.git` once it is canonical.
 fn resolve_durable_target(
+    canonical_root: &Path,
+    relative_path: &str,
+    allow_missing: bool,
+) -> CommandResult<DurableTarget> {
+    let target = locate_durable_target(canonical_root, relative_path, allow_missing)?;
+
+    if is_sensitive_path(canonical_root, &target.path) {
+        return Err(sensitive_target_error());
+    }
+
+    Ok(target)
+}
+
+/// The same strict resolution for the legacy staging commands.
+pub(crate) fn resolve_durable_path(
+    canonical_root: &Path,
+    relative_path: &str,
+    allow_missing: bool,
+) -> CommandResult<PathBuf> {
+    resolve_durable_target(canonical_root, relative_path, allow_missing).map(|target| target.path)
+}
+
+fn sensitive_target_error() -> CommandError {
+    CommandError::new(
+        "sensitive_file",
+        "Sensitive files such as .env and private keys cannot be changed.",
+    )
+}
+
+fn locate_durable_target(
     canonical_root: &Path,
     relative_path: &str,
     allow_missing: bool,

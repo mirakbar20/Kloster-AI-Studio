@@ -77,7 +77,7 @@ export function GitPanel({ projectId }: { projectId: string }) {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <GitBranch className="size-3.5 text-accent" aria-hidden="true" />
+            <GitBranch className="size-3.5 text-ink-muted" aria-hidden="true" />
             <span className="truncate">{branchLabel}</span>
           </p>
           {status.data.upstream ? (
@@ -133,7 +133,7 @@ export function GitPanel({ projectId }: { projectId: string }) {
                 ? "warning"
                 : entryCode(entry).includes("D")
                   ? "danger"
-                  : "accent";
+                  : "neutral";
 
               return (
                 <button
@@ -144,7 +144,7 @@ export function GitPanel({ projectId }: { projectId: string }) {
                   className={cn(
                     "flex w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors",
                     active
-                      ? "border-accent/35 bg-accent/[0.06]"
+                      ? "border-line-strong bg-white/[0.06]"
                       : "border-line bg-white/[0.02] hover:border-line-strong",
                   )}
                 >

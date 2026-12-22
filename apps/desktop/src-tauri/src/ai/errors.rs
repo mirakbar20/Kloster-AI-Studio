@@ -62,6 +62,13 @@ pub fn http_error(
         .filter(|message| !message.is_empty());
 
     match status.as_u16() {
+        300..=399 => CommandError::new(
+            "provider_redirect_blocked",
+            format!(
+                "{} redirected the request to another address. Redirects are not followed; enter the final address instead.",
+                provider.display_name()
+            ),
+        ),
         401 | 403 => CommandError::new(
             "provider_auth_failed",
             "The provider rejected the API key. Check the key and try again.",

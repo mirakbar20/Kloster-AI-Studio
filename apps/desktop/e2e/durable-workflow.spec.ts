@@ -15,7 +15,7 @@ import {
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const COMMAND_DISCLOSURE =
-  "Commands run with the project directory and a sanitized environment. They are not sandboxed and may access files and network beyond the project. Approval does not mean the command has run. No command is executed until you approve and execute it.";
+  "Commands run with the project directory and a sanitized environment. They are not sandboxed and may access files and network beyond the project. Approval opens a system confirmation and does not mean the command has run. No command is executed until you approve and execute it.";
 
 const UNKNOWN_COMMAND_WARNING =
   "Outcome unknown — the process may have run; exit status is not known. Approval/acknowledgment does not prove success or failure and the command will not be retried automatically.";
@@ -60,7 +60,7 @@ const EXIT_CODE_LINE = /^exit -?\d+$/;
 async function openChatFromSidebar(page: Page) {
   const sidebar = page.getByRole("complementary", { name: "Primary navigation" });
   await sidebar.getByRole("button", { name: "Durable agent chat", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Conversations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Durable agent chat", level: 1 })).toBeVisible();
 }
 
 test("file proposal approval and execution keep approval distinct from the applied result", async ({

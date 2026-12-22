@@ -546,6 +546,7 @@ impl Database {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
+        restrict_to_current_user(path)?;
 
         let connection = Connection::open(path)?;
         configure(&connection)?;
@@ -622,6 +623,32 @@ impl Database {
 
 pub fn begin_immediate_transaction(connection: &Connection) -> CommandResult<Transaction<'_>> {
     Transaction::new_unchecked(connection, TransactionBehavior::Immediate).map_err(Into::into)
+}
+
+/// The database holds chats, file snapshots, and command output. On Unix the folder and the file are
+/// limited to the current user before SQLite opens them; SQLite gives its journal the same mode. On
+/// Windows the per-user application data folder already has a private access list.
+#[cfg(unix)]
+fn restrict_to_current_user(path: &Path) -> CommandResult<()> {
+    use std::fs::{OpenOptions, Permissions, set_permissions};
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+
+    if let Some(parent) = path.parent() {
+        set_permissions(parent, Permissions::from_mode(0o700))?;
+    }
+    OpenOptions::new()
+        .create(true)
+        .append(true)
+        .mode(0o600)
+        .open(path)?;
+    set_permissions(path, Permissions::from_mode(0o600))?;
+
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn restrict_to_current_user(_path: &Path) -> CommandResult<()> {
+    Ok(())
 }
 
 fn configure(connection: &Connection) -> CommandResult<()> {
@@ -1084,6 +1111,32 @@ mod tests {
                 Ok(())
             })
             .expect("inspect migrated database");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn database_files_are_private_to_the_current_user() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = tempfile::tempdir().expect("temp dir");
+        let folder = directory.path().join("app-data");
+        let path = folder.join("kloster.db");
+        let mode = |path: &Path| {
+            std::fs::metadata(path)
+                .expect("metadata")
+                .permissions()
+                .mode()
+                & 0o777
+        };
+
+        drop(Database::open(&path).expect("open database"));
+        assert_eq!((mode(&folder), mode(&path)), (0o700, 0o600));
+
+        // An installation from an earlier version is tightened on the next start.
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).expect("folder");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).expect("file");
+        drop(Database::open(&path).expect("reopen database"));
+        assert_eq!((mode(&folder), mode(&path)), (0o700, 0o600));
     }
 
     #[test]

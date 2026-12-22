@@ -1,120 +1,137 @@
-import { ArrowRight, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { Composer } from "@/components/chat/composer";
+import { FirstSteps } from "@/components/home/first-steps";
+import { RecentTasks, WaitingTasks } from "@/components/home/task-list";
+import { splitTasks } from "@/components/home/tasks";
 import { Button } from "@/components/ui/button";
-import { WORKSPACE_MODES } from "@/lib/workspace-config";
-import { cn } from "@/lib/utils";
+import { useChats } from "@/hooks/use-chats";
+import { useDurableAttention } from "@/hooks/use-durable-attention";
+import { useActiveProject, useAddProject } from "@/hooks/use-projects";
+import { isDesktopRuntime, toErrorMessage } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
+import type { Project } from "@/types/project";
 
-export function HomeView() {
+function Heading({ children }: { children: ReactNode }) {
+  return (
+    <h1 className="text-balance break-words text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem] md:leading-9">
+      {children}
+    </h1>
+  );
+}
+
+function ProjectHome({ project }: { project: Project }) {
+  const chats = useChats(project.id);
+  const attention = useDurableAttention(project.id);
+  const sendTaskToChat = useUIStore((state) => state.sendTaskToChat);
+  const setActiveChatId = useUIStore((state) => state.setActiveChatId);
   const setView = useUIStore((state) => state.setView);
-  const startNewTask = useUIStore((state) => state.startNewTask);
-  const mode = useUIStore((state) => state.composerMode);
-  const setMode = useUIStore((state) => state.setComposerMode);
+  const { waiting, recent } = splitTasks(chats.data ?? [], attention.data ?? []);
+
+  const openChat = (chatId: string) => {
+    setActiveChatId(chatId);
+    setView("chat");
+  };
 
   return (
-    <div className="relative h-full overflow-y-auto scrollbar-thin">
-      <div
-        className="pointer-events-none absolute inset-0 bg-dotted-grid opacity-30 [mask-image:linear-gradient(to_bottom,black,transparent_65%)]"
-        aria-hidden="true"
+    <>
+      <Heading>New task in {project.name}</Heading>
+      <Composer
+        variant="hero"
+        autoFocus
+        className="mt-5"
+        projectId={project.id}
+        projectRootPath={project.rootPath}
+        onSubmit={sendTaskToChat}
       />
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-hero-glow"
-        aria-hidden="true"
-      />
-
-      <div className="relative mx-auto flex min-h-full w-full max-w-3xl flex-col px-6 pb-10 pt-14 md:pt-20">
-        <div className="animate-rise">
-          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-white/[0.03] px-2.5 py-1 text-2xs text-ink-muted">
-            <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-            AI coding workspace
-            <span className="text-line-strong" aria-hidden="true">
-              /
-            </span>
-            <span className="text-ink-subtle">Local-first</span>
-          </div>
-
-          <h1 className="mt-5 max-w-2xl text-balance text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.035em] text-foreground md:text-[3.1rem]">
-            What are we <span className="text-accent">shipping</span> today?
-          </h1>
-          <p className="mt-4 max-w-xl text-balance text-[0.9375rem] leading-7 text-ink-muted">
-            Describe a task. Kloster studies your project, plans the change, and stops for your
-            approval before anything touches disk.
+      <div className="mt-10 space-y-10">
+        {chats.isError ? (
+          <p className="text-sm text-danger" role="alert">
+            {toErrorMessage(chats.error)}
           </p>
-        </div>
-
-        <div className="mt-8 animate-rise [animation-delay:40ms]">
-          <div className="rounded-2xl border border-line-strong bg-surface/80 p-5 shadow-composer backdrop-blur">
-            <p className="max-w-xl text-sm leading-6 text-ink-muted">
-              Pick a working mode below, then open Chat to use the composer, select a model, and
-              attach project files.
-            </p>
-            <Button type="button" variant="primary" onClick={startNewTask} className="mt-4">
-              Open Chat to start a task
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="mt-7 grid gap-2.5 sm:grid-cols-3">
-          {WORKSPACE_MODES.map((definition) => {
-            const Icon = definition.icon;
-            const active = mode === definition.id;
-
-            return (
-              <button
-                key={definition.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setMode(definition.id)}
-                className={cn(
-                  "group rounded-xl border p-3.5 text-left transition-colors",
-                  active
-                    ? "border-accent/35 bg-accent/[0.055]"
-                    : "border-line bg-white/[0.02] hover:border-line-strong hover:bg-white/[0.035]",
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      "flex size-8 items-center justify-center rounded-lg border",
-                      active
-                        ? "border-accent/30 bg-accent/10 text-accent"
-                        : "border-line bg-white/[0.03] text-ink-muted",
-                    )}
-                  >
-                    <Icon className="size-4" aria-hidden="true" />
-                  </span>
-                  <Badge variant={active ? "accent" : "neutral"}>{definition.permission}</Badge>
-                </div>
-                <span className="mt-3 block text-sm font-semibold text-foreground">
-                  {definition.label}
-                </span>
-                <span className="mt-1 block text-xs leading-5 text-ink-muted">
-                  {definition.summary}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-auto flex flex-col gap-3 border-t border-line pt-6 text-2xs text-ink-subtle sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-center gap-1.5">
-            <ShieldCheck className="size-3.5" aria-hidden="true" />
-            Local-first. Nothing leaves this device until you connect a provider.
-          </p>
-          <button
-            type="button"
-            onClick={() => setView("projects")}
-            className="group inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-foreground"
-          >
-            Open a local project
-            <ArrowRight
-              className="size-3 transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+        ) : null}
+        <WaitingTasks tasks={waiting} onOpen={openChat} />
+        <RecentTasks chats={recent} onOpen={openChat} />
       </div>
+    </>
+  );
+}
+
+function FirstRun() {
+  const addProject = useAddProject();
+  const setView = useUIStore((state) => state.setView);
+  const hasModel = useUIStore((state) => state.selectedModel !== null);
+
+  return (
+    <>
+      <Heading>Start with a project folder</Heading>
+      <div className="mt-6">
+        <FirstSteps
+          hasModel={hasModel}
+          addingProject={addProject.isPending}
+          onChooseFolder={() => addProject.mutate()}
+          onConnectModel={() => setView("settings")}
+        />
+      </div>
+      {addProject.isError ? (
+        <p className="mt-4 text-sm text-danger" role="alert">
+          {toErrorMessage(addProject.error)}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function PreviewHome() {
+  return (
+    <>
+      <Heading>Kloster runs in the desktop app</Heading>
+      <p className="mt-3 max-w-xl text-sm leading-6 text-ink-muted">
+        This is a browser preview of the interface. Projects, models and tasks need the desktop app,
+        so nothing here can read files or send a task. Start the app with{" "}
+        <span className="whitespace-nowrap font-mono">pnpm tauri dev</span>.
+      </p>
+      <Composer variant="hero" className="mt-6" />
+    </>
+  );
+}
+
+export function HomeView() {
+  const { project, isPending, isError, error, refetch } = useActiveProject();
+
+  let content: ReactNode;
+
+  if (!isDesktopRuntime()) {
+    content = <PreviewHome />;
+  } else if (isPending) {
+    content = (
+      <>
+        <h1 className="sr-only">Home</h1>
+        <p className="flex items-center gap-2 text-sm text-ink-subtle">
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          Loading project…
+        </p>
+      </>
+    );
+  } else if (isError) {
+    content = (
+      <>
+        <Heading>Your projects could not be loaded</Heading>
+        <p className="mt-3 text-sm text-danger" role="alert">
+          {toErrorMessage(error)}
+        </p>
+        <Button className="mt-4" onClick={refetch}>
+          Try again
+        </Button>
+      </>
+    );
+  } else {
+    content = project ? <ProjectHome key={project.id} project={project} /> : <FirstRun />;
+  }
+
+  return (
+    <div className="scrollbar-thin h-full overflow-y-auto px-4 md:px-8">
+      <div className="mx-auto w-full max-w-3xl pb-12 pt-12 md:pt-20">{content}</div>
     </div>
   );
 }

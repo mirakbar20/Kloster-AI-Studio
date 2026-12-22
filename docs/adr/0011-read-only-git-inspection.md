@@ -1,6 +1,7 @@
 # ADR-0011: Read-only Git inspection panel
 
-Status: Accepted — Phase 7 follow-up.
+Status: Accepted — Phase 7 follow-up. The Git arguments below were hardened by ADR-0012, which found
+that the original set still let a repository run its own programs.
 
 ## Context
 

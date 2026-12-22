@@ -62,7 +62,8 @@ keys must remain in the OS vault and out of the renderer, messages, attachments,
   tokens, bm25 ranking, LIKE fallback); chat titles use substring filtering. Migration 6 backfills
   existing messages and maintains the index with insert/delete triggers.
 - The Home composer remains an entry point that directs users to Conversations; streaming starts in
-  the chat surface where history and attachments live.
+  the chat surface where history and attachments live. (Since December 2026 a task sent from Home
+  opens a new chat and is sent there; streaming still belongs to the chat surface.)
 
 ## Alternatives considered
 

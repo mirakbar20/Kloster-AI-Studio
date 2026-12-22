@@ -1,7 +1,8 @@
 use super::types::ProviderId;
 use crate::db::{Database, delete_setting, get_setting, set_setting};
 use crate::error::{CommandError, CommandResult};
-use url::Url;
+use serde::Serialize;
+use url::{Host, Url};
 
 fn base_url_key(provider: ProviderId) -> String {
     format!("ai.provider.{}.base_url", provider.as_str())
@@ -9,6 +10,44 @@ fn base_url_key(provider: ProviderId) -> String {
 
 pub fn models_cache_key(provider: ProviderId) -> String {
     format!("ai.models_cache.{}", provider.as_str())
+}
+
+fn is_loopback_host(url: &Url) -> bool {
+    match url.host() {
+        Some(Host::Domain(domain)) => {
+            let domain = domain.trim_end_matches('.');
+            domain.eq_ignore_ascii_case("localhost")
+                || domain.to_ascii_lowercase().ends_with(".localhost")
+        }
+        Some(Host::Ipv4(address)) => address.is_loopback(),
+        Some(Host::Ipv6(address)) => address.to_canonical().is_loopback(),
+        None => false,
+    }
+}
+
+/// A literal address on the user's own network. Names are excluded because they can resolve anywhere.
+fn is_private_address(url: &Url) -> bool {
+    match url.host() {
+        Some(Host::Ipv4(address)) => address.is_private(),
+        Some(Host::Ipv6(address)) => (address.segments()[0] & 0xfe00) == 0xfc00,
+        _ => false,
+    }
+}
+
+/// Unencrypted HTTP is acceptable for a server on this computer. On the local network it may carry
+/// prompts, but never a stored API key.
+pub fn ensure_key_transport(base_url: &str, has_key: bool) -> CommandResult<()> {
+    let encrypted_or_local =
+        Url::parse(base_url).is_ok_and(|url| url.scheme() == "https" || is_loopback_host(&url));
+
+    if has_key && !encrypted_or_local {
+        return Err(CommandError::new(
+            "insecure_endpoint",
+            "The API key is not sent over unencrypted HTTP to another computer. Use an https address, or disconnect this provider and add it again without a key.",
+        ));
+    }
+
+    Ok(())
 }
 
 pub fn normalize_base_url(raw: &str) -> CommandResult<String> {
@@ -42,6 +81,13 @@ pub fn normalize_base_url(raw: &str) -> CommandResult<String> {
         ));
     }
 
+    if url.scheme() == "http" && !is_loopback_host(&url) && !is_private_address(&url) {
+        return Err(CommandError::new(
+            "invalid_base_url",
+            "Unencrypted http is only allowed for this computer or a private network address. Use https.",
+        ));
+    }
+
     if !url.username().is_empty() || url.password().is_some() {
         return Err(CommandError::new(
             "invalid_base_url",
@@ -61,6 +107,7 @@ pub fn normalize_base_url(raw: &str) -> CommandResult<String> {
 
 pub fn resolve_base_url(database: &Database, provider: ProviderId) -> CommandResult<String> {
     match provider {
+        // Validated again on use: an address saved by an earlier version may no longer be allowed.
         ProviderId::OpenaiCompatible => stored_base_url(database, provider)?
             .filter(|value| !value.trim().is_empty())
             .ok_or_else(|| {
@@ -68,7 +115,8 @@ pub fn resolve_base_url(database: &Database, provider: ProviderId) -> CommandRes
                     "provider_not_configured",
                     "Set the base URL for the OpenAI-compatible endpoint first.",
                 )
-            }),
+            })
+            .and_then(|value| normalize_base_url(&value)),
         _ => Ok(provider
             .default_base_url()
             .expect("built-in providers have a default base URL")
@@ -111,6 +159,51 @@ pub fn save_base_url(
             Ok(None)
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedBaseUrl {
+    pub base_url: Option<String>,
+    pub key_removed: bool,
+}
+
+fn same_origin(left: &str, right: &str) -> bool {
+    match (Url::parse(left), Url::parse(right)) {
+        (Ok(left), Ok(right)) => left.origin() == right.origin(),
+        _ => false,
+    }
+}
+
+/// Saves a new endpoint. A stored key belongs to the server it was entered for, so it is removed
+/// before the address starts pointing at a different scheme, host, or port.
+pub fn change_base_url(
+    database: &Database,
+    provider: ProviderId,
+    raw: Option<&str>,
+    has_key: impl FnOnce() -> CommandResult<bool>,
+    remove_key: impl FnOnce() -> CommandResult<()>,
+) -> CommandResult<SavedBaseUrl> {
+    let next = raw
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(normalize_base_url)
+        .transpose()?;
+    let previous = stored_base_url(database, provider)?;
+    let keeps_server = match (&previous, &next) {
+        (Some(previous), Some(next)) => same_origin(previous, next),
+        _ => false,
+    };
+    let key_removed = provider == ProviderId::OpenaiCompatible && !keeps_server && has_key()?;
+
+    if key_removed {
+        remove_key()?;
+    }
+
+    Ok(SavedBaseUrl {
+        base_url: save_base_url(database, provider, next.as_deref())?,
+        key_removed,
+    })
 }
 
 #[cfg(test)]
@@ -157,6 +250,107 @@ mod tests {
             let error = normalize_base_url(value).expect_err("must reject");
             assert_eq!(error.code, "invalid_base_url");
         }
+    }
+
+    #[test]
+    fn plain_http_is_limited_to_local_servers_and_never_carries_a_key_off_the_computer() {
+        for (value, allowed, key_allowed) in [
+            ("http://localhost:11434/v1", true, true),
+            ("http://127.0.0.1:8080", true, true),
+            ("http://[::1]:8080", true, true),
+            ("http://192.168.1.5/v1", true, false),
+            ("http://10.0.0.7/v1", true, false),
+            ("http://[fd00::1]/v1", true, false),
+            ("https://api.example.com/v1", true, true),
+            ("http://api.example.com/v1", false, false),
+            ("http://localhost.example.com/v1", false, false),
+            ("http://8.8.8.8/v1", false, false),
+            ("http://169.254.169.254/latest", false, false),
+        ] {
+            assert_eq!(normalize_base_url(value).is_ok(), allowed, "{value}");
+            assert_eq!(
+                ensure_key_transport(value, true).is_ok(),
+                key_allowed,
+                "{value}"
+            );
+            assert!(ensure_key_transport(value, false).is_ok());
+        }
+    }
+
+    #[test]
+    fn a_previously_saved_public_http_address_is_refused_on_use() {
+        let database = Database::open_in_memory().expect("database");
+        database
+            .with_connection(|connection| {
+                set_setting(
+                    connection,
+                    &base_url_key(ProviderId::OpenaiCompatible),
+                    "http://api.example.com/v1",
+                )
+            })
+            .expect("legacy value");
+
+        assert_eq!(
+            resolve_base_url(&database, ProviderId::OpenaiCompatible)
+                .expect_err("must refuse")
+                .code,
+            "invalid_base_url"
+        );
+    }
+
+    #[test]
+    fn changing_the_server_removes_the_stored_key_first() {
+        let database = Database::open_in_memory().expect("database");
+        let removed = std::cell::Cell::new(0);
+        let change = |value: &str| {
+            change_base_url(
+                &database,
+                ProviderId::OpenaiCompatible,
+                Some(value),
+                || Ok(true),
+                || {
+                    removed.set(removed.get() + 1);
+                    Ok(())
+                },
+            )
+        };
+
+        assert!(
+            change("https://good.example/v1")
+                .expect("first")
+                .key_removed
+        );
+        assert_eq!(removed.get(), 1);
+        assert!(!change("https://good.example/v2").expect("same").key_removed);
+        assert_eq!(removed.get(), 1);
+        for other in [
+            "https://evil.example/v1",
+            "https://evil.example:8443/v1",
+            "http://localhost:11434/v1",
+        ] {
+            assert!(change(other).expect("other server").key_removed, "{other}");
+        }
+        assert_eq!(removed.get(), 4);
+
+        assert!(change("http://evil.example/v1").is_err());
+        assert_eq!(
+            removed.get(),
+            4,
+            "an invalid address must not touch the key"
+        );
+
+        let failed = change_base_url(
+            &database,
+            ProviderId::OpenaiCompatible,
+            Some("https://evil.example/v1"),
+            || Ok(true),
+            || Err(CommandError::new("vault_error", "fixture")),
+        );
+        assert_eq!(failed.expect_err("vault failure").code, "vault_error");
+        assert_eq!(
+            stored_base_url(&database, ProviderId::OpenaiCompatible).expect("stored"),
+            Some("http://localhost:11434/v1".to_string())
+        );
     }
 
     #[test]

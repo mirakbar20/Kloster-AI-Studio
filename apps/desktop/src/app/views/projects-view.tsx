@@ -21,7 +21,6 @@ import {
   useRemoveProject,
   useRenameProject,
 } from "@/hooks/use-projects";
-import { pickProjectFolder } from "@/services/projects";
 import { isDesktopRuntime, toErrorMessage } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
 import type { Project } from "@/types/project";
@@ -59,13 +58,7 @@ export function ProjectsView() {
     setActionError(null);
 
     try {
-      const path = await pickProjectFolder();
-
-      if (!path) {
-        return;
-      }
-
-      await addProjectMutation.mutateAsync(path);
+      await addProjectMutation.mutateAsync();
     } catch (openError) {
       setActionError(toErrorMessage(openError));
     }
@@ -206,7 +199,7 @@ export function ProjectsView() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="accent">Local projects · Phase 2</Badge>
+              <Badge variant="neutral">Local projects · Phase 2</Badge>
               <Button variant="ghost" size="sm" onClick={() => setView("home")}>
                 Back to home
               </Button>

@@ -70,8 +70,12 @@ export function useAddProject() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (path: string) => addProject(path),
+    mutationFn: () => addProject(),
     onSuccess: (project) => {
+      if (!project) {
+        return;
+      }
+
       useUIStore.getState().setActiveProjectId(project.id);
       void queryClient.invalidateQueries({ queryKey: projectKeys.all });
     },

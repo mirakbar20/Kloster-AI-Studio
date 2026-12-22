@@ -1,3 +1,6 @@
+use regex::Regex;
+use std::sync::LazyLock;
+
 const REDACTED: &str = "[REDACTED]";
 const SECRET_TOKEN_PREFIXES: &[(&str, usize)] = &[
     ("sk-", 12),
@@ -12,7 +15,64 @@ const SECRET_TOKEN_PREFIXES: &[(&str, usize)] = &[
     ("xoxa-", 8),
     ("xoxr-", 8),
     ("AIza", 16),
+    ("sk_live_", 12),
+    ("sk_test_", 12),
+    ("rk_live_", 12),
+    ("rk_test_", 12),
+    ("whsec_", 12),
+    ("glpat-", 12),
+    ("npm_", 30),
+    ("pypi-", 30),
+    ("hf_", 24),
+    ("gsk_", 24),
+    ("shpat_", 24),
+    ("dop_v1_", 24),
+    ("xapp-", 8),
+    ("ya29.", 16),
 ];
+
+static AWS_ACCESS_KEY: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b(?:AKIA|ASIA|AGPA|AIDA|AROA)[A-Z0-9]{16}\b").expect("valid pattern")
+});
+
+static JSON_WEB_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}")
+        .expect("valid pattern")
+});
+
+/// `scheme://user:password@host`; the user name stays visible so the line keeps its meaning.
+static URL_PASSWORD: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b([a-z][a-z0-9+.-]*://[^\s:/@]*:)[^\s/@]+@").expect("valid pattern")
+});
+
+const SECRET_NAME: &str = r"[A-Za-z0-9_.-]*(?:passw(?:or)?d|passphrase|secret|secret[_-]?key|access[_-]?key|api[_-]?key|private[_-]?key|token|client[_-]?secret)";
+
+/// `DB_PASSWORD=value`. A value that starts like an expression (`$VAR`, `{expr}`, `<T>`) is code,
+/// not a credential.
+static SECRET_ASSIGNMENT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r#"(?i)(\b{SECRET_NAME}=)(?:"[^"\r\n]{{4,}}"|'[^'\r\n]{{4,}}'|[^\s"'$<{{(\[&;,]\S{{3,}})"#
+    ))
+    .expect("valid pattern")
+});
+
+/// `"password": "value"`, `password: 'value'`, and `password = "value"`.
+static SECRET_QUOTED_FIELD: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r#"(?i)(\b{SECRET_NAME}["']?\s*[:=]\s*)(?:"[^"\r\n]{{4,}}"|'[^'\r\n]{{4,}}')"#
+    ))
+    .expect("valid pattern")
+});
+
+fn redact_secret_fields(input: &str) -> String {
+    let output = AWS_ACCESS_KEY.replace_all(input, REDACTED);
+    let output = JSON_WEB_TOKEN.replace_all(&output, REDACTED);
+    let output = URL_PASSWORD.replace_all(&output, format!("${{1}}{REDACTED}@"));
+    let output = SECRET_ASSIGNMENT.replace_all(&output, format!("${{1}}{REDACTED}"));
+    SECRET_QUOTED_FIELD
+        .replace_all(&output, format!("${{1}}{REDACTED}"))
+        .into_owned()
+}
 
 fn is_token_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.' | b'/' | b'+' | b'=')
@@ -128,7 +188,7 @@ pub(crate) fn redact_sensitive_output(input: &str) -> String {
     for (prefix, minimum_tail) in SECRET_TOKEN_PREFIXES {
         redacted = redact_prefixed_tokens(&redacted, prefix, *minimum_tail);
     }
-    redact_bearer_tokens(&redacted)
+    redact_secret_fields(&redact_bearer_tokens(&redacted))
 }
 
 const MAX_STREAM_LINE_BYTES: usize = 64 * 1024;
@@ -213,6 +273,64 @@ mod tests {
         assert!(redacted.contains("[REDACTED]\n"));
         assert!(redacted.contains("Authorization: Bearer [REDACTED]"));
         assert!(!redacted.contains("abcdefghijklmnopqrstuvwxyz"));
+    }
+
+    // Assembled from parts: secret scanners block commits that contain a whole token, even a fake one.
+    #[test]
+    fn redacts_vendor_tokens() {
+        for (prefix, body) in [
+            ("sk_live_", "abcdefghijklmnopqrstuvwx"),
+            ("glpat-", "abcdefghijklmnopqrst"),
+            ("npm_", "abcdefghijklmnopqrstuvwxyz0123456789"),
+        ] {
+            assert_eq!(
+                redact_sensitive_output(&format!("{prefix}{body}")),
+                "[REDACTED]"
+            );
+        }
+    }
+
+    #[test]
+    fn redacts_cloud_service_and_named_credentials() {
+        for (sample, expected) in [
+            ("id AKIAIOSFODNN7ABCDEFG end", "id [REDACTED] end"),
+            (
+                "aws_secret_access_key=wJalrXUtnFEMIK7MDENGbPxRfiCYzzzz",
+                "aws_secret_access_key=[REDACTED]",
+            ),
+            (
+                "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NSJ9.abcdefghijklmnop",
+                "jwt [REDACTED]",
+            ),
+            (
+                "postgres://admin:hunter2pass@db/prod",
+                "postgres://admin:[REDACTED]@db/prod",
+            ),
+            ("DB_PASSWORD=hunter2pass", "DB_PASSWORD=[REDACTED]"),
+            (
+                r#"{"password": "hunter2 pass", "user": "ann"}"#,
+                r#"{"password": [REDACTED], "user": "ann"}"#,
+            ),
+            ("client_secret: 'abcd1234'", "client_secret: [REDACTED]"),
+        ] {
+            assert_eq!(redact_sensitive_output(sample), expected);
+        }
+    }
+
+    #[test]
+    fn keeps_ordinary_program_output_readable() {
+        for sample in [
+            "test auth::rejects_password ... ok",
+            "error[E0308]: expected `token: String`, found `&str`",
+            "const password = getPassword();",
+            "<Input password={value} />",
+            "export TOKEN=$CI_TOKEN",
+            "npm_config_registry=https://registry.npmjs.org/",
+            "https://example.com:8080/path@v1",
+            "see https://docs.rs/tokio/1.0/tokio",
+        ] {
+            assert_eq!(redact_sensitive_output(sample), sample);
+        }
     }
 
     #[test]

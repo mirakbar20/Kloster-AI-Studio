@@ -51,7 +51,7 @@ function ProjectRegistryCard({
     <li
       className={cn(
         "overflow-hidden rounded-lg border transition-colors",
-        active ? "border-accent/35 bg-accent/[0.05]" : "border-line bg-white/[0.02]",
+        active ? "border-line-strong bg-white/[0.05]" : "border-line bg-white/[0.02]",
       )}
     >
       <div className="flex items-start gap-1.5 p-2.5">
@@ -62,17 +62,17 @@ function ProjectRegistryCard({
               onClick={() => onSelect(project)}
               aria-pressed={active}
               aria-label={`Open project ${project.name}`}
-              className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50"
+              className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60"
             >
               <FolderGit2
-                className={cn("size-3.5 shrink-0", active ? "text-accent" : "text-ink-subtle")}
+                className={cn("size-3.5 shrink-0", active ? "text-foreground" : "text-ink-subtle")}
                 aria-hidden="true"
               />
               <span className="min-w-0 truncate text-xs font-medium text-foreground">
                 {project.name}
               </span>
             </button>
-            {active ? <Badge variant="accent">Open</Badge> : null}
+            {active ? <Badge variant="neutral">Open</Badge> : null}
           </div>
           <span
             className="mt-1 block truncate px-1.5 font-mono text-[0.65rem] text-ink-subtle"

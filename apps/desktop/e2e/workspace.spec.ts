@@ -11,7 +11,9 @@ test("navigates the workspace without runtime errors", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
-  await expect(page.getByRole("heading", { name: /what are we shipping today/i })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Kloster runs in the desktop app" }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Projects", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible();

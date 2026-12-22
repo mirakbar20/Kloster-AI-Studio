@@ -141,10 +141,10 @@ function DurableReviewNotice({
   return (
     <section
       aria-label="Durable agent review"
-      className="space-y-2 rounded-lg border border-warning/30 bg-warning/[0.06] p-3"
+      className="space-y-2 rounded-lg border border-accent/30 bg-accent/[0.05] p-3"
     >
       <div className="flex items-start gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+        <AlertCircle className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
         <div className="min-w-0 flex-1 space-y-1">
           <p className="text-xs font-medium text-foreground">{status}</p>
           {runGoal ? (
@@ -157,7 +157,7 @@ function DurableReviewNotice({
       {pendingApprovals > 0 || pendingExecutions > 0 || unknownCount > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5">
           {pendingApprovals > 0 ? (
-            <Badge variant="warning">
+            <Badge variant="accent">
               {countPhrase(pendingApprovals, "approval")} pending
             </Badge>
           ) : null}
@@ -369,7 +369,7 @@ export function RightPanel() {
                 className={cn(
                   "rounded-full border px-1.5 text-2xs",
                   chatAttention.pendingApprovals > 0
-                    ? "border-warning/30 bg-warning/10 text-warning"
+                    ? "border-accent/30 bg-accent/10 text-accent"
                     : "border-line bg-white/[0.03] text-ink-subtle",
                 )}
               >
@@ -389,7 +389,7 @@ export function RightPanel() {
             >
               Commands
               {commandsBadgeCount > 0 ? (
-                <span className="rounded-full border border-warning/30 bg-warning/10 px-1.5 text-2xs text-warning">
+                <span className="rounded-full border border-accent/30 bg-accent/10 px-1.5 text-2xs text-accent">
                   {commandsBadgeCount}
                 </span>
               ) : null}
@@ -407,7 +407,7 @@ export function RightPanel() {
             >
               Agent
               {projectAttention.count > 0 ? (
-                <span className="rounded-full border border-warning/30 bg-warning/10 px-1.5 text-2xs text-warning">
+                <span className="rounded-full border border-accent/30 bg-accent/10 px-1.5 text-2xs text-accent">
                   {projectAttention.count}
                 </span>
               ) : null}
@@ -491,7 +491,7 @@ export function RightPanel() {
                   <span className="text-sm font-medium text-foreground">
                     {modeDefinition.label}
                   </span>
-                  <Badge variant="accent">{modeDefinition.permission}</Badge>
+                  <Badge variant="neutral">{modeDefinition.permission}</Badge>
                 </div>
                 <p className="mt-1.5 text-xs leading-5 text-ink-muted">{modeDefinition.summary}</p>
               </PanelSection>
@@ -575,7 +575,7 @@ export function RightPanel() {
                           ? "danger"
                           : change.changeKind === "create"
                             ? "success"
-                            : "accent";
+                            : "neutral";
 
                       return (
                         <button
@@ -589,13 +589,13 @@ export function RightPanel() {
                           className={cn(
                             "flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors",
                             active
-                              ? "border-accent/35 bg-accent/[0.06]"
+                              ? "border-line-strong bg-white/[0.06]"
                               : "border-line bg-white/[0.02] hover:border-line-strong",
                           )}
                         >
                           <span className="flex min-w-0 items-center gap-1.5">
                             <span
-                              className="size-1.5 shrink-0 rounded-full bg-warning"
+                              className="size-1.5 shrink-0 rounded-full bg-accent"
                               aria-hidden="true"
                             />
                             <span className="truncate font-mono text-2xs text-ink-muted">

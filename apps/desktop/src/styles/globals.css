@@ -22,7 +22,7 @@
     --warning: 38 88% 62%;
     --danger: 0 82% 68%;
     --info: 214 92% 74%;
-    --ring: 17 100% 64%;
+    --ring: 220 22% 93%;
     --radius: 0.625rem;
   }
 
@@ -53,7 +53,7 @@
   }
 
   ::selection {
-    background: hsl(var(--accent) / 0.3);
+    background: hsl(var(--info) / 0.3);
     color: hsl(var(--foreground));
   }
 
@@ -93,17 +93,6 @@
     border-radius: 999px;
     border: 2px solid transparent;
     background-clip: content-box;
-  }
-
-  .bg-dotted-grid {
-    background-image: radial-gradient(circle, hsl(var(--border-strong) / 0.5) 1px, transparent 1px);
-    background-size: 22px 22px;
-  }
-
-  .bg-hero-glow {
-    background:
-      radial-gradient(56% 46% at 50% 0%, hsl(var(--accent) / 0.1), transparent 72%),
-      radial-gradient(42% 38% at 82% 12%, hsl(var(--info) / 0.05), transparent 70%);
   }
 
   .text-balance {

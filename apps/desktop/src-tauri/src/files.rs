@@ -74,29 +74,138 @@ pub struct FilePreview {
     pub size: u64,
 }
 
+/// Folders whose whole content is treated as credentials or repository internals. They stay blocked
+/// even when the granted project root itself sits inside one.
+const SENSITIVE_DIRECTORIES: &[&str] = &[
+    ".git", ".hg", ".svn", ".ssh", ".aws", ".azure", ".gnupg", ".kube", ".docker",
+];
+
+const SENSITIVE_FILE_NAMES: &[&str] = &[
+    ".npmrc",
+    ".yarnrc",
+    ".yarnrc.yml",
+    ".netrc",
+    "_netrc",
+    ".git-credentials",
+    ".pypirc",
+    ".pgpass",
+    "pgpass.conf",
+    ".my.cnf",
+    ".mylogin.cnf",
+    ".htpasswd",
+    ".htdigest",
+    ".vault-token",
+    ".dockercfg",
+    ".s3cfg",
+    ".boto",
+    ".terraformrc",
+    "terraform.rc",
+    "kubeconfig",
+    "wp-config.php",
+    "application_default_credentials.json",
+    "credentials.json",
+    "credentials.toml",
+    "credentials.yml",
+    "credentials.yaml",
+    "credentials.tfrc.json",
+    "secrets.json",
+    "secrets.toml",
+    "secrets.yml",
+    "secrets.yaml",
+    "id_rsa",
+    "id_dsa",
+    "id_ecdsa",
+    "id_ecdsa_sk",
+    "id_ed25519",
+    "id_ed25519_sk",
+    "id_xmss",
+];
+
+const SENSITIVE_SUFFIXES: &[&str] = &[
+    ".env",
+    ".pem",
+    ".key",
+    ".ppk",
+    ".p8",
+    ".p12",
+    ".pfx",
+    ".jks",
+    ".keystore",
+    ".kdb",
+    ".kdbx",
+    ".ovpn",
+    ".kubeconfig",
+    ".tfstate",
+    ".tfvars",
+    ".tfvars.json",
+];
+
+const BACKUP_SUFFIXES: &[&str] = &[
+    "~", ".bak", ".backup", ".old", ".orig", ".save", ".swp", ".swo",
+];
+
+/// Windows resolves `GIT~1` to `.git` and `ENV~1.LOC` to `.env.local`, so a generated short name can
+/// hide any protected name.
+fn is_windows_short_name(name: &str) -> bool {
+    let (stem, extension) = name.split_once('.').unwrap_or((name, ""));
+    let Some((prefix, number)) = stem.rsplit_once('~') else {
+        return false;
+    };
+
+    (1..=6).contains(&prefix.chars().count())
+        && (1..=4).contains(&number.len())
+        && number.bytes().all(|byte| byte.is_ascii_digit())
+        && extension.chars().count() <= 3
+        && !extension.contains('.')
+}
+
+fn matches_sensitive_name(name: &str) -> bool {
+    SENSITIVE_DIRECTORIES.contains(&name)
+        || SENSITIVE_FILE_NAMES.contains(&name)
+        || SENSITIVE_SUFFIXES
+            .iter()
+            .any(|suffix| name.ends_with(suffix))
+        || (name.starts_with(".env") && !name.ends_with(".example"))
+        || (name.ends_with(".json")
+            && (name.contains("service-account")
+                || name.contains("service_account")
+                || name.contains("serviceaccount")
+                || name.contains("firebase-adminsdk")
+                || name.starts_with("client_secret")))
+}
+
+/// Mirrored by `src/lib/sensitive-files.ts`; `src/lib/sensitive-file-cases.json` keeps both in step.
 pub(crate) fn is_sensitive_file(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
+    // Windows drops trailing dots and spaces and treats `name:stream` as the same file.
+    let base = lower.split(':').next().unwrap_or(&lower);
+    let mut base = base.trim_end_matches([' ', '.']);
 
-    lower == ".env"
-        || (lower.starts_with(".env.") && !lower.ends_with(".example"))
-        || lower == ".npmrc"
-        || lower == ".netrc"
-        || lower == ".git-credentials"
-        || lower == ".pypirc"
-        || lower == "credentials.json"
-        || lower == "secrets.json"
-        || lower.ends_with(".pem")
-        || lower.ends_with(".key")
-        || lower.ends_with(".p12")
-        || lower.ends_with(".pfx")
-        || lower.ends_with(".p8")
-        || lower.ends_with(".jks")
-        || lower.ends_with(".kdbx")
-        || lower == "id_rsa"
-        || lower == "id_ed25519"
-        || lower == "id_ecdsa"
-        || lower == "id_dsa"
-        || matches!(lower.as_str(), ".git" | ".ssh" | ".aws" | ".gnupg")
+    if is_windows_short_name(base) {
+        return true;
+    }
+
+    loop {
+        if matches_sensitive_name(base) {
+            return true;
+        }
+
+        let Some(stripped) = BACKUP_SUFFIXES
+            .iter()
+            .find_map(|suffix| base.strip_suffix(suffix))
+            .filter(|stripped| !stripped.is_empty())
+        else {
+            return false;
+        };
+
+        // Vim swap files prepend a dot: `.id_rsa.swp` belongs to `id_rsa`.
+        if let Some(original) = stripped.strip_prefix('.') {
+            if matches_sensitive_name(original) {
+                return true;
+            }
+        }
+        base = stripped;
+    }
 }
 
 pub(crate) fn is_sensitive_component(name: &str) -> bool {
@@ -110,8 +219,24 @@ fn path_has_sensitive_component(path: &Path) -> bool {
     })
 }
 
-pub(crate) fn is_sensitive_path(path: &Path) -> bool {
-    path_has_sensitive_component(path)
+/// Checks a resolved path against its granted root. File-name rules apply below the root only, so a
+/// parent folder that happens to look like a file name does not block the whole project.
+pub(crate) fn is_sensitive_path(root: &Path, path: &Path) -> bool {
+    let canonical_root = dunce::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+    let Ok(relative) = path.strip_prefix(&canonical_root) else {
+        return true;
+    };
+
+    path_has_sensitive_component(relative)
+        || canonical_root
+            .components()
+            .any(|component| match component {
+                Component::Normal(segment) => {
+                    let name = segment.to_string_lossy().to_ascii_lowercase();
+                    SENSITIVE_DIRECTORIES.contains(&name.as_str())
+                }
+                _ => false,
+            })
 }
 
 pub(crate) fn is_sensitive_relative_path(relative: &str) -> bool {
@@ -166,7 +291,7 @@ pub fn read_directory(root: &Path, relative: &str) -> CommandResult<DirectoryLis
         ));
     }
 
-    if is_sensitive_relative_path(relative) || is_sensitive_path(&directory) {
+    if is_sensitive_relative_path(relative) || is_sensitive_path(&canonical_root, &directory) {
         return Err(sensitive_file_error("listed"));
     }
 
@@ -191,8 +316,7 @@ pub fn read_directory(root: &Path, relative: &str) -> CommandResult<DirectoryLis
 
         if is_symlink {
             match dunce::canonicalize(entry.path()) {
-                Ok(resolved)
-                    if resolved.starts_with(&canonical_root) && !is_sensitive_path(&resolved) => {}
+                Ok(resolved) if !is_sensitive_path(&canonical_root, &resolved) => {}
                 _ => continue,
             }
         }
@@ -299,8 +423,7 @@ fn collect_tree_candidates(
 
         if is_symlink {
             match dunce::canonicalize(entry.path()) {
-                Ok(resolved)
-                    if resolved.starts_with(canonical_root) && !is_sensitive_path(&resolved) => {}
+                Ok(resolved) if !is_sensitive_path(canonical_root, &resolved) => {}
                 _ => continue,
             }
         }
@@ -401,7 +524,7 @@ pub fn list_directory_tree(
         ));
     }
 
-    if is_sensitive_relative_path(relative) || is_sensitive_path(&directory) {
+    if is_sensitive_relative_path(relative) || is_sensitive_path(&canonical_root, &directory) {
         return Err(sensitive_file_error("listed"));
     }
 
@@ -511,7 +634,7 @@ pub fn preview_file(
 
     let path = resolve_project_path(root, relative)?;
 
-    if is_sensitive_relative_path(relative) || is_sensitive_path(&path) {
+    if is_sensitive_relative_path(relative) || is_sensitive_path(root, &path) {
         return Err(sensitive_file_error("previewed"));
     }
 
@@ -552,7 +675,7 @@ pub fn read_file_range(
 
     let path = resolve_project_path(root, relative)?;
 
-    if is_sensitive_relative_path(relative) || is_sensitive_path(&path) {
+    if is_sensitive_relative_path(relative) || is_sensitive_path(root, &path) {
         return Err(sensitive_file_error("read"));
     }
 
@@ -761,7 +884,7 @@ pub fn read_attachment(
         ));
     }
 
-    if is_sensitive_path(&candidate) || is_sensitive_relative_path(&relative) {
+    if is_sensitive_path(&canonical_root, &candidate) || is_sensitive_relative_path(&relative) {
         return Err(sensitive_file_error("attached to messages"));
     }
 
@@ -1218,7 +1341,7 @@ fn search_files_with_scan_limit(
     let scope_input = options.path.as_deref().unwrap_or("");
     let directory = resolve_project_path(&canonical_root, scope_input)?;
 
-    if is_sensitive_relative_path(scope_input) || is_sensitive_path(&directory) {
+    if is_sensitive_relative_path(scope_input) || is_sensitive_path(&canonical_root, &directory) {
         return Err(sensitive_file_error("searched"));
     }
 
@@ -1830,6 +1953,15 @@ mod tests {
             );
         }
         assert!(is_sensitive_file("CREDENTIALS.JSON"));
+        let cases: serde_json::Value =
+            serde_json::from_str(include_str!("../../src/lib/sensitive-file-cases.json"))
+                .expect("shared sensitive name cases");
+        for (list, expected) in [("sensitive", true), ("allowed", false)] {
+            for name in cases[list].as_array().expect("case list") {
+                let name = name.as_str().expect("case name");
+                assert_eq!(is_sensitive_file(name), expected, "{name}");
+            }
+        }
         assert!(is_sensitive_file("MY.P8"));
         assert!(!is_sensitive_relative_path(".env.example"));
         assert!(!is_sensitive_relative_path("src/normal.txt"));
@@ -2465,5 +2597,25 @@ mod tests {
         let info = summarize_project(scanned_cap.path(), "Scanned").expect("summary");
         assert!(!info.top_level_truncated);
         assert!(info.top_level_entries.is_empty());
+    }
+
+    #[test]
+    fn parent_folder_names_do_not_block_a_project_but_credential_folders_do() {
+        let parent = tempdir().expect("parent");
+        let ordinary = parent.path().join("work.env").join("app");
+        let private = parent.path().join(".ssh").join("app");
+
+        for root in [&ordinary, &private] {
+            fs::create_dir_all(root).expect("root");
+            fs::write(root.join("main.txt"), "content").expect("file");
+        }
+
+        assert!(preview_file(&ordinary, "main.txt", None).is_ok());
+        assert_eq!(
+            preview_file(&private, "main.txt", None)
+                .expect_err("credential folder")
+                .code,
+            "sensitive_file"
+        );
     }
 }

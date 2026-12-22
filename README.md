@@ -22,7 +22,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Desktop shell: window config, strict CSP, minimal `core:default` capability set | Verified in dev and packaged app                                 |
 | Responsive workspace UI: sidebar, top bar, home, projects, chat shell, settings | Implemented                                                      |
 | Optional Context / Changes panel                                                | Implemented; Context, staged diffs, commands                     |
-| Design system: dark graphite tokens, ember accent, Inter + JetBrains Mono       | Implemented                                                      |
+| Design system: dark graphite tokens, ember for decisions, Inter + JetBrains Mono       | Implemented                                                      |
 | UI preferences (sidebar, panel, mode, reduced motion)                           | Persisted to `localStorage`                                      |
 | Keyboard shortcuts `Ctrl+B`, `Ctrl+Shift+B`, `Ctrl+N`, `Ctrl+,`                 | Implemented                                                      |
 | Composer with Ask / Edit / Agent selector                                       | Ask chat; Edit/Agent stage changes for review                    |
@@ -89,8 +89,12 @@ written to the OS credential vault and are never returned to the UI, SQLite, or 
 To chat: open a project, create or select a chat, choose a connected model, keep **Ask** mode active,
 and send. Responses stream into the thread and are persisted locally; Stop cancels, and failed or
 cancelled responses offer Retry. Use the paperclip to attach text files from the granted project
-(max 4 files, 32 KiB each); files outside the project are rejected. The Home composer links to
-Conversations, where chat history lives.
+(max 4 files, 32 KiB each); files outside the project are rejected. A task sent from Home opens a new
+chat and starts there. Chat history lives in the sidebar.
+
+In Edit and Agent mode, each proposed file change and command appears in the conversation with its
+diff or full command. **Approve** and **Apply** (or **Run**) are separate steps, and nothing touches
+the disk before both. The ember color marks only what needs your decision.
 
 ## Repository layout
 
@@ -176,8 +180,6 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Known limitations
 
-- The Home composer is an entry point that links to Conversations; streaming starts in the chat
-  surface where persisted history and attachments live.
 - Ask chat, Edit mode, and Agent mode are available. Edit/Agent changes are staged and require an
   explicit diff approval before they touch disk.
 - Attachments are text files from a granted project only, capped at 4 files / 32 KiB each. External
@@ -204,7 +206,8 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 Implemented now: BYOK keys live in the OS credential vault behind Rust commands and are never
 returned to the renderer; provider HTTP/SSE transport and error redaction run in Rust; Tauri exposes
-`core:default` plus `dialog:allow-open` for the folder/file picker only; project roots are
+`core:default` plus `dialog:allow-open` for the attachment picker only; adding a project and approving
+a command each need an answer in a system dialog opened by Rust; project roots are
 canonicalized and every file command revalidates relative paths; file access is read-only outside the staged-change flow;
 SQLite is reached only through typed Rust commands; staged writes and terminal commands require
 explicit user approval; command cwd is validated, environment is sanitized, output is capped, and
@@ -214,8 +217,14 @@ capped, and stored as snapshots only after the user picks them; the provider sys
 project files as untrusted. Chat messages and attachments stay local and are never sent to a Kloster
 backend. A strict CSP is configured; the dev window renders under the dev CSP, and the installed NSIS
 app loads Home, Projects, and Settings with no console/page errors under the production CSP. UI
-preferences contain no sensitive data. The Gemini API requires the key as a query parameter, so
-requests are never logged and provider error bodies are redacted.
+preferences contain no sensitive data. Provider keys travel only in request
+headers, redirects are refused, a key is never sent over plain http to another computer, and changing
+the endpoint server removes the stored key. The Git tab disables every program that a repository can
+configure. See [ADR-0012](docs/adr/0012-security-hardening-after-audit.md).
+
+Known gaps: the installer is unsigned; the local database is not encrypted (on Linux and macOS it is
+readable only by the current user); file-change approvals are confirmed in the app window, not in a
+system dialog; approved `git` commands still run with the repository's own Git configuration.
 
 Planned invariants (documented in [architecture](docs/architecture.md)): OS-level command isolation
 and hardened packaging. No sandboxing is claimed; commands are approved but run with the user's OS
@@ -233,7 +242,7 @@ privileges.
 | 5     | Context engine, planner, tool registry, agent loop, execution history      | Implemented; live-key QA pending |
 | 6     | Diff viewer, approvals, conflict detection                                 | Implemented (staged create/edit) |
 | 7     | Controlled terminal, git, test execution                                   | Implemented; live QA pending     |
-| 8     | Cross-platform release, security and performance hardening                 | In progress; Windows installer   |
+| 8     | Cross-platform release, security and performance hardening                 | In progress; audit fixes done    |
 | Later | FastAPI managed-model backend (optional, BYOK unaffected)                  | Planned                          |
 
 Detailed acceptance criteria and next tasks: [docs/roadmap.md](docs/roadmap.md).

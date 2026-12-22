@@ -148,6 +148,84 @@ describe("DiffPreview", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("numbers removed lines by the old file and other lines by the new file", () => {
+    const { container } = render(
+      <DiffPreview
+        relativePath="src/main.ts"
+        changeKind="modify"
+        baseContent={"one\ntwo\nthree\n"}
+        proposedContent={"one\n2a\n2b\nthree\n"}
+      />,
+    );
+
+    const numbers = [...container.querySelectorAll("[data-line]")].map((node) => [
+      node.getAttribute("data-line"),
+      node.nextElementSibling?.nextElementSibling?.textContent,
+    ]);
+    expect(numbers).toEqual([
+      ["1", "one"],
+      ["2", "two"],
+      ["2", "2a"],
+      ["3", "2b"],
+      ["4", "three"],
+    ]);
+  });
+
+  it("folds unchanged stretches with their size in view and opens them in place", async () => {
+    const user = userEvent.setup();
+    const lines = Array.from({ length: 40 }, (_, index) => `line ${index + 1}`);
+    const changed = lines.map((line, index) => (index === 4 || index === 34 ? `${line}!` : line));
+
+    render(
+      <DiffPreview
+        relativePath="src/main.ts"
+        changeKind="modify"
+        baseContent={lines.join("\n")}
+        proposedContent={changed.join("\n")}
+      />,
+    );
+
+    expect(screen.getByText("line 5!")).toBeInTheDocument();
+    expect(screen.getByText("line 35!")).toBeInTheDocument();
+    expect(screen.getByText("line 8")).toBeInTheDocument();
+    expect(screen.queryByText("line 9")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Show 23 unchanged lines" }));
+
+    expect(screen.getByText("line 9")).toBeInTheDocument();
+    expect(screen.getByText("line 31")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /unchanged lines/ })).not.toBeInTheDocument();
+  });
+
+  it("never folds a changed line", () => {
+    const proposed = Array.from({ length: 200 }, (_, index) => `added ${index + 1}`).join("\n");
+
+    render(
+      <DiffPreview
+        relativePath="src/new.ts"
+        changeKind="create"
+        baseContent={null}
+        proposedContent={proposed}
+      />,
+    );
+
+    expect(screen.getAllByText(/^added \d+$/)).toHaveLength(200);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("says so when the texts are the same", () => {
+    render(
+      <DiffPreview
+        relativePath="src/main.ts"
+        changeKind="modify"
+        baseContent={"same\n"}
+        proposedContent={"same\n"}
+      />,
+    );
+
+    expect(screen.getByText("No textual difference.")).toBeInTheDocument();
+  });
+
   it("truncates long diffs after 1,500 lines", () => {
     const proposed = Array.from({ length: 1_505 }, (_, index) => `line ${index + 1}`).join("\n");
 

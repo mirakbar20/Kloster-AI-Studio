@@ -1425,3 +1425,146 @@ async fn sse_transport_disconnect_mid_body_maps_to_provider_stream_error() {
         "The provider stream was interrupted before completion."
     );
 }
+
+/// Answers each connection with one raw response and returns the raw request text.
+fn spawn_raw_server(responses: Vec<Vec<u8>>) -> (String, mpsc::Receiver<String>) {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind raw server");
+    let address = listener.local_addr().expect("raw server address");
+    let (sender, receiver) = mpsc::channel();
+
+    thread::spawn(move || {
+        for response in responses {
+            let (mut stream, _) = listener.accept().expect("accept raw connection");
+            let mut request = Vec::new();
+            let mut buffer = [0_u8; 4096];
+            while find_header_end(&request).is_none() {
+                let read = stream.read(&mut buffer).expect("read raw request");
+                if read == 0 {
+                    break;
+                }
+                request.extend_from_slice(&buffer[..read]);
+            }
+            let _ = sender.send(String::from_utf8_lossy(&request).into_owned());
+            // The client may stop reading once a limit is reached.
+            let _ = stream.write_all(&response);
+        }
+    });
+
+    (format!("http://{address}"), receiver)
+}
+
+fn ok_response(body: &[u8]) -> Vec<u8> {
+    let mut response = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    )
+    .into_bytes();
+    response.extend_from_slice(body);
+    response
+}
+
+#[tokio::test]
+async fn redirects_never_carry_a_key_or_prompt_to_another_address() {
+    let http = crate::ai::AiRuntime::new().expect("runtime").http;
+    let key = SecretString::from(TEST_KEY.to_string());
+
+    for provider in [
+        ProviderId::OpenaiCompatible,
+        ProviderId::Anthropic,
+        ProviderId::Google,
+    ] {
+        let (other, other_requests) = spawn_raw_server(vec![ok_response(b"{\"data\":[]}"); 2]);
+        let redirect = format!(
+            "HTTP/1.1 307 Temporary Redirect\r\nLocation: {}/v1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            other.replace("127.0.0.1", "localhost")
+        )
+        .into_bytes();
+        let (base_url, _requests) = spawn_raw_server(vec![redirect.clone(), redirect]);
+
+        let models = crate::ai::catalog::fetch_models(&http, provider, &base_url, Some(&key))
+            .await
+            .expect_err("model list redirect");
+        assert_eq!(models.code, "provider_redirect_blocked");
+
+        let chat = stream_chat(
+            &http,
+            &request_for(provider, vec![user_message("private prompt")], None),
+            &base_url,
+            Some(&key),
+            &Cancellation::new(),
+            |_| Ok(()),
+        )
+        .await
+        .expect_err("chat redirect");
+        assert_eq!(chat.code, "provider_redirect_blocked");
+        assert!(
+            other_requests.try_recv().is_err(),
+            "{provider:?} followed a redirect"
+        );
+    }
+}
+
+#[tokio::test]
+async fn gemini_key_travels_in_a_header_and_not_in_the_address() {
+    let http = crate::ai::AiRuntime::new().expect("runtime").http;
+    let key = SecretString::from(TEST_KEY.to_string());
+    let (base_url, requests) = spawn_raw_server(vec![
+        ok_response(b"{\"models\":[]}"),
+        ok_response(b"{\"candidates\":[]}"),
+    ]);
+
+    crate::ai::catalog::fetch_models(&http, ProviderId::Google, &base_url, Some(&key))
+        .await
+        .expect("model list");
+    let _ = stream_chat(
+        &http,
+        &request_for(
+            ProviderId::Google,
+            vec![user_message("hi")],
+            Some(tool_definitions()),
+        ),
+        &base_url,
+        Some(&key),
+        &Cancellation::new(),
+        |_| Ok(()),
+    )
+    .await;
+
+    for _ in 0..2 {
+        let request = requests
+            .recv_timeout(Duration::from_secs(5))
+            .expect("captured request");
+        let (request_line, headers) = request.split_once("\r\n").expect("request line");
+        assert!(!request_line.contains(TEST_KEY), "{request_line}");
+        assert!(headers.contains(&format!("x-goog-api-key: {TEST_KEY}")));
+    }
+}
+
+#[tokio::test]
+async fn oversized_provider_responses_are_refused() {
+    let http = crate::ai::AiRuntime::new().expect("runtime").http;
+    let oversized = ok_response(&vec![b' '; 16 * 1024 * 1024 + 1]);
+    let (base_url, _requests) = spawn_raw_server(vec![oversized.clone(), oversized]);
+
+    let models =
+        crate::ai::catalog::fetch_models(&http, ProviderId::OpenaiCompatible, &base_url, None)
+            .await
+            .expect_err("model list");
+    assert_eq!(models.code, "provider_response_too_large");
+
+    let chat = stream_chat(
+        &http,
+        &request_for(
+            ProviderId::OpenaiCompatible,
+            vec![user_message("hi")],
+            Some(tool_definitions()),
+        ),
+        &base_url,
+        None,
+        &Cancellation::new(),
+        |_| Ok(()),
+    )
+    .await
+    .expect_err("chat body");
+    assert_eq!(chat.code, "provider_response_too_large");
+}

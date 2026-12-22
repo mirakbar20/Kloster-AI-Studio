@@ -85,8 +85,8 @@ flowchart LR
 
 ### Application services
 
-- **Projects/files/chats (Phase 2):** typed `invoke` wrappers for the Rust commands. The folder
-  picker returns a path only; Rust canonicalizes and stores the grant. File services pass a project
+- **Projects/files/chats (Phase 2):** typed `invoke` wrappers for the Rust commands. Rust
+  opens the folder picker itself, then canonicalizes and stores the grant. File services pass a project
   id plus a relative path; Rust reloads the grant and revalidates containment on every call.
 - **AI protocol (Phase 3):** `packages/ai-protocol` exports provider IDs, conservative capability
   metadata, `StreamRequest`, `ChatMessage`, `AiEvent`, model catalog, and provider status types. The
@@ -106,8 +106,10 @@ flowchart LR
 
 ### Native host — `apps/desktop/src-tauri`
 
-- Project grants: the dialog plugin is limited to `dialog:allow-open`; `add_project` requires an
-  absolute path, canonicalizes it with `dunce`, rejects non-directories, and stores it uniquely.
+- Project grants: `add_project` takes no path. It opens the system folder dialog from Rust,
+  canonicalizes the chosen folder with `dunce`, rejects non-directories, and stores it uniquely, so
+  the renderer cannot grant itself a folder. The renderer's own dialog permission is limited to
+  `dialog:allow-open`, used by the attachment picker.
 - Filesystem access stays behind Rust commands. Each call takes a project id and relative path,
   rejects absolute/traversal/root components, canonicalizes the candidate, and requires it to stay
   within the granted canonical root. Symlinks that escape are rejected. Phase 2 is read-only:
@@ -158,20 +160,21 @@ and are never returned to the renderer; provider transport and error redaction r
 exposes `core:default` plus `dialog:allow-open`; a strict CSP is configured. The native dev window
 renders under the configured dev CSP, and the installed NSIS app loads Home, Projects, and Settings
 with no console/page errors under the production CSP; axe reports zero WCAG 2.2 A/AA violations on
-those views. Gemini's official API takes the key as a query parameter, so request URLs are never
-logged and provider error bodies are redacted.
+those views. Provider keys travel only in request headers, redirects are refused, response sizes are
+capped, and provider error bodies are redacted (ADR-0012).
 macOS/Linux vault stores are wired through `keyring` but only the Windows round-trip has been verified.
 
 Release hardening still requires code signing, macOS/Linux packaging validation, and OS-level command
 isolation. The Windows installer is unsigned; commands are approved but run with the user's OS
 privileges; no sandboxing is claimed until implemented and tested.
 
-**Approval boundary limitation:** Agent tools are staging-only and cannot apply changes or execute
-commands. Native `apply_staged_change` and `approve_terminal_command` IPC commands accept pending
-IDs without a cryptographic or out-of-process proof that a human clicked the approval UI. CSP and safe
-Markdown rendering reduce the renderer attack surface, but a compromised renderer with IPC access
-could call those commands directly; renderer-originated approval calls do not prove human intent.
-An out-of-process/native approval confirmation remains future hardening.
+**Approval boundary:** Agent tools are staging-only and cannot apply changes or execute commands.
+Approving a command (`approve_durable_command`, `approve_terminal_command`) and granting a folder
+(`add_project`) also need an answer in an operating-system dialog that the Rust host opens, so a
+compromised renderer cannot approve a command or add a project alone (ADR-0012). File approvals
+(`apply_staged_change`, `approve_durable_operation`) still rely on the renderer:
+a compromised renderer with IPC access could apply a staged file change inside a granted project.
+Path, sensitive-file, and base-hash checks apply to it, but it does not prove that a person clicked.
 
 ## Persistence schema (implemented in Phases 2–7)
 
@@ -539,19 +542,22 @@ serialize active mutations per project across chats (`workspace_mutation_busy`) 
 
 React Query hooks (`useDurableAttention`, `useDurableRunTimeline`, `useActiveDurableRun`,
 `mergeDurableRunIntoCache`) treat native state as authoritative, poll only while active/unresolved,
-merge run versions safely, and invalidate after workflow actions. Chat renders a durable activity
-card (status/phase, informational recorded plan, step/tool/context budgets, pending blockers,
-bounded timeline, summary/error, cancelled/failed/interrupted notices, native-confirmed Cancel run)
-and hydrates from persisted state on reload even with the Agent panel closed. Attention banners,
-Agent-tab/Changes/Commands badges, and durable-aware Changes/Commands notices make pending reviews
-discoverable from the default UI without auto-opening the panel or showing a misleading empty
-state. Resumed runs join shared active state, disable sending, and expose Cancel. Durable file ops
+merge run versions safely, and invalidate after workflow actions. Chat places the run in the
+conversation, between the message that started it and the answer that followed: one status line, one
+card with every proposed change and command, and a closed Details section (informational recorded
+plan, step/tool/context budgets, bounded timeline, model-reported summary). It hydrates from
+persisted state on reload even with the Agent panel closed. Decisions are taken in the card through
+the same native commands as the Agent panel (`useFileOperationActions`, `useCommandActions`):
+approval and execution stay two calls, and the second click of a double click is ignored so it cannot
+do both. Unknown command outcomes are recorded in the Agent panel. Home lists chats that wait for the
+user from `list_durable_attention`; Agent-tab/Changes/Commands badges and durable-aware
+Changes/Commands notices remain. Resumed runs join shared active state, disable sending, and expose Cancel. Durable file ops
 reuse line-diff `DiffPreview` with raw-patch fallback; durable commands reuse `parseTestSummary`.
-Home-to-Chat mode is preserved, New task opens a fresh draft, provider/model status is derived from
+Home hands its draft to Chat in memory (`taskDraft`, never persisted), where it is sent once in a new
+chat. Home-to-Chat mode is preserved, New task opens a fresh draft, provider/model status is derived from
 actual configuration, and stale Phase/read-only labels are removed. No schema migration was needed.
 
-Remaining limitations: workflow projection is bounded/derived and refreshes by polling; Chat still
-does not execute new agent runs from the Home surface (honest CTA into Chat); structured plan
+Remaining limitations: workflow projection is bounded/derived and refreshes by polling; structured plan
 revisions/replanning, project intelligence, patch-engine rewrite, verification loop, Ask project
 context, token-window budgeting and release hardening remain deferred.
 ## Evidence-based verification diagnostics and truthful completion (Agent 0.2.5.1)
@@ -781,3 +787,6 @@ local-first.
   approval, atomic apply, and hash-based conflict detection.
 - [ADR-0010](adr/0010-controlled-terminal-commands.md) — proposed terminal commands, explicit
   approval, sanitized argv execution, output/timeout/cancel, and command history.
+- [ADR-0011](adr/0011-read-only-git-inspection.md) — fixed read-only Git status and diff panel.
+- [ADR-0012](adr/0012-security-hardening-after-audit.md) — native approval dialogs, hardened Git
+  inspection, endpoint and transport rules, and the remaining known gaps.

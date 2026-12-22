@@ -114,7 +114,7 @@ function TreeEntry({ entry, depth, projectId, selectedPath, onSelectFile }: Tree
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
-          className="flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-xs text-ink-muted transition-colors hover:bg-white/[0.045] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50"
+          className="flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-xs text-ink-muted transition-colors hover:bg-white/[0.045] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60"
           style={indentStyle(depth)}
         >
           {expanded ? (
@@ -123,7 +123,7 @@ function TreeEntry({ entry, depth, projectId, selectedPath, onSelectFile }: Tree
             <ChevronRight className="size-3 shrink-0 text-ink-subtle" aria-hidden="true" />
           )}
           {expanded ? (
-            <FolderOpen className="size-3.5 shrink-0 text-accent/80" aria-hidden="true" />
+            <FolderOpen className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
           ) : (
             <Folder className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
           )}
@@ -157,15 +157,15 @@ function TreeEntry({ entry, depth, projectId, selectedPath, onSelectFile }: Tree
       onClick={() => onSelectFile(entry.relativePath)}
       aria-current={selected ? "true" : undefined}
       className={cn(
-        "flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50",
+        "flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60",
         selected
-          ? "bg-accent/10 text-foreground"
+          ? "bg-white/[0.06] text-foreground"
           : "text-ink-muted hover:bg-white/[0.045] hover:text-foreground",
       )}
       style={indentStyle(depth)}
     >
       <FileText
-        className={cn("size-3.5 shrink-0", selected ? "text-accent" : "text-ink-subtle")}
+        className={cn("size-3.5 shrink-0", selected ? "text-foreground" : "text-ink-subtle")}
         aria-hidden="true"
       />
       <span className="min-w-0 truncate">{entry.name}</span>
