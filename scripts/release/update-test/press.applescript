@@ -9,8 +9,10 @@ on run {wantedStep, wantedText}
 		set seenItems to {}
 		try
 			tell application "System Events" to tell (first application process whose bundle identifier is "ai.kloster.studio")
-				repeat with oneItem in (entire contents of window 1)
+				set allItems to entire contents of window 1
+				repeat with itemNumber from 1 to (count of allItems)
 					try
+						set oneItem to item itemNumber of allItems
 						set itemRole to role of oneItem
 						if itemRole is "AXButton" then
 							set itemNames to {description of oneItem, title of oneItem, name of oneItem}

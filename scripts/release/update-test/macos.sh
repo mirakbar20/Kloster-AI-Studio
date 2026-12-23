@@ -9,7 +9,8 @@ pictures=$4
 here=$(cd "$(dirname "$0")" && pwd)
 app="/Applications/Kloster AI Studio.app"
 data="$HOME/Library/Application Support/ai.kloster.studio"
-process="kloster-ai-studio"
+# macOS cuts the names of processes after 16 letters, so the whole path is looked for.
+process="^$app/Contents/MacOS/kloster-ai-studio"
 
 window() {
   osascript "$here/press.applescript" "$@" || {
@@ -34,11 +35,11 @@ window press "Skip for now"
 window press "Update to $version"
 screencapture -x "$pictures/before.png" || true
 created=$(stat -f %i "$data/kloster.db")
-old=$(pgrep -x "$process")
+old=$(pgrep -f "$process")
 window press "Update and restart"
 
 for _ in $(seq 60); do
-  now=$(pgrep -x "$process" || true)
+  now=$(pgrep -f "$process" || true)
   [ "$(installed)" = "$version" ] && [ -n "$now" ] && [ "$now" != "$old" ] && break
   sleep 1
 done
