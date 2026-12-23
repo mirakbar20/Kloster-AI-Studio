@@ -1,3 +1,4 @@
+use super::turns::ProviderTurn;
 use crate::error::CommandResult;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -174,7 +175,6 @@ pub struct ChatMessage {
 #[serde(rename_all = "camelCase")]
 pub struct GenerationSettings {
     pub max_tokens: Option<u32>,
-    pub temperature: Option<f32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -187,13 +187,57 @@ pub struct StreamRequest {
     pub settings: Option<GenerationSettings>,
     #[serde(default)]
     pub tools: Option<Vec<ToolDefinition>>,
+    /// Filled in by the native host from its own records, never by the caller.
+    #[serde(skip)]
+    pub provider_turns: Vec<ProviderTurn>,
 }
 
 impl StreamRequest {
+    pub(crate) fn has_tools(&self) -> bool {
+        self.tools.as_ref().is_some_and(|tools| !tools.is_empty())
+    }
+
     pub fn validate(&self) -> CommandResult<()> {
         crate::context_budget::validate_request_basics(self)?;
         crate::context_budget::validate_request_budget(self, None)?;
         Ok(())
+    }
+}
+
+/// How an answer ended, whatever name the provider has for it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AnswerEnd {
+    #[default]
+    Complete,
+    Cancelled,
+    /// The answer stopped at a length limit, so its text or last tool call is unfinished.
+    CutOff,
+    /// The model or the provider's safety system declined to answer.
+    Refused,
+    /// The model wrote a tool call that the provider could not read.
+    Invalid,
+}
+
+impl AnswerEnd {
+    pub fn from_stop_reason(reason: Option<&str>) -> Self {
+        match reason.unwrap_or_default() {
+            "cancelled" => Self::Cancelled,
+            "length"
+            | "max_tokens"
+            | "MAX_TOKENS"
+            | "max_output_tokens"
+            | "model_context_window_exceeded" => Self::CutOff,
+            "refusal" | "content_filter" | "SAFETY" | "RECITATION" | "LANGUAGE" | "BLOCKLIST"
+            | "PROHIBITED_CONTENT" | "SPII" => Self::Refused,
+            "schema_enforcement_failed"
+            | "MALFORMED_FUNCTION_CALL"
+            | "MALFORMED_RESPONSE"
+            | "UNEXPECTED_TOOL_CALL"
+            | "TOO_MANY_TOOL_CALLS"
+            | "MISSING_THOUGHT_SIGNATURE" => Self::Invalid,
+            _ => Self::Complete,
+        }
     }
 }
 
@@ -213,6 +257,7 @@ pub enum AiEvent {
     },
     Completed {
         stop_reason: Option<String>,
+        end: AnswerEnd,
         #[serde(default)]
         tool_calls: Vec<ToolCall>,
     },
@@ -227,7 +272,11 @@ pub struct StreamOutcome {
     pub stop_reason: Option<String>,
     pub input_tokens: Option<u64>,
     pub output_tokens: Option<u64>,
+    pub end: AnswerEnd,
     pub tool_calls: Vec<ToolCall>,
+    pub provider_turn: Option<ProviderTurn>,
+    /// The provider refused the recorded turns, so the answer was made without them.
+    pub replay_rejected: bool,
 }
 
 #[cfg(test)]
@@ -248,6 +297,7 @@ mod tests {
             system_instructions: None,
             settings: None,
             tools: None,
+            provider_turns: Vec::new(),
         }
     }
 
@@ -272,23 +322,68 @@ mod tests {
                 tool_call_id: None,
                 tool_name: None,
             };
-            65
+            crate::context_budget::MAX_MESSAGES + 1
         ];
         assert_eq!(too_many.validate().unwrap_err().code, "invalid_request");
 
         let mut settings = request();
         settings.settings = Some(GenerationSettings {
             max_tokens: Some(0),
-            temperature: Some(0.5),
         });
         assert_eq!(settings.validate().unwrap_err().code, "invalid_request");
+    }
 
-        let mut temperature = request();
-        temperature.settings = Some(GenerationSettings {
-            max_tokens: Some(64),
-            temperature: Some(3.0),
-        });
-        assert_eq!(temperature.validate().unwrap_err().code, "invalid_request");
+    #[test]
+    fn settings_saved_by_older_versions_still_load() {
+        let settings: GenerationSettings =
+            serde_json::from_value(serde_json::json!({ "maxTokens": 2048, "temperature": 0.2 }))
+                .expect("older settings");
+        assert_eq!(settings.max_tokens, Some(2_048));
+    }
+
+    #[test]
+    fn a_caller_cannot_supply_provider_turns() {
+        let value: StreamRequest = serde_json::from_value(serde_json::json!({
+            "provider": "google",
+            "model": "model-1",
+            "messages": [{ "role": "user", "content": "hello" }],
+            "providerTurns": [{
+                "provider": "google", "model": "model-1", "callIds": ["a"], "items": []
+            }]
+        }))
+        .expect("request");
+        assert!(value.provider_turns.is_empty());
+    }
+
+    #[test]
+    fn recognizes_how_each_provider_reports_an_unfinished_answer() {
+        for reason in ["length", "max_tokens", "MAX_TOKENS", "max_output_tokens"] {
+            assert_eq!(
+                AnswerEnd::from_stop_reason(Some(reason)),
+                AnswerEnd::CutOff,
+                "{reason}"
+            );
+        }
+        for reason in ["refusal", "content_filter", "SAFETY"] {
+            assert_eq!(
+                AnswerEnd::from_stop_reason(Some(reason)),
+                AnswerEnd::Refused,
+                "{reason}"
+            );
+        }
+        assert_eq!(
+            AnswerEnd::from_stop_reason(Some("MALFORMED_FUNCTION_CALL")),
+            AnswerEnd::Invalid
+        );
+        for reason in [
+            None,
+            Some("stop"),
+            Some("end_turn"),
+            Some("tool_use"),
+            Some("STOP"),
+        ] {
+            assert_eq!(AnswerEnd::from_stop_reason(reason), AnswerEnd::Complete);
+        }
     }
 
     #[test]
@@ -308,6 +403,15 @@ mod tests {
         assert_eq!(usage["type"], "usage");
         assert_eq!(usage["inputTokens"], 2);
         assert_eq!(usage["outputTokens"], 3);
+
+        let completed = serde_json::to_value(AiEvent::Completed {
+            stop_reason: Some("max_tokens".to_string()),
+            end: AnswerEnd::CutOff,
+            tool_calls: Vec::new(),
+        })
+        .expect("serialize completion");
+        assert_eq!(completed["end"], "cut_off");
+        assert_eq!(completed["stopReason"], "max_tokens");
     }
 
     #[test]

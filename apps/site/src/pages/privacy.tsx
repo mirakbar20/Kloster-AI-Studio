@@ -192,7 +192,9 @@ export function PrivacyPage({ site }: { site: SiteConfig }) {
       <ul>
         <li>
           <strong>On your computer:</strong> chats, proposed changes, and command output are in a
-          local database that is not encrypted. Your provider keys are in the credential store of
+          local database that is not encrypted. While a run is open, the database also holds the
+          working notes that the provider expects back; they are deleted when the run ends. Your
+          provider keys are in the credential store of
           your system.
         </li>
         <li>

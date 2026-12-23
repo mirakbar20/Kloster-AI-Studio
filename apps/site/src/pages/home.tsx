@@ -13,13 +13,13 @@ const modes = [
   {
     name: "Edit",
     example: "Add a loading state to the orders page.",
-    reads: "Looks through the project folder, in up to four rounds.",
+    reads: "Looks through the project folder, in up to ten rounds.",
     proposes: "Proposes file changes and commands.",
   },
   {
     name: "Agent",
     example: "Move the date helpers into one file and keep all imports working.",
-    reads: "Plans first, then works through the project in up to six rounds.",
+    reads: "Plans first, then works through the project in up to 25 rounds.",
     proposes: "Proposes file changes and commands.",
   },
 ];

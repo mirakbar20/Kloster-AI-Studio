@@ -42,6 +42,8 @@ export interface AgentModelResponse {
   text: string;
   toolCalls?: AgentModelToolCall[];
   responseId?: string;
+  /** The answer stopped at its length limit, so it is not finished. */
+  cutOff?: boolean;
 }
 
 export interface AgentModelMessage {

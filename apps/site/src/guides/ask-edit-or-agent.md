@@ -16,14 +16,14 @@ You can attach up to four text files from the project, each up to 32 KB. The mod
 
 In Edit mode the model can also look around. It can list files, search, and read parts of files inside the project folder. Then it proposes changes, and it can propose a command such as a test run.
 
-A run in this mode is short: up to four rounds with the model and eight tool calls. That suits work that you could describe in one sentence:
+A run in this mode is short: up to ten rounds with the model and 40 tool calls. That suits work that you could describe in one sentence:
 
 - "Add a loading state to the orders page."
 - "Rename this option and update every place that uses it."
 
 ## Agent: work with several steps
 
-Agent mode has the same tools and more room: up to six rounds and twenty tool calls. The model starts with a short plan, which you can read under **Details** in the conversation.
+Agent mode has the same tools and more room: up to 25 rounds and 100 tool calls. The model starts with a short plan, which you can read under **Details** in the conversation.
 
 Use it when the model has to find something out before it can start:
 
@@ -42,9 +42,11 @@ If you are not sure, start with Ask. It uses the fewest tokens, and the answer o
 
 ## What happens when you send
 
-In Ask mode, the answer appears word by word and you can stop it at any time. A stopped or failed answer has a **Retry** button.
+In Ask mode, the answer appears word by word and you can stop it at any time. A stopped or failed answer has a **Retry** button. An answer that reached its length limit says so and has a **Continue the answer** button.
 
 In Edit and Agent mode, the run appears in the conversation. When it needs a decision, you see a card with every proposed file and command. **Approve** and **Apply** are separate for files, and **Approve** and **Run** are separate for commands. When nothing is left to decide, **Continue** hands the results back to the model.
+
+A run that uses up its rounds or tool calls pauses. The app tells you how many more **Continue** allows, and you decide whether the work so far is worth it.
 
 You can close the app while a run is waiting. The next time you open it, Home lists the chat under **Waiting for you**.
 

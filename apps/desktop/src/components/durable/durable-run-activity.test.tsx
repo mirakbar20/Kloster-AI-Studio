@@ -733,4 +733,35 @@ describe("DurableRunActivity", () => {
     expect(screen.getByText("Waiting for the model")).toBeInTheDocument();
     expect(mocks.mergeDurableRunIntoCache).toHaveBeenCalledWith(expect.anything(), stillRunning);
   });
+
+  it("says what continuing allows when a run stopped at its limit", async () => {
+    const onContinue = vi.fn();
+    const run = makeRun({
+      status: "interrupted",
+      errorCode: "step_limit_reached",
+      error: "The task used its limit of 25 steps without finishing.",
+      stepsUsed: 25,
+      toolCallsUsed: 40,
+      loopLimits: {
+        maxSteps: 25,
+        maxContextChars: 120_000,
+        maxToolCalls: 100,
+        toolTimeoutMs: 30_000,
+        maxDuplicateToolCalls: 3,
+        requirePlan: true,
+      },
+    });
+
+    renderWithProviders(<DurableRunActivity run={run} onContinue={onContinue} />);
+
+    expect(screen.getByText("Stopped at its limit")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The task used its 25 steps. Continue allows up to 25 more steps and 100 more tool calls.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/step_limit_reached/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onContinue).toHaveBeenCalledWith(run);
+  });
 });

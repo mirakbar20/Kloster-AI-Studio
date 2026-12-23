@@ -6,13 +6,14 @@ use sha2::{Digest, Sha256};
 
 pub const MAX_SYSTEM_CHARS: usize = 32_000;
 pub const MAX_TOOLS_CHARS: usize = 32_000;
+pub const MAX_MESSAGES: usize = 400;
 pub const MAX_MESSAGES_CHARS: usize = 200_000;
 pub const MAX_SINGLE_MESSAGE_CHARS: usize = 100_000;
 pub const MAX_ENVELOPE_CHARS: usize = 264_000;
 pub const MIN_DURABLE_CHARS: usize = 8_000;
 pub const MAX_DURABLE_CHARS: usize = 200_000;
 #[allow(dead_code)]
-pub const DEFAULT_DURABLE_CHARS: usize = 60_000;
+pub const DEFAULT_DURABLE_CHARS: usize = 120_000;
 
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
@@ -352,10 +353,10 @@ pub(crate) fn validate_request_basics(request: &StreamRequest) -> CommandResult<
         ));
     }
 
-    if request.messages.is_empty() || request.messages.len() > 64 {
+    if request.messages.is_empty() || request.messages.len() > MAX_MESSAGES {
         return Err(CommandError::new(
             "invalid_request",
-            "A request needs between 1 and 64 messages.",
+            format!("A request needs between 1 and {MAX_MESSAGES} messages."),
         ));
     }
 
@@ -378,15 +379,6 @@ pub(crate) fn validate_request_basics(request: &StreamRequest) -> CommandResult<
                 return Err(CommandError::new(
                     "invalid_request",
                     "maxTokens must be between 1 and 32768.",
-                ));
-            }
-        }
-
-        if let Some(temperature) = settings.temperature {
-            if !(0.0..=2.0).contains(&temperature) {
-                return Err(CommandError::new(
-                    "invalid_request",
-                    "temperature must be between 0 and 2.",
                 ));
             }
         }
@@ -445,6 +437,7 @@ mod tests {
                     }),
                 },
             ]),
+            provider_turns: Vec::new(),
             messages: vec![
                 message(
                     ChatRole::User,
@@ -497,6 +490,7 @@ mod tests {
             system_instructions: None,
             settings: None,
             tools: None,
+            provider_turns: Vec::new(),
         }
     }
 

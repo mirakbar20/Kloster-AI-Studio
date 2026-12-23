@@ -1,6 +1,7 @@
 import {
   AGENT_CONTROL_TOOL_DEFINITIONS,
   AGENT_TOOL_DEFINITIONS,
+  CONTEXT_LIMITS,
   buildAgentSystemPrompt,
   compactDurableMessages,
   renderProjectContextSnapshot,
@@ -9,6 +10,7 @@ import {
   type ContextBudgetMessage,
 } from "@kloster/agent-core";
 import type { ProviderId, SelectedModel, ToolDefinition } from "@kloster/ai-protocol";
+import { ANSWER_TOKENS } from "@/lib/answer-end";
 import { buildDurableContextSnapshot } from "@/services/agent-context";
 import { createAgentModelCaller, providerErrorCode } from "@/services/agent-model";
 import {
@@ -26,16 +28,15 @@ import {
   resumeAgentRun,
   startDurableCompletionStream,
 } from "@/services/durable-agent";
+import { limitExtension, loopLimitsForMode } from "@/services/run-limits";
 import { toErrorMessage } from "@/services/tauri";
 import type {
   CommitModelResponseInput,
   DurableAgentRun,
   DurableCommitResult,
   DurableJsonActionInput,
-  DurableLoopLimits,
   DurableModelAllocation,
   DurableModelAttempt,
-  DurableModelSettings,
   DurableResponseOutcome,
   DurableResumeResult,
   DurableRunStatus,
@@ -66,8 +67,6 @@ export interface DurableAgentRunnerResult {
 type DurableJsonInvocationKind = "plan" | "tool" | "finish";
 
 export interface DurableClassificationContext {
-  toolCallsUsed: number;
-  maxToolCalls: number;
   nonFinalFailures: number;
   parseFailures?: number;
 }
@@ -82,25 +81,14 @@ export interface DurableModelResponseClassification {
 
 const AGENT_PROVIDER_TOOLS = [...AGENT_TOOL_DEFINITIONS, ...AGENT_CONTROL_TOOL_DEFINITIONS];
 const ALLOWED_JSON_TOOLS = new Set(AGENT_TOOL_DEFINITIONS.map((tool) => tool.name));
-const DURABLE_MODEL_SETTINGS: DurableModelSettings = { maxTokens: 2_048, temperature: 0.2 };
 export const MAX_SUPPORTED_NATIVE_TOOL_CALLS = 8;
 export const MAX_PROVIDER_NATIVE_TOOL_CALLS = 32;
 export const LEASE_HEARTBEAT_INTERVAL_MS = 15_000;
+const LIMIT_ERROR_CODES = new Set(["step_limit_reached", "tool_limit_reached"]);
 const MAX_RECOVERY_ATTEMPTS = 2;
 const MAX_PLAN_STEPS = 12;
 const MAX_PLAN_STEP_CHARS = 300;
 const MAX_FINISH_SUMMARY_CHARS = 8_000;
-
-function loopLimitsForMode(mode: "edit" | "agent"): DurableLoopLimits {
-  return {
-    maxSteps: mode === "edit" ? 4 : 6,
-    maxContextChars: 60_000,
-    maxToolCalls: mode === "edit" ? 8 : 20,
-    toolTimeoutMs: 30_000,
-    maxDuplicateToolCalls: 3,
-    requirePlan: true,
-  };
-}
 
 function resultFor(
   run: DurableAgentRun,
@@ -299,7 +287,7 @@ export function classifyDurableModelResponse(
 
   const parsedCandidate = parseJsonCandidate(raw);
 
-  if (parsedCandidate.kind === "empty") {
+  if (response.cutOff || parsedCandidate.kind === "empty") {
     return {
       outcome: nonFinalOutcome(context.nonFinalFailures),
       toolCalls: null,
@@ -313,16 +301,6 @@ export function classifyDurableModelResponse(
   const action = candidate && typeof candidate.action === "string" ? candidate.action : null;
   const recognizedKind: DurableJsonInvocationKind | null =
     action === "plan" || action === "tool" || action === "finish" ? action : null;
-
-  if (recognizedKind && context.toolCallsUsed >= context.maxToolCalls) {
-    return {
-      outcome: "tool_budget_exhausted",
-      toolCalls: null,
-      jsonAction: null,
-      jsonInvocationKind: recognizedKind,
-      parseError: null,
-    };
-  }
 
   const parseFailure = (parseError: string): DurableModelResponseClassification => ({
     outcome: jsonParseOutcome(context),
@@ -675,6 +653,21 @@ async function driveDurableLoop(
     return result;
   };
 
+  const pauseAtLimit = async (limitError: unknown): Promise<DurableAgentRunnerResult> => {
+    stopHeartbeat();
+    try {
+      const paused = await getDurableAgentRun(currentRun.id);
+      if (paused?.status === "interrupted") {
+        currentRun = paused;
+        await emitDurableUpdate(options.onUpdate, paused);
+        return resultFor(paused, "paused", null);
+      }
+    } catch (error) {
+      return reconcileAfterError(error, "Could not load the paused agent run");
+    }
+    return reconcileAfterError(limitError, "Could not allocate the next model request");
+  };
+
   const finalizeCancellationResult = async (
     run: DurableAgentRun,
     uncertainMessage: string | null,
@@ -829,7 +822,8 @@ async function driveDurableLoop(
         messages: buildTranscriptMessages(currentRun, transcript),
         systemInstructions,
         tools: providerTools(),
-        maxContextChars: currentRun.loopLimits?.maxContextChars ?? 60_000,
+        maxContextChars:
+          currentRun.loopLimits?.maxContextChars ?? CONTEXT_LIMITS.defaultDurableChars,
       });
 
       if (!compacted.ok) {
@@ -866,7 +860,9 @@ async function driveDurableLoop(
         systemInstructions,
         fallbackSystemInstructions: systemInstructions,
         tools: providerTools(),
-        settings: currentRun.modelSettings ?? undefined,
+        settings: {
+          maxTokens: Math.max(currentRun.modelSettings?.maxTokens ?? 0, ANSWER_TOKENS),
+        },
         allowToolFallback: false,
         startStream: (request, onEvent) =>
           startDurableCompletionStream(
@@ -968,8 +964,6 @@ async function driveDurableLoop(
       }
 
       const classification = classifyDurableModelResponse(response, {
-        toolCallsUsed: currentRun.toolCallsUsed,
-        maxToolCalls: currentRun.loopLimits?.maxToolCalls ?? 20,
         nonFinalFailures: currentRun.nonFinalFailures,
         parseFailures: currentRun.parseFailures,
       });
@@ -982,6 +976,7 @@ async function driveDurableLoop(
         jsonAction: classification.jsonAction,
         jsonInvocationKind: classification.jsonInvocationKind,
         parseError: classification.parseError,
+        cutOff: response.cutOff ?? false,
       };
 
       let committed: DurableCommitResult;
@@ -1049,6 +1044,9 @@ async function driveDurableLoop(
         if (signal.aborted) {
           return await cancelNativeRun();
         }
+        if (LIMIT_ERROR_CODES.has(providerErrorCode(error) ?? "")) {
+          return await pauseAtLimit(error);
+        }
         return await reconcileAfterError(error, "Could not allocate the next model request");
       }
 
@@ -1085,7 +1083,7 @@ export async function runDurableProjectAgent(
     mode,
     provider: options.model.provider,
     modelId: options.model.model,
-    modelSettings: DURABLE_MODEL_SETTINGS,
+    modelSettings: { maxTokens: ANSWER_TOKENS },
     loopLimits: loopLimitsForMode(mode),
     contextSnapshot: projectContext,
   });
@@ -1119,17 +1117,18 @@ export async function runDurableProjectAgent(
   });
 }
 
+/** Continues a stopped run. A run that used up its limits may go on for one more allowance. */
 export async function resumeDurableProjectAgent(
-  runId: string,
-  expectedRunVersion: number,
+  stopped: DurableAgentRun,
   signal?: AbortSignal,
   onUpdate?: DurableRunnerUpdate,
   onError?: DurableRunnerError,
 ): Promise<DurableAgentRunnerResult> {
+  const runId = stopped.id;
   let resumed: DurableResumeResult;
 
   try {
-    resumed = await resumeAgentRun(runId, expectedRunVersion);
+    resumed = await resumeAgentRun(runId, stopped.runVersion, limitExtension(stopped));
   } catch (error) {
     const recoveryErrors: string[] = [];
     let actualRun: DurableAgentRun | null = null;

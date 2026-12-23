@@ -20,6 +20,7 @@ import type {
   DurableToolCallConsumption,
   DurableTranscriptMessage,
   LeaseToken,
+  LimitExtension,
 } from "@/types/durable-agent";
 
 export interface DurableCompletionStreamBinding {
@@ -236,8 +237,13 @@ export async function getDurableRunMessages(runId: string): Promise<DurableTrans
 export async function resumeAgentRun(
   runId: string,
   expectedRunVersion: number,
+  extension: LimitExtension | null = null,
 ): Promise<DurableResumeResult> {
-  return invokeDesktop<DurableResumeResult>("resume_agent_run", { runId, expectedRunVersion });
+  return invokeDesktop<DurableResumeResult>("resume_agent_run", {
+    runId,
+    expectedRunVersion,
+    extension,
+  });
 }
 
 export async function listDurableCommands(runId: string): Promise<DurableCommandSummary[]> {
@@ -330,9 +336,7 @@ export async function getDurableRunTimeline(runId: string): Promise<DurableRunTi
   return invokeDesktop<DurableRunTimeline>("get_durable_run_timeline", { runId });
 }
 
-export async function listDurableAttention(
-  projectId: string,
-): Promise<DurableAttentionSummary[]> {
+export async function listDurableAttention(projectId: string): Promise<DurableAttentionSummary[]> {
   return invokeDesktop<DurableAttentionSummary[]>("list_durable_attention", { projectId });
 }
 
@@ -341,10 +345,7 @@ export interface ChatRunActiveError {
   runStatus?: string;
 }
 
-function readNonEmptyString(
-  record: Record<string, unknown>,
-  key: string,
-): string | undefined {
+function readNonEmptyString(record: Record<string, unknown>, key: string): string | undefined {
   const value = record[key];
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }

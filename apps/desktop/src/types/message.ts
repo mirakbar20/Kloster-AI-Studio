@@ -1,6 +1,6 @@
 export type ChatMessageRole = "user" | "assistant";
 
-export type ChatMessageStatus = "complete" | "cancelled" | "error";
+export type ChatMessageStatus = "complete" | "truncated" | "cancelled" | "error";
 
 export interface MessageAttachment {
   name: string;

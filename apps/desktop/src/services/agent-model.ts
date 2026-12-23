@@ -12,6 +12,7 @@ import type {
   ToolCall,
   ToolDefinition,
 } from "@kloster/ai-protocol";
+import { ANSWER_TOKENS, unusableAnswer } from "@/lib/answer-end";
 import { startCompletionStream, type CompletionStreamHandle } from "@/services/ai";
 
 export interface AgentModelConfig {
@@ -85,7 +86,7 @@ function runCompletion(
       model: config.model,
       messages: toChatMessages(messages),
       systemInstructions,
-      settings: config.settings ?? { maxTokens: 2_048, temperature: 0.2 },
+      settings: config.settings ?? { maxTokens: ANSWER_TOKENS },
       ...(tools?.length ? { tools } : {}),
     };
 
@@ -94,12 +95,20 @@ function runCompletion(
       if (event.type === "text_delta") {
         text += event.text;
       } else if (event.type === "completed") {
-        finish(() =>
-          resolve({
-            text,
-            toolCalls: toAgentToolCalls(event.toolCalls),
-          }),
-        );
+        finish(() => {
+          const problem = unusableAnswer(event.end);
+          if (event.end === "cancelled") {
+            reject(new DOMException("Agent cancelled.", "AbortError"));
+          } else if (problem) {
+            reject(new Error(problem));
+          } else {
+            resolve({
+              text,
+              toolCalls: toAgentToolCalls(event.toolCalls),
+              ...(event.end === "cut_off" ? { cutOff: true } : {}),
+            });
+          }
+        });
       } else if (event.type === "error") {
         finish(() => {
           const failure = new Error(event.message) as Error & { code?: string };

@@ -1022,7 +1022,7 @@ describe("DurableWorkflowPanel", () => {
     await user.click(resumeButton);
 
     await waitFor(() => {
-      expect(mocks.resumeDurableProjectAgent).toHaveBeenCalledWith("run-1", 11);
+      expect(mocks.resumeDurableProjectAgent).toHaveBeenCalledWith(run);
     });
     const busyButton = await within(resumeSection).findByRole("button", { name: "Resuming…" });
     expect(busyButton).toBeDisabled();

@@ -150,8 +150,8 @@ fn parse_anthropic_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
             Some(ModelInfo {
                 id: id.to_string(),
                 display_name: display_name.to_string(),
-                context_window: None,
-                max_output_tokens: None,
+                context_window: model.get("max_input_tokens").and_then(Value::as_u64),
+                max_output_tokens: model.get("max_tokens").and_then(Value::as_u64),
                 supports_streaming: None,
                 chat_capable: None,
             })
@@ -288,12 +288,14 @@ mod tests {
     #[test]
     fn parses_anthropic_models() {
         let value: Value = serde_json::from_str(
-            r#"{"data":[{"id":"claude-sonnet","display_name":"Claude Sonnet"}]}"#,
+            r#"{"data":[{"id":"claude-sonnet","display_name":"Claude Sonnet","max_input_tokens":1000000,"max_tokens":128000}]}"#,
         )
         .expect("fixture");
         let models = parse_anthropic_models(&value).expect("parse");
         assert_eq!(models.len(), 1);
         assert_eq!(models[0].display_name, "Claude Sonnet");
+        assert_eq!(models[0].context_window, Some(1_000_000));
+        assert_eq!(models[0].max_output_tokens, Some(128_000));
     }
 
     #[test]

@@ -16,6 +16,7 @@ When you send a message, the app sends this to the provider you chose:
 - in Ask mode, your message, the earlier messages of the chat, and copies of the files that you attached
 - in Edit and Agent mode, your message, the names of the files that you attached, the project's name, a list of its top-level files, and every part of a file that the model asked to read
 - the results of your decisions: which changes were applied, and the output of commands that you ran
+- in Edit and Agent mode, notes that the model made for itself in earlier rounds of the same run. Most providers send them in a form that only they can read, and they expect them back. The app keeps them in its database until the run ends and then deletes them.
 
 The app opens a connection only to the address in your provider settings. What happens to the data after that is up to the provider. Read its terms for two things: how long prompts are stored, and whether they are used for training. The rules for API use are often different from the rules for the chat website of the same company.
 

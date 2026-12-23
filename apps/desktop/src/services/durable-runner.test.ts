@@ -96,7 +96,7 @@ function makeRun(overrides: Partial<DurableAgentRun> = {}): DurableAgentRun {
     status: "created",
     provider: "openai",
     modelId: "gpt-test",
-    modelSettings: { maxTokens: 2_048, temperature: 0.2 },
+    modelSettings: { maxTokens: 32_000 },
     loopLimits: {
       maxSteps: 6,
       maxContextChars: 60_000,
@@ -374,11 +374,11 @@ describe("durable project agent runner", () => {
       mode: "agent",
       provider: "openai",
       modelId: "gpt-test",
-      modelSettings: { maxTokens: 2_048, temperature: 0.2 },
+      modelSettings: { maxTokens: 32_000 },
       loopLimits: {
-        maxSteps: 6,
-        maxContextChars: 60_000,
-        maxToolCalls: 20,
+        maxSteps: 25,
+        maxContextChars: 120_000,
+        maxToolCalls: 100,
         toolTimeoutMs: 30_000,
         maxDuplicateToolCalls: 3,
         requirePlan: true,
@@ -400,7 +400,7 @@ describe("durable project agent runner", () => {
         systemInstructions: expect.any(String),
         fallbackSystemInstructions: expect.any(String),
         tools: expect.any(Array),
-        settings: { maxTokens: 2_048, temperature: 0.2 },
+        settings: { maxTokens: 32_000 },
         allowToolFallback: false,
         startStream: expect.any(Function),
       }),
@@ -420,7 +420,7 @@ describe("durable project agent runner", () => {
       model: "gpt-test",
       messages: [{ role: "user", content: "Run the tests" }],
       systemInstructions: "Inspect first.",
-      settings: { maxTokens: 2_048, temperature: 0.2 },
+      settings: { maxTokens: 32_000 },
     } as StreamRequest;
     const onEvent = vi.fn();
     expect(callerConfig.startStream(request, onEvent)).toBe(streamHandle);
@@ -445,6 +445,7 @@ describe("durable project agent runner", () => {
       jsonAction: null,
       jsonInvocationKind: null,
       parseError: null,
+      cutOff: false,
     });
     expect(result).toEqual({
       run: awaitingRun,
@@ -499,6 +500,7 @@ describe("durable project agent runner", () => {
       jsonAction: null,
       jsonInvocationKind: null,
       parseError: null,
+      cutOff: false,
     });
     const committedInput = mocks.commitModelResponse.mock.calls[0][0] as {
       responseOutcome: string;
@@ -651,7 +653,7 @@ describe("durable project agent runner", () => {
       model: "gpt-test",
       messages: [{ role: "user", content: "Inspect the README" }],
       systemInstructions: "Inspect first.",
-      settings: { maxTokens: 2_048, temperature: 0.2 },
+      settings: { maxTokens: 32_000 },
     } as StreamRequest;
     const secondOnEvent = vi.fn();
     expect(secondCallerConfig.startStream(secondRequest, secondOnEvent)).toBe(secondStreamHandle);
@@ -934,9 +936,9 @@ describe("durable project agent runner", () => {
     mocks.createAgentModelCaller.mockReturnValue(callModel);
     mocks.commitModelResponse.mockResolvedValue(makeCommit(completedRun));
 
-    const result = await resumeDurableProjectAgent("run-1", 7);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 7 }));
 
-    expect(mocks.resumeAgentRun).toHaveBeenCalledWith("run-1", 7);
+    expect(mocks.resumeAgentRun).toHaveBeenCalledWith("run-1", 7, null);
     expect(mocks.createDurableAgentRun).not.toHaveBeenCalled();
     expect(callModel).toHaveBeenCalledWith(
       [{ role: "user", content: "Inspect the README" }],
@@ -985,11 +987,30 @@ describe("durable project agent runner", () => {
     mocks.createAgentModelCaller.mockReturnValue(callModel);
     mocks.commitModelResponse.mockResolvedValue(makeCommit(completedRun));
 
-    const result = await resumeDurableProjectAgent("run-1", 7);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 7 }));
 
-    expect(mocks.resumeAgentRun).toHaveBeenCalledWith("run-1", 7);
+    expect(mocks.resumeAgentRun).toHaveBeenCalledWith("run-1", 7, null);
     expect(result.status).toBe("completed");
     expect(result.run).toEqual(completedRun);
+  });
+
+  it("allows one more allowance when a run at its limit is continued", async () => {
+    mocks.resumeAgentRun.mockRejectedValue(new Error("stop here"));
+    const atLimit = { status: "interrupted", runVersion: 7, stepsUsed: 6 } as const;
+
+    await expect(resumeDurableProjectAgent(makeRun(atLimit))).rejects.toThrow("stop here");
+    expect(mocks.resumeAgentRun).toHaveBeenLastCalledWith("run-1", 7, {
+      additionalSteps: 25,
+      additionalToolCalls: 100,
+    });
+
+    await expect(resumeDurableProjectAgent(makeRun({ ...atLimit, mode: "edit" }))).rejects.toThrow(
+      "stop here",
+    );
+    expect(mocks.resumeAgentRun).toHaveBeenLastCalledWith("run-1", 7, {
+      additionalSteps: 10,
+      additionalToolCalls: 40,
+    });
   });
 
   it("reconciles resume state when native resume rejects", async () => {
@@ -999,7 +1020,7 @@ describe("durable project agent runner", () => {
     const onUpdate = vi.fn();
     const onError = vi.fn();
 
-    const result = await resumeDurableProjectAgent("run-1", 5, undefined, onUpdate, onError);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 5 }), undefined, onUpdate, onError);
 
     expect(mocks.recoverAgentRun).toHaveBeenCalledWith("run-1", null);
     expect(mocks.getDurableAgentRun).toHaveBeenCalledWith("run-1");
@@ -1014,7 +1035,7 @@ describe("durable project agent runner", () => {
   it("propagates native resume errors", async () => {
     mocks.resumeAgentRun.mockRejectedValue(new Error("stale_run_version"));
 
-    await expect(resumeDurableProjectAgent("run-1", 3)).rejects.toThrow("stale_run_version");
+    await expect(resumeDurableProjectAgent(makeRun({ runVersion: 3 }))).rejects.toThrow("stale_run_version");
     expect(mocks.createAgentModelCaller).not.toHaveBeenCalled();
   });
 
@@ -1057,9 +1078,9 @@ describe("durable project agent runner", () => {
       expect.objectContaining({
         mode: "edit",
         loopLimits: {
-          maxSteps: 4,
-          maxContextChars: 60_000,
-          maxToolCalls: 8,
+          maxSteps: 10,
+          maxContextChars: 120_000,
+          maxToolCalls: 40,
           toolTimeoutMs: 30_000,
           maxDuplicateToolCalls: 3,
           requirePlan: true,
@@ -1102,7 +1123,7 @@ describe("durable project agent runner", () => {
     mocks.createAgentModelCaller.mockReturnValue(callModel);
     mocks.cancelAgentRun.mockResolvedValue(cancelledRun);
 
-    const result = await resumeDurableProjectAgent("run-1", 1);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 1 }));
 
     expect(mocks.cancelAgentRun).toHaveBeenCalledWith("run-1", 2);
     expect(mocks.suspendAgentModelRequest).not.toHaveBeenCalled();
@@ -1130,7 +1151,7 @@ describe("durable project agent runner", () => {
     mocks.createAgentModelCaller.mockReturnValue(callModel);
     mocks.cancelAgentRun.mockResolvedValue(cancelledRun);
 
-    const result = await resumeDurableProjectAgent("run-1", 1, controller.signal);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 1 }), controller.signal);
 
     expect(callModel).not.toHaveBeenCalled();
     expect(mocks.cancelAgentRun).toHaveBeenCalledWith("run-1", 2);
@@ -1161,7 +1182,7 @@ describe("durable project agent runner", () => {
     mocks.createAgentModelCaller.mockReturnValue(callModel);
     mocks.cancelAgentRun.mockResolvedValue(cancelledRun);
 
-    const result = await resumeDurableProjectAgent("run-1", 1, controller.signal);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 1 }), controller.signal);
 
     expect(callModel).toHaveBeenCalledTimes(1);
     expect(mocks.commitModelResponse).not.toHaveBeenCalled();
@@ -1193,7 +1214,7 @@ describe("durable project agent runner", () => {
     mocks.cancelAgentRun.mockRejectedValue(new Error("Lease lost"));
     mocks.getDurableAgentRun.mockResolvedValue(interruptedRun);
 
-    const result = await resumeDurableProjectAgent("run-1", 1, undefined, onUpdate, onError);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 1 }), undefined, onUpdate, onError);
 
     expect(mocks.cancelAgentRun).toHaveBeenCalledTimes(1);
     expect(mocks.recoverAgentRun).not.toHaveBeenCalled();
@@ -1555,7 +1576,7 @@ describe("durable project agent runner lease recovery", () => {
     mocks.renewAgentLease.mockResolvedValue(renewedToken);
     mocks.cancelAgentRun.mockResolvedValue(cancelledRun);
 
-    const runPromise = resumeDurableProjectAgent("run-1", 7, controller.signal);
+    const runPromise = resumeDurableProjectAgent(makeRun({ runVersion: 7 }), controller.signal);
     await started.promise;
     await vi.advanceTimersByTimeAsync(LEASE_HEARTBEAT_INTERVAL_MS);
     expect(mocks.renewAgentLease).toHaveBeenCalledWith(leaseToken);
@@ -1594,7 +1615,7 @@ describe("durable project agent runner lease recovery", () => {
     mocks.createAgentModelCaller.mockReturnValue(callModel);
     mocks.cancelAgentRun.mockResolvedValue(completedRun);
 
-    const result = await resumeDurableProjectAgent("run-1", 1, controller.signal);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 1 }), controller.signal);
 
     expect(mocks.commitModelResponse).not.toHaveBeenCalled();
     expect(result.status).toBe("completed");
@@ -1618,7 +1639,7 @@ describe("durable project agent runner lease recovery", () => {
     mocks.createAgentModelCaller.mockReturnValue(callModel);
     mocks.cancelAgentRun.mockResolvedValue(awaitingRun);
 
-    const result = await resumeDurableProjectAgent("run-1", 1, controller.signal);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 1 }), controller.signal);
 
     expect(mocks.commitModelResponse).not.toHaveBeenCalled();
     expect(result.status).toBe("paused");
@@ -1646,7 +1667,7 @@ describe("durable project agent runner lease recovery", () => {
     mocks.cancelAgentRun.mockRejectedValue(new Error("IPC failed"));
     mocks.getDurableAgentRun.mockResolvedValue(failedRun);
 
-    const result = await resumeDurableProjectAgent("run-1", 1, undefined, onUpdate, onError);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 1 }), undefined, onUpdate, onError);
 
     expect(mocks.cancelAgentRun).toHaveBeenCalledTimes(1);
     expect(mocks.cancelAgentRun).toHaveBeenCalledWith("run-1", 2);
@@ -1682,7 +1703,7 @@ describe("durable project agent runner lease recovery", () => {
     mocks.cancelAgentRun.mockRejectedValue(new Error("Response lost"));
     mocks.getDurableAgentRun.mockResolvedValue(cancelledRun);
 
-    const result = await resumeDurableProjectAgent("run-1", 1);
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 1 }));
 
     expect(mocks.cancelAgentRun).toHaveBeenCalledTimes(1);
     expect(mocks.getDurableAgentRun).toHaveBeenCalledWith("run-1");
@@ -1712,9 +1733,7 @@ describe("durable project agent runner lease recovery", () => {
     mocks.getDurableAgentRun.mockResolvedValue(activeRun);
     mocks.recoverAgentRun.mockResolvedValue(interruptedRun);
 
-    const result = await resumeDurableProjectAgent(
-      "run-1",
-      1,
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 1 }),
       undefined,
       undefined,
       onError,
@@ -1909,6 +1928,54 @@ describe("durable project agent runner lease recovery", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it.each(["step_limit_reached", "tool_limit_reached"])(
+    "pauses without an error when the run stops with %s",
+    async (code) => {
+      vi.useFakeTimers();
+      const { attempt, allocationToken } = arrangeStartedRun();
+      const executingRun = makeRun({ status: "executing_tools", runVersion: 3, stepsUsed: 6 });
+      const pausedRun = makeRun({
+        status: "interrupted",
+        runVersion: 4,
+        stepsUsed: 6,
+        error: "The task used its limit without finishing.",
+        errorCode: code,
+      });
+      mocks.createAgentModelCaller.mockReturnValue(
+        vi.fn().mockResolvedValue({
+          text: "",
+          toolCalls: [{ id: "call-1", name: "read_file", arguments: { path: "README.md" } }],
+        }),
+      );
+      mocks.commitModelResponse.mockResolvedValue(
+        makeCommit(executingRun, { leaseToken: makeToken({ runVersion: 3 }) }),
+      );
+      mocks.allocateModelRequest
+        .mockResolvedValueOnce({ attempt, leaseToken: allocationToken })
+        .mockRejectedValueOnce(
+          Object.assign(new Error("The task used its limit without finishing."), { code }),
+        );
+      mocks.getDurableAgentRun.mockResolvedValue(pausedRun);
+      const onUpdate = vi.fn();
+      const onError = vi.fn();
+
+      const result = await runDurableProjectAgent({
+        project,
+        chatId: "chat-1",
+        goal: "Inspect the README",
+        model,
+        onUpdate,
+        onError,
+      });
+
+      expect(result).toEqual({ run: pausedRun, status: "paused", summary: null, error: null });
+      expect(mocks.recoverAgentRun).not.toHaveBeenCalled();
+      expect(onUpdate).toHaveBeenLastCalledWith(pausedRun);
+      expect(onError).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
   it("recovers when the initial model request allocation fails", async () => {
     vi.useFakeTimers();
     const created = makeRun({ goal: "Run the tests" });
@@ -2032,9 +2099,7 @@ describe("durable project agent runner lease recovery", () => {
     const onUpdate = vi.fn();
     const onError = vi.fn();
 
-    const result = await resumeDurableProjectAgent(
-      "run-1",
-      4,
+    const result = await resumeDurableProjectAgent(makeRun({ runVersion: 4 }),
       undefined,
       onUpdate,
       onError,
@@ -2082,7 +2147,7 @@ describe("durable project agent runner lease recovery", () => {
     mocks.renewAgentLease.mockResolvedValue(renewedToken);
     mocks.commitModelResponse.mockResolvedValue(makeCommit(completedRun));
 
-    const runPromise = resumeDurableProjectAgent("run-1", 7);
+    const runPromise = resumeDurableProjectAgent(makeRun({ runVersion: 7 }));
     await modelStarted.promise;
     await vi.advanceTimersByTimeAsync(LEASE_HEARTBEAT_INTERVAL_MS);
     expect(mocks.renewAgentLease).toHaveBeenCalledWith(leaseToken);
@@ -2105,8 +2170,6 @@ describe("durable project agent runner lease recovery", () => {
 
 describe("classifyDurableModelResponse", () => {
   const context = {
-    toolCallsUsed: 0,
-    maxToolCalls: 8,
     nonFinalFailures: 0,
   };
 
@@ -2323,17 +2386,17 @@ describe("classifyDurableModelResponse", () => {
     expect(emptyThreshold.parseError).toBeNull();
   });
 
-  it("returns tool budget exhaustion for recognized actions at the limit", () => {
-    const exhausted = classifyDurableModelResponse(
-      { text: '{"action":"tool","tool":"read_file","input":{"path":"README.md"}}' },
-      { toolCallsUsed: 8, maxToolCalls: 8, nonFinalFailures: 0 },
-    );
-    expect(exhausted).toEqual({
-      outcome: "tool_budget_exhausted",
+  it("treats a cut-off answer as unfinished, whatever its text looks like", () => {
+    const cutOff = { text: '{"action":"finish","summary":"Done."}', cutOff: true };
+    expect(classifyDurableModelResponse(cutOff, context)).toEqual({
+      outcome: "native_non_final_continuation",
       toolCalls: null,
       jsonAction: null,
-      jsonInvocationKind: "tool",
+      jsonInvocationKind: null,
       parseError: null,
     });
+    expect(classifyDurableModelResponse(cutOff, { nonFinalFailures: 1 }).outcome).toBe(
+      "native_non_final_failure",
+    );
   });
 });

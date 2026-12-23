@@ -87,7 +87,7 @@ const input: CreateDurableAgentRunInput = {
   mode: "agent",
   provider: "openai-compatible",
   modelId: "model-1",
-  modelSettings: { maxTokens: 1024, temperature: 0.2 },
+  modelSettings: { maxTokens: 1024 },
   loopLimits: {
     maxSteps: 6,
     maxContextChars: 60_000,
@@ -137,7 +137,7 @@ describe("durable agent services", () => {
       model: "gpt-test",
       messages: [{ role: "user", content: "Inspect" }],
       systemInstructions: "Inspect first.",
-      settings: { maxTokens: 1024, temperature: 0.2 },
+      settings: { maxTokens: 1024 },
     } as StreamRequest;
 
     const handle = startDurableCompletionStream(request, {
@@ -299,6 +299,15 @@ describe("durable agent services", () => {
     expect(mocks.invoke).toHaveBeenLastCalledWith("resume_agent_run", {
       runId: "run-1",
       expectedRunVersion: 4,
+      extension: null,
+    });
+
+    const extension = { additionalSteps: 25, additionalToolCalls: 100 };
+    await resumeAgentRun("run-1", 4, extension);
+    expect(mocks.invoke).toHaveBeenLastCalledWith("resume_agent_run", {
+      runId: "run-1",
+      expectedRunVersion: 4,
+      extension,
     });
   });
 

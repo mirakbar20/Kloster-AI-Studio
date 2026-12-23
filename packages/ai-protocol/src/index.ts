@@ -63,7 +63,6 @@ export interface ChatMessage {
 
 export interface GenerationSettings {
   maxTokens?: number;
-  temperature?: number;
 }
 
 export interface StreamRequest {
@@ -75,10 +74,13 @@ export interface StreamRequest {
   tools?: ToolDefinition[];
 }
 
+/** How an answer ended. Only a `complete` answer carries tool calls. */
+export type AnswerEnd = "complete" | "cancelled" | "cut_off" | "refused" | "invalid";
+
 export type AiEvent =
   | { type: "text_delta"; text: string }
   | { type: "usage"; inputTokens: number | null; outputTokens: number | null }
-  | { type: "completed"; stopReason: string | null; toolCalls?: ToolCall[] }
+  | { type: "completed"; stopReason: string | null; end: AnswerEnd; toolCalls?: ToolCall[] }
   | { type: "error"; code: string; message: string };
 
 export interface SelectedModel {

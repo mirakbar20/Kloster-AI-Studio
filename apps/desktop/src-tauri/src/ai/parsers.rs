@@ -14,7 +14,7 @@ pub(crate) struct ParsedChunk {
     pub done: bool,
 }
 
-fn tool_arguments(value: Option<&Value>) -> Value {
+pub(crate) fn tool_arguments(value: Option<&Value>) -> Value {
     match value {
         Some(Value::Object(map)) => Value::Object(map.clone()),
         Some(Value::String(raw)) => serde_json::from_str::<Value>(raw)
@@ -25,7 +25,7 @@ fn tool_arguments(value: Option<&Value>) -> Value {
     }
 }
 
-fn parse_json(
+pub(crate) fn parse_json(
     provider: ProviderId,
     data: &str,
     key: Option<&SecretString>,
@@ -150,6 +150,10 @@ pub(crate) fn parse_gemini_chunk(
                 .and_then(Value::as_array)
             {
                 for part in parts {
+                    if part.get("thought").and_then(Value::as_bool) == Some(true) {
+                        continue;
+                    }
+
                     if let Some(text) = part
                         .get("text")
                         .and_then(Value::as_str)
@@ -172,7 +176,12 @@ pub(crate) fn parse_gemini_chunk(
 
     if let Some(usage) = value.get("usageMetadata").filter(|usage| usage.is_object()) {
         parsed.input_tokens = usage.get("promptTokenCount").and_then(Value::as_u64);
-        parsed.output_tokens = usage.get("candidatesTokenCount").and_then(Value::as_u64);
+        let answer = usage.get("candidatesTokenCount").and_then(Value::as_u64);
+        let thoughts = usage.get("thoughtsTokenCount").and_then(Value::as_u64);
+        parsed.output_tokens = match (answer, thoughts) {
+            (None, None) => None,
+            (answer, thoughts) => Some(answer.unwrap_or(0) + thoughts.unwrap_or(0)),
+        };
     }
 
     Ok(parsed)
@@ -227,7 +236,7 @@ pub(crate) fn parse_non_streaming_openai(
 
             parsed.tool_calls.push(ToolCall {
                 id: if id.is_empty() {
-                    format!("call_{}", parsed.tool_calls.len() + 1)
+                    format!("call_{}", uuid::Uuid::new_v4())
                 } else {
                     id
                 },
@@ -248,135 +257,6 @@ pub(crate) fn parse_non_streaming_openai(
     if let Some(usage) = value.get("usage").filter(|usage| usage.is_object()) {
         parsed.input_tokens = usage.get("prompt_tokens").and_then(Value::as_u64);
         parsed.output_tokens = usage.get("completion_tokens").and_then(Value::as_u64);
-    }
-
-    Ok(parsed)
-}
-
-pub(crate) fn parse_non_streaming_anthropic(
-    provider: ProviderId,
-    data: &str,
-    key: Option<&SecretString>,
-) -> CommandResult<ParsedChunk> {
-    let value = parse_json(provider, data, key)?;
-
-    if value.get("type").and_then(Value::as_str) == Some("error") || value.get("error").is_some() {
-        return Err(stream_error(provider, data, key));
-    }
-
-    let mut parsed = ParsedChunk::default();
-
-    if let Some(blocks) = value.get("content").and_then(Value::as_array) {
-        for block in blocks {
-            match block.get("type").and_then(Value::as_str) {
-                Some("text") => {
-                    if let Some(text) = block
-                        .get("text")
-                        .and_then(Value::as_str)
-                        .filter(|text| !text.is_empty())
-                    {
-                        parsed.texts.push(text.to_string());
-                    }
-                }
-                Some("tool_use") => {
-                    let name = block
-                        .get("name")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_string();
-                    let id = block
-                        .get("id")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_string();
-
-                    if !name.is_empty() && !id.is_empty() {
-                        parsed.tool_calls.push(ToolCall {
-                            id,
-                            name,
-                            arguments: tool_arguments(block.get("input")),
-                        });
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-
-    parsed.stop_reason = value
-        .get("stop_reason")
-        .and_then(Value::as_str)
-        .map(str::to_string);
-    parsed.input_tokens = value.pointer("/usage/input_tokens").and_then(Value::as_u64);
-    parsed.output_tokens = value
-        .pointer("/usage/output_tokens")
-        .and_then(Value::as_u64);
-
-    Ok(parsed)
-}
-
-pub(crate) fn parse_non_streaming_gemini(
-    provider: ProviderId,
-    data: &str,
-    key: Option<&SecretString>,
-) -> CommandResult<ParsedChunk> {
-    let value = parse_json(provider, data, key)?;
-
-    if let Some(reason) = value
-        .pointer("/promptFeedback/blockReason")
-        .and_then(Value::as_str)
-        .filter(|reason| !reason.is_empty())
-    {
-        return Err(CommandError::new(
-            "provider_blocked",
-            format!("Gemini blocked the request: {reason}"),
-        ));
-    }
-
-    let mut parsed = ParsedChunk::default();
-
-    if let Some(candidates) = value.get("candidates").and_then(Value::as_array) {
-        for candidate in candidates {
-            if let Some(parts) = candidate
-                .pointer("/content/parts")
-                .and_then(Value::as_array)
-            {
-                for part in parts {
-                    if let Some(text) = part
-                        .get("text")
-                        .and_then(Value::as_str)
-                        .filter(|text| !text.is_empty())
-                    {
-                        parsed.texts.push(text.to_string());
-                    }
-
-                    if let Some(name) = part
-                        .pointer("/functionCall/name")
-                        .and_then(Value::as_str)
-                        .filter(|name| !name.is_empty())
-                    {
-                        parsed.tool_calls.push(ToolCall {
-                            id: format!("gemini_{}", uuid::Uuid::new_v4()),
-                            name: name.to_string(),
-                            arguments: tool_arguments(part.pointer("/functionCall/args")),
-                        });
-                    }
-                }
-            }
-
-            if let Some(reason) = candidate
-                .get("finishReason")
-                .and_then(Value::as_str)
-                .filter(|reason| !reason.is_empty())
-            {
-                parsed.stop_reason = Some(reason.to_string());
-            }
-        }
-    }
-
-    if let Some(usage) = value.get("usageMetadata").filter(|usage| usage.is_object()) {
-        parsed.input_tokens = usage.get("promptTokenCount").and_then(Value::as_u64);
-        parsed.output_tokens = usage.get("candidatesTokenCount").and_then(Value::as_u64);
     }
 
     Ok(parsed)
@@ -474,7 +354,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_non_streaming_tool_calls_for_each_provider() {
+    fn parses_tool_calls_of_a_compatible_server() {
         let openai = parse_non_streaming_openai(
             ProviderId::OpenaiCompatible,
             r#"{"choices":[{"message":{"content":null,"tool_calls":[{"id":"call-1","type":"function","function":{"name":"read_file","arguments":"{\"path\":\"a.ts\"}"}}]},"finish_reason":"tool_calls"}]}"#,
@@ -484,28 +364,30 @@ mod tests {
         assert_eq!(openai.tool_calls.len(), 1);
         assert_eq!(openai.tool_calls[0].name, "read_file");
         assert_eq!(openai.tool_calls[0].arguments["path"], "a.ts");
+    }
 
-        let anthropic = parse_non_streaming_anthropic(
-            ProviderId::Anthropic,
-            r#"{"content":[{"type":"text","text":"Reading."},{"type":"tool_use","id":"toolu_1","name":"read_file","input":{"path":"a.ts"}}],"stop_reason":"tool_use","usage":{"input_tokens":5,"output_tokens":3}}"#,
-            None,
-        )
-        .expect("anthropic tools");
-        assert_eq!(anthropic.texts, vec!["Reading."]);
-        assert_eq!(anthropic.tool_calls[0].id, "toolu_1");
-        assert_eq!(anthropic.tool_calls[0].arguments["path"], "a.ts");
-        assert_eq!(anthropic.stop_reason.as_deref(), Some("tool_use"));
-
-        let gemini = parse_non_streaming_gemini(
+    #[test]
+    fn gemini_thoughts_are_counted_but_never_shown_as_the_answer() {
+        let chunk = parse_gemini_chunk(
             ProviderId::Google,
-            r#"{"candidates":[{"content":{"parts":[{"functionCall":{"name":"read_file","args":{"path":"a.ts"}}}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":4,"candidatesTokenCount":1}}"#,
+            r#"{"candidates":[{"content":{"parts":[{"text":"private reasoning","thought":true},{"text":"Answer"}]}}],"usageMetadata":{"promptTokenCount":4,"candidatesTokenCount":2,"thoughtsTokenCount":30}}"#,
             None,
         )
-        .expect("gemini tools");
-        assert_eq!(gemini.tool_calls.len(), 1);
-        assert_eq!(gemini.tool_calls[0].name, "read_file");
-        assert_eq!(gemini.tool_calls[0].arguments["path"], "a.ts");
-        assert!(gemini.tool_calls[0].id.starts_with("gemini_"));
+        .expect("gemini");
+
+        assert_eq!(chunk.texts, vec!["Answer"]);
+        assert_eq!(chunk.output_tokens, Some(32));
+    }
+
+    #[test]
+    fn anthropic_thinking_is_never_shown_as_the_answer() {
+        let chunk = parse_anthropic_event(
+            ProviderId::Anthropic,
+            r#"{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"private reasoning"}}"#,
+            None,
+        )
+        .expect("thinking");
+        assert!(chunk.texts.is_empty());
     }
 
     #[test]

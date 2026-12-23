@@ -89,14 +89,18 @@ use **Models & test** to run a real streaming request against a provider-reporte
 written to the OS credential vault and are never returned to the UI, SQLite, or logs.
 
 To chat: open a project, create or select a chat, choose a connected model, keep **Ask** mode active,
-and send. Responses stream into the thread and are persisted locally; Stop cancels, and failed or
-cancelled responses offer Retry. Use the paperclip to attach text files from the granted project
+and send. Responses stream into the thread and are persisted locally; Stop cancels, failed or
+cancelled responses offer Retry, and an answer that reached its length limit offers **Continue the
+answer**. Use the paperclip to attach text files from the granted project
 (max 4 files, 32 KiB each); files outside the project are rejected. A task sent from Home opens a new
 chat and starts there. Chat history lives in the sidebar.
 
 In Edit and Agent mode, each proposed file change and command appears in the conversation with its
 diff or full command. **Approve** and **Apply** (or **Run**) are separate steps, and nothing touches
 the disk before both. The ember color marks only what needs your decision.
+
+An Edit task may use 10 steps and 40 tool calls, an Agent task 25 steps and 100 tool calls. At a limit
+the task pauses. **Continue** shows how much more it allows and picks up from there.
 
 ## Repository layout
 
@@ -124,21 +128,21 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Testing and verification
 
-- `pnpm --filter @kloster/desktop test` — 41 Vitest files, 386 tests: UI store behavior and
+- `pnpm --filter @kloster/desktop test` — 46 Vitest files, 506 tests: UI store behavior and
   persistence, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
   shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows
   including lease heartbeat, cancellation, recovery, snapshot refresh, critical-state compaction,
   uncertain IPC reconciliation, terminal-run polling/detail merge, command cancellation semantics,
   chat streaming and message persistence, provider settings, and desktop command payloads.
-- `pnpm --filter @kloster/desktop test:e2e` — 41 Playwright tests against installed Edge: desktop
+- `pnpm --filter @kloster/desktop test:e2e` — 48 Playwright tests against installed Edge: desktop
   navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
   including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
 - `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, titles, required
   privacy statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every
   page.
-- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 332 active Rust tests (plus 1
-  ignored credential-vault test): migrations (including v1→v9 upgrades), canonical path grants,
+- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 397 active Rust tests (plus 1
+  ignored credential-vault test): migrations (including v1→v10 upgrades), canonical path grants,
   traversal/symlink rejection, command cwd escape and approval-state checks, durable file/command
   lifecycles, read-only observation tools, deterministic E1/E6/E7 and context-envelope/snapshot/
   dispatch-once/manifest-mismatch evaluations, shared context budget accounting, snapshot V1

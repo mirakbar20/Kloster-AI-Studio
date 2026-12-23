@@ -142,6 +142,22 @@ describe("shared context contracts", () => {
     expect(report.withinBudget).toBe(false);
   });
 
+  it("drops the oldest messages when there are more than one request may carry", () => {
+    const messages: ContextBudgetMessage[] = Array.from(
+      { length: CONTEXT_LIMITS.maxMessages + 5 },
+      (_, index) => ({ role: index % 2 === 0 ? "user" : "assistant", content: `m${index}` }),
+    );
+    const result = compactDurableMessages({
+      messages,
+      maxContextChars: CONTEXT_LIMITS.maxDurableChars,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.droppedMessages).toBe(5);
+    expect(result.messages[0].content).toBe("m0");
+    expect(result.messages.at(-1)?.content).toBe(messages.at(-1)?.content);
+  });
+
   it("compacts oldest complete groups while preserving goal and latest tool batch", () => {
     const messages: ContextBudgetMessage[] = [
       { role: "user", content: "GOAL " + "g".repeat(200) },

@@ -23,15 +23,13 @@ export type DurableResponseOutcome =
   | "native_non_final_continuation"
   | "native_non_final_failure"
   | "json_parse_continuation"
-  | "json_parse_failure"
-  | "tool_budget_exhausted";
+  | "json_parse_failure";
 
 export type DurableCheckpointStateAfter =
   "executing_tools" | "executing_model" | "completed" | "failed";
 
 export interface DurableModelSettings {
   maxTokens?: number;
-  temperature?: number;
 }
 
 export interface DurableLoopLimits {
@@ -41,6 +39,11 @@ export interface DurableLoopLimits {
   toolTimeoutMs: number;
   maxDuplicateToolCalls: number;
   requirePlan: boolean;
+}
+
+export interface LimitExtension {
+  additionalSteps: number;
+  additionalToolCalls: number;
 }
 
 export interface CreateDurableAgentRunInput {
@@ -132,7 +135,7 @@ export interface DurableCheckpoint {
   modelTurnIndex: number;
   modelRequestId: string;
   assistantMessageId: string | null;
-  responseOutcome: DurableResponseOutcome;
+  responseOutcome: DurableResponseOutcome | "tool_budget_exhausted";
   stateAfter: DurableCheckpointStateAfter;
   toolCallCount: number;
   responseExcerpt: string;
@@ -165,6 +168,7 @@ export interface CommitModelResponseInput {
   jsonAction?: DurableJsonActionInput | null;
   jsonInvocationKind?: "plan" | "tool" | "finish" | null;
   parseError?: string | null;
+  cutOff?: boolean;
 }
 
 export interface DurableCommitResult {

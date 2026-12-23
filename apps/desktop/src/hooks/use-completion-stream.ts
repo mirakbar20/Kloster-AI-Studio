@@ -3,9 +3,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { StreamingMessage } from "@/components/chat/chat-message-list";
 import { appendToMessageCache } from "@/hooks/use-messages";
+import { ANSWER_TOKENS, unusableAnswer } from "@/lib/answer-end";
 import { startCompletionStream } from "@/services/ai";
 import { appendMessage } from "@/services/messages";
 import { toErrorMessage } from "@/services/tauri";
+import type { ChatMessageStatus } from "@/types/message";
 
 interface CompletionStreamOptions {
   activeChatId: string | null;
@@ -51,10 +53,7 @@ export function useCompletionStream({
     let accumulated = "";
     let terminal = false;
 
-    const finish = async (
-      status: "complete" | "cancelled" | "error",
-      errorMessage: string | null,
-    ) => {
+    const finish = async (status: ChatMessageStatus, errorMessage: string | null) => {
       if (terminal) {
         return;
       }
@@ -98,7 +97,7 @@ export function useCompletionStream({
           model,
           messages,
           systemInstructions,
-          settings: { maxTokens: 2_048, temperature: 0.2 },
+          settings: { maxTokens: ANSWER_TOKENS },
         },
         (event) => {
           if (terminal) {
@@ -111,7 +110,14 @@ export function useCompletionStream({
               current ? { ...current, text: current.text + event.text } : current,
             );
           } else if (event.type === "completed") {
-            void finish(event.stopReason === "cancelled" ? "cancelled" : "complete", null);
+            const problem = unusableAnswer(event.end);
+            if (problem) {
+              void finish("error", problem);
+            } else if (event.end === "cut_off") {
+              void finish("truncated", null);
+            } else {
+              void finish(event.end === "cancelled" ? "cancelled" : "complete", null);
+            }
           } else if (event.type === "error") {
             void finish("error", event.message);
           }

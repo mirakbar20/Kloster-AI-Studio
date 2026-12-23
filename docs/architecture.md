@@ -226,13 +226,13 @@ attempts are allocated before any provider call with per-turn `attempt_number` b
 one in-flight attempt per run, and explicit retry rows (`retry_of_attempt_id`) for unknown attempts;
 the original attempt is never mutated.
 
-`commit_model_response` atomically writes one checkpoint for one of the nine Agent Loop outcomes
+`commit_model_response` atomically writes one checkpoint for one of the eight Agent Loop outcomes
 (`native_tool_calls`, `json_tool_action`, `json_plan_action`, `json_finish_action`,
 `native_non_final_continuation`, `native_non_final_failure`, `json_parse_continuation`,
-`json_parse_failure`, `tool_budget_exhausted`) and `state_after` in
+`json_parse_failure`; older databases can also hold `tool_budget_exhausted`) and `state_after` in
 (`executing_tools`, `executing_model`, `completed`, `failed`). Counter semantics match the loop:
 `steps_used` increments per committed response; recognized JSON invocations increment
-`tool_calls_used` before parse (including parse failures) unless the budget was already exhausted.
+`tool_calls_used` before parse (including parse failures).
 For native tool calls, up to 32 calls are admitted into the checkpoint transaction (larger native
 responses fail with `invalid_model_response` without a checkpoint). Each admitted call gets a final
 result: the first eight calls are processed, further calls receive an explicit `tool_call_overflow`
@@ -240,7 +240,15 @@ result and consume tool budget while budget remains, calls beyond remaining budg
 are marked `budget_exhausted`, and calls after a terminal call are marked `not_eligible`. Native
 responses never silently discard calls. `consume_durable_tool_call` is retained only as an idempotent
 compatibility lookup and never changes counters or versions. Non-final and parse failure counters gate
-continuation at two attempts; JSON plans set `plan_recorded` and reset `plan_recovery_failures`.
+continuation at two attempts in a row, and a turn that used a tool resets them; JSON plans set
+`plan_recorded` and reset `plan_recovery_failures`. A response marked `cutOff` counts as non-final: the
+model is told that nothing in it was run.
+
+`allocate_model_request` checks the limits of the run before every model turn. At a limit the run
+becomes `interrupted` with `step_limit_reached` or `tool_limit_reached`. `resume_agent_run` continues
+such a run only with an `extension` (1–100 steps, 1–400 tool calls), which the UI sends when the user
+presses Continue. It stores the raised limits with a `limit_extended` event in the same transaction,
+up to 500 steps and 2,000 tool calls for one run ([ADR-0014](adr/0014-provider-requests-and-task-limits.md)).
 
 Every committed native call has exactly one result. A valid `plan` records validated steps; a sole
 valid `finish` completes the run; the four read-only observation tools (`list_files`, `read_file`,
@@ -349,7 +357,7 @@ live-provider or native-host QA.
 
 `resume_agent_run` is a native immediate-transaction admission that validates active run, resolved
 operations, verified unknowns, complete finalized history, no in-flight attempt, lease/version fencing
-and step limits, then atomically acquires a new lease epoch and allocates the next model attempt;
+and run limits, then atomically acquires a new lease epoch and allocates the next model attempt;
 duplicate/concurrent resume cannot create a second request. Known provider failures during a resumed
 model call use `suspend_agent_model_request` (recoverable `interrupted` state with a failed attempt) and
 can be explicitly resumed with a new attempt identity (`retry_of_attempt_id`); unknown provider
@@ -389,9 +397,10 @@ An expired lease cannot be renewed; a stale owner cannot renew or commit after f
 failure immediately stops the renderer from allocating/committing, aborts the active model call,
 queries native state, and invokes in-session recovery rather than continuing under rejected ownership.
 
-Provider requests have a 180-second full-lifecycle timeout covering request dispatch, response
-headers, response-body consumption, and SSE streams; timeout returns `provider_timeout` without
-automatic retry and does not claim provider rollback. The model caller preserves provider error
+Provider requests have a full-lifecycle timeout covering request dispatch, response headers,
+response-body consumption, and SSE streams: 30 minutes for a streamed answer, which also fails after
+5 minutes without data, and 10 minutes for an answer that arrives whole. A timeout returns
+`provider_timeout` without automatic retry and does not claim provider rollback. The model caller preserves provider error
 codes and only allows the tool-less JSON fallback for explicit tool-unsupported error codes; timeout,
 cancellation, and unknown outcomes never trigger a second provider request. A timeout transitions
 through in-session recovery so the in-flight attempt becomes `unknown`/interrupted rather than being
@@ -458,8 +467,9 @@ IDs/names/arguments/toolCallId/toolName. `toolCallArgsChars` is a diagnostic sub
 `messagesChars`, not added again. Global limits: system 32,000, tool definitions 32,000, messages
 section 200,000, single message content 100,000, total envelope 264,000. Ordinary Ask requests share
 this validation (the messages section now includes protocol framing/tool arguments). Durable runs
-also enforce stored `maxContextChars` (8,000–200,000, default 60,000) against the complete envelope.
-Model token context windows remain a separate, not-yet-wired concern.
+also enforce stored `maxContextChars` (8,000–200,000, default 120,000) against the complete envelope.
+A request carries at most 400 messages; compaction drops the oldest groups first. Model token context
+windows remain a separate, not-yet-wired concern.
 
 Durable provider dispatch uses a native-bound command: it prechecks run state, lease
 owner/epoch/expiry, matching in-flight attempt, request provider/model, and embedded manifest
@@ -671,27 +681,38 @@ type StreamRequest = {
   model: string;
   messages: ChatMessage[];
   systemInstructions?: string;
-  settings?: { maxTokens?: number; temperature?: number };
+  settings?: { maxTokens?: number };
+  tools?: ToolDefinition[];
 };
+
+type AnswerEnd = "complete" | "cancelled" | "cut_off" | "refused" | "invalid";
 
 type AiEvent =
   | { type: "text_delta"; text: string }
   | { type: "usage"; inputTokens: number | null; outputTokens: number | null }
-  | { type: "completed"; stopReason: string | null }
+  | { type: "completed"; stopReason: string | null; end: AnswerEnd; toolCalls?: ToolCall[] }
   | { type: "error"; code: string; message: string };
 ```
 
 Implemented provider paths:
 
-- OpenAI and OpenAI-compatible: `/chat/completions` streaming with SSE; `/models` for catalogs.
-- Anthropic: `/messages` streaming (Messages API headers) and `/models`.
+- OpenAI: `/responses` streaming with `store: false`; `/models` for catalogs.
+- OpenAI-compatible: `/chat/completions`, streamed for text and whole for tool turns; `/models`.
+- Anthropic: `/messages` streaming (Messages API headers) and `/models` with the token limits of each
+  model.
 - Gemini: `:streamGenerateContent?alt=sse` and `/models`, including provider-reported token limits
   and generation methods.
-- Requests are limited (messages, content size, token/temperature ranges), cancellable by request id,
-  and normalized to the events above. Errors are truncated and redacted against the active key.
-- Tool calls and image inputs are not implemented in this gateway; capability flags report them as
-  `false`. Chat messages and streaming are live in Phase 4; tool calling belongs to Phase 5. Live
-  provider validation requires user API keys and is a manual QA item.
+- Requests are limited (messages, content size, answer tokens), cancellable by request id, and
+  normalized to the events above. Errors are truncated and redacted against the active key. An answer
+  may use up to 32,000 tokens, or the lower limit that the provider reports for the model. Sampling
+  settings are never sent.
+- A stream that ends without the provider's closing event is an error, never a finished answer. Tool
+  calls are passed on only when the answer ended as `complete`.
+- `ai/assembly.rs` collects a streamed tool turn. `ai/turns.rs` and `ai/turn_store.rs` keep the
+  provider's reasoning items and signatures for the open run and send them back to the same provider
+  and model. A trigger deletes them when the run ends.
+- Image inputs are not implemented; capability flags report them as `false`. Live provider validation
+  requires user API keys and is a manual QA item.
 
 ## Agent loop contract (Phase 5 foundation, Phase 6 staging)
 
@@ -702,7 +723,8 @@ Implemented provider paths:
 - Read-only tools: `list_files`, `read_file`, `search_files`, `project_info`. Phase 6 adds
   `create_file` and `edit_file`, which only stage full-file proposals for approval; the agent cannot
   write, delete, or apply.
-- Edit mode uses the same loop with a four-step budget; Agent mode uses up to six steps. Both stage
+- Edit mode uses the same loop with 10 steps and 40 tool calls; Agent mode has 25 steps and 100 tool
+  calls. At a limit the run stops and the user can continue it. Both stage
   changes and append a final summary; acceptance happens only through the Changes panel.
 - The Changes panel renders a line diff, accept/reject per file, and a hash-conflict error. Applying
   re-reads the current file and fails closed if it changed after staging.

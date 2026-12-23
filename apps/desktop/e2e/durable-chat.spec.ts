@@ -23,6 +23,16 @@ async function openChatFromSidebar(page: Page) {
 }
 
 async function expectNoWcagViolations(page: Page) {
+  // A panel that is still fading in has less contrast than the one the user reads.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.playState !== "running" ||
+          animation.effect?.getTiming().iterations === Infinity,
+      ),
+  );
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(
     results.violations
@@ -270,6 +280,65 @@ test("command is approved and run from the conversation with the exact command i
   await card.getByRole("button", { name: "Run command" }).click();
   await expect(card.getByText("Finished · exit 0")).toBeVisible();
   expect(backend.callsFor("execute_durable_command")).toHaveLength(1);
+});
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test(`a run at its limit says what continuing allows at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const run = makeRun({
+      status: "interrupted",
+      error: "The task used its limit of 6 steps without finishing.",
+      errorCode: "step_limit_reached",
+      stepsUsed: 6,
+      toolCallsUsed: 14,
+    });
+    const backend = new DurableMockBackend({ runs: [run], messages: [makeUserMessage()] });
+
+    await openDurableWorkspace(page, backend, { rightPanelOpen: false });
+    await page
+      .getByRole("region", { name: "Waiting for you" })
+      .getByRole("button", { name: /Durable agent chat/ })
+      .click();
+
+    const activity = chatActivity(page);
+    await expect(activity.getByText("Stopped at its limit", { exact: true })).toBeVisible();
+    await expect(
+      activity.getByText(
+        "The task used its 6 steps. Continue allows up to 25 more steps and 100 more tool calls.",
+      ),
+    ).toBeVisible();
+    await expect(activity.getByText(/step_limit_reached/)).toHaveCount(0);
+    await expect(activity.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+    await expectNoWcagViolations(page);
+  });
+}
+
+test("an answer that hit its length limit offers to continue", async ({ page }) => {
+  const backend = new DurableMockBackend({
+    runs: [],
+    messages: [
+      makeUserMessage(),
+      makeUserMessage({
+        id: "message-truncated",
+        role: "assistant",
+        content: "The first half of a long answer",
+        provider: "openai-compatible",
+        modelId: "gpt-e2e-model",
+        status: "truncated",
+      }),
+    ],
+  });
+
+  await openDurableWorkspace(page, backend, { rightPanelOpen: false });
+  await openChatFromSidebar(page);
+
+  await expect(page.getByText("Not finished", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue the answer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+  await expectNoWcagViolations(page);
 });
 
 test("the decision stays reachable on a phone-sized window", async ({ page }) => {

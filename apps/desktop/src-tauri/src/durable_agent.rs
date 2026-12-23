@@ -372,8 +372,6 @@ pub(crate) fn ensure_active_record(record: &RunRecord) -> CommandResult<()> {
 pub struct DurableModelSettings {
     #[serde(default)]
     pub max_tokens: Option<u32>,
-    #[serde(default)]
-    pub temperature: Option<f32>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -385,6 +383,93 @@ pub struct DurableLoopLimits {
     pub tool_timeout_ms: i64,
     pub max_duplicate_tool_calls: i64,
     pub require_plan: bool,
+}
+
+/// The most one task may use in total, however many times its limits are raised.
+const MAX_RUN_STEPS: i64 = 500;
+const MAX_RUN_TOOL_CALLS: i64 = 2_000;
+
+impl DurableLoopLimits {
+    fn in_range(&self) -> bool {
+        (1..=MAX_RUN_STEPS).contains(&self.max_steps)
+            && ((crate::context_budget::MIN_DURABLE_CHARS as i64)
+                ..=(crate::context_budget::MAX_DURABLE_CHARS as i64))
+                .contains(&self.max_context_chars)
+            && (1..=MAX_RUN_TOOL_CALLS).contains(&self.max_tool_calls)
+            && (10..=120_000).contains(&self.tool_timeout_ms)
+            && (1..=5).contains(&self.max_duplicate_tool_calls)
+    }
+
+    fn reached_by(&self, run: &DurableAgentRun) -> Option<ReachedLimit> {
+        if run.steps_used >= self.max_steps {
+            Some(ReachedLimit {
+                code: "step_limit_reached",
+                message: format!(
+                    "The task used its limit of {} steps without finishing.",
+                    self.max_steps
+                ),
+            })
+        } else if run.tool_calls_used >= self.max_tool_calls {
+            Some(ReachedLimit {
+                code: "tool_limit_reached",
+                message: format!(
+                    "The task used its limit of {} tool calls without finishing.",
+                    self.max_tool_calls
+                ),
+            })
+        } else {
+            None
+        }
+    }
+}
+
+struct ReachedLimit {
+    code: &'static str,
+    message: String,
+}
+
+impl ReachedLimit {
+    fn into_error(self) -> CommandError {
+        CommandError::new(self.code, self.message)
+    }
+}
+
+/// How much further a task may go after it used up its limits. The user allows this by continuing
+/// the stopped task.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LimitExtension {
+    pub additional_steps: i64,
+    pub additional_tool_calls: i64,
+}
+
+impl LimitExtension {
+    fn apply(self, limits: &mut DurableLoopLimits, run: &DurableAgentRun) -> CommandResult<()> {
+        if !(1..=100).contains(&self.additional_steps)
+            || !(1..=400).contains(&self.additional_tool_calls)
+        {
+            return Err(CommandError::new(
+                "invalid_loop_limits",
+                "The limit extension is outside the supported range.",
+            ));
+        }
+        if run.steps_used >= MAX_RUN_STEPS || run.tool_calls_used >= MAX_RUN_TOOL_CALLS {
+            return Err(CommandError::new(
+                "task_limit_reached",
+                "This task used the most steps or tool calls one task may use. Cancel it and start a new task.",
+            ));
+        }
+
+        limits.max_steps = limits
+            .max_steps
+            .max(run.steps_used + self.additional_steps)
+            .min(MAX_RUN_STEPS);
+        limits.max_tool_calls = limits
+            .max_tool_calls
+            .max(run.tool_calls_used + self.additional_tool_calls)
+            .min(MAX_RUN_TOOL_CALLS);
+        Ok(())
+    }
 }
 
 fn parse_model_settings(value: &Value) -> CommandResult<DurableModelSettings> {
@@ -411,15 +496,6 @@ fn parse_model_settings(value: &Value) -> CommandResult<DurableModelSettings> {
         }
     }
 
-    if let Some(temperature) = settings.temperature {
-        if !temperature.is_finite() || !(0.0..=2.0).contains(&temperature) {
-            return Err(CommandError::new(
-                "invalid_model_settings",
-                "temperature must be between 0 and 2.",
-            ));
-        }
-    }
-
     Ok(settings)
 }
 
@@ -438,14 +514,7 @@ fn parse_loop_limits(value: &Value) -> CommandResult<DurableLoopLimits> {
         )
     })?;
 
-    if !(1..=12).contains(&limits.max_steps)
-        || !((crate::context_budget::MIN_DURABLE_CHARS as i64)
-            ..=(crate::context_budget::MAX_DURABLE_CHARS as i64))
-            .contains(&limits.max_context_chars)
-        || !(1..=64).contains(&limits.max_tool_calls)
-        || !(10..=120_000).contains(&limits.tool_timeout_ms)
-        || !(1..=5).contains(&limits.max_duplicate_tool_calls)
-    {
+    if !limits.in_range() {
         return Err(CommandError::new(
             "invalid_loop_limits",
             "Loop limits are outside the supported Agent Loop bounds.",
@@ -465,14 +534,7 @@ fn stored_loop_limits(record: &RunRecord) -> CommandResult<DurableLoopLimits> {
     let limits: DurableLoopLimits = serde_json::from_value(value.clone())
         .map_err(|_| CommandError::new("invalid_durable_state", "Loop limits are invalid."))?;
 
-    if !(1..=12).contains(&limits.max_steps)
-        || !((crate::context_budget::MIN_DURABLE_CHARS as i64)
-            ..=(crate::context_budget::MAX_DURABLE_CHARS as i64))
-            .contains(&limits.max_context_chars)
-        || !(1..=64).contains(&limits.max_tool_calls)
-        || !(10..=120_000).contains(&limits.tool_timeout_ms)
-        || !(1..=5).contains(&limits.max_duplicate_tool_calls)
-    {
+    if !limits.in_range() {
         return Err(CommandError::new(
             "invalid_durable_state",
             "Loop limits are invalid.",
@@ -1861,6 +1923,52 @@ fn insert_attempt(
     Ok(())
 }
 
+/// Stops a task that used up its limits in a state the user can continue from.
+fn pause_at_limit(
+    transaction: &Transaction<'_>,
+    record: &RunRecord,
+    limits: &DurableLoopLimits,
+    limit: &ReachedLimit,
+    now: i64,
+) -> CommandResult<()> {
+    finalize_provisional_results(
+        transaction,
+        &record.run.id,
+        now,
+        "Tool call was not executed before the task reached its limit.",
+    )?;
+    ensure_transition(&record.run.status, "interrupted")?;
+    let version = record.run.run_version + 1;
+    transaction.execute(
+        "UPDATE agent_runs
+         SET status = 'interrupted', error = ?1, error_code = ?2,
+             lease_owner = NULL, lease_expires_at = NULL,
+             run_version = ?3, updated_at = ?4
+         WHERE id = ?5 AND workflow_kind = 'durable' AND run_version = ?6",
+        params![
+            limit.message,
+            limit.code,
+            version,
+            now,
+            record.run.id,
+            record.run.run_version
+        ],
+    )?;
+    insert_state_event(
+        transaction,
+        &record.run.id,
+        version,
+        limit.code,
+        Some(&json!({
+            "maxSteps": limits.max_steps,
+            "stepsUsed": record.run.steps_used,
+            "maxToolCalls": limits.max_tool_calls,
+            "toolCallsUsed": record.run.tool_calls_used,
+        })),
+        now,
+    )
+}
+
 pub fn allocate_model_request_in_db(
     database: &Database,
     token: &LeaseToken,
@@ -1919,40 +2027,9 @@ pub fn allocate_model_request_in_db(
                     ));
                 }
 
-                if record.run.steps_used >= limits.max_steps {
-                    let error = format!(
-                        "The agent reached the {}-step limit without finishing.",
-                        limits.max_steps
-                    );
-                    finalize_provisional_results(
-                        transaction,
-                        &record.run.id,
-                        now,
-                        "Tool call was not executed before the step limit was reached.",
-                    )?;
-                    ensure_transition(&record.run.status, "failed")?;
-                    let version = record.run.run_version + 1;
-                    transaction.execute(
-                        "UPDATE agent_runs
-                     SET status = 'failed', error = ?1, error_code = 'step_limit_reached',
-                         lease_owner = NULL, lease_expires_at = NULL,
-                         run_version = ?2, updated_at = ?3
-                     WHERE id = ?4 AND workflow_kind = 'durable' AND run_version = ?5",
-                        params![error, version, now, record.run.id, record.run.run_version],
-                    )?;
-                    let payload = json!({
-                        "maxSteps": limits.max_steps,
-                        "stepsUsed": record.run.steps_used,
-                    });
-                    insert_state_event(
-                        transaction,
-                        &record.run.id,
-                        version,
-                        "step_limit_reached",
-                        Some(&payload),
-                        now,
-                    )?;
-                    return Ok(Err(CommandError::new("step_limit_reached", error)));
+                if let Some(limit) = limits.reached_by(&record.run) {
+                    pause_at_limit(transaction, &record, &limits, &limit, now)?;
+                    return Ok(Err(limit.into_error()));
                 }
 
                 ensure_history_ready_for_model_request(transaction, &record)?;
@@ -2257,7 +2334,6 @@ pub enum DurableResponseOutcome {
     NativeNonFinalFailure,
     JsonParseContinuation,
     JsonParseFailure,
-    ToolBudgetExhausted,
 }
 
 impl DurableResponseOutcome {
@@ -2271,7 +2347,6 @@ impl DurableResponseOutcome {
             Self::NativeNonFinalFailure => "native_non_final_failure",
             Self::JsonParseContinuation => "json_parse_continuation",
             Self::JsonParseFailure => "json_parse_failure",
-            Self::ToolBudgetExhausted => "tool_budget_exhausted",
         }
     }
 
@@ -2282,9 +2357,7 @@ impl DurableResponseOutcome {
             | Self::NativeNonFinalContinuation
             | Self::JsonParseContinuation => "executing_model",
             Self::JsonFinishAction => "completed",
-            Self::NativeNonFinalFailure | Self::JsonParseFailure | Self::ToolBudgetExhausted => {
-                "failed"
-            }
+            Self::NativeNonFinalFailure | Self::JsonParseFailure => "failed",
         }
     }
 }
@@ -2341,6 +2414,9 @@ pub struct CommitModelResponseInput {
     pub json_invocation_kind: Option<DurableJsonActionKind>,
     #[serde(default)]
     pub parse_error: Option<String>,
+    /// The answer stopped at its length limit, so nothing in it was run.
+    #[serde(default)]
+    pub cut_off: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -2508,15 +2584,11 @@ fn plan_native_batch(
         }
 
         if used >= limits.max_tool_calls {
-            let error = format!(
-                "The agent reached the tool call budget ({}).",
-                limits.max_tool_calls
-            );
-            terminal_error = Some(("tool_budget_exhausted".to_string(), error.clone()));
             plans.push(NativeCallPlan {
                 budget_disposition: BUDGET_DISPOSITION_BUDGET_EXHAUSTED,
-                error_code: "tool_budget_exhausted".to_string(),
-                error_message: error,
+                error_code: "tool_limit_reached".to_string(),
+                error_message: "Not run: the task reached its tool call limit before this call. Call the tool again if it is still needed."
+                    .to_string(),
                 file_operation: false,
                 read_only_tool: false,
             });
@@ -2684,6 +2756,19 @@ fn validate_commit_input(
         }
     }
 
+    if input.cut_off
+        && !matches!(
+            input.response_outcome,
+            DurableResponseOutcome::NativeNonFinalContinuation
+                | DurableResponseOutcome::NativeNonFinalFailure
+        )
+    {
+        return Err(CommandError::new(
+            "invalid_model_response",
+            "Only a response without actions can be recorded as cut off.",
+        ));
+    }
+
     match input.response_outcome {
         DurableResponseOutcome::NativeToolCalls => {
             if input.json_action.is_some()
@@ -2847,30 +2932,9 @@ fn validate_commit_input(
                 ));
             }
         }
-        DurableResponseOutcome::ToolBudgetExhausted => {
-            if input.json_action.is_some()
-                || !input.tool_calls.is_empty()
-                || input.parse_error.is_some()
-                || input.json_invocation_kind.is_none()
-            {
-                return Err(CommandError::new(
-                    "invalid_model_response",
-                    "Tool-budget exhaustion requires a recognized JSON invocation.",
-                ));
-            }
-        }
     }
 
-    let budget_increment = if input.response_outcome == DurableResponseOutcome::ToolBudgetExhausted
-    {
-        if record.run.tool_calls_used < limits.max_tool_calls {
-            return Err(CommandError::new(
-                "invalid_model_response",
-                "The tool budget is not exhausted.",
-            ));
-        }
-        0
-    } else if input.json_invocation_kind.is_some() {
+    let budget_increment = if input.json_invocation_kind.is_some() {
         if record.run.tool_calls_used >= limits.max_tool_calls {
             return Err(CommandError::new(
                 "invalid_model_response",
@@ -3284,8 +3348,15 @@ pub fn commit_model_response_in_db(
         let mut new_plan_steps: Option<Vec<String>> = None;
         let mut plan_recorded = record.run.plan_recorded;
         let mut plan_recovery_failures = record.run.plan_recovery_failures;
-        let mut non_final_failures = record.run.non_final_failures;
-        let mut parse_failures = record.run.parse_failures;
+        // Only failures in a row end a task, so a turn that worked starts the count again.
+        let acted = matches!(
+            outcome,
+            DurableResponseOutcome::NativeToolCalls
+                | DurableResponseOutcome::JsonToolAction
+                | DurableResponseOutcome::JsonPlanAction
+        );
+        let mut non_final_failures = if acted { 0 } else { record.run.non_final_failures };
+        let mut parse_failures = if acted { 0 } else { record.run.parse_failures };
         let tool_calls_used = record.run.tool_calls_used
             + i64::from(budget_increment)
             + native_plan.as_ref().map_or(0, |plan| plan.consumed);
@@ -4157,12 +4228,19 @@ pub fn commit_model_response_in_db(
                         now,
                     )?;
                     assistant_message_id = Some(assistant_id);
+                }
+                // Without this the next request would repeat the one that was just cut off.
+                if response_non_empty || input.cut_off {
                     insert_agent_message(
                         transaction,
                         &record.run.id,
                         attempt.model_turn_index,
                         "user",
-                        "Your previous response was not a final answer and did not call a tool or finish. Continue by calling a tool or finish.",
+                        if input.cut_off {
+                            "Your previous response was cut off at the length limit, and nothing in it was run. Continue with a smaller step: call one tool, and write a long file in several parts."
+                        } else {
+                            "Your previous response was not a final answer and did not call a tool or finish. Continue by calling a tool or finish."
+                        },
                         true,
                         None,
                         None,
@@ -4176,14 +4254,24 @@ pub fn commit_model_response_in_db(
             }
             DurableResponseOutcome::NativeNonFinalFailure => {
                 non_final_failures += 1;
-                error = Some(if response_non_empty {
+                error = Some(if input.cut_off {
+                    "The model's answers kept stopping at their length limit. Start a new task with a smaller goal, or choose a model that can write longer answers."
+                        .to_string()
+                } else if response_non_empty {
                     "The model returned a non-final response without tool calls or a finish call."
                         .to_string()
                 } else {
                     "The model returned an empty response without tool calls or a finish call."
                         .to_string()
                 });
-                error_code = Some("non_final_response".to_string());
+                error_code = Some(
+                    if input.cut_off {
+                        "answer_cut_off"
+                    } else {
+                        "non_final_response"
+                    }
+                    .to_string(),
+                );
             }
             DurableResponseOutcome::JsonParseContinuation => {
                 parse_failures += 1;
@@ -4229,13 +4317,6 @@ pub fn commit_model_response_in_db(
                 parse_failures += 1;
                 error = input.parse_error.clone();
                 error_code = Some("invalid_agent_action".to_string());
-            }
-            DurableResponseOutcome::ToolBudgetExhausted => {
-                error = Some(format!(
-                    "The agent reached the tool call budget ({}).",
-                    limits.max_tool_calls
-                ));
-                error_code = Some("tool_budget_exhausted".to_string());
             }
         }
 
@@ -4457,6 +4538,7 @@ pub fn commit_model_response_in_db(
             "attemptId": attempt.id,
             "checkpointSeq": checkpoint_seq,
             "responseOutcome": outcome.as_str(),
+            "cutOff": input.cut_off,
             "stateAfter": state_after,
             "runStatus": next_run_status,
             "errorCode": final_error_code,
@@ -5825,7 +5907,7 @@ fn prepare_resume_context_refresh(
     database: &Database,
     run_id: &str,
     expected_run_version: i64,
-) -> CommandResult<Option<ResumeContextRefresh>> {
+) -> CommandResult<ResumeContextRefresh> {
     let (record, project) = database.with_connection(|connection| {
         let now = now_millis();
         let record = require_run_record(connection, run_id)?;
@@ -5875,10 +5957,6 @@ fn prepare_resume_context_refresh(
                 "Another worker currently owns the durable run lease.",
             ));
         }
-        let limits = stored_loop_limits(&record)?;
-        if record.run.steps_used >= limits.max_steps {
-            return Ok((record, None));
-        }
         let project: Option<(String, String)> = connection
             .query_row(
                 "SELECT root_path, name FROM projects WHERE id = ?1",
@@ -5889,12 +5967,10 @@ fn prepare_resume_context_refresh(
         let project = project.ok_or_else(|| {
             CommandError::new("project_not_found", "The project no longer exists.")
         })?;
-        Ok((record, Some(project)))
+        Ok((record, project))
     })?;
 
-    let Some((root_path, project_name)) = project else {
-        return Ok(None);
-    };
+    let (root_path, project_name) = project;
     let old_fingerprint = record.run.workspace_fingerprint.clone();
     let old_context_snapshot = record.run.context_snapshot.clone();
     let previous_fingerprint = old_fingerprint.clone().filter(|fingerprint| {
@@ -5920,7 +5996,7 @@ fn prepare_resume_context_refresh(
     let refresh_needed = old_fingerprint.as_deref()
         != Some(snapshot.workspace_fingerprint.as_str())
         || !existing_is_v1;
-    Ok(Some(ResumeContextRefresh {
+    Ok(ResumeContextRefresh {
         old_fingerprint,
         old_context_snapshot,
         project_root_path: root_path,
@@ -5928,15 +6004,18 @@ fn prepare_resume_context_refresh(
         new_fingerprint: snapshot.workspace_fingerprint,
         snapshot_json,
         refresh_needed,
-    }))
+    })
 }
 
+/// Continues a stopped task. A task that used up its limits goes on only with an `extension`;
+/// without one it stays as it is.
 pub fn resume_durable_run(
     database: &Database,
     run_id: &str,
     expected_run_version: i64,
+    extension: Option<LimitExtension>,
 ) -> CommandResult<DurableResumeResult> {
-    let preflight_refresh = prepare_resume_context_refresh(database, run_id, expected_run_version)?;
+    let refresh = prepare_resume_context_refresh(database, run_id, expected_run_version)?;
     let outcome = database.with_immediate_transaction(
         |transaction| -> CommandResult<Result<DurableResumeResult, CommandError>> {
             let now = now_millis();
@@ -5988,37 +6067,13 @@ pub fn resume_durable_run(
                     "Another worker currently owns the durable run lease.",
                 ));
             }
-            let limits = stored_loop_limits(&record)?;
-            if record.run.steps_used >= limits.max_steps {
-                let error = format!(
-                    "The agent reached the {}-step limit without finishing.",
-                    limits.max_steps
-                );
-                finalize_provisional_results(
-                    transaction,
-                    run_id,
-                    now,
-                    "Tool call was not executed before the step limit was reached.",
-                )?;
-                ensure_transition(&record.run.status, "failed")?;
-                let version = record.run.run_version + 1;
-                transaction.execute(
-                    "UPDATE agent_runs
-                 SET status = 'failed', error = ?1, error_code = 'step_limit_reached',
-                     lease_owner = NULL, lease_expires_at = NULL,
-                     run_version = ?2, updated_at = ?3
-                 WHERE id = ?4 AND workflow_kind = 'durable' AND run_version = ?5",
-                    params![error, version, now, run_id, record.run.run_version],
-                )?;
-                insert_state_event(
-                    transaction,
-                    run_id,
-                    version,
-                    "step_limit_reached",
-                    Some(&json!({ "maxSteps": limits.max_steps, "fromStatus": "resumed" })),
-                    now,
-                )?;
-                return Ok(Err(CommandError::new("step_limit_reached", error)));
+            let mut limits = stored_loop_limits(&record)?;
+            let reached = limits.reached_by(&record.run);
+            if let Some(limit) = &reached {
+                let Some(extension) = extension else {
+                    return Err(CommandError::new(limit.code, limit.message.clone()));
+                };
+                extension.apply(&mut limits, &record.run)?;
             }
             let mut retry_of_attempt_id: Option<String> = None;
             if previous_status == "interrupted" {
@@ -6085,12 +6140,6 @@ pub fn resume_durable_run(
                 ensure_transition(&record.run.status, "resuming")?;
                 ensure_transition("resuming", "executing_model")?;
             }
-            let Some(refresh) = preflight_refresh.as_ref() else {
-                return Err(CommandError::new(
-                    "stale_run_version",
-                    "The durable run changed before resume committed.",
-                ));
-            };
             if refresh.refresh_needed
                 && (record.run.workspace_fingerprint != refresh.old_fingerprint
                     || record.run.context_snapshot != refresh.old_context_snapshot)
@@ -6165,6 +6214,24 @@ pub fn resume_durable_run(
                     "stale_run_version",
                     "The durable run changed before resume committed.",
                 ));
+            }
+            if let Some(limit) = &reached {
+                transaction.execute(
+                    "UPDATE agent_runs SET loop_limits_json = ?1 WHERE id = ?2",
+                    params![serde_json::to_string(&limits)?, run_id],
+                )?;
+                insert_state_event(
+                    transaction,
+                    run_id,
+                    version,
+                    "limit_extended",
+                    Some(&json!({
+                        "reached": limit.code,
+                        "maxSteps": limits.max_steps,
+                        "maxToolCalls": limits.max_tool_calls,
+                    })),
+                    now,
+                )?;
             }
             if refresh.refresh_needed {
                 let refresh_payload = json!({
@@ -6286,8 +6353,9 @@ pub fn resume_agent_run(
     state: tauri::State<'_, crate::AppState>,
     run_id: String,
     expected_run_version: i64,
+    extension: Option<LimitExtension>,
 ) -> CommandResult<DurableResumeResult> {
-    resume_durable_run(&state.db, &run_id, expected_run_version)
+    resume_durable_run(&state.db, &run_id, expected_run_version, extension)
 }
 
 #[cfg(test)]
@@ -6370,7 +6438,7 @@ mod tests {
             mode: "agent".to_string(),
             provider: "openai-compatible".to_string(),
             model_id: "test-model".to_string(),
-            model_settings: json!({"maxTokens": 1024, "temperature": 0.2}),
+            model_settings: json!({"maxTokens": 1024}),
             loop_limits: serde_json::to_value(limits).expect("limits json"),
             context_snapshot: Some("project snapshot".to_string()),
             initial_workspace_fingerprint: Some("renderer-supplied".to_string()),
@@ -6419,6 +6487,7 @@ mod tests {
             json_action: None,
             json_invocation_kind: None,
             parse_error: None,
+            cut_off: false,
         }
     }
 
@@ -6477,10 +6546,7 @@ mod tests {
             run.reported_workspace_fingerprint.as_deref(),
             Some("renderer-supplied")
         );
-        assert_eq!(
-            run.model_settings,
-            Some(json!({"maxTokens": 1024, "temperature": 0.2}))
-        );
+        assert_eq!(run.model_settings, Some(json!({"maxTokens": 1024})));
 
         database
             .with_connection(|connection| {
@@ -7683,35 +7749,17 @@ mod tests {
         let first = commit_model_response_in_db(&database, first_plan).expect("first plan");
         assert_eq!(first.run.tool_calls_used, 1);
         let budget_token2 = first.lease_token.expect("lease");
-        let second_budget =
-            allocate_model_request_in_db(&database, &budget_token2, None).expect("second turn");
-        let mut exhausted = commit_input(
-            &second_budget.lease_token,
-            &second_budget.attempt.id,
-            DurableResponseOutcome::ToolBudgetExhausted,
-            "{\"action\":\"tool\",\"tool\":\"read_file\"}",
-        );
-        exhausted.json_invocation_kind = Some(DurableJsonActionKind::Tool);
-        let budget_failed =
-            commit_model_response_in_db(&database, exhausted).expect("budget exhausted");
-        assert_eq!(budget_failed.run.status, "failed");
-        assert_eq!(
-            budget_failed.run.error_code.as_deref(),
-            Some("tool_budget_exhausted")
-        );
-        assert_eq!(budget_failed.run.tool_calls_used, 1);
-        assert_eq!(budget_failed.run.steps_used, 2);
-        assert_eq!(
-            budget_failed.checkpoint.response_outcome,
-            "tool_budget_exhausted"
-        );
-        assert_eq!(budget_failed.checkpoint.state_after, "failed");
-        assert!(budget_failed.lease_token.is_none());
+        let error = allocate_model_request_in_db(&database, &budget_token2, None)
+            .expect_err("tool call limit");
+        assert_eq!(error.code, "tool_limit_reached");
+        let paused = get_durable_run_in_db(&database, &budget_run.id).expect("paused run");
+        assert_eq!(paused.status, "interrupted");
+        assert_eq!(paused.error_code.as_deref(), Some("tool_limit_reached"));
+        assert_eq!(paused.tool_calls_used, 1);
     }
 
     #[test]
-    fn native_batch_budget_consumption_preserves_final_results_and_fail_request_has_no_checkpoint()
-    {
+    fn calls_beyond_the_limit_are_reported_back_and_fail_request_has_no_checkpoint() {
         let database = Database::open_in_memory().expect("database");
         let fixture = make_fixture(&database);
         fs::write(Path::new(&fixture.root).join("a.txt"), "alpha").expect("a.txt");
@@ -7738,16 +7786,16 @@ mod tests {
             },
         ];
         let committed = commit_model_response_in_db(&database, input).expect("native batch");
-        assert_eq!(committed.run.status, "failed");
-        assert_eq!(
-            committed.run.error_code.as_deref(),
-            Some("tool_budget_exhausted")
-        );
+        assert_eq!(committed.run.status, "executing_tools");
+        assert_eq!(committed.run.error_code, None);
         assert_eq!(committed.run.tool_calls_used, 1);
-        assert!(committed.lease_token.is_none());
-        assert_eq!(committed.checkpoint.state_after, "failed");
+        assert_eq!(committed.checkpoint.state_after, "executing_tools");
         assert_eq!(committed.checkpoint.response_outcome, "native_tool_calls");
-        let committed_atomic = committed.run.run_version;
+        let lease = committed.lease_token.clone().expect("lease");
+        let error =
+            allocate_model_request_in_db(&database, &lease, None).expect_err("tool call limit");
+        assert_eq!(error.code, "tool_limit_reached");
+        let paused_version = committed.run.run_version + 1;
         assert!(
             committed
                 .precommitted_results
@@ -7757,7 +7805,7 @@ mod tests {
                         && value["native"]["call_1"]["errorCode"] == Value::Null
                         && value["native"]["call_1"]["budgetDisposition"]
                             == BUDGET_DISPOSITION_CONSUMED
-                        && value["native"]["call_2"]["errorCode"] == "tool_budget_exhausted"
+                        && value["native"]["call_2"]["errorCode"] == "tool_limit_reached"
                         && value["native"]["call_2"]["budgetDisposition"]
                             == BUDGET_DISPOSITION_BUDGET_EXHAUSTED
                 })
@@ -7783,11 +7831,11 @@ mod tests {
                 assert_eq!(
                     run_row,
                     (
-                        "failed".to_string(),
-                        Some("tool_budget_exhausted".to_string()),
+                        "interrupted".to_string(),
+                        Some("tool_limit_reached".to_string()),
                         None,
                         1,
-                        committed_atomic
+                        paused_version
                     )
                 );
                 let results: Vec<(String, String, String)> = connection
@@ -7810,7 +7858,7 @@ mod tests {
                 );
                 let second_result: Value =
                     serde_json::from_str(&results[1].2).expect("second result json");
-                assert_eq!(second_result["errorCode"], "tool_budget_exhausted");
+                assert_eq!(second_result["errorCode"], "tool_limit_reached");
                 assert_eq!(
                     second_result["budgetDisposition"],
                     BUDGET_DISPOSITION_BUDGET_EXHAUSTED
@@ -8240,6 +8288,7 @@ mod tests {
             &database,
             &op_run.id,
             executed.operation.summary.run_version,
+            None,
         )
         .expect("resume after file operation");
         let mut finish_input = commit_input(
@@ -8673,9 +8722,13 @@ mod tests {
             "one"
         );
 
-        let resumed =
-            resume_durable_run(&database, &run.id, executed.operation.summary.run_version)
-                .expect("resume after operation");
+        let resumed = resume_durable_run(
+            &database,
+            &run.id,
+            executed.operation.summary.run_version,
+            None,
+        )
+        .expect("resume after operation");
         let repeated = json_action_input(
             &resumed.lease_token,
             &resumed.attempt.id,
@@ -8768,7 +8821,7 @@ mod tests {
         assert_eq!(rejected.summary.decision_state, "rejected");
         let current =
             get_command_operation(&database, &command.id).expect("rejected command state");
-        let resumed = resume_durable_run(&database, &run.id, current.summary.run_version)
+        let resumed = resume_durable_run(&database, &run.id, current.summary.run_version, None)
             .expect("resume after rejected command");
         let repeated = json_action_input(
             &resumed.lease_token,
@@ -8830,9 +8883,13 @@ mod tests {
             execute_operation(&database, &operations[0].id, approved.summary.run_version)
                 .expect("execute native");
         assert!(executed.applied);
-        let resumed =
-            resume_durable_run(&database, &run.id, executed.operation.summary.run_version)
-                .expect("resume after native");
+        let resumed = resume_durable_run(
+            &database,
+            &run.id,
+            executed.operation.summary.run_version,
+            None,
+        )
+        .expect("resume after native");
         let blocked_json = commit_model_response_in_db(
             &database,
             json_action_input(
@@ -8888,6 +8945,7 @@ mod tests {
             &database,
             &second_run.id,
             json_executed.operation.summary.run_version,
+            None,
         )
         .expect("resume after json");
         let mut native_duplicate = commit_input(
@@ -9070,9 +9128,13 @@ mod tests {
         let executed = execute_operation(&database, &operation.id, approved.summary.run_version)
             .expect("execute after reopen");
         assert!(executed.applied);
-        let resumed =
-            resume_durable_run(&database, &run.id, executed.operation.summary.run_version)
-                .expect("resume after reopen");
+        let resumed = resume_durable_run(
+            &database,
+            &run.id,
+            executed.operation.summary.run_version,
+            None,
+        )
+        .expect("resume after reopen");
         let blocked = commit_model_response_in_db(
             &database,
             json_action_input(
@@ -9198,7 +9260,7 @@ mod tests {
             })
             .expect("recovered committed batch");
 
-        let resumed = resume_durable_run(&database, &run.id, committed_version + 1)
+        let resumed = resume_durable_run(&database, &run.id, committed_version + 1, None)
             .expect("resume interrupted run with committed checkpoint and no next attempt");
         assert_eq!(resumed.run.status, "executing_model");
         assert_eq!(resumed.attempt.model_turn_index, 2);
@@ -9689,7 +9751,7 @@ mod limit_tests {
     use tempfile::tempdir;
 
     #[test]
-    fn exhausted_step_limit_terminalizes_on_next_allocation() {
+    fn a_task_at_its_step_limit_stops_and_continues_when_the_user_allows_more() {
         let directory = tempdir().expect("project dir");
         std::fs::write(directory.path().join("package.json"), "{}").expect("manifest");
         let root = canonicalize_grant_root(directory.path().to_str().expect("root"))
@@ -9744,6 +9806,7 @@ mod limit_tests {
             }),
             json_invocation_kind: Some(DurableJsonActionKind::Plan),
             parse_error: None,
+            cut_off: false,
         };
         let committed = commit_model_response_in_db(&database, plan.clone()).expect("commit");
         assert_eq!(committed.run.steps_used, 1);
@@ -9775,107 +9838,217 @@ mod limit_tests {
         assert_eq!(
             state,
             (
-                "failed".to_string(),
+                "interrupted".to_string(),
                 Some("step_limit_reached".to_string()),
                 None,
                 1,
                 1
             )
         );
-        plan.model_request_id = "unused".to_string();
-        let _ = plan;
+
+        let paused = get_durable_run_in_db(&database, &run.id).expect("paused run");
+        let refused = resume_durable_run(&database, &run.id, paused.run_version, None)
+            .expect_err("continuing needs a higher limit");
+        assert_eq!(refused.code, "step_limit_reached");
+        for extension in [
+            LimitExtension {
+                additional_steps: 0,
+                additional_tool_calls: 8,
+            },
+            LimitExtension {
+                additional_steps: 8,
+                additional_tool_calls: 401,
+            },
+        ] {
+            assert_eq!(
+                resume_durable_run(&database, &run.id, paused.run_version, Some(extension))
+                    .expect_err("extension out of range")
+                    .code,
+                "invalid_loop_limits"
+            );
+        }
+        assert_eq!(
+            get_durable_run_in_db(&database, &run.id)
+                .expect("unchanged run")
+                .run_version,
+            paused.run_version
+        );
+
+        let resumed = resume_durable_run(
+            &database,
+            &run.id,
+            paused.run_version,
+            Some(LimitExtension {
+                additional_steps: 10,
+                additional_tool_calls: 40,
+            }),
+        )
+        .expect("continue");
+        assert_eq!(resumed.run.status, "executing_model");
+        assert_eq!(resumed.run.error_code, None);
+        let limits = resumed.run.loop_limits.expect("limits");
+        assert_eq!(limits["maxSteps"], 11);
+        assert_eq!(limits["maxToolCalls"], 41);
+        assert_eq!(limits["requirePlan"], true);
+
+        plan.token = resumed.lease_token;
+        plan.model_request_id = resumed.attempt.id;
+        let continued = commit_model_response_in_db(&database, plan).expect("next step");
+        assert_eq!(continued.run.steps_used, 2);
+        assert!(
+            allocate_model_request_in_db(&database, &continued.lease_token.expect("lease"), None)
+                .is_ok()
+        );
     }
 
     #[test]
-    fn resume_at_exhausted_step_limit_terminalizes_without_allocating_attempt() {
-        let directory = tempdir().expect("project dir");
-        std::fs::write(directory.path().join("package.json"), "{}").expect("manifest");
-        let root = canonicalize_grant_root(directory.path().to_str().expect("root"))
-            .expect("canonical root")
-            .to_string_lossy()
-            .into_owned();
+    fn a_task_cannot_be_continued_past_the_most_steps_one_task_may_use() {
         let database = Database::open_in_memory().expect("database");
-        let chat_id = database
-            .with_connection(|connection| {
-                let project = create_project(connection, "Resume limit", &root)?;
-                let chat = create_chat_shell(connection, &project.id, None)?;
-                Ok(chat.id)
-            })
-            .expect("fixture");
-        let run = create_durable_run(
-            &database,
-            CreateDurableAgentRunInput {
-                chat_id,
-                goal: "Resume at limit".to_string(),
-                mode: "agent".to_string(),
-                provider: "openai".to_string(),
-                model_id: "model".to_string(),
-                model_settings: json!({}),
-                loop_limits: json!({
-                    "maxSteps": 1,
-                    "maxContextChars": 60000,
-                    "maxToolCalls": 8,
-                    "toolTimeoutMs": 30000,
-                    "maxDuplicateToolCalls": 1,
-                    "requirePlan": true,
-                }),
-                context_snapshot: None,
-                initial_workspace_fingerprint: None,
-            },
-        )
-        .expect("run");
-        let version = database
+        let fixture = make_fixture(&database);
+        let run =
+            create_durable_run(&database, durable_input(&fixture.chat_id, limits(8))).expect("run");
+        database
             .with_connection(|connection| {
                 connection.execute(
-                    "UPDATE agent_runs
-                     SET status = 'interrupted', steps_used = 1, error = 'Interrupted',
-                         error_code = 'run_interrupted', run_version = run_version + 1
-                     WHERE id = ?1",
-                    params![run.id],
+                    "UPDATE agent_runs SET status = 'interrupted', steps_used = ?1 WHERE id = ?2",
+                    params![MAX_RUN_STEPS, run.id],
                 )?;
-                Ok(connection.query_row(
-                    "SELECT run_version FROM agent_runs WHERE id = ?1",
-                    params![run.id],
-                    |row| row.get::<_, i64>(0),
-                )?)
+                Ok(())
             })
-            .expect("interrupted run");
-        let error = resume_durable_run(&database, &run.id, version)
-            .expect_err("resume at step limit must fail terminally");
-        assert_eq!(error.code, "step_limit_reached");
-        let state: (String, Option<String>, Option<String>, i64, i64, i64) = database
-            .with_connection(|connection| {
-                Ok(connection.query_row(
-                    "SELECT status, error_code, lease_owner, run_version,
-                            (SELECT COUNT(*) FROM agent_model_requests WHERE run_id = ?1),
-                            (SELECT COUNT(*) FROM agent_state_events
-                             WHERE run_id = ?1 AND event_kind = 'step_limit_reached')
-                     FROM agent_runs WHERE id = ?1",
-                    params![run.id],
-                    |row| {
-                        Ok((
-                            row.get(0)?,
-                            row.get(1)?,
-                            row.get(2)?,
-                            row.get(3)?,
-                            row.get(4)?,
-                            row.get(5)?,
-                        ))
-                    },
-                )?)
-            })
-            .expect("state");
+            .expect("used up");
+
+        let error = resume_durable_run(
+            &database,
+            &run.id,
+            run.run_version,
+            Some(LimitExtension {
+                additional_steps: 25,
+                additional_tool_calls: 100,
+            }),
+        )
+        .expect_err("too many steps");
+        assert_eq!(error.code, "task_limit_reached");
         assert_eq!(
-            state,
-            (
-                "failed".to_string(),
-                Some("step_limit_reached".to_string()),
-                None,
-                version + 1,
-                0,
-                1
-            )
+            get_durable_run_in_db(&database, &run.id)
+                .expect("run")
+                .status,
+            "interrupted"
         );
+    }
+
+    #[test]
+    fn a_cut_off_answer_is_recorded_and_asks_for_a_smaller_step() {
+        let database = Database::open_in_memory().expect("database");
+        for excerpt in ["", "Writing the fi"] {
+            let fixture = make_fixture(&database);
+            let run = create_durable_run(&database, durable_input(&fixture.chat_id, limits(8)))
+                .expect("run");
+            let (token, attempt) = start_attempt(&database, &run.id);
+            let mut input = commit_input(
+                &token,
+                &attempt.id,
+                DurableResponseOutcome::NativeNonFinalContinuation,
+                excerpt,
+            );
+            input.cut_off = true;
+            let committed = commit_model_response_in_db(&database, input).expect("cut off answer");
+            assert_eq!(committed.run.status, "executing_model");
+            assert_eq!(committed.run.non_final_failures, 1);
+
+            let instruction: String = database
+                .with_connection(|connection| {
+                    Ok(connection.query_row(
+                        "SELECT content FROM agent_messages
+                         WHERE run_id = ?1 AND role = 'user' ORDER BY sequence DESC LIMIT 1",
+                        params![run.id],
+                        |row| row.get(0),
+                    )?)
+                })
+                .expect("instruction");
+            assert!(instruction.contains("cut off at the length limit"));
+
+            let next = allocate_model_request_in_db(
+                &database,
+                &committed.lease_token.expect("lease"),
+                None,
+            )
+            .expect("next turn");
+            let mut second = commit_input(
+                &next.lease_token,
+                &next.attempt.id,
+                DurableResponseOutcome::NativeNonFinalFailure,
+                excerpt,
+            );
+            second.cut_off = true;
+            let failed = commit_model_response_in_db(&database, second).expect("second cut off");
+            assert_eq!(failed.run.status, "failed");
+            assert_eq!(failed.run.error_code.as_deref(), Some("answer_cut_off"));
+        }
+    }
+
+    #[test]
+    fn only_an_answer_without_actions_can_be_recorded_as_cut_off() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_fixture(&database);
+        let run =
+            create_durable_run(&database, durable_input(&fixture.chat_id, limits(8))).expect("run");
+        let (token, attempt) = start_attempt(&database, &run.id);
+        let mut input = commit_input(
+            &token,
+            &attempt.id,
+            DurableResponseOutcome::NativeToolCalls,
+            "",
+        );
+        input.tool_calls = vec![DurableToolCallInput {
+            id: "call_1".to_string(),
+            name: "project_info".to_string(),
+            arguments: json!({}),
+        }];
+        input.cut_off = true;
+        assert_eq!(
+            commit_model_response_in_db(&database, input)
+                .expect_err("cut off with a call")
+                .code,
+            "invalid_model_response"
+        );
+    }
+
+    #[test]
+    fn a_turn_that_worked_starts_the_failure_count_again() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_fixture(&database);
+        let run =
+            create_durable_run(&database, durable_input(&fixture.chat_id, limits(8))).expect("run");
+        let (mut token, mut attempt) = start_attempt(&database, &run.id);
+
+        for expected_failures in [1, 0, 1, 0] {
+            let mut input = commit_input(
+                &token,
+                &attempt.id,
+                if expected_failures == 1 {
+                    DurableResponseOutcome::NativeNonFinalContinuation
+                } else {
+                    DurableResponseOutcome::NativeToolCalls
+                },
+                "Thinking aloud.",
+            );
+            if expected_failures == 0 {
+                input.tool_calls = vec![DurableToolCallInput {
+                    id: format!("call_{}", attempt.id),
+                    name: "project_info".to_string(),
+                    arguments: json!({}),
+                }];
+            }
+            let committed = commit_model_response_in_db(&database, input).expect("commit");
+            assert_eq!(committed.run.non_final_failures, expected_failures);
+            let next = allocate_model_request_in_db(
+                &database,
+                &committed.lease_token.expect("lease"),
+                None,
+            )
+            .expect("next turn");
+            (token, attempt) = (next.lease_token, next.attempt);
+        }
     }
 
     fn parse_tool_content(result: &Value) -> Value {
@@ -10519,7 +10692,7 @@ mod manifest_tests {
             renew_error.code.as_str(),
             "lease_lost" | "lease_not_renewable"
         ));
-        let resume_error = resume_durable_run(&database, &run.id, cancelled.run_version)
+        let resume_error = resume_durable_run(&database, &run.id, cancelled.run_version, None)
             .expect_err("cancelled run cannot resume");
         assert!(matches!(
             resume_error.code.as_str(),
@@ -11723,8 +11896,8 @@ mod resume_context_freshness_tests {
             .expect("fingerprint");
         let expected_version = interrupted.run_version;
 
-        let resumed =
-            resume_durable_run(&database, &run.id, expected_version).expect("unchanged resume");
+        let resumed = resume_durable_run(&database, &run.id, expected_version, None)
+            .expect("unchanged resume");
 
         assert_eq!(resumed.run.status, "executing_model");
         assert_eq!(resumed.run.run_version, expected_version + 1);
@@ -11794,7 +11967,7 @@ mod resume_context_freshness_tests {
         assert_ne!(expected_new_fingerprint, old_fingerprint);
 
         let resumed =
-            resume_durable_run(&database, &run.id, expected_version).expect("changed resume");
+            resume_durable_run(&database, &run.id, expected_version, None).expect("changed resume");
 
         assert_eq!(resumed.run.status, "executing_model");
         assert_eq!(resumed.run.run_version, expected_version + 1);
@@ -11873,7 +12046,7 @@ mod resume_context_freshness_tests {
         let expected_version = interrupted.run_version;
 
         let resumed =
-            resume_durable_run(&database, &run.id, expected_version).expect("legacy resume");
+            resume_durable_run(&database, &run.id, expected_version, None).expect("legacy resume");
 
         assert_eq!(resumed.run.status, "executing_model");
         assert_eq!(resumed.run.run_version, expected_version + 1);
@@ -11938,7 +12111,7 @@ mod resume_context_freshness_tests {
         let interrupted = interrupt_run_for_resume(&database, &run);
         let expected_version = interrupted.run_version;
 
-        let resumed = resume_durable_run(&database, &run.id, expected_version)
+        let resumed = resume_durable_run(&database, &run.id, expected_version, None)
             .expect("empty snapshot resume");
 
         assert_eq!(resumed.run.status, "executing_model");
@@ -11973,7 +12146,7 @@ mod resume_context_freshness_tests {
         let before_events = events(&database, &run.id);
         let before_counts = run_counts(&database, &run.id);
 
-        let error = resume_durable_run(&database, &run.id, interrupted.run_version - 1)
+        let error = resume_durable_run(&database, &run.id, interrupted.run_version - 1, None)
             .expect_err("stale resume rejected");
 
         assert_eq!(error.code, "stale_run_version");
@@ -12013,7 +12186,7 @@ mod resume_context_freshness_tests {
         let before_events = events(&database, &run.id);
         let before_counts = run_counts(&database, &run.id);
 
-        let error = resume_durable_run(&database, &run.id, interrupted.run_version)
+        let error = resume_durable_run(&database, &run.id, interrupted.run_version, None)
             .expect_err("active lease rejected");
 
         assert_eq!(error.code, "lease_held");
@@ -12053,7 +12226,7 @@ mod resume_context_freshness_tests {
         let before_events = events(&database, &run.id);
         let before_counts = run_counts(&database, &run.id);
 
-        let error = resume_durable_run(&database, &run.id, interrupted.run_version)
+        let error = resume_durable_run(&database, &run.id, interrupted.run_version, None)
             .expect_err("manifest mismatch rejected");
 
         assert_eq!(error.code, "run_incompatible");
@@ -12081,7 +12254,7 @@ mod resume_context_freshness_tests {
         )
         .expect("workspace mutation");
         let expected_version = interrupted.run_version;
-        let resumed = resume_durable_run(&database, &run.id, expected_version)
+        let resumed = resume_durable_run(&database, &run.id, expected_version, None)
             .expect("first resume succeeds");
         let after_state = capture_run_state(&database, &run.id);
         let after_events = events(&database, &run.id);
@@ -12091,7 +12264,7 @@ mod resume_context_freshness_tests {
         assert_eq!(context_refreshed_events(&database, &run.id).len(), 1);
 
         for duplicate_version in [resumed.run.run_version, expected_version] {
-            let error = resume_durable_run(&database, &run.id, duplicate_version)
+            let error = resume_durable_run(&database, &run.id, duplicate_version, None)
                 .expect_err("duplicate resume rejected");
             assert_eq!(error.code, "invalid_durable_state");
             assert_eq!(
@@ -12124,7 +12297,7 @@ mod resume_context_freshness_tests {
         let before_events = events(&database, &run.id);
         let before_counts = run_counts(&database, &run.id);
 
-        let error = resume_durable_run(&database, &run.id, cancelled.run_version)
+        let error = resume_durable_run(&database, &run.id, cancelled.run_version, None)
             .expect_err("cancelled resume rejected");
 
         assert_eq!(error.code, "invalid_durable_state");
@@ -12163,6 +12336,7 @@ mod resume_context_freshness_tests {
             &database,
             &terminal_run.id,
             terminal_interrupted.run_version,
+            None,
         )
         .expect_err("terminal resume rejected");
 

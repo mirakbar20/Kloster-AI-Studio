@@ -714,6 +714,17 @@ Implemented from the full audit; details and known gaps are in
 - No Rust, permission, or schema change. Checked in Chromium against the mock host at 1440×900 and
   390×844; the native windows on Windows and macOS still need a manual look.
 
+## Provider fixes and longer tasks (December 2026)
+
+First stage of the plan for the first public release; the decisions are in
+[ADR-0014](adr/0014-provider-requests-and-task-limits.md).
+
+- Done: no sampling settings in requests, answers of up to 32,000 tokens, visible cut-off answers with
+  a way to continue them, reasoning and signatures sent back to Anthropic, Gemini, and OpenAI, the
+  OpenAI Responses API, and longer tasks that pause at their limit instead of failing.
+- Open: the same set of tasks in Ask, Edit, and Agent mode with real OpenAI, Anthropic, and Gemini
+  keys. The stage counts as complete only after that.
+
 ## Agent 0.2 follow-up backlog (deferred)
 
 The following review findings remain tracked and are **not implemented** in Phase 0.2.1 / 0.2.1.6:

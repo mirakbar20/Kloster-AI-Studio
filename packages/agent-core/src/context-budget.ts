@@ -1,4 +1,5 @@
 export const CONTEXT_LIMITS = {
+  maxMessages: 400,
   maxSystemChars: 32_000,
   maxToolsChars: 32_000,
   maxMessagesChars: 200_000,
@@ -6,7 +7,7 @@ export const CONTEXT_LIMITS = {
   maxEnvelopeChars: 264_000,
   minDurableChars: 8_000,
   maxDurableChars: 200_000,
-  defaultDurableChars: 60_000,
+  defaultDurableChars: 120_000,
 } as const;
 
 export interface ContextBudgetToolCall {
@@ -204,6 +205,9 @@ function envelopeViolation(
     if (countUnicodeChars(message.content) > CONTEXT_LIMITS.maxSingleMessageChars) {
       return `A single message exceeds ${CONTEXT_LIMITS.maxSingleMessageChars} characters.`;
     }
+  }
+  if (report.messageCount > CONTEXT_LIMITS.maxMessages) {
+    return `The context has more than ${CONTEXT_LIMITS.maxMessages} messages.`;
   }
   if (report.messagesChars > CONTEXT_LIMITS.maxMessagesChars) {
     return `The messages section exceeds ${CONTEXT_LIMITS.maxMessagesChars} characters.`;

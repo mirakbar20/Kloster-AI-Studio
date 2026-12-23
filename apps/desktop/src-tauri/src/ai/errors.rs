@@ -32,8 +32,8 @@ pub fn extract_error_message(body: &str) -> Option<String> {
     let value: Value = serde_json::from_str(body).ok()?;
 
     value
-        .get("error")
-        .and_then(|error| error.get("message"))
+        .pointer("/error/message")
+        .or_else(|| value.pointer("/response/error/message"))
         .and_then(Value::as_str)
         .or_else(|| value.get("message").and_then(Value::as_str))
         .or_else(|| value.get("error").and_then(Value::as_str))

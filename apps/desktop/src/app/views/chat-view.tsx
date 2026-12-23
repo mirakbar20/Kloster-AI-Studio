@@ -31,7 +31,7 @@ function buildProviderMessages(messages: ChatMessageRecord[]) {
       (message) =>
         message.role === "user" ||
         (message.role === "assistant" &&
-          message.status === "complete" &&
+          (message.status === "complete" || message.status === "truncated") &&
           message.content.trim().length > 0),
     )
     .map((message) => {
@@ -256,8 +256,35 @@ export function ChatView() {
       chatId: paused.chatId,
       projectId: paused.projectId,
       launch: ({ signal, onUpdate, onError }) =>
-        resumeDurableProjectAgent(paused.id, paused.runVersion, signal, onUpdate, onError),
+        resumeDurableProjectAgent(paused, signal, onUpdate, onError),
     });
+  };
+
+  const handleContinueAnswer = async () => {
+    const blocker = sendBlocker();
+
+    if (blocker || !activeChat || !selectedModel) {
+      setActionError(blocker);
+      return;
+    }
+
+    setActionError(null);
+
+    try {
+      const request = await appendMessage({
+        chatId: activeChat.id,
+        role: "user",
+        content: "Continue from where you stopped.",
+        status: "complete",
+        attachments: [],
+      });
+
+      appendToMessageCache(queryClient, request);
+      follow();
+      stream.start(activeChat.id, buildProviderMessages([...messages, request]), selectedModel);
+    } catch (continueError) {
+      setActionError(toErrorMessage(continueError));
+    }
   };
 
   const handleRetry = (message: ChatMessageRecord) => {
@@ -417,6 +444,7 @@ export function ChatView() {
                 streaming={streaming}
                 retrying={stream.streaming !== null}
                 onRetry={handleRetry}
+                onContinue={() => void handleContinueAnswer()}
                 run={
                   run
                     ? {

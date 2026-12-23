@@ -39,7 +39,7 @@ export function makeRun(overrides: Partial<DurableAgentRun> = {}): DurableAgentR
     status: "awaiting_approval",
     provider: "openai-compatible",
     modelId: "gpt-e2e-model",
-    modelSettings: { maxTokens: 2_048, temperature: 0.2 },
+    modelSettings: { maxTokens: 32_000 },
     loopLimits: {
       maxSteps: 6,
       maxContextChars: 60_000,

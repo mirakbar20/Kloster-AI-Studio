@@ -2556,6 +2556,7 @@ mod tests {
             json_action: None,
             json_invocation_kind: None,
             parse_error: None,
+            cut_off: false,
         };
         let committed = commit_model_response_in_db(database, input).expect("operation commit");
         assert_eq!(committed.run.status, "awaiting_approval");
@@ -2589,6 +2590,7 @@ mod tests {
             }),
             json_invocation_kind: Some(DurableJsonActionKind::Tool),
             parse_error: None,
+            cut_off: false,
         };
         let committed =
             commit_model_response_in_db(database, input).expect("json operation commit");
@@ -2626,7 +2628,7 @@ mod tests {
             .with_connection(|connection| {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-                assert_eq!(version, 9);
+                assert_eq!(version, 10);
                 let fk_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?
                     .query_map([], |row| {
@@ -2858,6 +2860,7 @@ mod tests {
                 json_action: None,
                 json_invocation_kind: None,
                 parse_error: None,
+                cut_off: false,
             };
             let committed = commit_model_response_in_db(&database, input).expect("invalid result");
             assert_eq!(committed.run.status, "executing_tools");
@@ -2887,6 +2890,7 @@ mod tests {
             json_action: None,
             json_invocation_kind: None,
             parse_error: None,
+            cut_off: false,
         };
         let committed = commit_model_response_in_db(&database, input).expect("binary rejected");
         assert_eq!(committed.run.status, "executing_tools");
@@ -3345,6 +3349,7 @@ mod tests {
             json_action: None,
             json_invocation_kind: None,
             parse_error: None,
+            cut_off: false,
         };
         let committed = commit_model_response_in_db(&database, input).expect("mixed commit");
         assert_eq!(committed.run.status, "awaiting_approval");
@@ -4130,6 +4135,7 @@ mod tests {
             json_action: None,
             json_invocation_kind: None,
             parse_error: None,
+            cut_off: false,
         };
         let committed = commit_model_response_in_db(&database, input).expect("batch commit");
         assert_eq!(committed.run.status, "awaiting_approval");
@@ -4615,6 +4621,7 @@ mod tests {
                 json_action: None,
                 json_invocation_kind: None,
                 parse_error: None,
+                cut_off: false,
             };
             let committed =
                 commit_model_response_in_db(&database, input).expect("symlink rejected");
@@ -4652,6 +4659,7 @@ mod tests {
                 json_action: None,
                 json_invocation_kind: None,
                 parse_error: None,
+                cut_off: false,
             };
             let committed = commit_model_response_in_db(&database, input).expect("rejected type");
             assert_eq!(committed.run.status, "executing_tools");
@@ -4690,7 +4698,7 @@ mod tests {
             })
             .expect("interrupted run");
         assert_eq!(current.0, "interrupted");
-        let resumed = crate::durable_agent::resume_durable_run(&database, &run.id, current.1)
+        let resumed = crate::durable_agent::resume_durable_run(&database, &run.id, current.1, None)
             .expect("explicit resume of unknown request");
         assert_eq!(resumed.run.status, "executing_model");
         assert_eq!(resumed.attempt.model_turn_index, 1);
@@ -4797,6 +4805,7 @@ mod tests {
             json_action: None,
             json_invocation_kind: None,
             parse_error: None,
+            cut_off: false,
         };
         let committed = commit_model_response_in_db(&database, input).expect("commit");
         assert_eq!(committed.run.status, "executing_tools");
@@ -4840,6 +4849,7 @@ mod tests {
             json_action: None,
             json_invocation_kind: None,
             parse_error: None,
+            cut_off: false,
         };
         let committed = commit_model_response_in_db(&database, input).expect("command commit");
         assert_eq!(committed.run.status, "awaiting_approval");
@@ -4901,6 +4911,7 @@ mod tests {
             json_action: None,
             json_invocation_kind: None,
             parse_error: None,
+            cut_off: false,
         };
         let committed = commit_model_response_in_db(&database, input).expect("finish commit");
         assert_eq!(committed.run.status, "completed");
@@ -4946,6 +4957,7 @@ mod tests {
             json_action: None,
             json_invocation_kind: None,
             parse_error: None,
+            cut_off: false,
         };
         let committed = commit_model_response_in_db(&database, input).expect("command commit");
         assert_eq!(committed.run.status, "awaiting_approval");
@@ -5012,6 +5024,7 @@ mod tests {
             &database,
             &run.id,
             completed.summary.run_version,
+            None,
         )
         .expect("resume after command");
         assert_eq!(resumed.run.status, "executing_model");
@@ -5050,6 +5063,7 @@ mod tests {
             &database,
             &run.id,
             unknown.summary.run_version,
+            None,
         )
         .expect_err("unknown file op blocks resume");
         assert_eq!(blocked.code, "operation_results_incomplete");
@@ -5072,8 +5086,9 @@ mod tests {
         assert_eq!(reconciled.outcome, "succeeded");
         let after_reconcile = reconciled.operation.summary.run_version;
 
-        let resumed = crate::durable_agent::resume_durable_run(&database, &run.id, after_reconcile)
-            .expect("resume after reconciliation");
+        let resumed =
+            crate::durable_agent::resume_durable_run(&database, &run.id, after_reconcile, None)
+                .expect("resume after reconciliation");
         assert_eq!(resumed.run.status, "executing_model");
         assert_eq!(resumed.attempt.model_turn_index, 2);
         assert_eq!(resumed.attempt.attempt_number, 1);
@@ -5081,9 +5096,13 @@ mod tests {
             Some(resumed.lease_token.lease_owner.as_str()),
             resumed.run.lease_owner.as_deref()
         );
-        let repeated =
-            crate::durable_agent::resume_durable_run(&database, &run.id, resumed.run.run_version)
-                .expect_err("double resume rejected");
+        let repeated = crate::durable_agent::resume_durable_run(
+            &database,
+            &run.id,
+            resumed.run.run_version,
+            None,
+        )
+        .expect_err("double resume rejected");
         assert_eq!(repeated.code, "invalid_durable_state");
         let attempts: i64 = database
             .with_connection(|connection| {
@@ -5145,6 +5164,7 @@ mod tests {
             &database,
             &run.id,
             reconciled.operation.summary.run_version,
+            None,
         )
         .expect("resume after user-visible non-application");
         assert_eq!(resumed.run.status, "executing_model");
@@ -5162,9 +5182,14 @@ mod tests {
             json!({"path": "blocked-resume.txt", "content": "x"}),
         );
         assert_eq!(
-            crate::durable_agent::resume_durable_run(&database, &run.id, operation.run_version)
-                .expect_err("awaiting approval resumes")
-                .code,
+            crate::durable_agent::resume_durable_run(
+                &database,
+                &run.id,
+                operation.run_version,
+                None
+            )
+            .expect_err("awaiting approval resumes")
+            .code,
             "invalid_durable_state"
         );
         let approved =
@@ -5173,7 +5198,8 @@ mod tests {
             crate::durable_agent::resume_durable_run(
                 &database,
                 &run.id,
-                approved.summary.run_version
+                approved.summary.run_version,
+                None
             )
             .expect_err("approved not executed blocks resume")
             .code,
@@ -5196,6 +5222,7 @@ mod tests {
             &database,
             &plain_run.id,
             suspended.run_version,
+            None,
         )
         .expect("resume failed provider request");
         assert_eq!(resumed.run.status, "executing_model");

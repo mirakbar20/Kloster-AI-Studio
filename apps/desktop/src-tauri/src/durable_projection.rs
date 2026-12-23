@@ -950,6 +950,18 @@ fn load_state_event_items(
                     "Run failed".to_string(),
                     payload_string(payload.as_ref(), "errorCode"),
                 )),
+                _ if payload
+                    .as_ref()
+                    .and_then(|value| value.get("cutOff"))
+                    .and_then(Value::as_bool)
+                    == Some(true) =>
+                {
+                    Some((
+                        "warning",
+                        "Answer cut off at its length limit".to_string(),
+                        Some("Nothing in it was run".to_string()),
+                    ))
+                }
                 _ => None,
             }
         } else {
@@ -1059,6 +1071,22 @@ fn map_state_event(
         "step_limit_reached" => Some((
             "warning",
             "Step limit reached".to_string(),
+            payload
+                .and_then(|value| value.get("maxSteps"))
+                .and_then(Value::as_i64)
+                .map(|max_steps| format!("Max steps {max_steps}")),
+        )),
+        "tool_limit_reached" => Some((
+            "warning",
+            "Tool call limit reached".to_string(),
+            payload
+                .and_then(|value| value.get("maxToolCalls"))
+                .and_then(Value::as_i64)
+                .map(|max_calls| format!("Max tool calls {max_calls}")),
+        )),
+        "limit_extended" => Some((
+            "info",
+            "Continued with a higher limit".to_string(),
             payload
                 .and_then(|value| value.get("maxSteps"))
                 .and_then(Value::as_i64)
@@ -1428,7 +1456,7 @@ mod tests {
             mode: "agent".to_string(),
             provider: "openai-compatible".to_string(),
             model_id: "test-model".to_string(),
-            model_settings: json!({"maxTokens": 1024, "temperature": 0.2}),
+            model_settings: json!({"maxTokens": 1024}),
             loop_limits: serde_json::to_value(run_limits()).expect("limits json"),
             context_snapshot: Some("project snapshot".to_string()),
             initial_workspace_fingerprint: Some("renderer-supplied".to_string()),
@@ -1462,6 +1490,7 @@ mod tests {
             json_action: None,
             json_invocation_kind: None,
             parse_error: None,
+            cut_off: false,
         }
     }
 

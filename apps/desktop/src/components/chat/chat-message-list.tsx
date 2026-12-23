@@ -17,6 +17,8 @@ interface ChatMessageListProps {
   streaming: StreamingMessage | null;
   retrying: boolean;
   onRetry: (message: ChatMessageRecord) => void;
+  /** Asks the model to go on with an answer that stopped at its length limit. */
+  onContinue: () => void;
   /** A run shown where it happened: after the messages that came before it. */
   run?: { createdAt: number; content: ReactNode } | null;
 }
@@ -63,20 +65,26 @@ function UserMessage({ message }: { message: ChatMessageRecord }) {
 
 function AssistantMessage({
   message,
-  canRetry,
+  latest,
   retrying,
   onRetry,
+  onContinue,
 }: {
   message: ChatMessageRecord;
-  canRetry: boolean;
+  latest: boolean;
   retrying: boolean;
   onRetry: (message: ChatMessageRecord) => void;
+  onContinue: () => void;
 }) {
+  const truncated = message.status === "truncated";
+  const unfinished = message.status === "cancelled" || message.status === "error";
+
   return (
     <article aria-label={message.modelId ?? "Assistant"}>
       <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-subtle">
         <span>{message.modelId ?? "Assistant"}</span>
         <span>{formatRelativeTime(message.createdAt)}</span>
+        {truncated ? <span className="text-warning">Not finished</span> : null}
         {message.status === "cancelled" ? <span className="text-warning">Cancelled</span> : null}
         {message.status === "error" ? <span className="text-danger">Failed</span> : null}
       </p>
@@ -95,7 +103,20 @@ function AssistantMessage({
         </p>
       ) : null}
 
-      {message.status !== "complete" && canRetry ? (
+      {truncated ? (
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="text-xs leading-5 text-ink-muted">
+            The model stopped here because the answer reached its length limit.
+          </p>
+          {latest ? (
+            <Button variant="secondary" size="sm" onClick={onContinue} disabled={retrying}>
+              Continue the answer
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {unfinished && latest ? (
         <Button
           variant="ghost"
           size="sm"
@@ -116,6 +137,7 @@ export function ChatMessageList({
   streaming,
   retrying,
   onRetry,
+  onContinue,
   run = null,
 }: ChatMessageListProps) {
   const lastId = messages.at(-1)?.id;
@@ -128,9 +150,10 @@ export function ChatMessageList({
       <AssistantMessage
         key={message.id}
         message={message}
-        canRetry={streaming === null && message.id === lastId}
+        latest={streaming === null && message.id === lastId}
         retrying={retrying}
         onRetry={onRetry}
+        onContinue={onContinue}
       />
     ) : (
       <UserMessage key={message.id} message={message} />

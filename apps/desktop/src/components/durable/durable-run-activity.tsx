@@ -21,6 +21,7 @@ import { mergeDurableRunIntoCache } from "@/hooks/use-active-durable-run";
 import { invalidateDurableWorkflow, useDurableRunWorkflow } from "@/hooks/use-durable-workflow";
 import { cn } from "@/lib/utils";
 import { cancelAgentRun } from "@/services/durable-agent";
+import { limitExtension, reachedLimit, stoppedAtLimit } from "@/services/run-limits";
 import { toErrorMessage } from "@/services/tauri";
 import type {
   DurableAgentRun,
@@ -128,7 +129,10 @@ function runHeadline(
         ? { text: "Paused", mark: "none" }
         : { text: "Everything is decided. Ready to continue", mark: "decision" };
     case "interrupted":
-      return { text: "Stopped before it finished", mark: "decision" };
+      return {
+        text: stoppedAtLimit(run) ? "Stopped at its limit" : "Stopped before it finished",
+        mark: "decision",
+      };
     case "cancelled":
       return { text: "Run cancelled.", mark: "none" };
     case "failed":
@@ -146,6 +150,18 @@ function usageText(run: DurableAgentRun): string | null {
   const calls = `${run.toolCallsUsed} tool ${run.toolCallsUsed === 1 ? "call" : "calls"}`;
   const steps = `${run.stepsUsed} ${run.stepsUsed === 1 ? "step" : "steps"}`;
   return `${calls} in ${steps}`;
+}
+
+function continueHint(run: DurableAgentRun): string {
+  const extension = limitExtension(run);
+
+  if (extension) {
+    return `The task used its ${reachedLimit(run)}. Continue allows up to ${extension.additionalSteps} more steps and ${extension.additionalToolCalls} more tool calls.`;
+  }
+
+  return run.status === "interrupted"
+    ? "Kloster picks up from the last saved step. A lost model request is not repeated on its own."
+    : "Kloster continues with the results above.";
 }
 
 function cancellationOutcomeNotice(status: DurableRunStatus): string | null {
@@ -209,7 +225,9 @@ export function DurableRunActivity({
   const headline = runHeadline(displayRun, operations, commands, workLoading);
   const usage = usageText(displayRun);
   const latest = headline.mark === "working" ? activeTimeline?.activity.at(-1) : undefined;
-  const errorText = formatErrorSummary(displayRun.errorCode, displayRun.error);
+  const errorText = stoppedAtLimit(displayRun)
+    ? null
+    : formatErrorSummary(displayRun.errorCode, displayRun.error);
   const completion = activeTimeline?.completion ?? null;
   const verification = activeTimeline?.verification ?? null;
   const completed = displayRun.status === "completed";
@@ -380,11 +398,7 @@ export function DurableRunActivity({
             )}
             Continue
           </ActionButton>
-          <span className="text-xs leading-5 text-ink-subtle">
-            {displayRun.status === "interrupted"
-              ? "Kloster picks up from the last saved step. A lost model request is not repeated on its own."
-              : "Kloster continues with the results above."}
-          </span>
+          <span className="text-xs leading-5 text-ink-subtle">{continueHint(displayRun)}</span>
         </div>
       ) : null}
 

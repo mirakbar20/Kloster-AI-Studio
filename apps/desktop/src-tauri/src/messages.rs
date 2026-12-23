@@ -56,7 +56,7 @@ fn validate_message(
         ));
     }
 
-    if !matches!(status, "complete" | "cancelled" | "error") {
+    if !matches!(status, "complete" | "truncated" | "cancelled" | "error") {
         return Err(CommandError::new(
             "invalid_message",
             "Message status is not supported.",

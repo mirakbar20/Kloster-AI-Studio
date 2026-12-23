@@ -1,5 +1,5 @@
 import { trimMessages, type AgentModelMessage } from "@kloster/agent-core";
-import type { StreamRequest } from "@kloster/ai-protocol";
+import type { AnswerEnd, StreamRequest } from "@kloster/ai-protocol";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { startCompletionStream } from "@/services/ai";
 import { createAgentModelCaller, toChatMessages } from "@/services/agent-model";
@@ -115,7 +115,7 @@ describe("agent model message conversion", () => {
         });
       } else {
         onEvent({ type: "text_delta", text: '{"action":"finish","summary":"Done."}' });
-        onEvent({ type: "completed", stopReason: "stop", toolCalls: [] });
+        onEvent({ type: "completed", stopReason: "stop", end: "complete", toolCalls: [] });
       }
       return {
         requestId: `request-${requests.length}`,
@@ -157,7 +157,7 @@ describe("agent model message conversion", () => {
     const start = vi.mocked(startCompletionStream);
     const startStream = vi.fn((_request: StreamRequest, onEvent: (event: never) => void) => {
       onEvent({ type: "text_delta", text: "Injected" } as never);
-      onEvent({ type: "completed", stopReason: "stop", toolCalls: [] } as never);
+      onEvent({ type: "completed", stopReason: "stop", end: "complete", toolCalls: [] } as never);
       return {
         requestId: "durable-request-1",
         started: Promise.resolve(),
@@ -179,6 +179,34 @@ describe("agent model message conversion", () => {
     expect(response).toEqual({ text: "Injected", toolCalls: [] });
     expect(startStream).toHaveBeenCalledTimes(1);
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it("tells a finished answer apart from one that was cut off, declined or stopped", async () => {
+    const answerThatEnds = (end: AnswerEnd) =>
+      createAgentModelCaller({
+        provider: "openai",
+        model: "gpt-test",
+        systemInstructions: "Inspect first.",
+        startStream: (_request, onEvent) => {
+          onEvent({ type: "text_delta", text: "Part" });
+          onEvent({ type: "completed", stopReason: null, end });
+          return {
+            requestId: "request-1",
+            started: Promise.resolve(),
+            cancel: vi.fn().mockResolvedValue(true),
+          };
+        },
+      })([{ role: "user", content: "Inspect" }], new AbortController().signal);
+
+    await expect(answerThatEnds("complete")).resolves.toEqual({ text: "Part", toolCalls: [] });
+    await expect(answerThatEnds("cut_off")).resolves.toEqual({
+      text: "Part",
+      toolCalls: [],
+      cutOff: true,
+    });
+    await expect(answerThatEnds("refused")).rejects.toThrow("declined to answer");
+    await expect(answerThatEnds("invalid")).rejects.toThrow("not valid");
+    await expect(answerThatEnds("cancelled")).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("does not fall back when tool fallback is disabled for durable dispatch", async () => {

@@ -1,23 +1,50 @@
 use super::Cancellation;
+use super::assembly::{AssembledTurn, TurnAssembler};
 use super::errors::{http_error, network_error};
+use super::openai_responses::{parse_response_event, responses_payload};
 use super::parsers::{
-    ParsedChunk, parse_anthropic_event, parse_gemini_chunk, parse_non_streaming_anthropic,
-    parse_non_streaming_gemini, parse_non_streaming_openai, parse_openai_chunk,
+    ParsedChunk, parse_anthropic_event, parse_gemini_chunk, parse_non_streaming_openai,
+    parse_openai_chunk,
 };
-use super::payloads::{anthropic_payload, gemini_payload, openai_payload};
+use super::payloads::{anthropic_payload, chat_completions_payload, gemini_payload};
 use super::sse::SseDecoder;
-use super::types::{AiEvent, ProviderId, StreamOutcome, StreamRequest};
+use super::turns::{MAX_TURN_CHARS, ProviderTurn, rejects_replayed_turns};
+use super::types::{AiEvent, AnswerEnd, ProviderId, StreamOutcome, StreamRequest};
 use crate::error::{CommandError, CommandResult};
 use futures_util::StreamExt;
 use reqwest::{Client, RequestBuilder};
 use secrecy::{ExposeSecret, SecretString};
+use std::borrow::Cow;
 use std::time::Duration;
 use url::Url;
 
-/// Full-lifecycle bound for a provider request, covering dispatch, response headers, response
-/// body consumption, and the complete SSE stream. A timeout returns `provider_timeout` without
+/// How long one provider request may take. A timeout returns `provider_timeout` without an
 /// automatic retry and without claiming the provider rolled the request back.
-pub(crate) const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RequestTimeouts {
+    /// Dispatch, response headers and the complete body or stream.
+    pub total: Duration,
+    /// The longest silence from a provider that is streaming its answer.
+    pub idle: Duration,
+}
+
+impl RequestTimeouts {
+    /// A streamed answer proves it is alive with every event, so it may run long. An answer that
+    /// arrives in one piece gives no sign until it is ready.
+    pub(crate) fn for_request(request: &StreamRequest) -> Self {
+        if is_streamed(request) {
+            Self {
+                total: Duration::from_secs(30 * 60),
+                idle: Duration::from_secs(5 * 60),
+            }
+        } else {
+            Self {
+                total: Duration::from_secs(10 * 60),
+                idle: Duration::from_secs(10 * 60),
+            }
+        }
+    }
+}
 
 /// Limits on what a provider or custom endpoint can make the app hold in memory.
 const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
@@ -74,16 +101,15 @@ pub(crate) async fn read_error_text(response: reqwest::Response) -> String {
         .unwrap_or_default()
 }
 
-fn uses_tools(request: &StreamRequest) -> bool {
-    request
-        .tools
-        .as_ref()
-        .is_some_and(|tools| !tools.is_empty())
+/// Custom servers disagree on how to stream tool calls, so those answers come in one piece.
+fn is_streamed(request: &StreamRequest) -> bool {
+    request.provider != ProviderId::OpenaiCompatible || !request.has_tools()
 }
 
 fn cancelled_outcome() -> StreamOutcome {
     StreamOutcome {
         stop_reason: Some("cancelled".to_string()),
+        end: AnswerEnd::Cancelled,
         ..StreamOutcome::default()
     }
 }
@@ -95,7 +121,14 @@ fn request_timeout_error() -> CommandError {
     )
 }
 
-/// Runs one provider request under `DEFAULT_REQUEST_TIMEOUT`.
+fn interrupted_stream_error() -> CommandError {
+    CommandError::new(
+        "provider_stream_error",
+        "The provider stream was interrupted before completion.",
+    )
+}
+
+/// Runs one provider request under `RequestTimeouts::for_request`.
 ///
 /// Cancellation is checked before dispatch, so cancellation before dispatch sends no request.
 /// Once dispatch may have happened, cancellation is raced against the send future, non-streaming
@@ -113,25 +146,25 @@ pub async fn stream_chat<F>(
 where
     F: Fn(AiEvent) -> CommandResult<()> + Send,
 {
-    stream_chat_with_timeout(
+    stream_chat_with_timeouts(
         http,
         request,
         base_url,
         key,
         cancellation,
-        DEFAULT_REQUEST_TIMEOUT,
+        RequestTimeouts::for_request(request),
         emit,
     )
     .await
 }
 
-pub(crate) async fn stream_chat_with_timeout<F>(
+pub(crate) async fn stream_chat_with_timeouts<F>(
     http: &Client,
     request: &StreamRequest,
     base_url: &str,
     key: Option<&SecretString>,
     cancellation: &Cancellation,
-    request_timeout: Duration,
+    timeouts: RequestTimeouts,
     emit: F,
 ) -> CommandResult<StreamOutcome>
 where
@@ -142,8 +175,16 @@ where
     }
 
     match tokio::time::timeout(
-        request_timeout,
-        run_lifecycle(http, request, base_url, key, cancellation, emit),
+        timeouts.total,
+        run_lifecycle(
+            http,
+            request,
+            base_url,
+            key,
+            cancellation,
+            timeouts.idle,
+            emit,
+        ),
     )
     .await
     {
@@ -158,61 +199,101 @@ async fn run_lifecycle<F>(
     base_url: &str,
     key: Option<&SecretString>,
     cancellation: &Cancellation,
+    idle: Duration,
     emit: F,
 ) -> CommandResult<StreamOutcome>
 where
     F: Fn(AiEvent) -> CommandResult<()> + Send,
 {
-    if cancellation.is_cancelled() {
-        return Ok(cancelled_outcome());
-    }
+    let mut request = Cow::Borrowed(request);
+    let mut replay_rejected = false;
 
-    let request_builder = build_http_request(http, request, base_url, key)?;
-    let response = tokio::select! {
-        biased;
-        _ = cancellation.notified() => return Ok(cancelled_outcome()),
-        result = request_builder.send() => result.map_err(|_| network_error(request.provider))?,
-    };
-    let status = response.status();
+    loop {
+        let (builder, prefix) = build_http_request(http, &request, base_url, key)?;
+        let response = tokio::select! {
+            biased;
+            _ = cancellation.notified() => return Ok(cancelled_outcome()),
+            result = tokio::time::timeout(idle, builder.send()) => result
+                .map_err(|_| request_timeout_error())?
+                .map_err(|_| network_error(request.provider))?,
+        };
+        let status = response.status();
 
-    if !status.is_success() {
+        if status.is_success() {
+            let mut outcome = if is_streamed(&request) {
+                read_stream(response, &request, key, cancellation, idle, prefix, &emit).await?
+            } else {
+                read_whole_answer(response, &request, key, cancellation, &emit).await?
+            };
+            outcome.replay_rejected = replay_rejected;
+            return Ok(outcome);
+        }
+
         let Some(body) = until_cancelled(read_error_text(response), cancellation).await else {
             return Ok(cancelled_outcome());
         };
-        return Err(http_error(request.provider, status, &body, key));
-    }
-
-    if uses_tools(request) {
-        let Some(body) =
-            until_cancelled(read_limited_text(response, request.provider), cancellation).await
-        else {
-            return Ok(cancelled_outcome());
-        };
-        let body = body?;
-        let chunk = match request.provider {
-            ProviderId::Openai | ProviderId::OpenaiCompatible => {
-                parse_non_streaming_openai(request.provider, &body, key)?
-            }
-            ProviderId::Anthropic => parse_non_streaming_anthropic(request.provider, &body, key)?,
-            ProviderId::Google => parse_non_streaming_gemini(request.provider, &body, key)?,
-        };
-
-        emit_texts(&emit, &chunk)?;
-        let mut outcome = StreamOutcome {
-            stop_reason: chunk.stop_reason,
-            input_tokens: chunk.input_tokens,
-            output_tokens: chunk.output_tokens,
-            tool_calls: chunk.tool_calls,
-        };
-        emit_usage(&emit, &outcome)?;
-
-        if outcome.stop_reason.is_none() {
-            outcome.stop_reason = Some("completed".to_string());
+        if request.provider_turns.is_empty() || !rejects_replayed_turns(status, &body) {
+            return Err(http_error(request.provider, status, &body, key));
         }
 
-        return Ok(outcome);
+        request.to_mut().provider_turns.clear();
+        replay_rejected = true;
     }
+}
 
+async fn read_whole_answer<F>(
+    response: reqwest::Response,
+    request: &StreamRequest,
+    key: Option<&SecretString>,
+    cancellation: &Cancellation,
+    emit: &F,
+) -> CommandResult<StreamOutcome>
+where
+    F: Fn(AiEvent) -> CommandResult<()> + Send,
+{
+    let Some(body) =
+        until_cancelled(read_limited_text(response, request.provider), cancellation).await
+    else {
+        return Ok(cancelled_outcome());
+    };
+    let chunk = parse_non_streaming_openai(request.provider, &body?, key)?;
+
+    emit_texts(emit, &chunk)?;
+    let end = AnswerEnd::from_stop_reason(chunk.stop_reason.as_deref());
+    let outcome = StreamOutcome {
+        stop_reason: chunk.stop_reason.or_else(|| Some("completed".to_string())),
+        input_tokens: chunk.input_tokens,
+        output_tokens: chunk.output_tokens,
+        end,
+        tool_calls: finished_calls(end, chunk.tool_calls),
+        ..StreamOutcome::default()
+    };
+    emit_usage(emit, &outcome)?;
+
+    Ok(outcome)
+}
+
+/// A tool call from an unfinished answer may be missing half of a file, so none of them is run.
+fn finished_calls<T>(end: AnswerEnd, calls: Vec<T>) -> Vec<T> {
+    if end == AnswerEnd::Complete {
+        calls
+    } else {
+        Vec::new()
+    }
+}
+
+async fn read_stream<F>(
+    response: reqwest::Response,
+    request: &StreamRequest,
+    key: Option<&SecretString>,
+    cancellation: &Cancellation,
+    idle: Duration,
+    prefix: Option<String>,
+    emit: &F,
+) -> CommandResult<StreamOutcome>
+where
+    F: Fn(AiEvent) -> CommandResult<()> + Send,
+{
     let is_event_stream = response
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
@@ -220,75 +301,50 @@ where
         .is_some_and(|value| value.contains("text/event-stream"));
 
     if !is_event_stream {
-        let Some(body) =
-            until_cancelled(read_limited_text(response, request.provider), cancellation).await
-        else {
-            return Ok(cancelled_outcome());
-        };
-        let body = body?;
-
-        let chunk = match request.provider {
-            ProviderId::Openai | ProviderId::OpenaiCompatible => {
-                parse_non_streaming_openai(request.provider, &body, key)?
-            }
-            _ => {
-                return Err(CommandError::new(
-                    "provider_stream_error",
-                    format!(
-                        "{} did not return an event stream.",
-                        request.provider.display_name()
-                    ),
-                ));
-            }
-        };
-
-        emit_texts(&emit, &chunk)?;
-        let mut outcome = StreamOutcome {
-            stop_reason: chunk.stop_reason,
-            input_tokens: chunk.input_tokens,
-            output_tokens: chunk.output_tokens,
-            ..StreamOutcome::default()
-        };
-        emit_usage(&emit, &outcome)?;
-
-        if outcome.stop_reason.is_none() {
-            outcome.stop_reason = Some("completed".to_string());
+        if request.provider == ProviderId::OpenaiCompatible {
+            return read_whole_answer(response, request, key, cancellation, emit).await;
         }
-
-        return Ok(outcome);
+        return Err(CommandError::new(
+            "provider_stream_error",
+            format!(
+                "{} did not return an event stream.",
+                request.provider.display_name()
+            ),
+        ));
     }
 
     let mut stream = response.bytes_stream();
     let mut decoder = SseDecoder::default();
+    let mut assembler = request
+        .has_tools()
+        .then(|| TurnAssembler::new(request.provider))
+        .flatten();
     let mut outcome = StreamOutcome::default();
     let mut terminated = false;
     let mut received = 0usize;
 
     'stream: loop {
         if cancellation.is_cancelled() {
-            emit_usage(&emit, &outcome)?;
+            emit_usage(emit, &outcome)?;
             return Ok(cancelled_outcome());
         }
 
         let next = tokio::select! {
             biased;
             _ = cancellation.notified() => {
-                emit_usage(&emit, &outcome)?;
+                emit_usage(emit, &outcome)?;
                 return Ok(cancelled_outcome());
             }
-            chunk = stream.next() => chunk,
+            chunk = tokio::time::timeout(idle, stream.next()) => {
+                chunk.map_err(|_| request_timeout_error())?
+            }
         };
 
         let Some(chunk) = next else {
             break;
         };
 
-        let bytes = chunk.map_err(|_| {
-            CommandError::new(
-                "provider_stream_error",
-                "The provider stream was interrupted before completion.",
-            )
-        })?;
+        let bytes = chunk.map_err(|_| interrupted_stream_error())?;
 
         received += bytes.len();
         if received > MAX_STREAM_BYTES {
@@ -296,13 +352,13 @@ where
         }
 
         for data in decoder.push(&bytes)? {
-            if handle_event_data(request.provider, &data, key, &emit, &mut outcome)? {
+            if handle_event_data(request, &data, key, emit, &mut assembler, &mut outcome)? {
                 terminated = true;
                 break 'stream;
             }
 
             if cancellation.is_cancelled() {
-                emit_usage(&emit, &outcome)?;
+                emit_usage(emit, &outcome)?;
                 return Ok(cancelled_outcome());
             }
         }
@@ -310,17 +366,50 @@ where
 
     if !terminated {
         if let Some(data) = decoder.finish() {
-            handle_event_data(request.provider, &data, key, &emit, &mut outcome)?;
+            handle_event_data(request, &data, key, emit, &mut assembler, &mut outcome)?;
         }
     }
 
-    emit_usage(&emit, &outcome)?;
+    emit_usage(emit, &outcome)?;
 
     if outcome.stop_reason.is_none() {
+        // The official APIs always say how an answer ended, so without that it was cut on the way.
+        if request.provider != ProviderId::OpenaiCompatible {
+            return Err(interrupted_stream_error());
+        }
         outcome.stop_reason = Some("stream_ended".to_string());
     }
 
+    outcome.end = AnswerEnd::from_stop_reason(outcome.stop_reason.as_deref());
+
+    if outcome.end == AnswerEnd::Complete {
+        if let Some(turn) = assembler.map(TurnAssembler::finish) {
+            outcome.provider_turn = recorded_turn(request, &turn, prefix);
+            outcome.tool_calls = turn.tool_calls;
+        }
+    }
+
     Ok(outcome)
+}
+
+fn recorded_turn(
+    request: &StreamRequest,
+    turn: &AssembledTurn,
+    prefix: Option<String>,
+) -> Option<ProviderTurn> {
+    let size = turn
+        .items
+        .iter()
+        .map(|item| item.to_string().len())
+        .sum::<usize>();
+
+    (!turn.tool_calls.is_empty() && size <= MAX_TURN_CHARS).then(|| ProviderTurn {
+        provider: request.provider,
+        model: request.model.trim().to_string(),
+        call_ids: turn.tool_calls.iter().map(|call| call.id.clone()).collect(),
+        items: turn.items.clone(),
+        prefix,
+    })
 }
 
 async fn until_cancelled<T>(
@@ -334,56 +423,60 @@ async fn until_cancelled<T>(
     }
 }
 
+/// The request to send, with the digest Anthropic turns are recorded under.
 fn build_http_request(
     http: &Client,
     request: &StreamRequest,
     base_url: &str,
     key: Option<&SecretString>,
-) -> CommandResult<RequestBuilder> {
+) -> CommandResult<(RequestBuilder, Option<String>)> {
     let base = base_url.trim_end_matches('/');
-    let accept = if uses_tools(request) {
-        "application/json"
-    } else {
+    let accept = if is_streamed(request) {
         "text/event-stream"
+    } else {
+        "application/json"
+    };
+    let post = |url: String| {
+        http.post(url)
+            .header(reqwest::header::ACCEPT, accept)
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
     };
 
     match request.provider {
-        ProviderId::Openai | ProviderId::OpenaiCompatible => {
-            let mut builder = http
-                .post(format!("{base}/chat/completions"))
-                .header(reqwest::header::ACCEPT, accept)
-                .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .json(&openai_payload(request));
+        ProviderId::Openai => {
+            let key = required_key(request.provider, key)?;
+
+            Ok((
+                post(format!("{base}/responses"))
+                    .bearer_auth(key.expose_secret())
+                    .json(&responses_payload(request)),
+                None,
+            ))
+        }
+        ProviderId::OpenaiCompatible => {
+            let mut builder =
+                post(format!("{base}/chat/completions")).json(&chat_completions_payload(request));
 
             if let Some(key) = key {
                 builder = builder.bearer_auth(key.expose_secret());
             }
 
-            Ok(builder)
+            Ok((builder, None))
         }
         ProviderId::Anthropic => {
-            let key = key.ok_or_else(|| {
-                CommandError::new(
-                    "provider_not_configured",
-                    "Connect Anthropic with an API key first.",
-                )
-            })?;
+            let key = required_key(request.provider, key)?;
+            let (payload, prefix) = anthropic_payload(request);
 
-            Ok(http
-                .post(format!("{base}/messages"))
-                .header(reqwest::header::ACCEPT, accept)
-                .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .header("x-api-key", key.expose_secret())
-                .header("anthropic-version", "2023-06-01")
-                .json(&anthropic_payload(request)))
+            Ok((
+                post(format!("{base}/messages"))
+                    .header("x-api-key", key.expose_secret())
+                    .header("anthropic-version", "2023-06-01")
+                    .json(&payload),
+                Some(prefix),
+            ))
         }
         ProviderId::Google => {
-            let key = key.ok_or_else(|| {
-                CommandError::new(
-                    "provider_not_configured",
-                    "Connect Google Gemini with an API key first.",
-                )
-            })?;
+            let key = required_key(request.provider, key)?;
             let model = request
                 .model
                 .trim()
@@ -401,26 +494,29 @@ fn build_http_request(
                 ));
             }
 
-            let method = if uses_tools(request) {
-                "generateContent"
-            } else {
-                "streamGenerateContent"
-            };
-            let mut url = Url::parse(&format!("{base}/models/{model}:{method}")).map_err(|_| {
-                CommandError::new("invalid_base_url", "The Gemini endpoint is invalid.")
-            })?;
-            if !uses_tools(request) {
-                url.query_pairs_mut().append_pair("alt", "sse");
-            }
+            let mut url = Url::parse(&format!("{base}/models/{model}:streamGenerateContent"))
+                .map_err(|_| {
+                    CommandError::new("invalid_base_url", "The Gemini endpoint is invalid.")
+                })?;
+            url.query_pairs_mut().append_pair("alt", "sse");
 
-            Ok(http
-                .post(url)
-                .header("x-goog-api-key", key.expose_secret())
-                .header(reqwest::header::ACCEPT, accept)
-                .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .json(&gemini_payload(request)))
+            Ok((
+                post(url.into())
+                    .header("x-goog-api-key", key.expose_secret())
+                    .json(&gemini_payload(request)),
+                None,
+            ))
         }
     }
+}
+
+fn required_key(provider: ProviderId, key: Option<&SecretString>) -> CommandResult<&SecretString> {
+    key.ok_or_else(|| {
+        CommandError::new(
+            "provider_not_configured",
+            format!("Connect {} with an API key first.", provider.display_name()),
+        )
+    })
 }
 
 fn emit_texts<F>(emit: &F, chunk: &ParsedChunk) -> CommandResult<()>
@@ -449,10 +545,11 @@ where
 }
 
 fn handle_event_data<F>(
-    provider: ProviderId,
+    request: &StreamRequest,
     data: &str,
     key: Option<&SecretString>,
     emit: &F,
+    assembler: &mut Option<TurnAssembler>,
     outcome: &mut StreamOutcome,
 ) -> CommandResult<bool>
 where
@@ -462,13 +559,19 @@ where
         return Ok(true);
     }
 
+    let provider = request.provider;
     let chunk = match provider {
-        ProviderId::Openai | ProviderId::OpenaiCompatible => {
-            parse_openai_chunk(provider, data, key)?
-        }
+        ProviderId::Openai => parse_response_event(provider, data, key)?,
+        ProviderId::OpenaiCompatible => parse_openai_chunk(provider, data, key)?,
         ProviderId::Anthropic => parse_anthropic_event(provider, data, key)?,
         ProviderId::Google => parse_gemini_chunk(provider, data, key)?,
     };
+
+    if let Some(assembler) = assembler {
+        if let Ok(event) = serde_json::from_str(data) {
+            assembler.push(&event);
+        }
+    }
 
     emit_texts(emit, &chunk)?;
 

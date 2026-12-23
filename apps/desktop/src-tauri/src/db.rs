@@ -14,6 +14,7 @@ const MIGRATIONS: &[&str] = &[
     MIGRATION_007,
     MIGRATION_008,
     MIGRATION_009,
+    MIGRATION_010,
 ];
 
 #[cfg(test)]
@@ -536,6 +537,18 @@ CREATE INDEX idx_agent_command_events_run
     ON agent_command_events (run_id, created_at, id);
 "#;
 
+const MIGRATION_010: &str = r#"
+ALTER TABLE agent_model_requests ADD COLUMN provider_turn_json TEXT;
+
+CREATE TRIGGER trg_agent_runs_forget_provider_turns
+AFTER UPDATE OF status ON agent_runs
+WHEN NEW.status IN ('completed', 'failed', 'cancelled') AND NEW.status IS NOT OLD.status
+BEGIN
+    UPDATE agent_model_requests SET provider_turn_json = NULL
+    WHERE run_id = NEW.id AND provider_turn_json IS NOT NULL;
+END;
+"#;
+
 #[derive(Clone)]
 pub struct Database {
     connection: Arc<Mutex<Connection>>,
@@ -881,7 +894,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 9);
+                assert_eq!(version, 10);
                 let fk_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?
                     .query_map([], |row| {
@@ -944,7 +957,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 9);
+                assert_eq!(version, 10);
 
                 let foreign_key_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?
@@ -1039,7 +1052,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 9);
+                assert_eq!(version, 10);
 
                 let foreign_key_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?

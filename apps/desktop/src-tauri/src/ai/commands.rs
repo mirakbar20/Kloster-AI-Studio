@@ -1,13 +1,17 @@
+use super::answer_limit::answer_limit;
 use super::catalog::{fetch_models, load_cached_models, store_cached_models};
 use super::config::{
     SavedBaseUrl, change_base_url, clear_provider_cache, ensure_key_transport, resolve_base_url,
     save_base_url, stored_base_url,
 };
+use super::turn_store::{TurnRecord, load_turns};
 use super::types::{
-    AiEvent, ModelCatalog, ProviderId, ProviderInfo, ProviderTestResult, StreamRequest,
+    AiEvent, GenerationSettings, ModelCatalog, ProviderId, ProviderInfo, ProviderTestResult,
+    StreamRequest,
 };
 use super::{Cancellation, transport, vault};
 use crate::AppState;
+use crate::db::Database;
 use crate::durable_agent::LeaseToken;
 use crate::error::{CommandError, CommandResult};
 use rusqlite::OptionalExtension;
@@ -176,6 +180,25 @@ pub async fn list_provider_models(
     })
 }
 
+/// Replaces the answer limit the caller asked for with one the model accepts.
+fn fit_answer_limit(database: &Database, request: &mut StreamRequest) -> CommandResult<()> {
+    let model = request.model.trim();
+    let maximum = load_cached_models(database, request.provider)?
+        .and_then(|(_, models)| models.into_iter().find(|entry| entry.id == model))
+        .and_then(|entry| entry.max_output_tokens);
+    let requested = request
+        .settings
+        .as_ref()
+        .and_then(|settings| settings.max_tokens);
+
+    request.settings = Some(GenerationSettings {
+        max_tokens: answer_limit(request.provider, requested, maximum),
+    });
+
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
 fn spawn_stream(
     http: reqwest::Client,
     ai: Arc<super::AiRuntime>,
@@ -184,6 +207,7 @@ fn spawn_stream(
     base_url: String,
     key: Option<SecretString>,
     cancellation: Arc<Cancellation>,
+    turn_record: Option<TurnRecord>,
     on_event: Channel<AiEvent>,
 ) {
     tauri::async_runtime::spawn(async move {
@@ -208,8 +232,18 @@ fn spawn_stream(
 
         match result {
             Ok(outcome) => {
+                if let Some(record) = turn_record {
+                    // The task goes on without a turn that could not be stored.
+                    if outcome.replay_rejected {
+                        let _ = record.forget_all();
+                    }
+                    if let Some(turn) = &outcome.provider_turn {
+                        let _ = record.save(turn);
+                    }
+                }
                 let _ = on_event.send(AiEvent::Completed {
                     stop_reason: outcome.stop_reason,
+                    end: outcome.end,
                     tool_calls: outcome.tool_calls,
                 });
             }
@@ -229,12 +263,13 @@ fn spawn_stream(
 pub fn stream_completion(
     state: tauri::State<'_, AppState>,
     request_id: String,
-    request: StreamRequest,
+    mut request: StreamRequest,
     on_event: Channel<AiEvent>,
 ) -> CommandResult<()> {
     validate_request_id(&request_id)?;
     request.validate()?;
     let (base_url, key) = prepare_provider(state.inner(), request.provider)?;
+    fit_answer_limit(&state.db, &mut request)?;
     let cancellation = state.ai.begin_stream(&request_id)?;
     spawn_stream(
         state.ai.http.clone(),
@@ -244,6 +279,7 @@ pub fn stream_completion(
         base_url,
         key,
         cancellation,
+        None,
         on_event,
     );
 
@@ -374,7 +410,16 @@ pub fn stream_durable_completion(
 
     let (base_url, key) = prepare_provider(state.inner(), request.provider)?;
 
-    let spawn_request = request.clone();
+    // The caller's request is what gets checked and recorded. What the provider needs on top of it
+    // is known only here.
+    let mut spawn_request = request.clone();
+    fit_answer_limit(&state.db, &mut spawn_request)?;
+    spawn_request.attach_turns(load_turns(&state.db, &run_id)?);
+    let turn_record = TurnRecord {
+        database: (*state.db).clone(),
+        run_id: run_id.clone(),
+        attempt_id: attempt_id.clone(),
+    };
     authorize_and_spawn_durable_completion(
         &state.db,
         &token,
@@ -392,6 +437,7 @@ pub fn stream_durable_completion(
                 base_url,
                 key,
                 cancellation,
+                Some(turn_record),
                 on_event,
             );
             Ok(())
@@ -433,6 +479,40 @@ mod tests {
         assert_eq!(
             validate_request_id("bad id").expect_err("space").code,
             "invalid_request"
+        );
+    }
+
+    #[test]
+    fn the_answer_limit_follows_the_cached_model_catalog() {
+        let database = Database::open_in_memory().expect("database");
+        let mut request = request_with_content("hello");
+        request.settings = Some(GenerationSettings {
+            max_tokens: Some(32_000),
+        });
+
+        fit_answer_limit(&database, &mut request).expect("unknown model");
+        assert_eq!(
+            request.settings.as_ref().and_then(|value| value.max_tokens),
+            None
+        );
+
+        store_cached_models(
+            &database,
+            request.provider,
+            &[crate::ai::types::ModelInfo {
+                id: "test-model".to_string(),
+                display_name: "Test".to_string(),
+                context_window: None,
+                max_output_tokens: Some(8_000),
+                supports_streaming: None,
+                chat_capable: None,
+            }],
+        )
+        .expect("cache");
+        fit_answer_limit(&database, &mut request).expect("known model");
+        assert_eq!(
+            request.settings.and_then(|value| value.max_tokens),
+            Some(8_000)
         );
     }
 
@@ -486,7 +566,7 @@ mod tests {
                 mode: "agent".to_string(),
                 provider: "openai-compatible".to_string(),
                 model_id: "test-model".to_string(),
-                model_settings: json!({"maxTokens": 1024, "temperature": 0.2}),
+                model_settings: json!({"maxTokens": 1024}),
                 loop_limits: serde_json::to_value(limits).expect("limits json"),
                 context_snapshot: Some("project snapshot".to_string()),
                 initial_workspace_fingerprint: None,
@@ -512,6 +592,7 @@ mod tests {
             system_instructions: Some("system marker".to_string()),
             settings: None,
             tools: None,
+            provider_turns: Vec::new(),
         }
     }
 
@@ -1191,7 +1272,7 @@ mod tests {
                 mode: "agent".to_string(),
                 provider: "openai-compatible".to_string(),
                 model_id: "test-model".to_string(),
-                model_settings: json!({"maxTokens": 1024, "temperature": 0.2}),
+                model_settings: json!({"maxTokens": 1024}),
                 loop_limits: serde_json::to_value(limits).expect("limits json"),
                 context_snapshot: Some("legacy snapshot".to_string()),
                 initial_workspace_fingerprint: None,
@@ -1256,6 +1337,7 @@ mod tests {
             &database,
             &resume_run,
             interrupted.run_version,
+            None,
         )
         .expect_err("resume blocked");
         assert_eq!(error.code, "run_incompatible");

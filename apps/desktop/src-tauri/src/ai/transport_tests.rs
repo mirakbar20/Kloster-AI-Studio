@@ -1,8 +1,9 @@
 use crate::ai::Cancellation;
-use crate::ai::transport::{DEFAULT_REQUEST_TIMEOUT, stream_chat, stream_chat_with_timeout};
+use crate::ai::transport::{RequestTimeouts, stream_chat, stream_chat_with_timeouts};
+use crate::ai::turns::ProviderTurn;
 use crate::ai::types::{
-    AiEvent, ChatMessage, ChatRole, GenerationSettings, ProviderId, StreamOutcome, StreamRequest,
-    ToolCall, ToolDefinition,
+    AiEvent, AnswerEnd, ChatMessage, ChatRole, GenerationSettings, ProviderId, StreamOutcome,
+    StreamRequest, ToolCall, ToolDefinition,
 };
 use crate::error::CommandResult;
 use secrecy::SecretString;
@@ -74,7 +75,7 @@ fn read_http_request(stream: &mut TcpStream) -> CapturedRequest {
 }
 
 fn spawn_mock_server(
-    responses: Vec<Value>,
+    replies: Vec<Vec<u8>>,
 ) -> (
     String,
     Arc<Mutex<Vec<CapturedRequest>>>,
@@ -86,20 +87,11 @@ fn spawn_mock_server(
     let captured_thread = Arc::clone(&captured);
 
     let handle = thread::spawn(move || {
-        for response in responses {
+        for reply in replies {
             let mut stream = accept_connection(&listener);
             let request = read_http_request(&mut stream);
             captured_thread.lock().expect("captured lock").push(request);
-
-            let body = response.to_string();
-            let reply = format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                body.len(),
-                body
-            );
-            stream
-                .write_all(reply.as_bytes())
-                .expect("write mock response");
+            stream.write_all(&reply).expect("write mock response");
             stream.flush().expect("flush mock response");
         }
     });
@@ -170,9 +162,9 @@ fn request_for(
         system_instructions: Some("Use tools; stage changes for approval.".to_string()),
         settings: Some(GenerationSettings {
             max_tokens: Some(512),
-            temperature: Some(0.2),
         }),
         tools,
+        provider_turns: Vec::new(),
     }
 }
 
@@ -207,68 +199,117 @@ async fn invoke(
     (outcome, collected)
 }
 
-fn response_for_calls(provider: ProviderId, calls: &[ToolCall]) -> Value {
+fn sse_reply(events: &[Value]) -> Vec<u8> {
+    let mut reply = sse_reply_prefix().to_vec();
+    for event in events {
+        reply.extend_from_slice(format!("data: {event}\n\n").as_bytes());
+    }
+    reply
+}
+
+fn compatible_tool_answer(calls: &[ToolCall], finish_reason: &str) -> Value {
+    let tool_calls = calls
+        .iter()
+        .map(|call| {
+            json!({
+                "id": call.id,
+                "type": "function",
+                "function": {
+                    "name": call.name,
+                    "arguments": call.arguments.to_string(),
+                }
+            })
+        })
+        .collect::<Vec<_>>();
+    json!({
+        "choices": [{
+            "message": { "content": Value::Null, "tool_calls": tool_calls },
+            "finish_reason": finish_reason
+        }],
+        "usage": { "prompt_tokens": 10, "completion_tokens": 5 }
+    })
+}
+
+/// The stream of a turn that reasons and then calls tools, as each official API sends it.
+fn tool_events(provider: ProviderId, calls: &[ToolCall]) -> Vec<Value> {
     match provider {
-        ProviderId::Openai | ProviderId::OpenaiCompatible => {
-            let tool_calls = calls
-                .iter()
-                .map(|call| {
-                    json!({
-                        "id": call.id,
-                        "type": "function",
-                        "function": {
-                            "name": call.name,
-                            "arguments": call.arguments.to_string(),
-                        }
-                    })
+        ProviderId::OpenaiCompatible => panic!("custom servers do not stream tool calls"),
+        ProviderId::Openai => {
+            let mut items = vec![json!({
+                "type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "enc",
+            })];
+            items.extend(calls.iter().map(|call| {
+                json!({
+                    "type": "function_call",
+                    "id": format!("fc_{}", call.id),
+                    "call_id": call.id,
+                    "name": call.name,
+                    "arguments": call.arguments.to_string(),
+                    "status": "completed",
+                })
+            }));
+            let mut events = items
+                .into_iter()
+                .enumerate()
+                .map(|(index, item)| {
+                    json!({ "type": "response.output_item.done", "output_index": index, "item": item })
                 })
                 .collect::<Vec<_>>();
-            json!({
-                "choices": [{
-                    "message": { "content": Value::Null, "tool_calls": tool_calls },
-                    "finish_reason": "tool_calls"
-                }],
-                "usage": { "prompt_tokens": 10, "completion_tokens": 5 }
-            })
+            events.push(json!({
+                "type": "response.completed",
+                "response": { "status": "completed", "usage": { "input_tokens": 10, "output_tokens": 5 } },
+            }));
+            events
         }
         ProviderId::Anthropic => {
-            let content = calls
-                .iter()
-                .map(|call| {
-                    json!({
-                        "type": "tool_use",
-                        "id": call.id,
-                        "name": call.name,
-                        "input": call.arguments,
-                    })
-                })
-                .collect::<Vec<_>>();
-            json!({
-                "content": content,
-                "stop_reason": "tool_use",
-                "usage": { "input_tokens": 10, "output_tokens": 5 }
-            })
+            let mut events = vec![
+                json!({ "type": "message_start", "message": { "usage": { "input_tokens": 10 } } }),
+                json!({ "type": "content_block_start", "index": 0, "content_block": { "type": "thinking", "thinking": "", "signature": "" } }),
+                json!({ "type": "content_block_delta", "index": 0, "delta": { "type": "signature_delta", "signature": "sig" } }),
+            ];
+            for (index, call) in calls.iter().enumerate() {
+                events.push(json!({
+                    "type": "content_block_start", "index": index + 1,
+                    "content_block": { "type": "tool_use", "id": call.id, "name": call.name, "input": {} },
+                }));
+                events.push(json!({
+                    "type": "content_block_delta", "index": index + 1,
+                    "delta": { "type": "input_json_delta", "partial_json": call.arguments.to_string() },
+                }));
+            }
+            events.push(json!({ "type": "message_delta", "delta": { "stop_reason": "tool_use" }, "usage": { "output_tokens": 5 } }));
+            events.push(json!({ "type": "message_stop" }));
+            events
         }
         ProviderId::Google => {
             let parts = calls
                 .iter()
-                .map(|call| {
-                    json!({
-                        "functionCall": {
-                            "name": call.name,
-                            "args": call.arguments,
-                        }
-                    })
+                .enumerate()
+                .map(|(index, call)| {
+                    let mut part = json!({
+                        "functionCall": { "name": call.name, "args": call.arguments }
+                    });
+                    if index == 0 {
+                        part["thoughtSignature"] = json!("c2ln");
+                    }
+                    part
                 })
                 .collect::<Vec<_>>();
-            json!({
-                "candidates": [{
-                    "content": { "parts": parts },
-                    "finishReason": "STOP"
-                }],
-                "usageMetadata": { "promptTokenCount": 10, "candidatesTokenCount": 5 }
-            })
+            vec![
+                json!({ "candidates": [{ "content": { "parts": parts } }] }),
+                json!({
+                    "candidates": [{ "content": { "parts": [{ "text": "" }] }, "finishReason": "STOP" }],
+                    "usageMetadata": { "promptTokenCount": 10, "candidatesTokenCount": 5 }
+                }),
+            ]
         }
+    }
+}
+
+fn reply_for_calls(provider: ProviderId, calls: &[ToolCall]) -> Vec<u8> {
+    match provider {
+        ProviderId::OpenaiCompatible => json_reply(&compatible_tool_answer(calls, "tool_calls")),
+        _ => sse_reply(&tool_events(provider, calls)),
     }
 }
 
@@ -310,78 +351,63 @@ fn append_exchange(
     }
 }
 
+/// What the provider expects to see again on the request after a tool call.
 fn assert_request_shape(provider: ProviderId, captured: &[CapturedRequest]) {
-    assert!(!captured.is_empty());
     let first = &captured[0];
+    let second = &captured[1];
 
     match provider {
-        ProviderId::Openai | ProviderId::OpenaiCompatible => {
-            assert!(first.path.contains("/chat/completions"));
+        ProviderId::OpenaiCompatible => {
+            assert_eq!(first.path, "/chat/completions");
             assert_eq!(first.body["stream"], false);
             assert_eq!(first.body["tools"][0]["type"], "function");
-            assert!(
-                captured[1..].iter().any(|request| {
-                    request.body["messages"].as_array().is_some_and(|messages| {
-                        messages.iter().any(|message| {
-                            message["role"] == "tool"
-                                && message["tool_call_id"]
-                                    .as_str()
-                                    .is_some_and(|id| !id.is_empty())
-                        })
-                    })
-                }),
-                "OpenAI history must contain tool result messages"
-            );
+            let messages = second.body["messages"].as_array().expect("messages");
+            assert!(messages.iter().any(|message| {
+                message["role"] == "tool" && message["tool_call_id"] == "call_plan"
+            }));
+        }
+        ProviderId::Openai => {
+            assert_eq!(first.path, "/responses");
+            assert_eq!(first.body["stream"], true);
+            assert_eq!(first.body["store"], false);
+            assert_eq!(first.body["tools"][0]["name"], "plan");
+            let input = second.body["input"].as_array().expect("input");
+            assert_eq!(input[1]["type"], "reasoning");
+            assert_eq!(input[1]["encrypted_content"], "enc");
+            assert_eq!(input[2]["type"], "function_call");
+            assert!(input[2].get("id").is_none());
+            assert_eq!(input[3]["type"], "function_call_output");
+            assert_eq!(input[3]["call_id"], input[2]["call_id"]);
         }
         ProviderId::Anthropic => {
-            assert!(first.path.contains("/messages"));
-            assert_eq!(first.body["stream"], false);
+            assert_eq!(first.path, "/messages");
+            assert_eq!(first.body["stream"], true);
             assert_eq!(
                 first.body["tools"][0]["input_schema"]["required"][0],
                 "steps"
             );
-            assert!(
-                captured[1..].iter().any(|request| {
-                    request.body["messages"].as_array().is_some_and(|messages| {
-                        messages.iter().any(|message| {
-                            message["content"].as_array().is_some_and(|blocks| {
-                                blocks.iter().any(|block| {
-                                    block["type"] == "tool_result"
-                                        && block["tool_use_id"]
-                                            .as_str()
-                                            .is_some_and(|id| !id.is_empty())
-                                })
-                            })
-                        })
-                    })
-                }),
-                "Anthropic history must contain tool_result blocks"
+            let messages = second.body["messages"].as_array().expect("messages");
+            assert_eq!(messages[1]["content"][0]["type"], "thinking");
+            assert_eq!(messages[1]["content"][0]["signature"], "sig");
+            assert_eq!(messages[1]["content"][1]["type"], "tool_use");
+            assert_eq!(messages[2]["content"][0]["type"], "tool_result");
+            assert_eq!(
+                messages[2]["content"][0]["tool_use_id"],
+                messages[1]["content"][1]["id"]
             );
         }
         ProviderId::Google => {
-            assert!(first.path.contains(":generateContent"));
-            assert!(!first.path.contains(":streamGenerateContent"));
-            assert!(first.path.contains("alt=sse") == false);
+            assert_eq!(
+                first.path,
+                "/models/mock-model:streamGenerateContent?alt=sse"
+            );
             assert_eq!(
                 first.body["tools"][0]["functionDeclarations"][0]["name"],
                 "plan"
             );
-            assert!(
-                captured[1..].iter().any(|request| {
-                    request.body["contents"].as_array().is_some_and(|contents| {
-                        contents.iter().any(|content| {
-                            content["parts"].as_array().is_some_and(|parts| {
-                                parts.iter().any(|part| {
-                                    part["functionResponse"]["name"]
-                                        .as_str()
-                                        .is_some_and(|name| !name.is_empty())
-                                })
-                            })
-                        })
-                    })
-                }),
-                "Gemini history must contain functionResponse parts"
-            );
+            let contents = second.body["contents"].as_array().expect("contents");
+            assert_eq!(contents[1]["parts"][0]["thoughtSignature"], "c2ln");
+            assert_eq!(contents[2]["parts"][0]["functionResponse"]["name"], "plan");
         }
     }
 }
@@ -415,7 +441,7 @@ async fn run_full_flow(provider: ProviderId) {
     ];
     let responses = calls
         .iter()
-        .map(|call| response_for_calls(provider, std::slice::from_ref(call)))
+        .map(|call| reply_for_calls(provider, std::slice::from_ref(call)))
         .collect();
     let (base_url, captured, server) = spawn_mock_server(responses);
     let tools = tool_definitions();
@@ -426,9 +452,11 @@ async fn run_full_flow(provider: ProviderId) {
         "Staged edit change-1; awaiting approval.",
     ];
     let mut final_outcome = None;
+    let mut turns = Vec::new();
 
     for (index, expected) in calls.iter().enumerate() {
-        let request = request_for(provider, messages.clone(), Some(tools.clone()));
+        let mut request = request_for(provider, messages.clone(), Some(tools.clone()));
+        request.attach_turns(turns.clone());
         let (outcome, _) = invoke(provider, &base_url, &request).await;
 
         assert_eq!(
@@ -448,6 +476,7 @@ async fn run_full_flow(provider: ProviderId) {
         }
 
         append_exchange(&mut messages, &[actual.clone()], &[results[index]]);
+        turns.extend(outcome.provider_turn);
     }
 
     server.join().expect("mock server");
@@ -505,6 +534,7 @@ async fn streams_openai_compatible_sse_end_to_end() {
         system_instructions: None,
         settings: None,
         tools: None,
+        provider_turns: Vec::new(),
     };
     let events = Arc::new(Mutex::new(Vec::new()));
     let sink = Arc::clone(&events);
@@ -545,6 +575,11 @@ async fn streams_openai_compatible_sse_end_to_end() {
 }
 
 #[tokio::test]
+async fn compatible_mock_server_completes_agent_tool_flow() {
+    run_full_flow(ProviderId::OpenaiCompatible).await;
+}
+
+#[tokio::test]
 async fn openai_mock_provider_completes_agent_tool_flow() {
     run_full_flow(ProviderId::Openai).await;
 }
@@ -564,8 +599,7 @@ async fn run_multiple_calls(provider: ProviderId) {
         provider_call(provider, "plan-a", "plan", json!({ "steps": ["Read"] })),
         provider_call(provider, "read", "read_file", json!({ "path": "a.ts" })),
     ];
-    let (base_url, _captured, server) =
-        spawn_mock_server(vec![response_for_calls(provider, &calls)]);
+    let (base_url, _captured, server) = spawn_mock_server(vec![reply_for_calls(provider, &calls)]);
     let request = request_for(
         provider,
         vec![user_message("Inspect the project.")],
@@ -596,10 +630,23 @@ async fn gemini_mock_provider_supports_multiple_function_calls() {
     run_multiple_calls(ProviderId::Google).await;
 }
 
+async fn answer(provider: ProviderId, reply: Vec<u8>) -> (StreamOutcome, Vec<AiEvent>) {
+    let (base_url, _captured, server) = spawn_mock_server(vec![reply]);
+    let request = request_for(
+        provider,
+        vec![user_message("Read a.ts")],
+        Some(tool_definitions()),
+    );
+    let result = invoke(provider, &base_url, &request).await;
+    server.join().expect("mock server");
+    result
+}
+
 #[tokio::test]
 async fn invalid_provider_tool_arguments_are_normalized_without_panicking() {
-    let (base_url, _captured, server) = spawn_mock_server(vec![
-        json!({
+    let (compatible, _) = answer(
+        ProviderId::OpenaiCompatible,
+        json_reply(&json!({
             "choices": [{
                 "message": {
                     "content": null,
@@ -611,73 +658,185 @@ async fn invalid_provider_tool_arguments_are_normalized_without_panicking() {
                 },
                 "finish_reason": "tool_calls"
             }]
-        }),
-        json!({
+        })),
+    )
+    .await;
+    assert_eq!(compatible.tool_calls[0].name, "read_file");
+    assert_eq!(compatible.tool_calls[0].arguments["_raw"], "{not-json");
+
+    let (gemini, _) = answer(
+        ProviderId::Google,
+        sse_reply(&[json!({
             "candidates": [{
                 "content": { "parts": [{ "functionCall": { "name": "read_file", "args": "not-an-object" } }] },
                 "finishReason": "STOP"
             }]
-        }),
-    ]);
-
-    let (openai, _) = invoke(
-        ProviderId::Openai,
-        &base_url,
-        &request_for(
-            ProviderId::Openai,
-            vec![user_message("Read a.ts")],
-            Some(tool_definitions()),
-        ),
-    )
-    .await;
-    assert_eq!(openai.tool_calls[0].name, "read_file");
-    assert_eq!(openai.tool_calls[0].arguments["_raw"], "{not-json");
-
-    let (gemini, _) = invoke(
-        ProviderId::Google,
-        &base_url,
-        &request_for(
-            ProviderId::Google,
-            vec![user_message("Read a.ts")],
-            Some(tool_definitions()),
-        ),
+        })]),
     )
     .await;
     assert_eq!(gemini.tool_calls[0].name, "read_file");
     assert_eq!(gemini.tool_calls[0].arguments["_raw"], "not-an-object");
-
-    server.join().expect("mock server");
 }
 
 #[tokio::test]
-async fn incomplete_anthropic_tool_use_blocks_are_ignored() {
-    let (base_url, _captured, server) = spawn_mock_server(vec![json!({
-        "content": [
-            { "type": "tool_use", "id": "toolu_bad", "name": "", "input": {} },
-            { "type": "tool_use", "id": "", "name": "plan", "input": { "steps": ["x"] } },
-            { "type": "text", "text": "No usable tool." }
-        ],
-        "stop_reason": "tool_use"
-    })]);
-
-    let (outcome, events) = invoke(
+async fn an_answer_cut_at_the_limit_runs_no_tool() {
+    let calls = [provider_call(
         ProviderId::Anthropic,
-        &base_url,
-        &request_for(
-            ProviderId::Anthropic,
-            vec![user_message("Read a.ts")],
-            Some(tool_definitions()),
+        "edit",
+        "edit_file",
+        json!({ "path": "a.ts", "content": "half of the fi" }),
+    )];
+    let replace_last = |provider: ProviderId, events: Vec<Value>| {
+        let mut all = tool_events(provider, &calls);
+        all.truncate(all.len() - events.len());
+        all.extend(events);
+        sse_reply(&all)
+    };
+    let replies = [
+        (
+            ProviderId::Openai,
+            replace_last(
+                ProviderId::Openai,
+                vec![json!({
+                    "type": "response.incomplete",
+                    "response": { "incomplete_details": { "reason": "max_output_tokens" } }
+                })],
+            ),
         ),
+        (
+            ProviderId::Anthropic,
+            replace_last(
+                ProviderId::Anthropic,
+                vec![
+                    json!({ "type": "message_delta", "delta": { "stop_reason": "max_tokens" } }),
+                    json!({ "type": "message_stop" }),
+                ],
+            ),
+        ),
+        (
+            ProviderId::Google,
+            replace_last(
+                ProviderId::Google,
+                vec![json!({ "candidates": [{ "finishReason": "MAX_TOKENS" }] })],
+            ),
+        ),
+        (
+            ProviderId::OpenaiCompatible,
+            json_reply(&compatible_tool_answer(&calls, "length")),
+        ),
+    ];
+
+    for (provider, reply) in replies {
+        let (outcome, _) = answer(provider, reply).await;
+        assert_eq!(outcome.end, AnswerEnd::CutOff, "{provider:?}");
+        assert!(outcome.tool_calls.is_empty(), "{provider:?}");
+        assert!(outcome.provider_turn.is_none(), "{provider:?}");
+    }
+}
+
+#[tokio::test]
+async fn an_official_stream_that_stops_without_an_ending_is_an_error() {
+    for provider in [
+        ProviderId::Openai,
+        ProviderId::Anthropic,
+        ProviderId::Google,
+    ] {
+        let mut events = tool_events(
+            provider,
+            &[provider_call(provider, "read", "read_file", json!({}))],
+        );
+        events.truncate(1);
+        let (base_url, _captured, server) = spawn_mock_server(vec![sse_reply(&events)]);
+        let (result, _) = invoke_with_options(
+            &base_url,
+            &request_for(provider, vec![user_message("hi")], Some(tool_definitions())),
+            &Cancellation::new(),
+            Duration::from_secs(1),
+        )
+        .await;
+        server.join().expect("mock server");
+        assert_eq!(
+            result.expect_err("unfinished stream").code,
+            "provider_stream_error",
+            "{provider:?}"
+        );
+    }
+}
+
+fn error_reply(status: &str, message: &str) -> Vec<u8> {
+    let body = json!({ "error": { "message": message } }).to_string();
+    format!(
+        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
     )
-    .await;
+    .into_bytes()
+}
+
+/// A request that sends one recorded turn back.
+fn replaying_request(provider: ProviderId) -> StreamRequest {
+    let call = provider_call(provider, "read", "read_file", json!({ "path": "a.ts" }));
+    let mut messages = vec![user_message("Read a.ts")];
+    append_exchange(&mut messages, &[call.clone()], &["file body"]);
+    let mut request = request_for(provider, messages, Some(tool_definitions()));
+    request.attach_turns(vec![ProviderTurn {
+        provider,
+        model: "mock-model".to_string(),
+        call_ids: vec![call.id],
+        items: vec![json!({
+            "functionCall": { "name": "read_file", "args": { "path": "a.ts" } },
+            "thoughtSignature": "stale-signature"
+        })],
+        prefix: None,
+    }]);
+    request
+}
+
+#[tokio::test]
+async fn a_refused_signature_is_dropped_and_the_request_sent_once_more() {
+    let provider = ProviderId::Google;
+    let next = provider_call(provider, "next", "plan", json!({ "steps": ["x"] }));
+    let (base_url, captured, server) = spawn_mock_server(vec![
+        error_reply("400 Bad Request", "Thought signature is not valid."),
+        reply_for_calls(provider, &[next]),
+    ]);
+
+    let (outcome, _) = invoke(provider, &base_url, &replaying_request(provider)).await;
     server.join().expect("mock server");
 
-    assert!(outcome.tool_calls.is_empty());
-    assert!(
-        events
-            .iter()
-            .any(|event| matches!(event, AiEvent::TextDelta { text } if text == "No usable tool."))
-    );
+    assert!(outcome.replay_rejected);
+    assert_eq!(outcome.tool_calls.len(), 1);
+    let captured = captured.lock().expect("captured lock");
+    assert!(captured[0].body.to_string().contains("stale-signature"));
+    assert!(!captured[1].body.to_string().contains("stale-signature"));
+}
+
+#[tokio::test]
+async fn other_refusals_are_never_sent_again() {
+    let provider = ProviderId::Google;
+    for (status, message, code) in [
+        (
+            "400 Bad Request",
+            "The request is too long.",
+            "provider_error",
+        ),
+        (
+            "429 Too Many Requests",
+            "Too many reasoning tokens.",
+            "provider_rate_limited",
+        ),
+    ] {
+        let (base_url, captured, server) = spawn_mock_server(vec![error_reply(status, message)]);
+        let (result, _) = invoke_with_options(
+            &base_url,
+            &replaying_request(provider),
+            &Cancellation::new(),
+            Duration::from_secs(1),
+        )
+        .await;
+        server.join().expect("mock server");
+        assert_eq!(result.expect_err("refused").code, code);
+        assert_eq!(captured.lock().expect("captured lock").len(), 1);
+    }
 }
 
 fn bind_test_listener() -> (TcpListener, String) {
@@ -736,23 +895,23 @@ fn write_ignored(stream: &mut TcpStream, bytes: &[u8]) {
     let _ = stream.flush();
 }
 
-fn openai_tool_request() -> StreamRequest {
+fn compatible_tool_request() -> StreamRequest {
     request_for(
-        ProviderId::Openai,
+        ProviderId::OpenaiCompatible,
         vec![user_message("Make a plan.")],
         Some(tool_definitions()),
     )
 }
 
-fn openai_tool_response() -> Value {
-    response_for_calls(
-        ProviderId::Openai,
+fn compatible_tool_response() -> Value {
+    compatible_tool_answer(
         &[provider_call(
-            ProviderId::Openai,
+            ProviderId::OpenaiCompatible,
             "plan",
             "plan",
             json!({ "steps": ["Inspect src/main.ts"] }),
         )],
+        "tool_calls",
     )
 }
 
@@ -770,6 +929,19 @@ async fn invoke_with_options(
     cancellation: &Cancellation,
     request_timeout: Duration,
 ) -> (CommandResult<StreamOutcome>, Vec<AiEvent>) {
+    let timeouts = RequestTimeouts {
+        total: request_timeout,
+        idle: request_timeout,
+    };
+    invoke_with_timeouts(base_url, request, cancellation, timeouts).await
+}
+
+async fn invoke_with_timeouts(
+    base_url: &str,
+    request: &StreamRequest,
+    cancellation: &Cancellation,
+    timeouts: RequestTimeouts,
+) -> (CommandResult<StreamOutcome>, Vec<AiEvent>) {
     let client = reqwest::Client::builder()
         .no_proxy()
         .build()
@@ -778,13 +950,13 @@ async fn invoke_with_options(
     let events = Arc::new(Mutex::new(Vec::new()));
     let sink = Arc::clone(&events);
 
-    let result = stream_chat_with_timeout(
+    let result = stream_chat_with_timeouts(
         &client,
         request,
         base_url,
         Some(&key),
         cancellation,
-        request_timeout,
+        timeouts,
         move |event| {
             sink.lock().expect("events lock").push(event);
             Ok(())
@@ -815,14 +987,46 @@ fn assert_provider_timeout(result: CommandResult<StreamOutcome>) {
 }
 
 #[test]
-fn default_request_timeout_is_bounded() {
-    assert_eq!(DEFAULT_REQUEST_TIMEOUT, Duration::from_secs(180));
+fn every_request_has_a_time_limit() {
+    let streamed = RequestTimeouts::for_request(&openai_compatible_sse_request());
+    let whole = RequestTimeouts::for_request(&compatible_tool_request());
+
+    assert_eq!(streamed.total, Duration::from_secs(1_800));
+    assert_eq!(streamed.idle, Duration::from_secs(300));
+    assert_eq!(whole.total, Duration::from_secs(600));
+}
+
+#[tokio::test]
+async fn a_silent_stream_is_given_up_long_before_the_total_limit() {
+    let (listener, base_url) = bind_test_listener();
+    let (release_tx, release_rx) = mpsc::channel::<()>();
+    let server = thread::spawn(move || {
+        let mut stream = accept_connection(&listener);
+        let _ = read_http_request(&mut stream);
+        write_ignored(&mut stream, sse_reply_prefix());
+        let _ = release_rx.recv_timeout(Duration::from_secs(2));
+    });
+
+    let (result, _) = bounded(invoke_with_timeouts(
+        &base_url,
+        &openai_compatible_sse_request(),
+        &Cancellation::new(),
+        RequestTimeouts {
+            total: Duration::from_secs(60),
+            idle: Duration::from_millis(40),
+        },
+    ))
+    .await;
+    release_tx.send(()).expect("release server");
+    server.join().expect("server thread");
+
+    assert_provider_timeout(result);
 }
 
 #[tokio::test]
 async fn delayed_headers_success_within_request_timeout() {
     let (listener, base_url) = bind_test_listener();
-    let response = openai_tool_response();
+    let response = compatible_tool_response();
     let server = thread::spawn(move || {
         let mut stream = accept_connection(&listener);
         let _ = read_http_request(&mut stream);
@@ -830,7 +1034,7 @@ async fn delayed_headers_success_within_request_timeout() {
         write_ignored(&mut stream, &json_reply(&response));
     });
 
-    let request = openai_tool_request();
+    let request = compatible_tool_request();
     let cancellation = Cancellation::new();
     let (result, _) = bounded(invoke_with_options(
         &base_url,
@@ -850,7 +1054,7 @@ async fn delayed_headers_success_within_request_timeout() {
 #[tokio::test]
 async fn delayed_non_streaming_body_success_within_request_timeout() {
     let (listener, base_url) = bind_test_listener();
-    let response = openai_tool_response();
+    let response = compatible_tool_response();
     let (headers, body) = json_reply_parts(&response);
     let split = body.len() / 2;
     let server = thread::spawn(move || {
@@ -862,7 +1066,7 @@ async fn delayed_non_streaming_body_success_within_request_timeout() {
         write_ignored(&mut stream, &body[split..]);
     });
 
-    let request = openai_tool_request();
+    let request = compatible_tool_request();
     let cancellation = Cancellation::new();
     let (result, _) = bounded(invoke_with_options(
         &base_url,
@@ -925,7 +1129,7 @@ async fn delayed_sse_chunks_success_within_request_timeout() {
 async fn timeout_while_waiting_for_headers_returns_provider_timeout() {
     let (listener, base_url) = bind_test_listener();
     let (release_tx, release_rx) = mpsc::channel::<()>();
-    let response = openai_tool_response();
+    let response = compatible_tool_response();
     let server = thread::spawn(move || {
         let mut stream = accept_connection(&listener);
         let _ = read_http_request(&mut stream);
@@ -933,7 +1137,7 @@ async fn timeout_while_waiting_for_headers_returns_provider_timeout() {
         write_ignored(&mut stream, &json_reply(&response));
     });
 
-    let request = openai_tool_request();
+    let request = compatible_tool_request();
     let cancellation = Cancellation::new();
     let started = Instant::now();
     let (result, events) = bounded(invoke_with_options(
@@ -960,7 +1164,7 @@ async fn timeout_while_waiting_for_headers_returns_provider_timeout() {
 async fn timeout_while_reading_non_streaming_body_returns_provider_timeout() {
     let (listener, base_url) = bind_test_listener();
     let (release_tx, release_rx) = mpsc::channel::<()>();
-    let response = openai_tool_response();
+    let response = compatible_tool_response();
     let (headers, body) = json_reply_parts(&response);
     let split = body.len() / 2;
     let server = thread::spawn(move || {
@@ -972,7 +1176,7 @@ async fn timeout_while_reading_non_streaming_body_returns_provider_timeout() {
         write_ignored(&mut stream, &body[split..]);
     });
 
-    let request = openai_tool_request();
+    let request = compatible_tool_request();
     let cancellation = Cancellation::new();
     let started = Instant::now();
     let (result, events) = bounded(invoke_with_options(
@@ -1043,7 +1247,7 @@ async fn cancellation_before_dispatch_returns_cancelled_without_request() {
     let base_url = format!("http://{address}");
     let cancellation = Cancellation::new();
     cancellation.cancel();
-    let request = openai_tool_request();
+    let request = compatible_tool_request();
     let started = Instant::now();
 
     let (result, events) = bounded(invoke_with_options(
@@ -1072,7 +1276,7 @@ async fn cancellation_during_header_wait_returns_cancelled_promptly() {
     let (listener, base_url) = bind_test_listener();
     let (seen_tx, mut seen_rx) = tokio_mpsc::unbounded_channel::<()>();
     let (release_tx, release_rx) = mpsc::channel::<()>();
-    let response = openai_tool_response();
+    let response = compatible_tool_response();
     let server = thread::spawn(move || {
         let mut stream = accept_connection(&listener);
         let _ = read_http_request(&mut stream);
@@ -1081,7 +1285,7 @@ async fn cancellation_during_header_wait_returns_cancelled_promptly() {
         write_ignored(&mut stream, &json_reply(&response));
     });
 
-    let request = openai_tool_request();
+    let request = compatible_tool_request();
     let cancellation = Cancellation::new();
     let started = Instant::now();
     let (result, events) = bounded(async {
@@ -1114,7 +1318,7 @@ async fn cancellation_during_body_read_returns_cancelled_promptly() {
     let (listener, base_url) = bind_test_listener();
     let (partial_tx, mut partial_rx) = tokio_mpsc::unbounded_channel::<()>();
     let (release_tx, release_rx) = mpsc::channel::<()>();
-    let response = openai_tool_response();
+    let response = compatible_tool_response();
     let (headers, body) = json_reply_parts(&response);
     let split = body.len() / 2;
     let server = thread::spawn(move || {
@@ -1127,7 +1331,7 @@ async fn cancellation_during_body_read_returns_cancelled_promptly() {
         write_ignored(&mut stream, &body[split..]);
     });
 
-    let request = openai_tool_request();
+    let request = compatible_tool_request();
     let cancellation = Cancellation::new();
     let started = Instant::now();
     let (result, events) = bounded(async {
@@ -1188,13 +1392,16 @@ async fn cancellation_during_sse_stream_returns_cancelled_promptly() {
     let started = Instant::now();
 
     let (result, ()) = bounded(async {
-        let invoke = stream_chat_with_timeout(
+        let invoke = stream_chat_with_timeouts(
             &client,
             &request,
             &base_url,
             Some(&key),
             &cancellation,
-            Duration::from_millis(500),
+            RequestTimeouts {
+                total: Duration::from_millis(500),
+                idle: Duration::from_millis(500),
+            },
             move |event| {
                 let is_delta = matches!(event, AiEvent::TextDelta { .. });
                 sink.lock().expect("events lock").push(event);
@@ -1240,7 +1447,7 @@ async fn response_and_cancellation_race_is_always_valid_with_single_request() {
         .expect("set listener nonblocking");
     let address = listener.local_addr().expect("test server address");
     let base_url = format!("http://{address}");
-    let response = openai_tool_response();
+    let response = compatible_tool_response();
     let captured = Arc::new(Mutex::new(Vec::new()));
     let server_captured = Arc::clone(&captured);
     let stop = Arc::new(AtomicBool::new(false));
@@ -1276,7 +1483,7 @@ async fn response_and_cancellation_race_is_always_valid_with_single_request() {
         }
     });
 
-    let request = openai_tool_request();
+    let request = compatible_tool_request();
     let iterations = 12_usize;
     for iteration in 0..iterations {
         let cancellation = Cancellation::new();
@@ -1338,7 +1545,7 @@ async fn transport_disconnect_before_headers_maps_to_provider_unreachable() {
         let _ = read_http_request(&mut stream);
     });
 
-    let request = openai_tool_request();
+    let request = compatible_tool_request();
     let cancellation = Cancellation::new();
     let (result, events) = bounded(invoke_with_options(
         &base_url,
@@ -1353,7 +1560,7 @@ async fn transport_disconnect_before_headers_maps_to_provider_unreachable() {
     assert_eq!(error.code, "provider_unreachable");
     assert_eq!(
         error.message,
-        "Could not reach OpenAI. Check the network connection and endpoint."
+        "Could not reach OpenAI-compatible. Check the network connection and endpoint."
     );
     assert!(events.is_empty());
 }
@@ -1361,7 +1568,7 @@ async fn transport_disconnect_before_headers_maps_to_provider_unreachable() {
 #[tokio::test]
 async fn non_streaming_body_disconnect_maps_to_provider_unreachable() {
     let (listener, base_url) = bind_test_listener();
-    let response = openai_tool_response();
+    let response = compatible_tool_response();
     let (headers, body) = json_reply_parts(&response);
     let split = body.len() / 2;
     let server = thread::spawn(move || {
@@ -1371,7 +1578,7 @@ async fn non_streaming_body_disconnect_maps_to_provider_unreachable() {
         write_ignored(&mut stream, &body[..split]);
     });
 
-    let request = openai_tool_request();
+    let request = compatible_tool_request();
     let cancellation = Cancellation::new();
     let (result, events) = bounded(invoke_with_options(
         &base_url,
@@ -1386,7 +1593,7 @@ async fn non_streaming_body_disconnect_maps_to_provider_unreachable() {
     assert_eq!(error.code, "provider_unreachable");
     assert_eq!(
         error.message,
-        "Could not reach OpenAI. Check the network connection and endpoint."
+        "Could not reach OpenAI-compatible. Check the network connection and endpoint."
     );
     assert!(events.is_empty());
 }

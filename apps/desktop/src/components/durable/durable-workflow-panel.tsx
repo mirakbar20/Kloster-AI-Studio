@@ -55,6 +55,7 @@ import { parseTestSummary } from "@/lib/test-summary";
 import { cn } from "@/lib/utils";
 import { cancelAgentRun, recoverAgentRun } from "@/services/durable-agent";
 import { resumeDurableProjectAgent } from "@/services/durable-runner";
+import { limitExtension, reachedLimit, stoppedAtLimit } from "@/services/run-limits";
 import { isDesktopRuntime, toErrorMessage } from "@/services/tauri";
 import type {
   DurableAgentRun,
@@ -281,8 +282,8 @@ function runStatusVariant(status: DurableAgentRun["status"]): BadgeVariant {
   return "neutral";
 }
 
-function runStatusHint(status: DurableAgentRun["status"]): string | null {
-  switch (status) {
+function runStatusHint(run: DurableAgentRun): string | null {
+  switch (run.status) {
     case "awaiting_approval":
       return "Waiting for approval";
     case "awaiting_operation_results":
@@ -296,7 +297,9 @@ function runStatusHint(status: DurableAgentRun["status"]): string | null {
     case "cancelled":
       return "Run cancelled.";
     case "interrupted":
-      return "Run interrupted - explicit resume may be available.";
+      return stoppedAtLimit(run)
+        ? "Stopped at its limit. Resume to allow more steps."
+        : "Run interrupted - explicit resume may be available.";
     default:
       return null;
   }
@@ -304,7 +307,7 @@ function runStatusHint(status: DurableAgentRun["status"]): string | null {
 
 function runHasUnknownOutcome(run: DurableAgentRun): boolean {
   if (run.status === "interrupted") {
-    return true;
+    return !stoppedAtLimit(run);
   }
 
   return /unknown/i.test(run.error ?? "") || /unknown/i.test(run.errorCode ?? "");
@@ -410,8 +413,8 @@ function FingerprintRow({ label, value }: { label: string; value: string | null 
 }
 
 function RunStatusHeader({ run }: { run: DurableAgentRun }) {
-  const hint = runStatusHint(run.status);
-  const errorSummary = formatErrorSummary(run.errorCode, run.error);
+  const hint = runStatusHint(run);
+  const errorSummary = stoppedAtLimit(run) ? null : formatErrorSummary(run.errorCode, run.error);
   const paused = isPausedRunStatus(run.status);
   const terminal = TERMINAL_RUN_STATUSES.has(run.status);
   const leaseExpired =
@@ -1344,7 +1347,7 @@ function ResumeSection({
     onResumeStart();
 
     try {
-      const resumed = await resumeDurableProjectAgent(run.id, run.runVersion);
+      const resumed = await resumeDurableProjectAgent(run);
       onResumeResult(resumed);
       await queryClient.invalidateQueries();
     } catch (failure) {
@@ -1355,7 +1358,10 @@ function ResumeSection({
     }
   };
 
-  let reason = "All operations and commands are resolved.";
+  const extension = limitExtension(run);
+  let reason = extension
+    ? `The run used its ${reachedLimit(run)}. Resuming allows up to ${extension.additionalSteps} more steps and ${extension.additionalToolCalls} more tool calls.`
+    : "All operations and commands are resolved.";
 
   if (isLoading) {
     reason = "Loading operation results…";

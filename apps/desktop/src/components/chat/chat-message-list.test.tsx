@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ChatMessageList } from "@/components/chat/chat-message-list";
 import type { ChatMessageRecord } from "@/types/message";
@@ -31,6 +32,7 @@ describe("ChatMessageList", () => {
         streaming={null}
         retrying={false}
         onRetry={vi.fn()}
+        onContinue={vi.fn()}
         run={{ createdAt: 20, content: <p>Run block</p> }}
       />,
     );
@@ -52,10 +54,34 @@ describe("ChatMessageList", () => {
         streaming={null}
         retrying={false}
         onRetry={vi.fn()}
+        onContinue={vi.fn()}
       />,
     );
 
     expect(screen.getAllByText("Provider failed")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+  });
+
+  it("offers to continue only the latest answer that hit its length limit", async () => {
+    const onContinue = vi.fn();
+    const truncated = { role: "assistant", status: "truncated", content: "Half" } as const;
+
+    render(
+      <ChatMessageList
+        messages={[
+          makeMessage({ id: "a", ...truncated, createdAt: 1 }),
+          makeMessage({ id: "b", ...truncated, createdAt: 2 }),
+        ]}
+        streaming={null}
+        retrying={false}
+        onRetry={vi.fn()}
+        onContinue={onContinue}
+      />,
+    );
+
+    expect(screen.getAllByText(/reached its length limit/)).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Continue the answer" }));
+    expect(onContinue).toHaveBeenCalledTimes(1);
   });
 });

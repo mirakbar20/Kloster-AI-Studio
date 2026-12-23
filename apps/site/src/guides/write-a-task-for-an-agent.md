@@ -41,8 +41,8 @@ If a run goes wrong, do not argue with it for long. Reject the changes, add the 
 
 ## How this works in Kloster
 
-Agent mode has a limit for each run: up to six rounds with the model and up to twenty tool calls, such as reading or searching a file. Edit mode is smaller, with four rounds and eight tool calls. When a run needs you, it stops and waits. The changes and commands stay in the conversation, also after you close the app, and **Continue** picks up from there.
+Agent mode has a limit for each run: up to 25 rounds with the model and up to 100 tool calls, such as reading or searching a file. Edit mode is smaller, with ten rounds and 40 tool calls. At the limit, the run pauses and you can let it continue. When a run needs you, it stops and waits. The changes and commands stay in the conversation, also after you close the app, and **Continue** picks up from there.
 
 Each run starts from the message that you send with it and does not read the earlier chat. So write every task so that it stands alone, also the second one in the same chat.
 
-The limits are on purpose. A task that does not fit is usually a task that should have been two.
+The limits are on purpose. Every round costs tokens, and a task that does not fit is often a task that should have been two.

@@ -226,7 +226,7 @@ function ProviderCard({ provider }: { provider: ProviderInfo }) {
               content: "Reply with exactly: Kloster gateway ready.",
             },
           ],
-          settings: { maxTokens: 64, temperature: 0 },
+          settings: { maxTokens: 2_048 },
         },
         (event) => {
           if (event.type === "text_delta") {

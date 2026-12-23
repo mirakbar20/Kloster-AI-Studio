@@ -385,6 +385,7 @@ mod tests {
                     json_action: None,
                     json_invocation_kind: None,
                     parse_error: None,
+                    cut_off: false,
                 },
                 EvalTurn::JsonTool {
                     excerpt,
@@ -406,6 +407,7 @@ mod tests {
                     }),
                     json_invocation_kind: Some(DurableJsonActionKind::Tool),
                     parse_error: None,
+                    cut_off: false,
                 },
                 EvalTurn::JsonFinish { excerpt, summary } => CommitModelResponseInput {
                     token: allocation.lease_token.clone(),
@@ -423,6 +425,7 @@ mod tests {
                     }),
                     json_invocation_kind: Some(DurableJsonActionKind::Finish),
                     parse_error: None,
+                    cut_off: false,
                 },
             };
             let committed = commit_model_response_in_db(database, input).unwrap_or_else(|error| {
@@ -471,7 +474,7 @@ mod tests {
                 mode: "agent".to_string(),
                 provider: "openai-compatible".to_string(),
                 model_id: "eval-scripted-model".to_string(),
-                model_settings: json!({"maxTokens": 1024, "temperature": 0.0}),
+                model_settings: json!({"maxTokens": 1024}),
                 loop_limits: serde_json::to_value(limits).expect("serialize eval limits"),
                 context_snapshot: Some("deterministic evaluation fixture".to_string()),
                 initial_workspace_fingerprint: None,
@@ -2418,7 +2421,7 @@ mod tests {
                 mode: "agent".to_string(),
                 provider: "openai-compatible".to_string(),
                 model_id: "eval-scripted-model".to_string(),
-                model_settings: json!({"maxTokens": 1024, "temperature": 0.0}),
+                model_settings: json!({"maxTokens": 1024}),
                 loop_limits: serde_json::to_value(limits).expect("serialize eval limits"),
                 context_snapshot,
                 initial_workspace_fingerprint: None,
@@ -2561,9 +2564,9 @@ mod tests {
             system_instructions: system.map(str::to_string),
             settings: Some(GenerationSettings {
                 max_tokens: Some(1024),
-                temperature: Some(0.0),
             }),
             tools,
+            provider_turns: Vec::new(),
         }
     }
 
@@ -2946,6 +2949,7 @@ mod tests {
                 json_action: None,
                 json_invocation_kind: None,
                 parse_error: None,
+                cut_off: false,
             },
         )
         .expect("commit plan turn");
@@ -2975,6 +2979,7 @@ mod tests {
                 json_action: None,
                 json_invocation_kind: None,
                 parse_error: None,
+                cut_off: false,
             },
         )
         .expect("commit read turn");
@@ -3115,7 +3120,7 @@ mod tests {
             json!({
                 "minDurableChars": 8_000,
                 "maxDurableChars": 200_000,
-                "defaultDurableChars": 60_000,
+                "defaultDurableChars": 120_000,
                 "maxSystemChars": 32_000,
                 "maxToolsChars": 32_000,
                 "maxMessagesChars": 200_000,
@@ -3242,7 +3247,7 @@ mod tests {
                 mode: "agent".to_string(),
                 provider: "openai-compatible".to_string(),
                 model_id: "eval-scripted-model".to_string(),
-                model_settings: json!({"maxTokens": 1024, "temperature": 0.0}),
+                model_settings: json!({"maxTokens": 1024}),
                 loop_limits: json!({
                     "maxSteps": 6,
                     "maxContextChars": 60_000,
@@ -3450,7 +3455,7 @@ mod tests {
         );
 
         let counts_before_resume = run_table_counts(&database, &run.id);
-        let resumed = resume_durable_run(&database, &run.id, refreshed.run_version)
+        let resumed = resume_durable_run(&database, &run.id, refreshed.run_version, None)
             .expect("resume with refreshed context");
         assert_eq!(resumed.run.run_version, refreshed.run_version + 1);
         assert_eq!(resumed.run.status, "executing_model");
@@ -3965,7 +3970,7 @@ mod tests {
             Some(expected_prompt.as_str()),
             Some("tampered-tool-defs-hash"),
         );
-        let resume_code = resume_durable_run(&database, &run_c.id, interrupted_c.run_version)
+        let resume_code = resume_durable_run(&database, &run_c.id, interrupted_c.run_version, None)
             .expect_err("resume must reject incompatible manifest")
             .code;
         assert_eq!(resume_code, "run_incompatible");

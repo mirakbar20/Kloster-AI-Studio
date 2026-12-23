@@ -417,7 +417,7 @@ describe("ChatView", () => {
 
     await act(async () => {
       emitEvent?.({ type: "text_delta", text: "Hello" });
-      emitEvent?.({ type: "completed", stopReason: "stop" });
+      emitEvent?.({ type: "completed", stopReason: "stop", end: "complete" });
     });
 
     await waitFor(() => {
@@ -429,6 +429,96 @@ describe("ChatView", () => {
     expect(assistantInput.status).toBe("complete");
     expect(await screen.findByText("Hello")).toBeInTheDocument();
     expect(await screen.findByText("Explain this")).toBeInTheDocument();
+  });
+
+  it("keeps an answer that hit its length limit and continues it on request", async () => {
+    const user = userEvent.setup();
+    const chat = makeChat({ title: "Long answer" });
+    const requests: StreamRequest[] = [];
+    const emitters: Array<(event: AiEvent) => void> = [];
+
+    installMessageStore();
+    mocks.listChats.mockResolvedValue([chat]);
+    mocks.startCompletionStream.mockImplementation(
+      (streamRequest: StreamRequest, onEvent: (event: AiEvent) => void) => {
+        requests.push(streamRequest);
+        emitters.push(onEvent);
+        return {
+          requestId: `request-${requests.length}`,
+          started: Promise.resolve(),
+          cancel: vi.fn().mockResolvedValue(true),
+        };
+      },
+    );
+    setActiveChatState(chat);
+    useUIStore.getState().setComposerMode("ask");
+
+    renderWithProviders(<ChatView />);
+    await user.type(await screen.findByLabelText("Describe a task"), "Explain this");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+    });
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => expect(emitters).toHaveLength(1));
+
+    await act(async () => {
+      emitters[0]({ type: "text_delta", text: "The first half" });
+      emitters[0]({ type: "completed", stopReason: "max_tokens", end: "cut_off" });
+    });
+
+    expect(await screen.findByText("The first half")).toBeInTheDocument();
+    expect(mocks.appendMessage.mock.calls[1][0]).toMatchObject({
+      role: "assistant",
+      status: "truncated",
+      error: null,
+    });
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+
+    await user.click(await screen.findByRole("button", { name: "Continue the answer" }));
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1].messages).toEqual([
+      { role: "user", content: "Explain this" },
+      { role: "assistant", content: "The first half" },
+      { role: "user", content: "Continue from where you stopped." },
+    ]);
+  });
+
+  it("explains why an answer the model declined cannot be used", async () => {
+    const user = userEvent.setup();
+    const chat = makeChat({ title: "Declined" });
+    let emitEvent: ((event: AiEvent) => void) | null = null;
+
+    installMessageStore();
+    mocks.listChats.mockResolvedValue([chat]);
+    mocks.startCompletionStream.mockImplementation(
+      (_request: StreamRequest, onEvent: (event: AiEvent) => void) => {
+        emitEvent = onEvent;
+        return {
+          requestId: "request-1",
+          started: Promise.resolve(),
+          cancel: vi.fn().mockResolvedValue(true),
+        };
+      },
+    );
+    setActiveChatState(chat);
+    useUIStore.getState().setComposerMode("ask");
+
+    renderWithProviders(<ChatView />);
+    await user.type(await screen.findByLabelText("Describe a task"), "Explain this");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+    });
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => expect(emitEvent).not.toBeNull());
+    await act(async () => {
+      emitEvent?.({ type: "completed", stopReason: "refusal", end: "refused" });
+    });
+
+    await waitFor(() => expect(mocks.appendMessage).toHaveBeenCalledTimes(2));
+    expect(mocks.appendMessage.mock.calls[1][0]).toMatchObject({
+      status: "error",
+      error: expect.stringContaining("declined to answer"),
+    });
   });
 
   it("shows the active run inside the conversation on reload and keeps sending off", async () => {
@@ -801,8 +891,7 @@ describe("ChatView", () => {
     await user.click(within(region).getByRole("button", { name: "Continue" }));
 
     expect(mocks.resumeDurableProjectAgent).toHaveBeenCalledWith(
-      run.id,
-      5,
+      run,
       expect.any(AbortSignal),
       expect.any(Function),
       expect.any(Function),

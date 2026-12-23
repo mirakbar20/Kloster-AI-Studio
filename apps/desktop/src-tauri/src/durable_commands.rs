@@ -5045,6 +5045,7 @@ setInterval(() => {}, 1000);
             &fixture.database,
             &fixture.run_id,
             cancelled_version + 2,
+            None,
         )
         .expect_err("cancelled run cannot resume");
         assert!(matches!(
