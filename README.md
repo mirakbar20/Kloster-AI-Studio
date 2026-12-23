@@ -137,21 +137,21 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Testing and verification
 
-- `pnpm --filter @kloster/desktop test` — 51 Vitest files, 532 tests: UI store behavior and
+- `pnpm --filter @kloster/desktop test` — 51 Vitest files, 536 tests: UI store behavior and
   persistence, texts in all three languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
   shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows
   including lease heartbeat, cancellation, recovery, snapshot refresh, critical-state compaction,
   uncertain IPC reconciliation, terminal-run polling/detail merge, command cancellation semantics,
   chat streaming and message persistence, provider settings, and desktop command payloads.
-- `pnpm --filter @kloster/desktop test:e2e` — 51 Playwright tests against installed Edge: first start,
-  language change, desktop navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
+- `pnpm --filter @kloster/desktop test:e2e` — 52 Playwright tests against installed Edge: first start,
+  language change, work without the internet, desktop navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
   including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
 - `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, titles, required
   privacy statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every
   page.
-- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 400 active Rust tests (plus 1
-  ignored credential-vault test): migrations (including v1→v10 upgrades), canonical path grants,
+- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 401 active Rust tests (plus 1
+  ignored credential-vault test): migrations (including v1→v11 upgrades), canonical path grants,
   traversal/symlink rejection, command cwd escape and approval-state checks, durable file/command
   lifecycles, read-only observation tools, deterministic E1/E6/E7 and context-envelope/snapshot/
   dispatch-once/manifest-mismatch evaluations, shared context budget accounting, snapshot V1

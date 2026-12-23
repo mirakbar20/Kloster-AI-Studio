@@ -2628,7 +2628,7 @@ mod tests {
             .with_connection(|connection| {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-                assert_eq!(version, 10);
+                assert_eq!(version, crate::db::SCHEMA_VERSION);
                 let fk_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?
                     .query_map([], |row| {

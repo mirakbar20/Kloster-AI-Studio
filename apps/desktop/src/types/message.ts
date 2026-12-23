@@ -19,6 +19,8 @@ export interface ChatMessageRecord {
   modelId: string | null;
   status: ChatMessageStatus;
   error: string | null;
+  /** The host's code for the error, from which the interface makes its text. */
+  errorCode: string | null;
   attachments: MessageAttachment[];
   createdAt: number;
   updatedAt: number;

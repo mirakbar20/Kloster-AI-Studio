@@ -388,7 +388,12 @@ function CommandDecision({
               t.stopsAfter(command.timeoutSeconds),
             ].join(", ")}
           </p>
-          {kind === "pending" || kind === "notExecuted" ? <p>{t.commandWarning}</p> : null}
+          {kind === "pending" ? (
+            <p>
+              {t.commandReach} {t.commandAsks}
+            </p>
+          ) : null}
+          {kind === "notExecuted" ? <p>{t.commandReach}</p> : null}
         </div>
 
         {kind === "pending" ? (

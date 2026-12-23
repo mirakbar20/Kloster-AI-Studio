@@ -106,6 +106,9 @@ describe("errors for people", () => {
     useUIStore.getState().setLanguage("uz");
     expect(describeError(error)).toBe(messagesIn("uz").errors.known.provider_auth_failed);
     expect(describeError(new DesktopOnlyError())).toBe(messagesIn("uz").common.desktopOnly);
+    expect(describeRecordedError("invalid_agent_action", "The response was not valid JSON.")).toBe(
+      messagesIn("uz").errors.known.invalid_agent_action,
+    );
   });
 
   it("keeps the message of an error it does not know", () => {

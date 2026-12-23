@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import type { StreamingMessage } from "@/components/chat/chat-message-list";
 import { appendToMessageCache } from "@/hooks/use-messages";
 import { getMessages } from "@/i18n";
-import { describeError } from "@/i18n/errors";
+import { describeError, describeRecordedError } from "@/i18n/errors";
 import { ANSWER_TOKENS, unusableAnswer } from "@/lib/answer-end";
 import { startCompletionStream } from "@/services/ai";
 import { appendMessage } from "@/services/messages";
-import { toErrorMessage } from "@/services/tauri";
+import { errorCode, toErrorMessage } from "@/services/tauri";
 import type { ChatMessageStatus } from "@/types/message";
 
 interface CompletionStreamOptions {
@@ -55,7 +55,10 @@ export function useCompletionStream({
     let accumulated = "";
     let terminal = false;
 
-    const finish = async (status: ChatMessageStatus, errorMessage: string | null) => {
+    const finish = async (
+      status: ChatMessageStatus,
+      problem: { code: string | null; message: string } | null = null,
+    ) => {
       if (terminal) {
         return;
       }
@@ -63,6 +66,7 @@ export function useCompletionStream({
       terminal = true;
       activeRef.current = false;
       handleRef.current = null;
+      let shown = false;
 
       try {
         const saved = await appendMessage({
@@ -72,17 +76,20 @@ export function useCompletionStream({
           provider,
           modelId: model,
           status,
-          error: errorMessage?.slice(0, 2_000) ?? null,
+          error: problem?.message.slice(0, 2_000) ?? null,
+          errorCode: problem?.code ?? null,
           attachments: [],
         });
 
         appendToMessageCache(queryClient, saved);
+        shown = true;
       } catch (persistError) {
         onError(describeError(persistError));
       } finally {
         setStreaming(null);
-        if (errorMessage) {
-          onError(errorMessage);
+        // A saved answer names its problem in the conversation.
+        if (problem && !shown) {
+          onError(describeRecordedError(problem.code, problem.message));
         }
         await onSaved(chatId);
       }
@@ -114,14 +121,14 @@ export function useCompletionStream({
           } else if (event.type === "completed") {
             const problem = unusableAnswer(event.end);
             if (problem) {
-              void finish("error", problem);
+              void finish("error", { code: null, message: problem });
             } else if (event.end === "cut_off") {
-              void finish("truncated", null);
+              void finish("truncated");
             } else {
-              void finish(event.end === "cancelled" ? "cancelled" : "complete", null);
+              void finish(event.end === "cancelled" ? "cancelled" : "complete");
             }
           } else if (event.type === "error") {
-            void finish("error", event.message);
+            void finish("error", { code: errorCode(event), message: event.message });
           }
         },
       );
@@ -129,8 +136,7 @@ export function useCompletionStream({
       handleRef.current = { chatId, cancel: handle.cancel };
 
       void handle.started.catch((startError) => {
-        onError(describeError(startError));
-        void finish("error", toErrorMessage(startError));
+        void finish("error", { code: errorCode(startError), message: toErrorMessage(startError) });
       });
     } catch (startError) {
       activeRef.current = false;

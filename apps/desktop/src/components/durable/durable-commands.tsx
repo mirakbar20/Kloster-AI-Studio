@@ -171,7 +171,12 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
           <ReceiptEvidence receipt={receipt} extraStaleReasons={staleReasons} />
         </div>
       ) : null}
-      {decision === "pending" || waitingToRun ? <p>{runText.commandWarning}</p> : null}
+      {decision === "pending" ? (
+        <p>
+          {runText.commandReach} {runText.commandAsks}
+        </p>
+      ) : null}
+      {waitingToRun ? <p>{runText.commandReach}</p> : null}
 
       <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {open && decision === "pending" ? (

@@ -15,6 +15,7 @@ const MIGRATIONS: &[&str] = &[
     MIGRATION_008,
     MIGRATION_009,
     MIGRATION_010,
+    MIGRATION_011,
 ];
 
 #[cfg(test)]
@@ -549,6 +550,10 @@ BEGIN
 END;
 "#;
 
+const MIGRATION_011: &str = r#"
+ALTER TABLE messages ADD COLUMN error_code TEXT;
+"#;
+
 #[derive(Clone)]
 pub struct Database {
     connection: Arc<Mutex<Connection>>,
@@ -894,7 +899,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 10);
+                assert_eq!(version, 11);
                 let fk_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?
                     .query_map([], |row| {
@@ -912,6 +917,12 @@ mod tests {
                     |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
                 )?;
                 assert_eq!(preserved, (1, 1, 1, 0));
+                let error_code: Option<String> = connection.query_row(
+                    "SELECT error_code FROM messages WHERE id = 'message-v7'",
+                    [],
+                    |row| row.get(0),
+                )?;
+                assert_eq!(error_code, None);
                 Ok(())
             })
             .expect("inspect upgraded v7 database");
@@ -957,7 +968,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 10);
+                assert_eq!(version, 11);
 
                 let foreign_key_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?
@@ -1052,7 +1063,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 10);
+                assert_eq!(version, 11);
 
                 let foreign_key_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?

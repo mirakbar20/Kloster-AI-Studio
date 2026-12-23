@@ -152,6 +152,7 @@ describe("desktop services", () => {
       modelId: null,
       status: "complete",
       error: null,
+      errorCode: null,
       attachments,
     });
 

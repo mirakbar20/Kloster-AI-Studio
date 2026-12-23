@@ -735,9 +735,16 @@ Second stage of the plan for the first public release; the decisions are in
   in three steps; the open change or command beside the conversation in a wide window; no robot or
   spark icons and no slogan.
 - Fixed on the way: a rejected change or command, and a result that the user had recorded, were shown
-  as an error.
+  as an error; the app waited for the internet before it opened a local project; an unusable password
+  vault left the first start loading without end; a finished task without a check blocked the next
+  message; failed answers and stopped tasks were explained in English only, and an empty provider
+  account looked like a rate limit.
 - Checked in Chromium against the mock host at 1440×900 and 390×844 in all three languages, with axe
   WCAG 2.2 A/AA scans.
+- Checked in the native window on Linux, in Uzbek, against a local test server: first start, an Ask
+  answer with an error, a task with an approved command, a task with an approved and written file, a
+  rejected key, and a second message after a finished task. No real provider key was used, and Windows
+  and macOS were not checked.
 - Open: a review of the Russian and Uzbek words by the owner, and the goal of the stage: a new person
   opens a project and gets a first answer without help, in the native app with a real key.
 

@@ -938,7 +938,7 @@ async function driveDurableLoop(
             leaseToken,
             attempt.id,
             message,
-            "provider_request_failed",
+            providerErrorCode(error) ?? "provider_request_failed",
           );
         } catch (suspendError) {
           if (leaseLost) {

@@ -7,6 +7,7 @@ import type {
   DurableAgentRunnerOptions,
   DurableAgentRunnerResult,
 } from "@/services/durable-runner";
+import { messagesIn } from "@/i18n";
 import type { AppendMessageInput } from "@/services/messages";
 import { resetUIStoreForTests, useUIStore } from "@/stores/ui-store";
 import { renderWithProviders } from "@/test/utils";
@@ -230,6 +231,7 @@ function installMessageStore(): ChatMessageRecord[] {
       modelId: input.modelId ?? null,
       status: input.status,
       error: input.error ?? null,
+      errorCode: input.errorCode ?? null,
       attachments: input.attachments ?? [],
       createdAt: id,
       updatedAt: id,
@@ -481,6 +483,50 @@ describe("ChatView", () => {
       { role: "assistant", content: "The first half" },
       { role: "user", content: "Continue from where you stopped." },
     ]);
+  });
+
+  it("names a failed answer once, in the chosen language, and saves its code", async () => {
+    const user = userEvent.setup();
+    const chat = makeChat({ title: "Wrong key" });
+    let emitEvent: ((event: AiEvent) => void) | null = null;
+
+    installMessageStore();
+    mocks.listChats.mockResolvedValue([chat]);
+    mocks.startCompletionStream.mockImplementation(
+      (_request: StreamRequest, onEvent: (event: AiEvent) => void) => {
+        emitEvent = onEvent;
+        return {
+          requestId: "request-1",
+          started: Promise.resolve(),
+          cancel: vi.fn().mockResolvedValue(true),
+        };
+      },
+    );
+    setActiveChatState(chat);
+    useUIStore.getState().setComposerMode("ask");
+    useUIStore.getState().setLanguage("uz");
+    const { composer, errors } = messagesIn("uz");
+
+    renderWithProviders(<ChatView />);
+    await user.type(await screen.findByLabelText(composer.taskText), "Tushuntir");
+    await waitFor(() => expect(screen.getByRole("button", { name: composer.send })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: composer.send }));
+    await waitFor(() => expect(emitEvent).not.toBeNull());
+    await act(async () => {
+      emitEvent?.({
+        type: "error",
+        code: "provider_auth_failed",
+        message: "The provider rejected the API key.",
+      });
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(errors.known.provider_auth_failed);
+    expect(screen.queryByText(/rejected the API key/)).not.toBeInTheDocument();
+    expect(mocks.appendMessage.mock.calls[1][0]).toMatchObject({
+      status: "error",
+      error: "The provider rejected the API key.",
+      errorCode: "provider_auth_failed",
+    });
   });
 
   it("explains why an answer the model declined cannot be used", async () => {

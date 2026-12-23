@@ -1039,6 +1039,38 @@ describe("durable project agent runner", () => {
     expect(mocks.createAgentModelCaller).not.toHaveBeenCalled();
   });
 
+  it("keeps the host's code for a failed request, so that the interface can explain it", async () => {
+    const allocationToken = makeToken({ runVersion: 2 });
+    const failure = { code: "provider_auth_failed", message: "The provider rejected the API key." };
+
+    mocks.createDurableAgentRun.mockResolvedValue(makeRun());
+    mocks.acquireAgentLease.mockResolvedValue(makeToken({ runVersion: 1 }));
+    mocks.allocateModelRequest.mockResolvedValue({
+      attempt: makeAttempt({ id: "attempt-1", modelTurnIndex: 1 }),
+      leaseToken: allocationToken,
+    });
+    mocks.getDurableRunMessages.mockResolvedValue([]);
+    mocks.createAgentModelCaller.mockReturnValue(vi.fn().mockRejectedValue(failure));
+    mocks.suspendAgentModelRequest.mockResolvedValue(
+      makeRun({ status: "interrupted", error: failure.message, errorCode: failure.code }),
+    );
+
+    await runDurableProjectAgent({
+      project,
+      chatId: "chat-1",
+      goal: "Inspect the README",
+      model,
+      mode: "edit",
+    });
+
+    expect(mocks.suspendAgentModelRequest).toHaveBeenCalledWith(
+      allocationToken,
+      "attempt-1",
+      failure.message,
+      failure.code,
+    );
+  });
+
   it("records provider failures through suspendAgentModelRequest and returns failed", async () => {
     const created = makeRun();
     const acquireToken = makeToken({ runVersion: 1 });

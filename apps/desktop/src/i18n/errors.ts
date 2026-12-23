@@ -1,10 +1,10 @@
 import { getMessages } from "@/i18n";
 import { INVALID_ANSWER, REFUSED_ANSWER } from "@/lib/answer-end";
-import { DesktopOnlyError, toErrorMessage } from "@/services/tauri";
+import { DesktopOnlyError, errorCode, toErrorMessage } from "@/services/tauri";
 
-function localizedText(code: unknown): string | null {
+function localizedText(code: string | null | undefined): string | null {
   const known: Record<string, string> = getMessages().errors.known;
-  return typeof code === "string" && Object.hasOwn(known, code) ? known[code] : null;
+  return code && Object.hasOwn(known, code) ? known[code] : null;
 }
 
 /**
@@ -16,8 +16,7 @@ export function describeError(error: unknown): string {
     return getMessages().common.desktopOnly;
   }
 
-  const code = error && typeof error === "object" ? (error as { code?: unknown }).code : null;
-  return localizedText(code) ?? toErrorMessage(error);
+  return localizedText(errorCode(error)) ?? toErrorMessage(error);
 }
 
 /** Answers that ended badly are saved in English, so that the saved text has one form. */

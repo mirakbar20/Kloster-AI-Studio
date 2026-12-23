@@ -81,7 +81,8 @@ flowchart LR
   durable project registry, chat shells, and messages live in SQLite.
 - TanStack Query owns async service data: project registry, directory listings, file previews, chat
   shells, messages, provider status, and model catalogs. Queries stay disabled in the browser preview;
-  nothing is simulated.
+  nothing is simulated. Queries and mutations use `networkMode: "always"`: they call the local host, so
+  the app must not wait for the internet to open a project or a task.
 - The renderer orchestrates chat streams (builds messages, appends user content, displays deltas) but
   never receives stored API keys or provider credentials. A newly typed key exists in the input only
   until submission and is never read back.
@@ -189,8 +190,9 @@ SQLite migrations (ADR-0005, ADR-0007, ADR-0008, ADR-0009, ADR-0010) create:
 - `chats` — id, project id (FK, cascade), title, created/updated; auto-titled from the first user
   message; rename and confirmed delete commands.
 - `messages` — id, chat id (FK, cascade), role, content, provider, model id, status
-  (complete/cancelled/error), error, attachments JSON, created/updated timestamps. Partial assistant
-  text is stored on cancellation/error; no per-token writes.
+  (complete/cancelled/error), error, error code (migration 11), attachments JSON, created/updated
+  timestamps. The interface translates the code and falls back to the stored English text. Partial
+  assistant text is stored on cancellation/error; no per-token writes.
 - `agent_runs` / `agent_steps` — Phase 5 foundation: goal/mode/provider/model/status/summary/error,
   ordered step kind/title/detail/status, cascade from chats. Model preferences remain later.
 - `staged_changes` — Phase 6: project/chat/agent-run association, create/modify kind, base hash and
@@ -547,7 +549,9 @@ contents, command stdout/stderr, provider payloads, or credential material; comm
 titles are redacted). Valid native/JSON plans insert one `plan_recorded` event in the same commit
 transaction with revision sequence, steps and replaced flag; older runs fall back to the stored
 plan. `list_durable_attention` returns project-scoped attention rows for active/paused/interrupted
-runs and terminal runs with unresolved/pending/unknown operations or unverified unknown commands.
+runs, terminal runs with unresolved/pending/unknown operations or unverified unknown commands, and
+completed runs that no check confirms. The last kind is information only: it does not block the next
+message in the chat (`attentionNeedsDecision`), and the host admits a new run there.
 Tauri run creation uses a transactional per-chat admission guard that returns `chat_run_active`
 (with existing run id/status) when the chat already has a blocking run or unresolved terminal work;
 internal fixtures retain an explicit unguarded helper. Approved file/command claim transactions also

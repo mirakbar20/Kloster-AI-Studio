@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { aiKeys, useProviderModels } from "@/hooks/use-ai";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
@@ -122,18 +123,18 @@ export function ProviderModels({ provider }: { provider: ProviderInfo }) {
             {t.models.testModel}
           </label>
           <div className="mt-2 flex flex-wrap gap-2">
-            <select
+            <Select
               id={fieldId}
               value={testModel}
               onChange={(event) => setPicked(event.target.value)}
-              className="h-9 min-w-0 flex-1 basis-60 rounded-md border border-line bg-surface px-3 text-sm text-foreground focus:border-ring/50 focus:outline-none focus:ring-2 focus:ring-ring/15"
+              className="min-w-0 flex-1 basis-60"
             >
               {models.map((model) => (
                 <option key={model.id} value={model.id}>
                   {model.displayName}
                 </option>
               ))}
-            </select>
+            </Select>
             {testing ? (
               <Button
                 onClick={() => {

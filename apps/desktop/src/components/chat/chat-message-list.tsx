@@ -98,15 +98,18 @@ function AssistantMessage({
 
       {message.content ? (
         <Markdown content={message.content} className="mt-1.5" />
-      ) : (
+      ) : message.error ? null : (
         <p className="mt-1.5 text-sm text-ink-subtle">{t.noText}</p>
       )}
 
       <AttachmentChips attachments={message.attachments} />
 
       {message.status === "error" && message.error ? (
-        <p className="mt-2 text-[0.8125rem] leading-5 text-danger">
-          {describeRecordedError(null, message.error)}
+        <p
+          className="mt-2 text-[0.8125rem] leading-5 text-danger"
+          role={latest ? "alert" : undefined}
+        >
+          {describeRecordedError(message.errorCode, message.error)}
         </p>
       ) : null}
 

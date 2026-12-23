@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { useId, useState } from "react";
 import { suggestModel } from "@/components/models/suggest-model";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { useProviderModels } from "@/hooks/use-ai";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
@@ -74,13 +75,13 @@ export function ModelPicker({ provider, autoFocus = false, onOtherKey }: ModelPi
         {t.pickModel}
       </label>
       <div className="mt-2 flex flex-wrap gap-2">
-        <select
+        <Select
           id={fieldId}
           value={modelId}
           autoFocus={autoFocus}
           onChange={(event) => setPicked(event.target.value)}
           aria-describedby={`${fieldId}-note`}
-          className="h-11 min-w-0 flex-1 basis-60 rounded-md border border-line-strong bg-surface px-3 text-sm text-foreground focus:border-ring/50 focus:outline-none focus:ring-2 focus:ring-ring/15"
+          className="h-11 min-w-0 flex-1 basis-60 border-line-strong"
         >
           {model ? null : <option value="">{t.pickModelNone}</option>}
           {models.map((candidate) => (
@@ -88,7 +89,7 @@ export function ModelPicker({ provider, autoFocus = false, onOtherKey }: ModelPi
               {candidate.displayName}
             </option>
           ))}
-        </select>
+        </Select>
         <Button type="submit" variant="decision" size="lg" disabled={!model}>
           {t.useModel}
         </Button>

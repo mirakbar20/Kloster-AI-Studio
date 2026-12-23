@@ -41,3 +41,9 @@ export function toErrorMessage(error: unknown): string {
 
   return "Something went wrong.";
 }
+
+/** The native host's code for an error, when it has one. */
+export function errorCode(error: unknown): string | null {
+  const code = error && typeof error === "object" ? (error as { code?: unknown }).code : null;
+  return typeof code === "string" && /^[a-z_]{1,64}$/.test(code) ? code : null;
+}

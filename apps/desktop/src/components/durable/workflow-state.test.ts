@@ -1392,6 +1392,43 @@ describe("durable attention, timeline, and active run hooks", () => {
     queryClient.clear();
   });
 
+  it("lets the conversation go on after a finished run that no check confirms", async () => {
+    vi.useFakeTimers();
+    const completedRun = makeRun({ status: "completed" });
+    mocks.listDurableAgentRuns.mockResolvedValue([completedRun]);
+    mocks.listDurableAttention.mockResolvedValue([
+      makeAttention({
+        runId: completedRun.id,
+        status: "completed",
+        pendingApprovals: 0,
+        pendingExecutions: 0,
+        unknownCount: 0,
+        interrupted: false,
+      }),
+    ]);
+    mocks.getDurableRunTimeline.mockResolvedValue(makeTimeline({ run: completedRun }));
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+
+    const { result, unmount } = renderHook(() => useActiveDurableRun("chat-1", "project-1"), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await flushQueries();
+    expect(result.current.blocking).toBe(false);
+    expect(result.current.latestRun).toEqual(completedRun);
+
+    const checks = mocks.listDurableAttention.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    expect(mocks.listDurableAttention).toHaveBeenCalledTimes(checks);
+
+    unmount();
+    queryClient.clear();
+  });
+
   it("ignores attention from other chats and loads the latest terminal run timeline for Chat feedback", async () => {
     vi.useFakeTimers();
     const completedRun = makeRun({ id: "run-1", status: "completed" });

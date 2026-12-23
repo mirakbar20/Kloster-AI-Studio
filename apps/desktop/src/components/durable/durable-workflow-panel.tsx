@@ -15,6 +15,7 @@ import {
   isTerminalDurableRunStatus,
   operationBlockKind,
 } from "@/components/durable/workflow-state";
+import { Select } from "@/components/ui/select";
 import { useDurableRunTimeline } from "@/hooks/use-durable-run-timeline";
 import { useDurableRuns, useDurableRunWorkflow } from "@/hooks/use-durable-workflow";
 import { useT } from "@/i18n";
@@ -279,18 +280,18 @@ export function DurableWorkflowPanel({ chatId, onResumed }: DurableWorkflowPanel
           <label htmlFor={selectId} className="mb-1 block text-[0.8125rem] text-ink-muted">
             {t.choose}
           </label>
-          <select
+          <Select
             id={selectId}
             value={selectedRun.id}
             onChange={(event) => setSelectedRunId(event.target.value)}
-            className="h-9 w-full rounded-md border border-line bg-white/[0.03] px-2.5 text-[0.8125rem] text-foreground focus:border-ring/50 focus:outline-none focus:ring-2 focus:ring-ring/15"
+            className="w-full text-[0.8125rem]"
           >
             {runs.map((run) => (
               <option key={run.id} value={run.id}>
                 {`${run.goal} (${labelFor(runText.status, run.status)})`}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       ) : null}
       <RunWorkflow key={selectedRun.id} run={selectedRun} onResumed={onResumed} />

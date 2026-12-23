@@ -466,6 +466,9 @@ test("completed run without verification stays unverified and model-reported suc
   await expect(activity.getByRole("heading", { name: "Plan" })).toHaveCount(0);
   await expect(activity.getByText(/checks passed/)).toHaveCount(0);
 
+  await expect(page.getByRole("button", { name: "Add file", exact: true })).toBeEnabled();
+  await expect(page.getByText(/^Finish or stop the task above/)).toHaveCount(0);
+
   const verification = chatVerification(page);
   await expect(verification.getByText("Not checked", { exact: true })).toBeVisible();
   await expect(verification.getByText("No test or build confirms the result.")).toBeVisible();

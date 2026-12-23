@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
+  attentionNeedsDecision,
   isBlockingDurableRunStatus,
   mergeDurableRunSummary,
 } from "@/components/durable/workflow-state";
@@ -66,8 +67,9 @@ export function useActiveDurableRun(
         : [],
     [attention, normalizedChatId],
   );
-  const attentionBlocks = chatAttention.length > 0;
-  const runsQuery = useDurableRuns(normalizedChatId, attentionBlocks);
+  // A finished run that no check confirms is listed too, but it keeps nobody from going on.
+  const unresolved = useMemo(() => chatAttention.filter(attentionNeedsDecision), [chatAttention]);
+  const runsQuery = useDurableRuns(normalizedChatId, unresolved.length > 0);
   const runs = runsQuery.data;
 
   const sortedRuns = useMemo(
@@ -89,13 +91,13 @@ export function useActiveDurableRun(
       return null;
     }
 
-    const attentionRunIds = new Set(chatAttention.map((summary) => summary.runId));
+    const attentionRunIds = new Set(unresolved.map((summary) => summary.runId));
     return (
       sortedRuns.find(
         (run) => isBlockingDurableRunStatus(run.status) || attentionRunIds.has(run.id),
       ) ?? null
     );
-  }, [chatAttention, sortedRuns]);
+  }, [sortedRuns, unresolved]);
 
   const timelineRunId = activeRun?.id ?? latestRun?.id ?? null;
   const timelineQuery = useDurableRunTimeline(timelineRunId);

@@ -15,6 +15,7 @@ export interface AppendMessageInput {
   modelId?: string | null;
   status: ChatMessageStatus;
   error?: string | null;
+  errorCode?: string | null;
   attachments?: MessageAttachment[];
 }
 
@@ -31,6 +32,7 @@ export async function appendMessage(input: AppendMessageInput): Promise<ChatMess
     modelId: input.modelId ?? null,
     status: input.status,
     error: input.error ?? null,
+    errorCode: input.errorCode ?? null,
     attachments: input.attachments ?? [],
   });
 }

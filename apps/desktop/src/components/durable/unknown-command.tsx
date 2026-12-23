@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from "react";
 import { ActionButton } from "@/components/durable/action-button";
 import { normalized } from "@/components/durable/workflow-state";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { useT } from "@/i18n";
 import { formatDateTime } from "@/i18n/format";
 import { labelFor } from "@/i18n/label";
@@ -69,14 +70,14 @@ export function UnknownCommand({ command, busy, onAcknowledge, onRecord }: Unkno
               <label htmlFor={outcomeId} className="mb-1 block text-foreground">
                 {t.outcome}
               </label>
-              <select
+              <Select
                 id={outcomeId}
                 value={outcome}
                 disabled={busy}
                 onChange={(event) =>
                   setOutcome(event.target.value as DurableCommandVerificationOutcome | "")
                 }
-                className={`h-9 ${FIELD_CLASS}`}
+                className="w-full text-[0.8125rem]"
               >
                 <option value="">{t.choose}</option>
                 {OUTCOMES.map((value) => (
@@ -84,7 +85,7 @@ export function UnknownCommand({ command, busy, onAcknowledge, onRecord }: Unkno
                     {t.outcomes[value]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label htmlFor={noteId} className="mb-1 block text-foreground">

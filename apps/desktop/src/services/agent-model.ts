@@ -14,6 +14,7 @@ import type {
 } from "@kloster/ai-protocol";
 import { ANSWER_TOKENS, unusableAnswer } from "@/lib/answer-end";
 import { startCompletionStream, type CompletionStreamHandle } from "@/services/ai";
+import { toErrorMessage } from "@/services/tauri";
 
 export interface AgentModelConfig {
   provider: ProviderId;
@@ -123,8 +124,7 @@ function runCompletion(
     cancelStream = handle.cancel;
     void handle.started.catch((error) => {
       finish(() => {
-        const failure =
-          error instanceof Error ? error : new Error("The agent model request failed.");
+        const failure = error instanceof Error ? error : new Error(toErrorMessage(error));
         if (
           typeof error === "object" &&
           error !== null &&

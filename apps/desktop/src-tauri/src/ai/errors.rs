@@ -41,6 +41,13 @@ pub fn extract_error_message(body: &str) -> Option<String> {
         .filter(|message| !message.trim().is_empty())
 }
 
+/// The account has no money or prepaid use left. Waiting, as with a rate limit, does not help.
+fn is_out_of_credit(status: StatusCode, body: &str) -> bool {
+    status == StatusCode::PAYMENT_REQUIRED
+        || body.contains("insufficient_quota")
+        || body.contains("credit balance is too low")
+}
+
 pub fn network_error(provider: ProviderId) -> CommandError {
     CommandError::new(
         "provider_unreachable",
@@ -60,6 +67,16 @@ pub fn http_error(
     let detail = extract_error_message(body)
         .map(|message| redact_secret(&message, key))
         .filter(|message| !message.is_empty());
+
+    if is_out_of_credit(status, body) {
+        return CommandError::new(
+            "provider_no_credit",
+            format!(
+                "There is no credit left on the {} account.",
+                provider.display_name()
+            ),
+        );
+    }
 
     match status.as_u16() {
         300..=399 => CommandError::new(
@@ -185,5 +202,43 @@ mod tests {
             Some(&key),
         );
         assert_eq!(unsupported.code, "provider_tools_unsupported");
+    }
+
+    #[test]
+    fn tells_an_empty_account_from_a_rate_limit() {
+        let code = |provider, status, body| http_error(provider, status, body, None).code;
+
+        assert_eq!(
+            code(
+                ProviderId::Openai,
+                StatusCode::TOO_MANY_REQUESTS,
+                r#"{"error":{"message":"You exceeded your current quota.","code":"insufficient_quota"}}"#,
+            ),
+            "provider_no_credit"
+        );
+        assert_eq!(
+            code(
+                ProviderId::Anthropic,
+                StatusCode::BAD_REQUEST,
+                r#"{"error":{"message":"Your credit balance is too low to access the API."}}"#,
+            ),
+            "provider_no_credit"
+        );
+        assert_eq!(
+            code(
+                ProviderId::OpenaiCompatible,
+                StatusCode::PAYMENT_REQUIRED,
+                ""
+            ),
+            "provider_no_credit"
+        );
+        assert_eq!(
+            code(
+                ProviderId::Google,
+                StatusCode::TOO_MANY_REQUESTS,
+                r#"{"error":{"message":"You exceeded your current quota."}}"#,
+            ),
+            "provider_rate_limited"
+        );
     }
 }

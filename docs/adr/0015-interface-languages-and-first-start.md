@@ -29,6 +29,8 @@ provider, orchestration. A new person had to know that a project, a key, and a m
 
 - A run is a task, a staged change is a proposed change, and a provider is the company that makes the
   model. A file is "written" and a command is "run"; the buttons say so.
+- A failed answer is saved with its error code beside the English text, so it stays readable after a
+  language change.
 - A change or command that the person rejected is shown as rejected, not as an error. The host still
   records it with an error code.
 - Robot and spark icons, the slogan, uppercase labels, and strings joined with dots are gone.

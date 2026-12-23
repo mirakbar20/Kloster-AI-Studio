@@ -6,6 +6,8 @@ export const errors = translations({
     known: {
       provider_auth_failed: "The service did not accept the key. Check the key and try again.",
       provider_rate_limited: "Too many requests to the service. Wait a little and try again.",
+      provider_no_credit:
+        "There is no money left on your account with this service. Top it up and try again.",
       provider_unreachable: "Could not reach the service. Check your internet and the address.",
       provider_unavailable: "The service is not working right now. Try again later.",
       provider_timeout:
@@ -16,6 +18,10 @@ export const errors = translations({
       provider_not_configured: "This model is not connected yet. Connect it in settings.",
       provider_response_too_large: "The answer was too large to accept.",
       provider_tools_unsupported: "This model cannot work with files. Choose another model.",
+      provider_blocked: "The service refused this request. Write it in other words and try again.",
+      provider_stream_error: "The service broke off its answer. Try again.",
+      invalid_base_url: "This is not a full address. It must look like http://localhost:11434/v1.",
+      invalid_api_key: "This does not look like a key. Copy it again.",
       insecure_endpoint:
         "The key is not sent over an unprotected connection. Use an address that starts with https, or add the server again without a key.",
       vault_error: "Your computer's password vault could not be used. Check that it is unlocked.",
@@ -25,6 +31,7 @@ export const errors = translations({
       command_not_pending: "This command was already decided.",
       file_too_large: "The file is too large.",
       binary_file: "This is not a text file.",
+      file_exists: "This file already exists.",
       sensitive_file: "Files with passwords or keys, such as .env, are off limits.",
       symlink_not_allowed: "Links to other files cannot be changed.",
       path_not_found: "This file or folder was not found.",
@@ -44,6 +51,19 @@ export const errors = translations({
       stale_run_version: "The task changed in the meantime. Look at it again and repeat.",
       run_terminal: "The task has already ended.",
       run_cancelled: "The task was stopped.",
+      run_interrupted: "The task was interrupted.",
+      invalid_agent_action:
+        "The model did not answer in the form Kloster needs. Try again or choose another model.",
+      non_final_response:
+        "The model did not answer in the form Kloster needs. Try again or choose another model.",
+      answer_cut_off:
+        "The model's answers were too long and kept breaking off. Give it a smaller task or choose another model.",
+      model_request_outcome_unknown:
+        "The answer did not arrive. The request may still have been carried out by the service.",
+      workspace_changed_during_snapshot:
+        "The project's files changed while the task was starting. Try again.",
+      context_budget_exceeded:
+        "There is too much text in this task to send. Start a new task or add fewer files.",
       run_incompatible:
         "This task was started in another version of Kloster and cannot go on. Start a new one.",
       task_limit_reached: "The task reached the largest allowed size. Start a new task.",
@@ -52,6 +72,8 @@ export const errors = translations({
       command_failed: "The command ended with an error.",
       command_timed_out: "The command did not finish in the allowed time.",
       command_spawn_failed: "The command could not start. Check that the program is installed.",
+      program_not_found: "This program was not found on your computer. Check its name.",
+      shell_not_allowed: "Shells such as bash or cmd cannot be run. Give the program itself.",
       command_outcome_unknown: "The command may have run, but its result is unknown.",
       operation_outcome_unknown: "It is not known whether the file changed. Check the file.",
       workspace_mutation_busy: "Another change is being made in this project. Wait for it to end.",
@@ -62,6 +84,8 @@ export const errors = translations({
     known: {
       provider_auth_failed: "Сервис не принял ключ. Проверьте ключ и попробуйте снова.",
       provider_rate_limited: "Слишком много запросов к сервису. Подождите немного и повторите.",
+      provider_no_credit:
+        "На вашем счёте в этом сервисе кончились деньги. Пополните его и попробуйте снова.",
       provider_unreachable: "Не удалось связаться с сервисом. Проверьте интернет и адрес.",
       provider_unavailable: "Сервис сейчас не работает. Попробуйте позже.",
       provider_timeout: "Сервис не ответил вовремя. Запрос мог всё же выполниться на его стороне.",
@@ -71,6 +95,11 @@ export const errors = translations({
       provider_not_configured: "Эта модель ещё не подключена. Подключите её в настройках.",
       provider_response_too_large: "Ответ слишком большой, принять его нельзя.",
       provider_tools_unsupported: "Эта модель не умеет работать с файлами. Выберите другую.",
+      provider_blocked:
+        "Сервис отклонил этот запрос. Напишите его другими словами и попробуйте снова.",
+      provider_stream_error: "Сервис прервал ответ. Попробуйте снова.",
+      invalid_base_url: "Это не полный адрес. Он должен выглядеть так: http://localhost:11434/v1.",
+      invalid_api_key: "Это не похоже на ключ. Скопируйте его ещё раз.",
       insecure_endpoint:
         "Ключ не отправляется по незащищённому соединению. Укажите адрес, который начинается с https, или добавьте сервер заново без ключа.",
       vault_error:
@@ -81,6 +110,7 @@ export const errors = translations({
       command_not_pending: "Решение по этой команде уже принято.",
       file_too_large: "Файл слишком большой.",
       binary_file: "Это не текстовый файл.",
+      file_exists: "Такой файл уже есть.",
       sensitive_file: "Файлы с паролями и ключами, например .env, трогать нельзя.",
       symlink_not_allowed: "Ссылки на другие файлы менять нельзя.",
       path_not_found: "Такой файл или папка не найдены.",
@@ -100,6 +130,19 @@ export const errors = translations({
       stale_run_version: "Задача за это время изменилась. Посмотрите на неё ещё раз и повторите.",
       run_terminal: "Задача уже завершена.",
       run_cancelled: "Задача остановлена.",
+      run_interrupted: "Задача прервалась.",
+      invalid_agent_action:
+        "Модель ответила не в том виде, который нужен Kloster. Попробуйте снова или выберите другую модель.",
+      non_final_response:
+        "Модель ответила не в том виде, который нужен Kloster. Попробуйте снова или выберите другую модель.",
+      answer_cut_off:
+        "Ответы модели слишком длинные и всё время обрываются. Дайте задачу поменьше или выберите другую модель.",
+      model_request_outcome_unknown:
+        "Ответ не пришёл. Запрос мог всё же выполниться на стороне сервиса.",
+      workspace_changed_during_snapshot:
+        "Файлы проекта изменились, пока задача начиналась. Попробуйте снова.",
+      context_budget_exceeded:
+        "В этой задаче слишком много текста, отправить его нельзя. Начните новую задачу или добавьте меньше файлов.",
       run_incompatible:
         "Задача начата в другой версии Kloster и не может продолжиться. Начните новую.",
       task_limit_reached: "Задача достигла предельного размера. Начните новую задачу.",
@@ -108,6 +151,8 @@ export const errors = translations({
       command_failed: "Команда завершилась с ошибкой.",
       command_timed_out: "Команда не успела закончить за отведённое время.",
       command_spawn_failed: "Не удалось запустить команду. Проверьте, установлена ли программа.",
+      program_not_found: "Такая программа на компьютере не найдена. Проверьте её название.",
+      shell_not_allowed: "Оболочки вроде bash или cmd запускать нельзя. Укажите саму программу.",
       command_outcome_unknown: "Команда могла выполниться, но её результат неизвестен.",
       operation_outcome_unknown: "Неизвестно, изменился ли файл. Проверьте файл.",
       workspace_mutation_busy: "В этом проекте уже вносится другое изменение. Дождитесь его конца.",
@@ -118,6 +163,8 @@ export const errors = translations({
     known: {
       provider_auth_failed: "Xizmat kalitni qabul qilmadi. Kalitni tekshirib, qayta urinib koʻring.",
       provider_rate_limited: "Xizmatga soʻrov juda koʻp boʻldi. Biroz kutib, qayta urinib koʻring.",
+      provider_no_credit:
+        "Bu xizmatdagi hisobingizda pul qolmagan. Hisobni toʻldirib, qayta urinib koʻring.",
       provider_unreachable: "Xizmatga ulanib boʻlmadi. Internet va manzilni tekshiring.",
       provider_unavailable: "Xizmat hozir ishlamayapti. Keyinroq urinib koʻring.",
       provider_timeout:
@@ -128,6 +175,11 @@ export const errors = translations({
       provider_not_configured: "Bu model hali ulanmagan. Uni sozlamalarda ulang.",
       provider_response_too_large: "Javob juda katta, uni qabul qilib boʻlmadi.",
       provider_tools_unsupported: "Bu model fayllar bilan ishlay olmaydi. Boshqa model tanlang.",
+      provider_blocked: "Xizmat bu soʻrovni rad etdi. Uni boshqacha yozib, qayta urinib koʻring.",
+      provider_stream_error: "Xizmat javobni yarmida uzib qoʻydi. Qayta urinib koʻring.",
+      invalid_base_url:
+        "Bu toʻliq manzil emas. U mana bunday boʻlishi kerak: http://localhost:11434/v1.",
+      invalid_api_key: "Bu kalitga oʻxshamaydi. Uni qaytadan nusxalang.",
       insecure_endpoint:
         "Kalit himoyalanmagan ulanish orqali yuborilmaydi. https bilan boshlanadigan manzil kiriting yoki serverni kalitsiz qaytadan qoʻshing.",
       vault_error:
@@ -138,6 +190,7 @@ export const errors = translations({
       command_not_pending: "Bu buyruq boʻyicha qaror allaqachon qabul qilingan.",
       file_too_large: "Fayl juda katta.",
       binary_file: "Bu matnli fayl emas.",
+      file_exists: "Bunday fayl allaqachon bor.",
       sensitive_file: "Parol yoki kalit saqlanadigan fayllarga, masalan .env, tegib boʻlmaydi.",
       symlink_not_allowed: "Boshqa faylga olib boradigan havolalarni oʻzgartirib boʻlmaydi.",
       path_not_found: "Bunday fayl yoki papka topilmadi.",
@@ -158,6 +211,19 @@ export const errors = translations({
       stale_run_version: "Bu orada vazifa oʻzgargan. Uni yana koʻrib chiqib, takrorlang.",
       run_terminal: "Vazifa allaqachon tugagan.",
       run_cancelled: "Vazifa toʻxtatilgan.",
+      run_interrupted: "Vazifa uzilib qoldi.",
+      invalid_agent_action:
+        "Model Klosterga kerakli shaklda javob bermadi. Qayta urinib koʻring yoki boshqa modelni tanlang.",
+      non_final_response:
+        "Model Klosterga kerakli shaklda javob bermadi. Qayta urinib koʻring yoki boshqa modelni tanlang.",
+      answer_cut_off:
+        "Modelning javoblari juda uzun boʻlib, uzilib qolyapti. Kichikroq vazifa bering yoki boshqa modelni tanlang.",
+      model_request_outcome_unknown:
+        "Javob kelmadi. Soʻrov xizmat tomonida bajarilgan boʻlishi ham mumkin.",
+      workspace_changed_during_snapshot:
+        "Vazifa boshlanayotganda loyiha fayllari oʻzgardi. Qayta urinib koʻring.",
+      context_budget_exceeded:
+        "Bu vazifada matn juda koʻp, uni yuborib boʻlmaydi. Yangi vazifa boshlang yoki kamroq fayl qoʻshing.",
       run_incompatible:
         "Bu vazifa Klosterning boshqa versiyasida boshlangan va davom eta olmaydi. Yangisini boshlang.",
       task_limit_reached: "Vazifa ruxsat etilgan eng katta hajmga yetdi. Yangi vazifa boshlang.",
@@ -166,6 +232,9 @@ export const errors = translations({
       command_failed: "Buyruq xato bilan tugadi.",
       command_timed_out: "Buyruq berilgan vaqtda tugamadi.",
       command_spawn_failed: "Buyruqni ishga tushirib boʻlmadi. Dastur oʻrnatilganini tekshiring.",
+      program_not_found: "Bunday dastur kompyuteringizda topilmadi. Nomini tekshiring.",
+      shell_not_allowed:
+        "bash yoki cmd kabi qobiqlarni ishga tushirib boʻlmaydi. Dasturning oʻzini koʻrsating.",
       command_outcome_unknown: "Buyruq ishlagan boʻlishi mumkin, lekin natijasi nomaʼlum.",
       operation_outcome_unknown: "Fayl oʻzgargan-oʻzgarmagani nomaʼlum. Faylni tekshiring.",
       workspace_mutation_busy: "Bu loyihada boshqa oʻzgarish qilinyapti. U tugashini kuting.",

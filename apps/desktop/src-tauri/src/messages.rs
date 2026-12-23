@@ -13,6 +13,7 @@ const MAX_ATTACHMENT_CHARS: usize = 32_768;
 const MAX_ATTACHMENT_TOTAL_CHARS: usize = 131_072;
 const MAX_ATTACHMENT_SIZE: u64 = 10 * 1024 * 1024;
 const MAX_ERROR_CHARS: usize = 2_000;
+const MAX_ERROR_CODE_CHARS: usize = 64;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,9 +36,24 @@ pub struct Message {
     pub model_id: Option<String>,
     pub status: String,
     pub error: Option<String>,
+    pub error_code: Option<String>,
     pub attachments: Vec<MessageAttachment>,
     pub created_at: i64,
     pub updated_at: i64,
+}
+
+/// Why an answer failed. The interface translates the code; the text is the fallback for the rest.
+#[derive(Debug, Clone, Copy)]
+pub struct MessageError<'a> {
+    pub code: Option<&'a str>,
+    pub text: &'a str,
+}
+
+fn is_error_code(value: &str) -> bool {
+    (1..=MAX_ERROR_CODE_CHARS).contains(&value.len())
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte == b'_')
 }
 
 fn validate_message(
@@ -46,7 +62,7 @@ fn validate_message(
     status: &str,
     provider: Option<&str>,
     model_id: Option<&str>,
-    error: Option<&str>,
+    error: Option<MessageError<'_>>,
     attachments: &[MessageAttachment],
 ) -> CommandResult<()> {
     if !matches!(role, "user" | "assistant") {
@@ -131,7 +147,10 @@ fn validate_message(
 
     if provider.is_some_and(|value| value.chars().count() > 100)
         || model_id.is_some_and(|value| value.chars().count() > 200)
-        || error.is_some_and(|value| value.chars().count() > MAX_ERROR_CHARS)
+        || error.is_some_and(|error| {
+            error.text.chars().count() > MAX_ERROR_CHARS
+                || error.code.is_some_and(|code| !is_error_code(code))
+        })
     {
         return Err(CommandError::new(
             "invalid_message",
@@ -167,6 +186,7 @@ fn row_to_message(row: &rusqlite::Row<'_>) -> rusqlite::Result<Message> {
         attachments,
         created_at: row.get(9)?,
         updated_at: row.get(10)?,
+        error_code: row.get(11)?,
     })
 }
 
@@ -174,7 +194,7 @@ fn select_message(connection: &Connection, id: &str) -> CommandResult<Option<Mes
     Ok(connection
         .query_row(
             "SELECT m.id, m.chat_id, m.role, m.content, m.provider, m.model_id, m.status, m.error,
-                    m.attachments, m.created_at, m.updated_at
+                    m.attachments, m.created_at, m.updated_at, m.error_code
              FROM messages m
              JOIN chats c ON c.id = m.chat_id
              JOIN projects p ON p.id = c.project_id
@@ -213,7 +233,7 @@ pub fn list_messages_for_chat(
 ) -> CommandResult<Vec<Message>> {
     let mut statement = connection.prepare(
         "SELECT m.id, m.chat_id, m.role, m.content, m.provider, m.model_id, m.status, m.error,
-                m.attachments, m.created_at, m.updated_at
+                m.attachments, m.created_at, m.updated_at, m.error_code
          FROM messages m
          JOIN chats c ON c.id = m.chat_id
          JOIN projects p ON p.id = c.project_id
@@ -235,7 +255,7 @@ pub fn insert_message(
     provider: Option<&str>,
     model_id: Option<&str>,
     status: &str,
-    error: Option<&str>,
+    error: Option<MessageError<'_>>,
     attachments: &[MessageAttachment],
 ) -> CommandResult<Message> {
     validate_message(
@@ -272,8 +292,8 @@ pub fn insert_message(
     connection.execute(
         "INSERT INTO messages (
             id, chat_id, role, content, provider, model_id, status, error, attachments,
-            created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)",
+            created_at, updated_at, error_code
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11)",
         params![
             id,
             chat_id,
@@ -282,9 +302,10 @@ pub fn insert_message(
             provider,
             model_id,
             status,
-            error,
+            error.map(|error| error.text),
             attachments_json,
-            now
+            now,
+            error.and_then(|error| error.code),
         ],
     )?;
 
@@ -514,6 +535,7 @@ pub fn append_message(
     model_id: Option<String>,
     status: String,
     error: Option<String>,
+    error_code: Option<String>,
     attachments: Option<Vec<MessageAttachment>>,
 ) -> CommandResult<Message> {
     state.db.with_connection(|connection| {
@@ -525,7 +547,10 @@ pub fn append_message(
             provider.as_deref(),
             model_id.as_deref(),
             &status,
-            error.as_deref(),
+            error.as_deref().map(|text| MessageError {
+                code: error_code.as_deref(),
+                text,
+            }),
             &attachments.unwrap_or_default(),
         )
     })
@@ -669,7 +694,10 @@ mod tests {
                     Some("openai"),
                     Some("model-1"),
                     "error",
-                    Some("Provider unavailable"),
+                    Some(MessageError {
+                        code: Some("provider_unavailable"),
+                        text: "Provider unavailable",
+                    }),
                     &[],
                 )?;
 
@@ -677,6 +705,10 @@ mod tests {
                 assert_eq!(loaded[0].attachments, vec![attachment()]);
                 assert_eq!(loaded[1].status, "error");
                 assert_eq!(loaded[1].error.as_deref(), Some("Provider unavailable"));
+                assert_eq!(
+                    loaded[1].error_code.as_deref(),
+                    Some("provider_unavailable")
+                );
 
                 Ok(())
             })
@@ -837,6 +869,26 @@ mod tests {
                 )
                 .expect_err("attachments");
                 assert_eq!(invalid.code, "invalid_attachment");
+
+                for code in ["", "Provider Error", &"a".repeat(MAX_ERROR_CODE_CHARS + 1)] {
+                    let error = MessageError {
+                        code: Some(code),
+                        text: "failed",
+                    };
+                    let rejected = insert_message(
+                        connection,
+                        &chat_id,
+                        "assistant",
+                        "",
+                        None,
+                        None,
+                        "error",
+                        Some(error),
+                        &[],
+                    )
+                    .expect_err("error code");
+                    assert_eq!(rejected.code, "invalid_message");
+                }
 
                 Ok(())
             })

@@ -171,6 +171,24 @@ describe("first run", () => {
     expect(useUIStore.getState().setupDone).toBe(false);
   });
 
+  it("names a password vault that cannot be used and goes on once it can", async () => {
+    const user = userEvent.setup();
+    mocks.listProjects.mockResolvedValue([project]);
+    mocks.listAiProviders.mockRejectedValue({ code: "vault_error", message: "vault" });
+    renderWithProviders(<AppShell />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your computer's password vault could not be used. Check that it is unlocked.",
+    );
+    const attempts = mocks.listAiProviders.mock.calls.length;
+
+    mocks.listAiProviders.mockResolvedValue([provider("anthropic")]);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByLabelText("Anthropic key")).toBeInTheDocument();
+    expect(mocks.listAiProviders).toHaveBeenCalledTimes(attempts + 1);
+  });
+
   it("can be skipped and changes its language at once", async () => {
     const user = userEvent.setup();
     renderWithProviders(<AppShell />);

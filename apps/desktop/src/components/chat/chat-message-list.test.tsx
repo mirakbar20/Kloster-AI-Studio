@@ -14,6 +14,7 @@ function makeMessage(overrides: Partial<ChatMessageRecord>): ChatMessageRecord {
     modelId: null,
     status: "complete",
     error: null,
+    errorCode: null,
     attachments: [],
     createdAt: 1,
     updatedAt: 1,

@@ -83,8 +83,9 @@ export const run = translations({
     folder: (path: string) => (path === "." ? "Project folder" : `Folder ${path}`),
     risk: { low: "low risk", medium: "medium risk", high: "high risk" },
     stopsAfter: (seconds: number) => `stops after ${seconds} s`,
-    commandWarning:
-      "A command can reach files and the network outside the project. Approving opens a question from your system, and nothing runs until you press Run command.",
+    commandReach: "A command can reach files and the network outside the project.",
+    commandAsks:
+      "Approving opens a question from your system, and nothing runs until you press Run command.",
     approveCommand: "Approve command",
     runCommand: "Run command",
     doNotRun: "Do not run",
@@ -287,8 +288,9 @@ export const run = translations({
     folder: (path) => (path === "." ? "Папка проекта" : `Папка ${path}`),
     risk: { low: "низкий риск", medium: "средний риск", high: "высокий риск" },
     stopsAfter: (seconds) => `остановится через ${seconds} с`,
-    commandWarning:
-      "Команда может обращаться к файлам и сети за пределами проекта. После одобрения система спросит ещё раз, и ничего не запустится, пока вы не нажмёте «Запустить команду».",
+    commandReach: "Команда может обращаться к файлам и сети за пределами проекта.",
+    commandAsks:
+      "После одобрения система спросит ещё раз, и ничего не запустится, пока вы не нажмёте «Запустить команду».",
     approveCommand: "Одобрить команду",
     runCommand: "Запустить команду",
     doNotRun: "Не запускать",
@@ -496,8 +498,9 @@ export const run = translations({
     folder: (path) => (path === "." ? "Loyiha papkasi" : `Papka ${path}`),
     risk: { low: "xavfi past", medium: "xavfi oʻrtacha", high: "xavfi yuqori" },
     stopsAfter: (seconds) => `${seconds} soniyadan keyin toʻxtaydi`,
-    commandWarning:
-      "Buyruq loyihadan tashqaridagi fayllarga va internetga chiqa oladi. Tasdiqlasangiz, tizim yana bir marta soʻraydi. «Buyruqni ishga tushirish» tugmasini bosmaguningizcha hech narsa boshlanmaydi.",
+    commandReach: "Buyruq loyihadan tashqaridagi fayllarga va internetga chiqa oladi.",
+    commandAsks:
+      "Tasdiqlasangiz, tizim yana bir marta soʻraydi. «Buyruqni ishga tushirish» tugmasini bosmaguningizcha hech narsa boshlanmaydi.",
     approveCommand: "Buyruqni tasdiqlash",
     runCommand: "Buyruqni ishga tushirish",
     doNotRun: "Ishga tushirmaslik",

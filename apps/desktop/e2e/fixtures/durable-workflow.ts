@@ -1920,7 +1920,11 @@ export class DurableMockBackend {
           (timeline.pending.pendingApprovals > 0 ||
             timeline.pending.pendingExecutions > 0 ||
             timeline.pending.unknownCount > 0);
-        if (!activeStatuses.has(run.status) && !unresolvedTerminal) {
+        const notConfirmed =
+          run.status === "completed" &&
+          (["unverified", "partially_verified"].includes(timeline.completion?.kind ?? "") ||
+            ["failed", "stale", "partial"].includes(timeline.verification.status));
+        if (!activeStatuses.has(run.status) && !unresolvedTerminal && !notConfirmed) {
           return null;
         }
         return {
@@ -2096,6 +2100,7 @@ export class DurableMockBackend {
       modelId: typeof args.modelId === "string" ? args.modelId : null,
       status: args.status === "cancelled" || args.status === "error" ? args.status : "complete",
       error: typeof args.error === "string" ? args.error : null,
+      errorCode: typeof args.errorCode === "string" ? args.errorCode : null,
       attachments: Array.isArray(args.attachments)
         ? clone(args.attachments as ChatMessageRecord["attachments"])
         : [],

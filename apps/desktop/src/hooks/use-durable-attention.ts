@@ -1,4 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import {
+  attentionNeedsDecision,
+  isBlockingDurableRunStatus,
+} from "@/components/durable/workflow-state";
 import { durableWorkflowKeys } from "@/hooks/use-durable-workflow";
 import { listDurableAttention } from "@/services/durable-agent";
 import { isDesktopRuntime } from "@/services/tauri";
@@ -12,6 +16,10 @@ export function useDurableAttention(projectId: string | null | undefined) {
     staleTime: 500,
     retry: false,
     refetchInterval: (query) =>
-      query.state.data && query.state.data.length > 0 ? 1_500 : false,
+      query.state.data?.some(
+        (row) => isBlockingDurableRunStatus(row.status) || attentionNeedsDecision(row),
+      )
+        ? 1_500
+        : false,
   });
 }

@@ -126,3 +126,15 @@ test("the language can be changed in settings", async ({ page }) => {
   await expect.poll(() => backend.dialogLanguage).toBe("ru");
   await expectNoWcagViolations(page);
 });
+
+test("local work goes on without the internet", async ({ page }) => {
+  await openDurableWorkspace(page, new DurableMockBackend(), { activeChatId: null });
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByRole("button", { name: /^Durable agent chat/ }).first().click();
+  await expect(
+    page.getByText("No messages yet. Say what to build, fix or explain."),
+  ).toBeVisible();
+});
