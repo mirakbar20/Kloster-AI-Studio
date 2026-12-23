@@ -1,6 +1,7 @@
 import { Check, Copy } from "lucide-react";
 import { Highlight, themes, type Language } from "prism-react-renderer";
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 const LANGUAGE_LABELS: Record<string, string> = {
@@ -73,6 +74,7 @@ interface CodeBlockProps {
 }
 
 export function CodeBlock({ code, language = "markup", className }: CodeBlockProps) {
+  const t = useT().common;
   const [copied, setCopied] = useState(false);
   const normalizedLanguage = language.toLowerCase();
   const label = LANGUAGE_LABELS[normalizedLanguage] ?? normalizedLanguage.toUpperCase();
@@ -101,19 +103,19 @@ export function CodeBlock({ code, language = "markup", className }: CodeBlockPro
       )}
     >
       <div className="flex items-center justify-between border-b border-line bg-white/[0.02] px-3 py-1.5">
-        <span className="font-mono text-2xs uppercase tracking-wider text-ink-subtle">{label}</span>
+        <span className="font-mono text-xs text-ink-subtle">{label}</span>
         <button
           type="button"
           onClick={handleCopy}
-          aria-label={copied ? "Copied" : "Copy code"}
-          className="inline-flex items-center gap-1 text-2xs text-ink-subtle transition-colors hover:text-foreground"
+          aria-label={copied ? t.copied : t.copyCode}
+          className="inline-flex items-center gap-1 text-xs text-ink-subtle transition-colors hover:text-foreground"
         >
           {copied ? (
             <Check className="size-3 text-success" aria-hidden="true" />
           ) : (
             <Copy className="size-3" aria-hidden="true" />
           )}
-          {copied ? "Copied" : "Copy"}
+          {copied ? t.copied : t.copy}
         </button>
       </div>
       <Highlight theme={themes.nightOwl} code={code} language={safeLanguage}>

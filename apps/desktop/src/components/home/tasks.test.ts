@@ -51,15 +51,20 @@ describe("splitTasks", () => {
         makeRow({ pendingApprovals: 1, unknownCount: 1 }),
         makeRow({ runId: "run-2", pendingApprovals: 2, pendingExecutions: 1 }),
       ),
-    ).toBe("3 decisions needed");
-    expect(reasonFor(makeRow({ status: "completed", unknownCount: 1 }))).toBe("1 outcome to check");
-    expect(reasonFor(makeRow({ status: "awaiting_operation_results", pendingExecutions: 2 }))).toBe(
-      "2 approved items not finished",
+    ).toEqual({ kind: "decisions", count: 3 });
+    expect(reasonFor(makeRow({ status: "completed", unknownCount: 1 }))).toEqual({
+      kind: "outcomes",
+      count: 1,
+    });
+    expect(reasonFor(makeRow({ status: "awaiting_operation_results", pendingExecutions: 2 }))).toEqual(
+      { kind: "unfinished", count: 2 },
     );
-    expect(reasonFor(makeRow({ status: "interrupted", interrupted: true }))).toBe(
-      "Stopped before it finished",
-    );
-    expect(reasonFor(makeRow({ status: "awaiting_operation_results" }))).toBe("Ready to continue");
+    expect(reasonFor(makeRow({ status: "interrupted", interrupted: true }))).toMatchObject({
+      kind: "interrupted",
+    });
+    expect(reasonFor(makeRow({ status: "awaiting_operation_results" }))).toMatchObject({
+      kind: "ready",
+    });
   });
 
   it("keeps every waiting chat but only the five latest recent ones", () => {

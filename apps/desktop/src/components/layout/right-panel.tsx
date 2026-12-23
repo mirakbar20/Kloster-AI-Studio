@@ -1,14 +1,5 @@
-import {
-  AlertCircle,
-  CheckCheck,
-  FolderClosed,
-  GitBranch,
-  GitCompareArrows,
-  ShieldCheck,
-  X,
-  type LucideIcon,
-} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DiffViewer } from "@/components/changes/diff-viewer";
 import { CommandPanel } from "@/components/commands/command-panel";
@@ -17,9 +8,8 @@ import {
   type DurableWorkflowResumeResult,
 } from "@/components/durable/durable-workflow-panel";
 import { GitPanel } from "@/components/git/git-panel";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyNote } from "@/components/ui/empty-note";
 import { useActiveDurableRun } from "@/hooks/use-active-durable-run";
 import { invalidateDurableWorkflow } from "@/hooks/use-durable-workflow";
 import { messageKeys } from "@/hooks/use-messages";
@@ -30,15 +20,15 @@ import {
   useStagedChange,
   useStagedChanges,
 } from "@/hooks/use-staged-changes";
-import { getModeDefinition, DEFAULT_CONTEXT_EXCLUSIONS } from "@/lib/workspace-config";
+import { useT } from "@/i18n";
+import { describeError } from "@/i18n/errors";
+import { labelFor } from "@/i18n/label";
 import { cn } from "@/lib/utils";
+import { DEFAULT_CONTEXT_EXCLUSIONS } from "@/lib/workspace-config";
 import { appendMessage } from "@/services/messages";
-import { toErrorMessage } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
-import type {
-  DurableAgentRun,
-  DurableAttentionSummary,
-} from "@/types/durable-agent";
+import type { DurableAgentRun, DurableAttentionSummary } from "@/types/durable-agent";
+import type { RightPanelTab } from "@/types/workspace";
 
 interface DurableAttentionTotals {
   pendingApprovals: number;
@@ -83,10 +73,6 @@ function summarizeAttentionRows(rows: DurableAttentionSummary[]): DurableAttenti
   return { pendingApprovals, pendingExecutions, unknownCount, interrupted, count };
 }
 
-function countPhrase(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
 function activeRunNeedsAttention(run: DurableAgentRun | null): boolean {
   return (
     run !== null &&
@@ -96,109 +82,80 @@ function activeRunNeedsAttention(run: DurableAgentRun | null): boolean {
   );
 }
 
-function durableReviewStatus(
+type ReviewReason = "interrupted" | "approval" | "results" | "unknown" | "other";
+
+function reviewReason(
   attention: DurableAttentionTotals,
   activeRun: DurableAgentRun | null,
-): string {
+): ReviewReason {
   if (attention.interrupted || activeRun?.status === "interrupted") {
-    return "Agent interrupted";
+    return "interrupted";
   }
 
   if (attention.pendingApprovals > 0 || activeRun?.status === "awaiting_approval") {
-    return "Awaiting approval";
+    return "approval";
   }
 
   if (attention.pendingExecutions > 0 || activeRun?.status === "awaiting_operation_results") {
-    return "Awaiting operation results";
+    return "results";
   }
 
-  if (attention.unknownCount > 0) {
-    return "Unresolved unknown outcome";
-  }
-
-  if (activeRun) {
-    return `Agent ${activeRun.status.replace(/_/g, " ")}`;
-  }
-
-  return "Agent needs review";
+  return attention.unknownCount > 0 ? "unknown" : "other";
 }
 
-function DurableReviewNotice({
-  status,
-  runGoal,
-  pendingApprovals,
-  pendingExecutions,
-  unknownCount,
-  onReview,
+function ReviewNotice({
+  reason,
+  goal,
+  attention,
+  onOpen,
 }: {
-  status: string;
-  runGoal: string | null;
-  pendingApprovals: number;
-  pendingExecutions: number;
-  unknownCount: number;
-  onReview: () => void;
+  reason: ReviewReason;
+  goal: string | null;
+  attention: DurableAttentionTotals;
+  onOpen: () => void;
 }) {
+  const t = useT().panel.review;
+  const counts = [
+    attention.pendingApprovals > 0 ? t.approvals(attention.pendingApprovals) : null,
+    attention.pendingExecutions > 0 ? t.operations(attention.pendingExecutions) : null,
+    attention.unknownCount > 0 ? t.unknownCount(attention.unknownCount) : null,
+  ].filter(Boolean);
+
   return (
     <section
-      aria-label="Durable agent review"
-      className="space-y-2 rounded-lg border border-accent/30 bg-accent/[0.05] p-3"
+      aria-label={t.label}
+      className="space-y-2 rounded-lg border border-accent/30 px-3 py-2.5 text-[0.8125rem] leading-5 text-ink-muted"
     >
-      <div className="flex items-start gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-xs font-medium text-foreground">{status}</p>
-          {runGoal ? (
-            <p className="truncate text-2xs text-ink-muted" title={runGoal}>
-              {runGoal}
-            </p>
-          ) : null}
-        </div>
+      <div>
+        <p className="font-medium text-foreground">{t[reason]}</p>
+        {goal ? (
+          <p className="truncate" title={goal}>
+            {goal}
+          </p>
+        ) : null}
+        {counts.length > 0 ? <p>{counts.join(", ")}</p> : null}
       </div>
-      {pendingApprovals > 0 || pendingExecutions > 0 || unknownCount > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {pendingApprovals > 0 ? (
-            <Badge variant="accent">
-              {countPhrase(pendingApprovals, "approval")} pending
-            </Badge>
-          ) : null}
-          {pendingExecutions > 0 ? (
-            <Badge variant="accent">
-              {countPhrase(pendingExecutions, "operation")} pending or active
-            </Badge>
-          ) : null}
-          {unknownCount > 0 ? (
-            <Badge variant="danger">{unknownCount} unresolved/unknown</Badge>
-          ) : null}
-        </div>
-      ) : null}
-      <Button variant="secondary" size="sm" onClick={onReview}>
-        Review in Agent
+      <Button variant="secondary" size="sm" onClick={onOpen}>
+        {t.open}
       </Button>
     </section>
   );
 }
 
-function PanelSection({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  children: ReactNode;
-}) {
+function ContextSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-line bg-white/[0.02] p-3.5">
-      <h2 className="flex items-center gap-1.5 text-2xs font-medium uppercase tracking-[0.12em] text-ink-subtle">
-        <Icon className="size-3.5" aria-hidden="true" />
-        {title}
-      </h2>
-      <div className="mt-3">{children}</div>
+    <section className="border-t border-line pt-4 first:border-t-0 first:pt-0">
+      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <div className="mt-1 text-[0.8125rem] leading-5 text-ink-muted">{children}</div>
     </section>
   );
 }
 
+const TABS: RightPanelTab[] = ["context", "changes", "commands", "workflow", "git"];
+
+/** Details of the project and its tasks beside the main column. */
 export function RightPanel() {
+  const { common, composer, panel: t } = useT();
   const queryClient = useQueryClient();
   const open = useUIStore((state) => state.rightPanelOpen);
   const tab = useUIStore((state) => state.rightPanelTab);
@@ -207,8 +164,6 @@ export function RightPanel() {
   const setView = useUIStore((state) => state.setView);
   const activeChatId = useUIStore((state) => state.activeChatId);
   const mode = useUIStore((state) => state.composerMode);
-  const modeDefinition = getModeDefinition(mode);
-  const ModeIcon = modeDefinition.icon;
   const { project } = useActiveProject();
   const activeDurable = useActiveDurableRun(activeChatId, project?.id ?? null);
   const projectAttention = useMemo(
@@ -247,7 +202,6 @@ export function RightPanel() {
     chatAttention.unknownCount > 0 ||
     chatAttention.interrupted ||
     activeRunNeedsAttention(activeRun);
-  const durableReviewStatusLabel = durableReviewStatus(chatAttention, activeRun);
   const stagedChanges = useStagedChanges(project?.id ?? null);
   const changes = useMemo(() => stagedChanges.data ?? [], [stagedChanges.data]);
   const changesBadgeCount = changes.length + chatAttention.pendingApprovals;
@@ -299,7 +253,7 @@ export function RightPanel() {
       }
       setSelectedChangeId(null);
     } catch (error) {
-      setChangeError(toErrorMessage(error));
+      setChangeError(describeError(error));
     } finally {
       setAcceptAllBusy(false);
     }
@@ -322,240 +276,151 @@ export function RightPanel() {
     return null;
   }
 
+  const badges: Partial<Record<RightPanelTab, { count: number; waiting: boolean }>> = {
+    changes: { count: changesBadgeCount, waiting: chatAttention.pendingApprovals > 0 },
+    commands: { count: commandsBadgeCount, waiting: true },
+    workflow: { count: projectAttention.count, waiting: true },
+  };
+  const reviewNotice = hasDurableAttention ? (
+    <ReviewNotice
+      reason={reviewReason(chatAttention, activeRun)}
+      goal={activeRun?.goal ?? null}
+      attention={chatAttention}
+      onOpen={() => setTab("workflow")}
+    />
+  ) : null;
+  const openProject = (detail: string) => (
+    <EmptyNote title={t.openProjectTitle} detail={detail}>
+      <Button variant="secondary" size="sm" onClick={() => setView("projects")}>
+        {t.openProjects}
+      </Button>
+    </EmptyNote>
+  );
+  const decide = (
+    change: typeof applyChange | typeof rejectChange,
+    changeId: string,
+  ) => {
+    setChangeError(null);
+    change.mutate(changeId, {
+      onSuccess: () => setSelectedChangeId(null),
+      onError: (error) => setChangeError(describeError(error)),
+    });
+  };
+
   return (
     <>
       <button
         type="button"
-        aria-label="Close context panel overlay"
+        aria-hidden="true"
+        tabIndex={-1}
         onClick={() => setOpen(false)}
-        className="fixed inset-x-0 bottom-0 top-14 z-30 animate-fade-in bg-black/50 backdrop-blur-[2px] xl:hidden"
+        className="fixed inset-x-0 bottom-0 top-14 z-30 bg-black/50 md:top-0 xl:hidden"
       />
       <aside
-        aria-label="Context and changes"
-        className="flex h-full w-[336px] shrink-0 animate-fade-in flex-col border-l border-line bg-surface/70 backdrop-blur-xl max-xl:fixed max-xl:bottom-0 max-xl:right-0 max-xl:top-14 max-xl:z-40 max-xl:shadow-panel"
+        aria-label={t.label}
+        className="flex h-full w-96 max-w-[calc(100vw-3rem)] shrink-0 flex-col border-l border-line bg-surface max-xl:fixed max-xl:bottom-0 max-xl:right-0 max-xl:top-14 max-xl:z-40 max-xl:h-auto max-xl:shadow-panel md:max-xl:top-0"
       >
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-line px-3">
+        <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line pl-2.5 pr-2">
           <div
             role="group"
-            aria-label="Workspace panel tabs"
-            className="scrollbar-thin flex min-w-0 items-center gap-1 overflow-x-auto"
+            aria-label={t.tabsLabel}
+            className="scrollbar-thin flex min-w-0 flex-1 items-center overflow-x-auto"
           >
-            <button
-              type="button"
-              aria-pressed={tab === "context"}
-              onClick={() => setTab("context")}
-              className={cn(
-                "shrink-0 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-                tab === "context"
-                  ? "bg-white/[0.06] text-foreground"
-                  : "text-ink-muted hover:text-foreground",
-              )}
-            >
-              Context
-            </button>
-            <button
-              type="button"
-              aria-pressed={tab === "changes"}
-              onClick={() => setTab("changes")}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-                tab === "changes"
-                  ? "bg-white/[0.06] text-foreground"
-                  : "text-ink-muted hover:text-foreground",
-              )}
-            >
-              Changes
-              <span
-                className={cn(
-                  "rounded-full border px-1.5 text-2xs",
-                  chatAttention.pendingApprovals > 0
-                    ? "border-accent/30 bg-accent/10 text-accent"
-                    : "border-line bg-white/[0.03] text-ink-subtle",
-                )}
-              >
-                {changesBadgeCount}
-              </span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={tab === "commands"}
-              onClick={() => setTab("commands")}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-                tab === "commands"
-                  ? "bg-white/[0.06] text-foreground"
-                  : "text-ink-muted hover:text-foreground",
-              )}
-            >
-              Commands
-              {commandsBadgeCount > 0 ? (
-                <span className="rounded-full border border-accent/30 bg-accent/10 px-1.5 text-2xs text-accent">
-                  {commandsBadgeCount}
-                </span>
-              ) : null}
-            </button>
-            <button
-              type="button"
-              aria-pressed={tab === "workflow"}
-              onClick={() => setTab("workflow")}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-                tab === "workflow"
-                  ? "bg-white/[0.06] text-foreground"
-                  : "text-ink-muted hover:text-foreground",
-              )}
-            >
-              Agent
-              {projectAttention.count > 0 ? (
-                <span className="rounded-full border border-accent/30 bg-accent/10 px-1.5 text-2xs text-accent">
-                  {projectAttention.count}
-                </span>
-              ) : null}
-            </button>
-            <button
-              type="button"
-              aria-pressed={tab === "git"}
-              onClick={() => setTab("git")}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-                tab === "git"
-                  ? "bg-white/[0.06] text-foreground"
-                  : "text-ink-muted hover:text-foreground",
-              )}
-            >
-              <GitBranch className="size-3.5" aria-hidden="true" />
-              Git
-            </button>
+            {TABS.map((name) => {
+              const badge = badges[name];
+
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={tab === name}
+                  onClick={() => setTab(name)}
+                  className={cn(
+                    "inline-flex h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] transition-colors focus-visible:outline-offset-[-2px]",
+                    tab === name
+                      ? "font-medium text-foreground"
+                      : "text-ink-muted hover:text-foreground",
+                  )}
+                >
+                  {t.tabs[name]}
+                  {badge && badge.count > 0 ? (
+                    <span
+                      className={cn(
+                        "text-xs tabular-nums",
+                        badge.waiting ? "text-accent" : "text-ink-subtle",
+                      )}
+                    >
+                      {badge.count}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
           <Button
             variant="ghost"
             size="icon-sm"
             className="shrink-0"
-            aria-label="Close context panel"
+            aria-label={common.close}
+            title={common.close}
             onClick={() => setOpen(false)}
           >
-            <X className="size-4" aria-hidden="true" />
+            <X aria-hidden="true" />
           </Button>
         </div>
 
-        <div className="scrollbar-thin flex-1 overflow-y-auto p-3">
+        <div className="scrollbar-thin flex-1 overflow-y-auto p-4">
           {tab === "context" ? (
-            <div className="space-y-3">
-              <PanelSection icon={FolderClosed} title="Project">
+            <div className="space-y-4">
+              <ContextSection title={project ? project.name : t.noProject}>
                 {project ? (
-                  <>
-                    <p
-                      className="truncate text-sm font-medium text-foreground"
-                      title={project.name}
-                    >
-                      {project.name}
-                    </p>
-                    <p
-                      className="mt-1 truncate font-mono text-2xs text-ink-subtle"
-                      title={project.rootPath}
-                    >
-                      {project.rootPath}
-                    </p>
-                    <div className="mt-2">
-                      <Badge variant="success">Scoped project grant</Badge>
-                    </div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="mt-3 w-full"
-                      onClick={() => setView("projects")}
-                    >
-                      Browse project files
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-sm font-medium text-foreground">No project open</p>
-                    <p className="mt-1 text-xs leading-5 text-ink-muted">
-                      Grant Kloster access to a local folder to build project context.
-                    </p>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="mt-3 w-full"
-                      onClick={() => setView("projects")}
-                    >
-                      Browse projects
-                    </Button>
-                  </>
-                )}
-              </PanelSection>
-
-              <PanelSection icon={ModeIcon} title="Working mode">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-foreground">
-                    {modeDefinition.label}
-                  </span>
-                  <Badge variant="neutral">{modeDefinition.permission}</Badge>
-                </div>
-                <p className="mt-1.5 text-xs leading-5 text-ink-muted">{modeDefinition.summary}</p>
-              </PanelSection>
-
-              <PanelSection icon={ShieldCheck} title="Context policy">
-                <p className="text-xs leading-5 text-ink-muted">
-                  These paths stay out of model context by default. The Rust context/tool layer
-                  enforces exclusions.
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <p className="break-all font-mono text-xs leading-5">{project.rootPath}</p>
+                ) : null}
+                <p>{project ? t.accessNote : t.noProjectDetail}</p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => setView("projects")}
+                >
+                  {project ? t.browseFiles : t.openProjects}
+                </Button>
+              </ContextSection>
+              <ContextSection title={t.mode}>
+                <p className="text-foreground">{composer.modes[mode].name}</p>
+                <p>{composer.modes[mode].line}</p>
+              </ContextSection>
+              <ContextSection title={t.excluded}>
+                <p>{t.excludedDetail}</p>
+                <ul className="mt-2 font-mono text-xs leading-5 text-ink-subtle">
                   {DEFAULT_CONTEXT_EXCLUSIONS.map((pattern) => (
-                    <span
-                      key={pattern}
-                      className="rounded border border-line bg-white/[0.03] px-1.5 py-0.5 font-mono text-[0.65rem] text-ink-subtle"
-                    >
-                      {pattern}
-                    </span>
+                    <li key={pattern}>{pattern}</li>
                   ))}
-                </div>
-              </PanelSection>
+                </ul>
+              </ContextSection>
             </div>
-          ) : tab === "changes" ? (
-            <div className="space-y-3">
-              {hasDurableAttention ? (
-                <DurableReviewNotice
-                  status={durableReviewStatusLabel}
-                  runGoal={activeRun?.goal ?? null}
-                  pendingApprovals={chatAttention.pendingApprovals}
-                  pendingExecutions={chatAttention.pendingExecutions}
-                  unknownCount={chatAttention.unknownCount}
-                  onReview={() => setTab("workflow")}
-                />
-              ) : null}
+          ) : null}
+
+          {tab === "changes" ? (
+            <div className="space-y-4">
+              {reviewNotice}
               {!project ? (
-                <div className="flex min-h-[280px] items-center justify-center">
-                  <EmptyState
-                    icon={GitCompareArrows}
-                    title="Open a project"
-                    description="Select a project to review proposed file changes."
-                  />
-                </div>
+                openProject(t.openForChanges)
               ) : stagedChanges.isPending ? (
-                <p className="text-xs text-ink-subtle">Loading proposed changes…</p>
+                <p className="text-[0.8125rem] text-ink-subtle">{t.loadingChanges}</p>
               ) : stagedChanges.isError ? (
-                <p className="text-xs text-danger" role="alert">
-                  {toErrorMessage(stagedChanges.error)}
+                <p className="text-[0.8125rem] leading-5 text-danger" role="alert">
+                  {describeError(stagedChanges.error)}
                 </p>
               ) : changes.length === 0 ? (
                 hasDurableAttention ? null : (
-                  <div className="flex min-h-[300px] flex-col items-center justify-center">
-                    <EmptyState
-                      icon={GitCompareArrows}
-                      title="No pending changes"
-                      description="Agent or Edit mode changes appear here. Every write needs your explicit approval."
-                    >
-                      <Badge variant="success">Review gate active</Badge>
-                    </EmptyState>
-                  </div>
+                  <EmptyNote title={t.noChanges} detail={t.noChangesDetail} />
                 )
               ) : (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-2xs text-ink-subtle">
-                      {changes.length} pending {changes.length === 1 ? "change" : "changes"}
+                    <p className="text-[0.8125rem] text-ink-muted">
+                      {t.pendingChanges(changes.length)}
                     </p>
                     <Button
                       variant="secondary"
@@ -563,142 +428,85 @@ export function RightPanel() {
                       onClick={() => void handleAcceptAll()}
                       disabled={changeBusy}
                     >
-                      <CheckCheck className="size-3.5" aria-hidden="true" />
-                      Accept all
+                      {t.acceptAll}
                     </Button>
                   </div>
-                  <div className="space-y-1" aria-label="Pending file changes">
-                    {changes.map((change) => {
-                      const active = change.id === selectedChangeId;
-                      const variant =
-                        change.changeKind === "delete"
-                          ? "danger"
-                          : change.changeKind === "create"
-                            ? "success"
-                            : "neutral";
-
-                      return (
-                        <button
-                          key={change.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => {
-                            setSelectedChangeId(change.id);
-                            setChangeError(null);
-                          }}
-                          className={cn(
-                            "flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors",
-                            active
-                              ? "border-line-strong bg-white/[0.06]"
-                              : "border-line bg-white/[0.02] hover:border-line-strong",
-                          )}
-                        >
-                          <span className="flex min-w-0 items-center gap-1.5">
-                            <span
-                              className="size-1.5 shrink-0 rounded-full bg-accent"
-                              aria-hidden="true"
-                            />
-                            <span className="truncate font-mono text-2xs text-ink-muted">
-                              {change.relativePath}
-                            </span>
-                          </span>
-                          <Badge variant={variant}>{change.changeKind}</Badge>
-                        </button>
-                      );
-                    })}
+                  <div
+                    role="group"
+                    aria-label={t.changeList}
+                    className="divide-y divide-line overflow-hidden rounded-lg border border-line"
+                  >
+                    {changes.map((change) => (
+                      <button
+                        key={change.id}
+                        type="button"
+                        aria-pressed={change.id === selectedChangeId}
+                        onClick={() => {
+                          setSelectedChangeId(change.id);
+                          setChangeError(null);
+                        }}
+                        className={cn(
+                          "flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors focus-visible:outline-offset-[-2px]",
+                          change.id === selectedChangeId
+                            ? "bg-white/[0.06]"
+                            : "hover:bg-white/[0.03]",
+                        )}
+                      >
+                        <span className="min-w-0 truncate font-mono text-xs text-foreground">
+                          {change.relativePath}
+                        </span>
+                        <span className="shrink-0 text-xs text-ink-subtle">
+                          {labelFor(t.diff.badges, change.changeKind)}
+                        </span>
+                      </button>
+                    ))}
                   </div>
-
                   {changeError ? (
-                    <p
-                      className="rounded-md border border-danger/25 bg-danger/[0.05] px-2.5 py-1.5 text-2xs leading-4 text-danger"
-                      role="alert"
-                    >
+                    <p className="text-[0.8125rem] leading-5 text-danger" role="alert">
                       {changeError}
                     </p>
                   ) : null}
-
                   {selectedChange.isPending ? (
-                    <p className="text-xs text-ink-subtle">Loading diff…</p>
+                    <p className="text-[0.8125rem] text-ink-subtle">{t.loadingChanges}</p>
                   ) : null}
-
                   {selectedChange.isError ? (
-                    <p className="text-xs text-danger" role="alert">
-                      {toErrorMessage(selectedChange.error)}
+                    <p className="text-[0.8125rem] leading-5 text-danger" role="alert">
+                      {describeError(selectedChange.error)}
                     </p>
                   ) : null}
-
-                  {selectedChange.data ? (
+                  {selectedChange.data && selectedChangeId ? (
                     <DiffViewer
                       detail={selectedChange.data}
                       busy={changeBusy}
                       error={changeError}
-                      onAccept={() => {
-                        if (!selectedChangeId) {
-                          return;
-                        }
-
-                        setChangeError(null);
-                        applyChange.mutate(selectedChangeId, {
-                          onSuccess: () => setSelectedChangeId(null),
-                          onError: (error) => setChangeError(toErrorMessage(error)),
-                        });
-                      }}
-                      onReject={() => {
-                        if (!selectedChangeId) {
-                          return;
-                        }
-
-                        setChangeError(null);
-                        rejectChange.mutate(selectedChangeId, {
-                          onSuccess: () => setSelectedChangeId(null),
-                          onError: (error) => setChangeError(toErrorMessage(error)),
-                        });
-                      }}
+                      onAccept={() => decide(applyChange, selectedChangeId)}
+                      onReject={() => decide(rejectChange, selectedChangeId)}
                     />
                   ) : null}
                 </>
               )}
             </div>
-          ) : tab === "commands" ? (
-            <div className="space-y-3">
-              {hasDurableAttention ? (
-                <DurableReviewNotice
-                  status={durableReviewStatusLabel}
-                  runGoal={activeRun?.goal ?? null}
-                  pendingApprovals={chatAttention.pendingApprovals}
-                  pendingExecutions={chatAttention.pendingExecutions}
-                  unknownCount={chatAttention.unknownCount}
-                  onReview={() => setTab("workflow")}
-                />
-              ) : null}
-              {project ? (
-                <CommandPanel projectId={project.id} />
-              ) : (
-                <div className="flex min-h-[280px] items-center justify-center">
-                  <EmptyState
-                    icon={GitCompareArrows}
-                    title="Open a project"
-                    description="Select a project to review terminal commands."
-                  />
-                </div>
-              )}
+          ) : null}
+
+          {tab === "commands" ? (
+            <div className="space-y-4">
+              {reviewNotice}
+              {project ? <CommandPanel projectId={project.id} /> : openProject(t.openForCommands)}
             </div>
-          ) : tab === "workflow" ? (
+          ) : null}
+
+          {tab === "workflow" ? (
             <DurableWorkflowPanel
               chatId={activeChatId}
               onResumed={(result) => void handleDurableResumed(result)}
             />
-          ) : tab === "git" ? (
+          ) : null}
+
+          {tab === "git" ? (
             project ? (
               <GitPanel projectId={project.id} />
             ) : (
-              <div className="flex min-h-[280px] items-center justify-center">
-                <EmptyState
-                  icon={GitBranch}
-                  title="Open a project"
-                  description="Select the top-level folder of a Git repository to inspect changes."
-                />
-              </div>
+              openProject(t.openForGit)
             )
           ) : null}
         </div>

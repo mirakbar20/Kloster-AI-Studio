@@ -40,10 +40,9 @@ describe("DiffViewer", () => {
     expect(screen.getByText("src/main.ts")).toBeInTheDocument();
     expect(container.textContent).toContain("const b = 2;");
     expect(container.textContent).toContain("const b = 3;");
-    expect(container.textContent).toContain("+1");
-    expect(container.textContent).toContain("−1");
+    expect(container.textContent).toContain("1 line added, 1 removed");
 
-    await user.click(screen.getByRole("button", { name: "Accept changes" }));
+    await user.click(screen.getByRole("button", { name: "Accept change" }));
     await user.click(screen.getByRole("button", { name: "Reject" }));
 
     expect(onAccept).toHaveBeenCalledTimes(1);
@@ -65,9 +64,9 @@ describe("DiffViewer", () => {
       />,
     );
 
-    expect(screen.getAllByText("Delete file").length).toBeGreaterThan(0);
+    expect(screen.getByText(/^File deletion\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete file" })).toBeInTheDocument();
-    expect(screen.getByText("Delete")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept change" })).not.toBeInTheDocument();
   });
 
   it("shows staged errors", () => {
@@ -97,15 +96,12 @@ describe("DiffPreview", () => {
       />,
     );
 
-    const preview = screen.getByRole("group", { name: "Diff preview: src/main.ts" });
+    const preview = screen.getByRole("group", { name: "Change preview: src/main.ts" });
     expect(preview).toBeInTheDocument();
-    expect(preview).toHaveTextContent("Modified file");
-    expect(screen.getByText("Modify")).toBeInTheDocument();
-    expect(container.textContent).toContain("+1");
-    expect(container.textContent).toContain("−1");
+    expect(container.textContent).toContain("1 line added, 1 removed");
     expect(container.textContent).toContain("const b = 2;");
     expect(container.textContent).toContain("const b = 3;");
-    expect(screen.queryByRole("button", { name: "Accept changes" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept change" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
   });
 
@@ -119,12 +115,9 @@ describe("DiffPreview", () => {
       />,
     );
 
-    expect(screen.getByRole("group", { name: "Diff preview: src/new.ts" })).toHaveTextContent(
-      "New file",
+    expect(screen.getByRole("group", { name: "Change preview: src/new.ts" })).toHaveTextContent(
+      "New file. 1 line added, 0 removed",
     );
-    expect(screen.getByText("Create")).toBeInTheDocument();
-    expect(container.textContent).toContain("+1");
-    expect(container.textContent).toContain("−0");
     expect(container.textContent).toContain("export const value = 1;");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
@@ -139,11 +132,9 @@ describe("DiffPreview", () => {
       />,
     );
 
-    expect(screen.getByRole("group", { name: "Diff preview: src/old.ts" })).toHaveTextContent(
-      "Delete file",
+    expect(screen.getByRole("group", { name: "Change preview: src/old.ts" })).toHaveTextContent(
+      "File deletion. 0 lines added, 1 removed",
     );
-    expect(screen.getByText("Delete")).toBeInTheDocument();
-    expect(container.textContent).toContain("−1");
     expect(container.textContent).toContain("export const value = 1;");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
@@ -223,7 +214,7 @@ describe("DiffPreview", () => {
       />,
     );
 
-    expect(screen.getByText("No textual difference.")).toBeInTheDocument();
+    expect(screen.getByText("The text is the same.")).toBeInTheDocument();
   });
 
   it("truncates long diffs after 1,500 lines", () => {
@@ -238,7 +229,7 @@ describe("DiffPreview", () => {
       />,
     );
 
-    expect(screen.getByText("Diff display truncated after 1,500 lines.")).toBeInTheDocument();
+    expect(screen.getByText("Only the first 1,500 lines are shown.")).toBeInTheDocument();
     expect(screen.getByText("line 1500")).toBeInTheDocument();
     expect(screen.queryByText("line 1501")).not.toBeInTheDocument();
   });

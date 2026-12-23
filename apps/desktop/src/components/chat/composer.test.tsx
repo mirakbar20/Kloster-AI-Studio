@@ -35,9 +35,9 @@ describe("Composer", () => {
   it("keeps sending off in the browser preview and says why", () => {
     renderWithProviders(<Composer />);
 
-    expect(screen.getByLabelText("Describe a task")).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Attach a project file" })).toBeDisabled();
+    expect(screen.getByLabelText("Task text")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add file" })).toBeDisabled();
     expect(screen.getByText(/sending works in the desktop app/i)).toBeInTheDocument();
   });
 
@@ -53,12 +53,12 @@ describe("Composer", () => {
     const { rerender } = renderWithProviders(
       <Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} disabled />,
     );
-    expect(screen.getByLabelText("Describe a task")).toHaveValue("Fix the login form");
+    expect(screen.getByLabelText("Task text")).toHaveValue("Fix the login form");
     expect(onSubmit).not.toHaveBeenCalled();
 
     rerender(<Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} />);
     await waitFor(() => {
-      expect(screen.getByLabelText("Describe a task")).toHaveValue("");
+      expect(screen.getByLabelText("Task text")).toHaveValue("");
     });
     rerender(<Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} />);
 
@@ -79,10 +79,10 @@ describe("Composer", () => {
     const { rerender } = renderWithProviders(
       <Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} disabled />,
     );
-    await user.type(screen.getByLabelText("Describe a task"), " today");
+    await user.type(screen.getByLabelText("Task text"), " today");
     rerender(<Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} />);
 
-    expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -99,8 +99,8 @@ describe("Composer", () => {
 
     renderWithProviders(<Composer projectId="project-1" onSubmit={onSubmit} />);
 
-    await user.type(screen.getByLabelText("Describe a task"), "Explain the project");
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.type(screen.getByLabelText("Task text"), "Explain the project");
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith({
@@ -108,7 +108,7 @@ describe("Composer", () => {
         attachments: [],
       });
     });
-    expect(screen.getByLabelText("Describe a task")).toHaveValue("");
+    expect(screen.getByLabelText("Task text")).toHaveValue("");
   });
 
   it("rejects sensitive file picks before reading or submitting", async () => {
@@ -121,9 +121,9 @@ describe("Composer", () => {
       <Composer projectId="project-1" projectRootPath="D:/work/demo" onSubmit={onSubmit} />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Attach a project file" }));
+    await user.click(screen.getByRole("button", { name: "Add file" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/sensitive files/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/passwords or keys/i);
     expect(fileMocks.readProjectAttachment).not.toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -135,17 +135,15 @@ describe("Composer", () => {
       <Composer isGenerating onStop={onStop} />,
     );
 
-    const stopButton = screen.getByRole("button", { name: "Stop generation" });
-    expect(stopButton).toHaveAttribute("title", "Stop generation");
+    const stopButton = screen.getByRole("button", { name: "Stop the answer" });
     await user.click(stopButton);
     expect(onStop).toHaveBeenCalledTimes(1);
 
-    rerender(<Composer isGenerating stopLabel="Cancel run" onStop={onStop} />);
+    rerender(<Composer isGenerating stopLabel="Stop the task" onStop={onStop} />);
 
-    const cancelButton = screen.getByRole("button", { name: "Cancel run" });
-    expect(cancelButton).toHaveAttribute("title", "Cancel run");
+    const cancelButton = screen.getByRole("button", { name: "Stop the task" });
     expect(
-      screen.queryByRole("button", { name: "Stop generation" }),
+      screen.queryByRole("button", { name: "Stop the answer" }),
     ).not.toBeInTheDocument();
     await user.click(cancelButton);
     expect(onStop).toHaveBeenCalledTimes(2);
@@ -174,10 +172,10 @@ describe("Composer", () => {
       <Composer projectId="project-1" projectRootPath="D:/work/demo" onSubmit={onSubmit} />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Attach a project file" }));
+    await user.click(screen.getByRole("button", { name: "Add file" }));
     expect(await screen.findByText("src/main.ts")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Describe a task"), "Explain this file");
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.type(screen.getByLabelText("Task text"), "Explain this file");
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith({
@@ -229,9 +227,9 @@ describe("Composer", () => {
       <Composer projectId="project-1" onSubmit={onSubmit} disabled />,
     );
 
-    await user.type(screen.getByLabelText("Describe a task"), "Draft");
-    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Attach a project file" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Task text"), "Draft");
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add file" })).toBeDisabled();
 
     await user.keyboard("{Enter}");
     expect(onSubmit).not.toHaveBeenCalled();
@@ -242,12 +240,12 @@ describe("Composer", () => {
         onSubmit={onSubmit}
         disabled
         isGenerating
-        stopLabel="Cancel run"
+        stopLabel="Stop the task"
         onStop={onStop}
       />,
     );
 
-    const cancelButton = screen.getByRole("button", { name: "Cancel run" });
+    const cancelButton = screen.getByRole("button", { name: "Stop the task" });
     expect(cancelButton).toBeEnabled();
     await user.click(cancelButton);
     expect(onStop).toHaveBeenCalledTimes(1);

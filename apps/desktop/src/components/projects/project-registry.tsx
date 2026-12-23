@@ -1,9 +1,10 @@
-import { FolderGit2, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn, formatRelativeTime } from "@/lib/utils";
+import { useT } from "@/i18n";
+import { formatRelativeTime } from "@/i18n/format";
+import { cn } from "@/lib/utils";
 import type { Project } from "@/types/project";
 
 interface ProjectRegistryProps {
@@ -27,6 +28,7 @@ function ProjectRegistryCard({
   onRename: (id: string, name: string) => void;
   onRemove: (id: string) => void;
 }) {
+  const { common, projects: t } = useT();
   const [editing, setEditing] = useState(false);
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
   const [name, setName] = useState(project.name);
@@ -48,101 +50,79 @@ function ProjectRegistryCard({
   };
 
   return (
-    <li
-      className={cn(
-        "overflow-hidden rounded-lg border transition-colors",
-        active ? "border-line-strong bg-white/[0.05]" : "border-line bg-white/[0.02]",
-      )}
-    >
-      <div className="flex items-start gap-1.5 p-2.5">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onSelect(project)}
-              aria-pressed={active}
-              aria-label={`Open project ${project.name}`}
-              className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60"
-            >
-              <FolderGit2
-                className={cn("size-3.5 shrink-0", active ? "text-foreground" : "text-ink-subtle")}
-                aria-hidden="true"
-              />
-              <span className="min-w-0 truncate text-xs font-medium text-foreground">
-                {project.name}
-              </span>
-            </button>
-            {active ? <Badge variant="neutral">Open</Badge> : null}
-          </div>
+    <li className={cn("transition-colors", active && "bg-white/[0.05]")}>
+      <div className="flex items-start gap-1 p-2">
+        <button
+          type="button"
+          onClick={() => onSelect(project)}
+          aria-pressed={active}
+          className="min-w-0 flex-1 rounded-md px-2 py-1 text-left transition-colors hover:bg-white/[0.04]"
+        >
+          <span className="block truncate text-sm font-medium text-foreground">{project.name}</span>
           <span
-            className="mt-1 block truncate px-1.5 font-mono text-[0.65rem] text-ink-subtle"
+            className="block truncate font-mono text-xs leading-5 text-ink-subtle"
             title={project.rootPath}
           >
             {project.rootPath}
           </span>
-          <span className="mt-1 block px-1.5 text-2xs text-ink-subtle">
+          <span className="block text-xs text-ink-subtle">
             {project.lastOpenedAt
-              ? `Last opened ${formatRelativeTime(project.lastOpenedAt)}`
-              : "Not opened yet"}
+              ? t.lastOpened(formatRelativeTime(project.lastOpenedAt))
+              : t.notOpened}
           </span>
-        </div>
+        </button>
 
         <div className="flex shrink-0 items-center">
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Rename project ${project.name}`}
-            title="Rename project"
+            aria-label={t.rename(project.name)}
+            title={t.renameShort}
             onClick={() => {
               setEditing(true);
               setConfirmingRemoval(false);
             }}
           >
-            <Pencil className="size-3.5" aria-hidden="true" />
+            <Pencil aria-hidden="true" />
           </Button>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Remove project ${project.name}`}
-            title="Remove project from Kloster"
+            aria-label={t.remove(project.name)}
+            title={t.removeShort}
             onClick={() => {
               setConfirmingRemoval(true);
               setEditing(false);
             }}
           >
-            <Trash2 className="size-3.5" aria-hidden="true" />
+            <Trash2 aria-hidden="true" />
           </Button>
         </div>
       </div>
 
       {editing ? (
-        <form
-          onSubmit={handleRename}
-          className="flex items-center gap-1.5 border-t border-line bg-white/[0.02] px-2.5 py-2"
-        >
+        <form onSubmit={handleRename} className="flex flex-wrap items-center gap-2 px-4 pb-3 pt-1">
           <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            aria-label={`New name for ${project.name}`}
+            aria-label={t.newName(project.name)}
             maxLength={120}
             autoFocus
-            className="h-7 text-xs"
+            className="h-9 min-w-0 basis-full text-sm"
           />
           <Button type="submit" size="sm" variant="secondary" disabled={!name.trim()}>
-            Save
+            {common.save}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
-            Cancel
+            {common.cancel}
           </Button>
         </form>
       ) : null}
 
       {confirmingRemoval ? (
-        <div className="border-t border-line bg-danger/[0.04] px-2.5 py-2">
-          <p className="text-2xs leading-4 text-ink-muted">
-            Remove this project from Kloster? Your files stay on disk and are never deleted.
-          </p>
-          <div className="mt-1.5 flex items-center gap-1.5">
+        <div className="px-4 pb-3 pt-1">
+          <p className="text-[0.8125rem] leading-5 text-ink-muted">{t.removeQuestion}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button
               variant="danger"
               size="sm"
@@ -151,10 +131,10 @@ function ProjectRegistryCard({
                 setConfirmingRemoval(false);
               }}
             >
-              Remove project
+              {t.removeAction}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setConfirmingRemoval(false)}>
-              Cancel
+              {common.cancel}
             </Button>
           </div>
         </div>
@@ -170,8 +150,13 @@ export function ProjectRegistry({
   onRename,
   onRemove,
 }: ProjectRegistryProps) {
+  const t = useT().projects;
+
   return (
-    <ul className="space-y-2" aria-label="Registered projects">
+    <ul
+      className="divide-y divide-line overflow-hidden rounded-xl border border-line"
+      aria-label={t.list}
+    >
       {projects.map((project) => (
         <ProjectRegistryCard
           key={project.id}

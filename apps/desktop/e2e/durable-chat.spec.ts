@@ -45,19 +45,26 @@ async function expectNoWcagViolations(page: Page) {
 }
 
 function chatActivity(page: Page) {
-  return page.getByRole("region", { name: "Agent run activity" });
+  return page.getByRole("region", { name: "Task progress" });
 }
 
 function decisions(page: Page) {
   return chatActivity(page).getByRole("list", { name: "Changes and commands" });
 }
 
+/** On a wide window the open change or command stands beside the conversation. */
+function review(page: Page, name: "Review the change" | "Review the command") {
+  return page.getByRole("region", { name });
+}
+
 function chatVerification(page: Page) {
-  return chatActivity(page).getByRole("region", { name: "Run verification summary" });
+  return chatActivity(page).getByRole("region", { name: "Checks" });
 }
 
 function panelVerification(page: Page) {
-  return page.getByRole("region", { name: "Verification", exact: true });
+  return page
+    .getByRole("complementary", { name: "Side panel" })
+    .getByRole("region", { name: "Checks", exact: true });
 }
 
 test("a waiting run shows its decision in the conversation and its plan in Details across reload", async ({
@@ -84,39 +91,39 @@ test("a waiting run shows its decision in the conversation and its plan in Detai
   });
   await openChatFromSidebar(page);
 
-  const activity = page.getByRole("region", { name: "Agent run activity" });
+  const activity = page.getByRole("region", { name: "Task progress" });
   await expect(activity).toBeVisible();
   await expect(activity.getByRole("status")).toHaveText("Waiting for your decision");
-  await expect(activity.getByText("2 tool calls in 1 step")).toBeVisible();
-  await expect(decisions(page).getByRole("button", { name: "Approve change" })).toBeInViewport();
-  await expect(activity.getByRole("list", { name: "Recorded plan steps" })).toHaveCount(0);
+  await expect(activity.getByText("1 step done, 5 more possible.")).toBeVisible();
+  await expect(
+    review(page, "Review the change").getByRole("button", { name: "Approve change" }),
+  ).toBeInViewport();
+  await expect(activity.getByRole("list", { name: "Plan" })).toHaveCount(0);
   await expectNoWcagViolations(page);
 
   await activity.getByRole("button", { name: "Details" }).click();
-  await expect(activity.getByRole("list", { name: "Recorded plan steps" })).toContainText(
+  await expect(activity.getByRole("list", { name: "Plan" })).toContainText(
     "Inspect src/main.ts",
   );
-  await expect(activity.getByRole("list", { name: "Recorded plan steps" })).toContainText(
+  await expect(activity.getByRole("list", { name: "Plan" })).toContainText(
     "Edit src/main.ts",
   );
-  await expect(
-    activity
-      .getByRole("list", { name: "Run activity" })
-      .getByText("modify src/main.ts", { exact: true }),
-  ).toBeVisible();
+  await expect(activity.getByRole("list", { name: "What happened" })).toContainText(
+    "Change src/main.ts",
+  );
   await expectNoWcagViolations(page);
 
   await page.reload();
   await openChatFromSidebar(page);
   await expect(activity.getByRole("status")).toHaveText("Waiting for your decision");
-  await expect(page.getByRole("complementary", { name: "Context and changes" })).not.toBeInViewport();
+  await expect(page.getByRole("complementary", { name: "Side panel" })).not.toBeInViewport();
 
   await activity.getByRole("button", { name: "Details" }).click();
-  await activity.getByRole("button", { name: "Open Agent panel" }).click();
-  await expect(page.getByRole("region", { name: "File operations" })).toBeVisible();
+  await activity.getByRole("button", { name: "Open the task panel" }).click();
+  await expect(page.getByRole("region", { name: "Changes to files" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Changes\s*1/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Agent\s*1/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Agent\s*1/ })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: /Task\s*1/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Task\s*1/ })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -143,16 +150,16 @@ test("active durable run disables sending and cancels only after native confirma
   await openDurableWorkspace(page, backend, { rightPanelOpen: false });
   await openChatFromSidebar(page);
 
-  const activity = page.getByRole("region", { name: "Agent run activity" });
+  const activity = page.getByRole("region", { name: "Task progress" });
   await expect(activity.getByRole("status")).toHaveText("Waiting for the model");
-  await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
-  const cancel = activity.getByRole("button", { name: "Cancel run" });
+  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+  const cancel = activity.getByRole("button", { name: "Stop the task" });
   await expect(cancel).toBeVisible();
   expect(backend.callsFor("cancel_agent_run")).toHaveLength(0);
 
   await cancel.click();
 
-  await expect(activity.getByText("Run cancelled.")).toBeVisible();
+  await expect(activity.getByText("Task stopped", { exact: true })).toBeVisible();
   expect(backend.callsFor("cancel_agent_run")).toHaveLength(1);
   expect(backend.callsFor("cancel_agent_run")[0]?.args).toMatchObject({
     runId: "run-1",
@@ -178,9 +185,10 @@ test("a change approved earlier can be applied from Chat without approving it ag
   await openDurableWorkspace(page, backend, { rightPanelOpen: false });
   await openChatFromSidebar(page);
 
-  await expect(chatActivity(page).getByRole("status")).toHaveText("Approved, not carried out yet");
-  await expect(decisions(page).getByRole("button", { name: "Apply change" })).toBeVisible();
-  await expect(decisions(page).getByRole("button", { name: "Approve change" })).toHaveCount(0);
+  await expect(chatActivity(page).getByRole("status")).toHaveText("Approved, not done yet");
+  const change = review(page, "Review the change");
+  await expect(change.getByRole("button", { name: "Write to file" })).toBeVisible();
+  await expect(change.getByRole("button", { name: "Approve change" })).toHaveCount(0);
   expect(backend.callsFor("execute_durable_operation")).toHaveLength(0);
 });
 
@@ -205,10 +213,10 @@ test("durable command result renders parsed test summary alongside output", asyn
 
   const commands = page.getByRole("region", { name: "Commands" });
   await expect(commands).toBeVisible();
-  const summary = commands.getByRole("group", { name: "Test summary" });
+  const summary = commands.getByRole("group", { name: "Test results" });
   await expect(summary).toBeVisible();
   await expect(summary).toContainText("3 passed");
-  await expect(commands.getByLabel("Command stdout")).toContainText("Tests  3 passed (3)");
+  await expect(commands.getByLabel("Output")).toContainText("Tests  3 passed (3)");
 });
 
 test("file change is approved, applied, and continued from the conversation", async ({ page }) => {
@@ -226,7 +234,7 @@ test("file change is approved, applied, and continued from the conversation", as
   await openDurableWorkspace(page, backend, { rightPanelOpen: false });
   await openChatFromSidebar(page);
 
-  const card = decisions(page);
+  const card = review(page, "Review the change");
   await expect(card.getByText("const after = true;")).toBeVisible();
   await expect(card.getByText("const before = true;")).toBeVisible();
 
@@ -234,9 +242,9 @@ test("file change is approved, applied, and continued from the conversation", as
   await approve.hover();
   await page.mouse.down({ clickCount: 1 });
   await page.mouse.up({ clickCount: 1 });
-  const apply = card.getByRole("button", { name: "Apply change" });
+  const apply = card.getByRole("button", { name: "Write to file" });
   await expect(apply).toBeEnabled();
-  await expect(card.getByRole("button", { name: /src\/main\.ts/ })).toBeFocused();
+  await expect(decisions(page).getByRole("button", { name: /src\/main\.ts/ })).toBeFocused();
 
   await page.mouse.down({ clickCount: 2 });
   await page.mouse.up({ clickCount: 2 });
@@ -245,7 +253,7 @@ test("file change is approved, applied, and continued from the conversation", as
   expect(backend.callsFor("execute_durable_operation")).toHaveLength(0);
 
   await apply.click();
-  await expect(card.getByText("Applied", { exact: true })).toBeVisible();
+  await expect(decisions(page).getByText("Written", { exact: true })).toBeVisible();
   expect(backend.callsFor("execute_durable_operation")).toHaveLength(1);
   expect(backend.callsFor("resume_agent_run")).toHaveLength(0);
 
@@ -268,8 +276,8 @@ test("command is approved and run from the conversation with the exact command i
   await openDurableWorkspace(page, backend, { rightPanelOpen: false });
   await openChatFromSidebar(page);
 
-  const card = decisions(page);
-  await expect(card.getByText(/Commands are not sandboxed/)).toBeVisible();
+  const card = review(page, "Review the command");
+  await expect(card.getByText(/can reach files and the network outside the project/)).toBeVisible();
   await expect(card.getByText(/shown in full/)).toBeVisible();
   await expectNoWcagViolations(page);
 
@@ -278,7 +286,7 @@ test("command is approved and run from the conversation with the exact command i
   expect(backend.callsFor("execute_durable_command")).toHaveLength(0);
 
   await card.getByRole("button", { name: "Run command" }).click();
-  await expect(card.getByText("Finished · exit 0")).toBeVisible();
+  await expect(decisions(page).getByText("Finished, code 0")).toBeVisible();
   expect(backend.callsFor("execute_durable_command")).toHaveLength(1);
 });
 
@@ -304,10 +312,10 @@ for (const viewport of [
       .click();
 
     const activity = chatActivity(page);
-    await expect(activity.getByText("Stopped at its limit", { exact: true })).toBeVisible();
+    await expect(activity.getByText("Stopped after the allowed number of steps", { exact: true })).toBeVisible();
     await expect(
       activity.getByText(
-        "The task used its 6 steps. Continue allows up to 25 more steps and 100 more tool calls.",
+        "The task used its 6 steps. Continue allows up to 25 more steps and 100 more actions.",
       ),
     ).toBeVisible();
     await expect(activity.getByText(/step_limit_reached/)).toHaveCount(0);
@@ -337,7 +345,7 @@ test("an answer that hit its length limit offers to continue", async ({ page }) 
 
   await expect(page.getByText("Not finished", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue the answer" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
   await expectNoWcagViolations(page);
 });
 
@@ -374,14 +382,14 @@ test("Home mode selection survives into Chat and New task starts a fresh draft",
 
   await openDurableWorkspace(page, backend, { rightPanelOpen: false });
   await expect(page.getByRole("heading", { level: 1, name: /^New task in / })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Describe a task" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Task text" })).toBeFocused();
   await expect(page.getByRole("region", { name: "Waiting for you" })).toHaveCount(0);
   await expectNoWcagViolations(page);
 
-  const composerMode = page.getByRole("group", { name: "Working mode" });
+  const composerMode = page.getByRole("group", { name: "How to work" });
   await composerMode.getByRole("button", { name: "Edit" }).click();
   await page
-    .getByRole("region", { name: "Recent" })
+    .getByRole("region", { name: "Recent tasks" })
     .getByRole("button", { name: /Durable agent chat/ })
     .click();
 
@@ -393,7 +401,7 @@ test("Home mode selection survives into Chat and New task starts a fresh draft",
 
   const sidebar = page.getByRole("complementary", { name: "Primary navigation" });
   await sidebar.getByRole("button", { name: /New task/ }).click();
-  await expect(page.getByRole("textbox", { name: "Describe a task" })).toHaveValue("");
+  await expect(page.getByRole("textbox", { name: "Task text" })).toHaveValue("");
   await expect(page.getByText("Existing conversation message")).toHaveCount(0);
 });
 
@@ -410,14 +418,14 @@ test("a task written on Home starts one new chat and is sent once", async ({ pag
     selectedModel: { provider: "openai", model: "mock-model", displayName: "Mock model" },
   });
 
-  await page.getByRole("textbox", { name: "Describe a task" }).fill("Where is the login form?");
+  await page.getByRole("textbox", { name: "Task text" }).fill("Where is the login form?");
   await page.keyboard.press("Enter");
 
   const conversation = page.getByRole("region", { name: "Conversation" });
   await expect(conversation.getByText(answer)).toBeVisible();
   await expect(conversation.getByText("Where is the login form?")).toHaveCount(1);
   await expect(conversation.getByText("Existing conversation message")).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Describe a task" })).toHaveValue("");
+  await expect(page.getByRole("textbox", { name: "Task text" })).toHaveValue("");
 
   expect(backend.callsFor("create_chat")).toHaveLength(1);
   expect(backend.callsFor("stream_completion")).toHaveLength(1);
@@ -446,36 +454,32 @@ test("completed run without verification stays unverified and model-reported suc
   await openChatFromSidebar(page);
 
   const activity = chatActivity(page);
-  const badge = activity.getByText("Run completed · Unverified", { exact: true });
+  const badge = activity.getByText("Task finished, not checked", { exact: true });
   await expect(badge).toBeVisible();
   await expect(badge).not.toHaveClass(/text-success/);
   await activity.getByRole("button", { name: "Details" }).click();
-  await expect(activity.getByText("Model-reported summary", { exact: true })).toBeVisible();
+  await expect(activity.getByText("What the model says it did", { exact: true })).toBeVisible();
   await expect(
-    activity.getByText("Reported by the model — not verified by evidence."),
+    activity.getByText("This is the model's own account. Nothing here confirms it."),
   ).toBeVisible();
   await expect(activity.getByText(modelSummary)).toBeVisible();
-  await expect(activity.getByText("Recorded plan", { exact: true })).toHaveCount(0);
-  await expect(activity.getByText("Verification passed")).toHaveCount(0);
+  await expect(activity.getByRole("heading", { name: "Plan" })).toHaveCount(0);
+  await expect(activity.getByText(/checks passed/)).toHaveCount(0);
 
   const verification = chatVerification(page);
-  await expect(verification.getByText("No verification", { exact: true })).toBeVisible();
-  await expect(verification.getByText("No checks recorded")).toBeVisible();
-  await expect(
-    verification.getByText("No verification recorded for this run."),
-  ).toBeVisible();
+  await expect(verification.getByText("Not checked", { exact: true })).toBeVisible();
+  await expect(verification.getByText("No test or build confirms the result.")).toBeVisible();
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
   await expectNoWcagViolations(page);
 
-  await verification.getByRole("button", { name: "Review verification" }).click();
+  await verification.getByRole("button", { name: "See the checks" }).click();
   const panel = panelVerification(page);
   await expect(panel).toBeVisible();
-  const assessment = panel.getByRole("group", { name: "Completion assessment" });
-  await expect(assessment.getByText("Unverified", { exact: true })).toBeVisible();
-  await expect(assessment.getByText("Model-reported summary")).toBeVisible();
+  const assessment = panel.getByRole("group", { name: "Task finished, not checked" });
+  await expect(assessment.getByText("What the model says it did")).toBeVisible();
   await expect(assessment.getByText(modelSummary)).toBeVisible();
   await expect(
-    panel.getByRole("group", { name: "Current verification" }).getByText("No verification"),
+    panel.getByRole("region", { name: "Latest check" }).getByText("No check has been run yet."),
   ).toBeVisible();
 });
 
@@ -509,24 +513,22 @@ test("unrelated successful command does not confirm verification", async ({ page
   await openChatFromSidebar(page);
 
   const activity = chatActivity(page);
-  await expect(activity.getByText("Run completed · Unverified", { exact: true })).toBeVisible();
-  await expect(activity.getByText("Run completed · Verification passed")).toHaveCount(0);
+  await expect(activity.getByText("Task finished, not checked", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Task finished, checks passed")).toHaveCount(0);
 
   const verification = chatVerification(page);
-  await expect(verification.getByText("Unverified", { exact: true })).toBeVisible();
+  await expect(verification.getByText("Not confirmed", { exact: true })).toBeVisible();
   await expect(verification.getByText("ls -la")).toBeVisible();
-  await expect(verification.getByText("Observed exit code")).toBeVisible();
-  await expect(verification.getByText("exit 0", { exact: true })).toBeVisible();
+  await expect(verification.getByText("Done, code 0", { exact: true })).toBeVisible();
   await expect(
-    verification.getByText("Verification is unverified — no observed passing check confirms this run."),
+    verification.getByText("No check that passed confirms this task."),
   ).toBeVisible();
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
 
-  await verification.getByRole("button", { name: "Review verification" }).click();
-  const assessment = panelVerification(page).getByRole("group", {
-    name: "Completion assessment",
-  });
-  await expect(assessment.getByText("Unverified", { exact: true })).toBeVisible();
+  await verification.getByRole("button", { name: "See the checks" }).click();
+  await expect(
+    panelVerification(page).getByRole("group", { name: "Task finished, not checked" }),
+  ).toBeVisible();
   await expectNoWcagViolations(page);
 });
 
@@ -558,9 +560,8 @@ test("recognized fresh verification shows passed and verification confirmed with
   await openChatFromSidebar(page);
 
   const activity = chatActivity(page);
-  const badge = activity.getByText("Run completed · Verification passed", { exact: true });
+  const badge = activity.getByText("Task finished, checks passed", { exact: true });
   await expect(badge).toBeVisible();
-  await expect(badge).toHaveClass(/text-success/);
 
   const verification = chatVerification(page);
   const passed = verification.getByText("Passed", { exact: true });
@@ -568,23 +569,21 @@ test("recognized fresh verification shows passed and verification confirmed with
   await expect(passed).toHaveClass(/text-success/);
   await expect(verification.getByText("1 check", { exact: true })).toBeVisible();
   await expect(verification.getByText("pnpm test", { exact: true })).toBeVisible();
-  await expect(verification.getByText("exit 0", { exact: true })).toBeVisible();
-  await expect(verification.getByText("Observed exit code")).toBeVisible();
+  await expect(verification.getByText("Done, code 0", { exact: true })).toBeVisible();
   await expect(verification.getByText("3 passed", { exact: true })).toBeVisible();
-  await expect(verification.getByText("high confidence", { exact: true })).toBeVisible();
-  await expect(verification.getByText("Verification passed · 1 check")).toBeVisible();
-  await expect(verification.getByText(/other behavior is not verified/i)).toBeVisible();
+  await expect(
+    verification.getByText("Only what these checks cover is confirmed."),
+  ).toBeVisible();
   await expectNoWcagViolations(page);
 
-  await verification.getByRole("button", { name: "Review verification" }).click();
+  await verification.getByRole("button", { name: "See the checks" }).click();
   const panel = panelVerification(page);
   await expect(panel).toBeVisible();
-  const assessment = panel.getByRole("group", { name: "Completion assessment" });
-  await expect(assessment.getByText("Verification confirmed", { exact: true })).toBeVisible();
-  const current = panel.getByRole("group", { name: "Current verification" });
-  await expect(current.getByText("Passed", { exact: true })).toBeVisible();
-  await expect(current.getByText("exit 0", { exact: true })).toBeVisible();
-  const historySummary = panel.locator("summary").filter({ hasText: "Verification history" });
+  await expect(panel.getByRole("group", { name: "Task finished, checks passed" })).toBeVisible();
+  await expect(panel.getByText("Passed", { exact: true })).toBeVisible();
+  const current = panel.getByRole("region", { name: "Latest check" });
+  await expect(current.getByText("Done, code 0", { exact: true })).toBeVisible();
+  const historySummary = panel.locator("summary").filter({ hasText: /^All checks/ });
   await expect(historySummary).toContainText("1");
   await expectNoWcagViolations(page);
 });
@@ -634,31 +633,31 @@ test("failing test shows failure tail and never a green passed state", async ({ 
   await openChatFromSidebar(page);
 
   const activity = chatActivity(page);
-  await expect(activity.getByText("Run completed · Partially verified", { exact: true })).toBeVisible();
-  await expect(activity.getByText("Run completed · Verification passed")).toHaveCount(0);
+  await expect(activity.getByText("Task finished, checked in part", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Task finished, checks passed")).toHaveCount(0);
   await activity.getByRole("button", { name: "Details" }).click();
-  await expect(activity.getByText("Model-reported summary", { exact: true })).toBeVisible();
+  await expect(activity.getByText("What the model says it did", { exact: true })).toBeVisible();
   await expect(activity.getByText("All tests passed.")).toBeVisible();
 
   const verification = chatVerification(page);
   await expect(verification.getByText("Failed", { exact: true }).first()).toBeVisible();
-  await expect(verification.getByText("exit 1", { exact: true })).toBeVisible();
+  await expect(verification.getByText("Failed, code 1", { exact: true })).toBeVisible();
   await expect(verification.getByText("1 failed", { exact: true })).toBeVisible();
   await expect(verification.getByText("auth rejects expired token")).toBeVisible();
   await expect(
-    verification.locator("p").filter({ hasText: "Failure tail:" }),
+    verification.locator("p").filter({ hasText: "Last lines:" }),
   ).toContainText("FAIL src/auth.test.ts");
-  await expect(verification.getByText(/at least one recorded check did not pass/)).toBeVisible();
+  await expect(verification.getByText("At least one check failed.")).toBeVisible();
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
   await expectNoWcagViolations(page);
 
-  await verification.getByRole("button", { name: "Review failed check" }).click();
+  await verification.getByRole("button", { name: "See the failed check" }).click();
   const panel = panelVerification(page);
   await expect(panel).toBeVisible();
-  const current = panel.getByRole("group", { name: "Current verification" });
-  await expect(current.getByText("Failed", { exact: true })).toBeVisible();
+  const current = panel.getByRole("region", { name: "Latest check" });
+  await expect(current.getByText("Failed, code 1", { exact: true })).toBeVisible();
   await expect(current.getByText("auth rejects expired token")).toBeVisible();
-  await expect(current.getByLabel("Verification stderr tail")).toContainText(
+  await expect(current.getByLabel("End of the errors")).toContainText(
     "FAIL src/auth.test.ts",
   );
   await expectNoWcagViolations(page);
@@ -710,34 +709,25 @@ test("truncated output shows omitted markers and is never treated as passed", as
   await openChatFromSidebar(page);
 
   const activity = chatActivity(page);
-  await expect(activity.getByText("Run completed · Partially verified", { exact: true })).toBeVisible();
-  await expect(activity.getByText("Run completed · Verification passed")).toHaveCount(0);
+  await expect(activity.getByText("Task finished, checked in part", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Task finished, checks passed")).toHaveCount(0);
   await expect(activity.getByText("Passed", { exact: true })).toHaveCount(0);
 
   const verification = chatVerification(page);
-  await expect(verification.getByText("Unverified", { exact: true })).toBeVisible();
-  await expect(verification.getByText(/Output was truncated/)).toBeVisible();
-  await expect(verification.getByText(/Some output was omitted/)).toBeVisible();
-  await expect(verification.getByText(/Parser input was truncated/)).toBeVisible();
-  await expect(verification.getByText("low confidence", { exact: true })).toBeVisible();
+  await expect(verification.getByText("Not confirmed", { exact: true })).toBeVisible();
+  await expect(verification.getByText("Part of the output was cut off.")).toBeVisible();
+  await expect(verification.getByText(/these numbers may be incomplete/)).toBeVisible();
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
 
-  await verification.getByRole("button", { name: "Review verification" }).click();
+  await verification.getByRole("button", { name: "See the checks" }).click();
   const panel = panelVerification(page);
-  const current = panel.getByRole("group", { name: "Current verification" });
-  await expect(
-    current.getByText("Output was truncated — verification evidence is incomplete."),
-  ).toBeVisible();
-  await expect(
-    current.getByText("Parser input was truncated — parsed test counts may be incomplete."),
-  ).toBeVisible();
-  await expect(
-    current.getByText("Some output was omitted from this bounded preview."),
-  ).toBeVisible();
+  const current = panel.getByRole("region", { name: "Latest check" });
+  await expect(current.getByText("Part of the output was cut off.", { exact: true })).toBeVisible();
+  await expect(current.getByText(/these numbers may be incomplete/)).toBeVisible();
   await expectNoWcagViolations(page);
 });
 
-test("timeout evidence is distinct from an exit-code failure and keeps the effective timeout", async ({
+test("a command that ran out of time is told apart from one that failed", async ({
   page,
 }) => {
   const run = makeRun({
@@ -781,12 +771,10 @@ test("timeout evidence is distinct from an exit-code failure and keeps the effec
 
   const activity = chatActivity(page);
   const verification = chatVerification(page);
-  await expect(activity.getByText("Run completed · Partially verified", { exact: true })).toBeVisible();
-  await expect(verification.getByText("Partial", { exact: true })).toBeVisible();
-  await expect(verification.getByText("timed_out", { exact: true })).toBeVisible();
-  await expect(verification.getByText("Timed out — no completed exit code")).toBeVisible();
-  await expect(verification.getByText("timeout 120s")).toBeVisible();
-  await expect(verification.getByText(/^exit \d+$/)).toHaveCount(0);
+  await expect(activity.getByText("Task finished, checked in part", { exact: true })).toBeVisible();
+  await expect(verification.getByText("Checked in part", { exact: true })).toBeVisible();
+  await expect(verification.getByText("Ran out of time", { exact: true })).toBeVisible();
+  await expect(verification.getByText(/code \d+$/)).toHaveCount(0);
   await expect(verification.getByText("Failed", { exact: true })).toHaveCount(0);
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
   await expectNoWcagViolations(page);
@@ -812,11 +800,10 @@ test("timeout evidence is distinct from an exit-code failure and keeps the effec
 
   const reloadedVerification = chatVerification(page);
   await expect(reloadedVerification.getByText("Failed", { exact: true }).first()).toBeVisible();
-  await expect(reloadedVerification.getByText("exit 7", { exact: true })).toBeVisible();
-  await expect(reloadedVerification.getByText(/Timed out/)).toHaveCount(0);
-  await expect(reloadedVerification.getByText("timed_out", { exact: true })).toHaveCount(0);
+  await expect(reloadedVerification.getByText("Failed, code 7", { exact: true })).toBeVisible();
+  await expect(reloadedVerification.getByText(/out of time/)).toHaveCount(0);
   await expect(
-    reloadedVerification.locator("p").filter({ hasText: "Failure tail:" }),
+    reloadedVerification.locator("p").filter({ hasText: "Last lines:" }),
   ).toContainText("exit 7");
 });
 
@@ -847,9 +834,9 @@ test("cancelled, unknown, and user-attested outcomes are labelled truthfully and
 
   let activity = chatActivity(page);
   let verification = chatVerification(page);
-  await expect(activity.getByText("Run completed · Partially verified", { exact: true })).toBeVisible();
-  await expect(verification.getByText("Cancelled — no completed exit")).toBeVisible();
-  await expect(verification.getByText("Partial", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Task finished, checked in part", { exact: true })).toBeVisible();
+  await expect(verification.getByText(/It was cancelled/)).toBeVisible();
+  await expect(verification.getByText("Checked in part", { exact: true })).toBeVisible();
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
   await expectNoWcagViolations(page);
 
@@ -876,9 +863,9 @@ test("cancelled, unknown, and user-attested outcomes are labelled truthfully and
 
   activity = chatActivity(page);
   verification = chatVerification(page);
-  await expect(activity.getByText("Run completed · Unverified", { exact: true })).toBeVisible();
-  await expect(verification.getByText("Unverified", { exact: true })).toBeVisible();
-  await expect(verification.getByText("Unknown outcome — exit status not observed")).toBeVisible();
+  await expect(activity.getByText("Task finished, not checked", { exact: true })).toBeVisible();
+  await expect(verification.getByText("Not confirmed", { exact: true })).toBeVisible();
+  await expect(verification.getByText("Result unknown")).toBeVisible();
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
 
   const attestedReceipt = makeReceipt(command, {
@@ -905,11 +892,11 @@ test("cancelled, unknown, and user-attested outcomes are labelled truthfully and
   await openChatFromSidebar(page);
 
   verification = chatVerification(page);
-  await expect(verification.getByText("Unverified", { exact: true })).toBeVisible();
-  await expect(verification.getByText("User-attested — no observed exit code")).toBeVisible();
+  await expect(verification.getByText("Not confirmed", { exact: true })).toBeVisible();
+  await expect(verification.getByText(/The result was recorded by you/)).toBeVisible();
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
   await expect(
-    verification.getByText("Stale evidence — re-verification required."),
+    verification.getByText("The check is out of date. Run it again."),
   ).toHaveCount(0);
   await expectNoWcagViolations(page);
 });
@@ -950,20 +937,20 @@ test("stale verification after workspace change requires re-verification before 
   await openChatFromSidebar(page);
 
   const activity = chatActivity(page);
-  await expect(activity.getByText("Run completed · Verification passed", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Task finished, checks passed", { exact: true })).toBeVisible();
   await expect(chatVerification(page).getByText("Passed", { exact: true })).toBeVisible();
 
   backend.patchRun("run-1", { workspaceFingerprint: "fp-workspace-2" });
   await page.reload();
   await openChatFromSidebar(page);
 
-  await expect(activity.getByText("Run completed · Partially verified", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Task finished, checked in part", { exact: true })).toBeVisible();
   const staleVerification = chatVerification(page);
-  await expect(staleVerification.getByText("Stale", { exact: true })).toBeVisible();
+  await expect(staleVerification.getByText("Out of date", { exact: true })).toBeVisible();
   await expect(
-    staleVerification.getByText("Stale evidence — re-verification required."),
+    staleVerification.getByText("The check is out of date. Run it again."),
   ).toBeVisible();
-  await expect(staleVerification.getByText("Workspace changed since verification")).toBeVisible();
+  await expect(staleVerification.getByText("Files changed after the check")).toBeVisible();
   await expect(staleVerification.getByText("Passed", { exact: true })).toHaveCount(0);
   await expectNoWcagViolations(page);
 
@@ -974,13 +961,13 @@ test("stale verification after workspace change requires re-verification before 
   await page.reload();
   await openChatFromSidebar(page);
 
-  await expect(activity.getByText("Run completed · Verification passed", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Task finished, checks passed", { exact: true })).toBeVisible();
   const freshVerification = chatVerification(page);
   await expect(freshVerification.getByText("Passed", { exact: true })).toBeVisible();
   await expect(
-    freshVerification.getByText("Stale evidence — re-verification required."),
+    freshVerification.getByText("The check is out of date. Run it again."),
   ).toHaveCount(0);
-  await expect(freshVerification.getByText("Workspace changed since verification")).toHaveCount(0);
+  await expect(freshVerification.getByText("Files changed after the check")).toHaveCount(0);
 });
 
 test("reload preserves verification evidence and receipt history from the native timeline", async ({
@@ -1069,7 +1056,7 @@ test("reload preserves verification evidence and receipt history from the native
   await openChatFromSidebar(page);
 
   const activity = chatActivity(page);
-  await expect(activity.getByText("Run completed · Verification passed", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Task finished, checks passed", { exact: true })).toBeVisible();
   const verificationCard = chatVerification(page);
   await expect(verificationCard.getByText("2 checks", { exact: true })).toBeVisible();
   await expect(
@@ -1078,16 +1065,16 @@ test("reload preserves verification evidence and receipt history from the native
   await expect(verificationCard.getByText("3 passed", { exact: true })).toBeVisible();
 
   const openHistory = async () => {
-    await chatVerification(page).getByRole("button", { name: "Review verification" }).click();
+    await chatVerification(page).getByRole("button", { name: "See the checks" }).click();
     const panel = panelVerification(page);
     await expect(panel).toBeVisible();
-    const history = panel.locator("summary").filter({ hasText: "Verification history" });
+    const history = panel.locator("summary").filter({ hasText: /^All checks/ });
     await expect(history).toContainText("2");
     await history.click();
-    const receipts = panel.getByRole("list", { name: "Verification history receipts" });
+    const receipts = panel.getByRole("list", { name: "All checks" });
     await expect(receipts).toContainText("pnpm test --runInBand");
     await expect(receipts).toContainText("pnpm test --coverage");
-    await expect(receipts).toContainText("Stale — workspace_changed_since_verification");
+    await expect(receipts).toContainText("out of date");
     return panel;
   };
 
@@ -1099,14 +1086,14 @@ test("reload preserves verification evidence and receipt history from the native
 
   const reloadedActivity = chatActivity(page);
   await expect(
-    reloadedActivity.getByText("Run completed · Verification passed", { exact: true }),
+    reloadedActivity.getByText("Task finished, checks passed", { exact: true }),
   ).toBeVisible();
   const reloadedCard = chatVerification(page);
   await expect(reloadedCard.getByText("2 checks", { exact: true })).toBeVisible();
   await expect(
     reloadedCard.getByText("pnpm test --coverage", { exact: true }),
   ).toBeVisible();
-  await expect(reloadedCard.getByText("exit 0", { exact: true })).toBeVisible();
+  await expect(reloadedCard.getByText("Done, code 0", { exact: true })).toBeVisible();
   await expect(reloadedCard.getByText("3 passed", { exact: true })).toBeVisible();
 
   await openHistory();

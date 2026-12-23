@@ -1,78 +1,66 @@
-import { ChevronRight, FolderClosed, Menu, PanelRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Menu, PanelRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useActiveProject } from "@/hooks/use-projects";
-import { shortcutLabel } from "@/lib/utils";
+import { useT } from "@/i18n";
+import { cn, shortcutLabel } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui-store";
-import type { WorkspaceView } from "@/types/workspace";
 
-const VIEW_TITLES: Record<WorkspaceView, string> = {
-  home: "Home",
-  projects: "Projects",
-  chat: "Chat",
-  settings: "Settings",
-};
-
-export function TopBar() {
-  const view = useUIStore((state) => state.view);
-  const rightPanelOpen = useUIStore((state) => state.rightPanelOpen);
-  const setView = useUIStore((state) => state.setView);
-  const setMobileSidebarOpen = useUIStore((state) => state.setMobileSidebarOpen);
-  const toggleRightPanel = useUIStore((state) => state.toggleRightPanel);
-  const { project } = useActiveProject();
+function PanelToggle({ className }: { className?: string }) {
+  const t = useT().shell;
+  const open = useUIStore((state) => state.rightPanelOpen);
+  const toggle = useUIStore((state) => state.toggleRightPanel);
+  const label = open ? t.closePanel : t.openPanel;
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-background/85 px-3 backdrop-blur md:px-4">
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant={open ? "secondary" : "ghost"}
+          size="icon"
+          aria-label={label}
+          aria-pressed={open}
+          onClick={toggle}
+          className={className}
+        >
+          <PanelRight aria-hidden="true" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">
+        {label} ({shortcutLabel("Shift+B")})
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** Only narrow windows need a bar. Wide ones keep the navigation in the sidebar. */
+export function TopBar() {
+  const t = useT().shell;
+  const view = useUIStore((state) => state.view);
+  const setMobileSidebarOpen = useUIStore((state) => state.setMobileSidebarOpen);
+  const { project } = useActiveProject();
+  const titles = { home: t.home, projects: t.projects, chat: t.task, settings: t.settings };
+
+  return (
+    <header
+      className={cn(
+        "z-20 flex shrink-0 items-center gap-2 border-line px-3",
+        "max-md:h-14 max-md:border-b max-md:bg-background md:absolute md:right-3 md:top-3 md:p-0",
+      )}
+    >
       <Button
         variant="ghost"
-        size="icon-sm"
-        aria-label="Open navigation"
+        size="icon"
+        aria-label={t.openNavigation}
         onClick={() => setMobileSidebarOpen(true)}
-        className="md:hidden"
+        className="size-9 md:hidden"
       >
-        <Menu className="size-4" aria-hidden="true" />
+        <Menu aria-hidden="true" />
       </Button>
-
-      <div className="flex min-w-0 items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setView("projects")}
-          aria-label={`Switch project: ${project?.name ?? "No project"}`}
-          className="inline-flex min-w-0 items-center gap-1.5 rounded-md border border-line bg-white/[0.03] px-2 py-1 text-xs text-ink-muted transition-colors hover:border-line-strong hover:text-foreground"
-        >
-          <FolderClosed className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-          <span className="truncate" title={project?.rootPath}>
-            {project?.name ?? "No project"}
-          </span>
-        </button>
-        <ChevronRight className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-        <span className="truncate text-sm font-medium text-foreground">{VIEW_TITLES[view]}</span>
-      </div>
-
-      <div className="ml-auto flex items-center gap-1.5">
-        <Badge variant="outline" className="hidden gap-1.5 lg:inline-flex">
-          <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
-          {`v${__APP_VERSION__}`}
-        </Badge>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant={rightPanelOpen ? "secondary" : "ghost"}
-              size="icon-sm"
-              aria-label={rightPanelOpen ? "Close context panel" : "Open context panel"}
-              aria-pressed={rightPanelOpen}
-              onClick={toggleRightPanel}
-            >
-              <PanelRight className="size-4" aria-hidden="true" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">
-            {rightPanelOpen ? "Close context panel" : "Open context panel"} ·{" "}
-            {shortcutLabel("Shift+B")}
-          </TooltipContent>
-        </Tooltip>
-      </div>
+      <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground md:hidden">
+        {view === "chat" || view === "home" ? (project?.name ?? titles[view]) : titles[view]}
+      </p>
+      <PanelToggle className="max-md:size-9" />
     </header>
   );
 }

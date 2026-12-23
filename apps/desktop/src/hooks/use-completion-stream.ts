@@ -3,6 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { StreamingMessage } from "@/components/chat/chat-message-list";
 import { appendToMessageCache } from "@/hooks/use-messages";
+import { getMessages } from "@/i18n";
+import { describeError } from "@/i18n/errors";
 import { ANSWER_TOKENS, unusableAnswer } from "@/lib/answer-end";
 import { startCompletionStream } from "@/services/ai";
 import { appendMessage } from "@/services/messages";
@@ -45,7 +47,7 @@ export function useCompletionStream({
 
   const start = (chatId: string, messages: ChatMessage[], selected: SelectedModel) => {
     if (activeRef.current) {
-      onError("A response is already streaming. Stop it before sending another message.");
+      onError(getMessages().chat.problems.alreadyAnswering);
       return;
     }
 
@@ -76,7 +78,7 @@ export function useCompletionStream({
 
         appendToMessageCache(queryClient, saved);
       } catch (persistError) {
-        onError(toErrorMessage(persistError));
+        onError(describeError(persistError));
       } finally {
         setStreaming(null);
         if (errorMessage) {
@@ -127,13 +129,13 @@ export function useCompletionStream({
       handleRef.current = { chatId, cancel: handle.cancel };
 
       void handle.started.catch((startError) => {
-        onError(toErrorMessage(startError));
+        onError(describeError(startError));
         void finish("error", toErrorMessage(startError));
       });
     } catch (startError) {
       activeRef.current = false;
       setStreaming(null);
-      onError(toErrorMessage(startError));
+      onError(describeError(startError));
     }
   };
 

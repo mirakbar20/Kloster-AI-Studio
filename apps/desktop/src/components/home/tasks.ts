@@ -1,15 +1,20 @@
-import { attentionNeedsDecision, countPhrase } from "@/components/durable/workflow-state";
+import { attentionNeedsDecision } from "@/components/durable/workflow-state";
 import type { DurableAttentionSummary } from "@/types/durable-agent";
 import type { ChatShell } from "@/types/project";
 
 const MAX_RECENT = 5;
 
-export interface WaitingTask {
-  chat: ChatShell;
-  reason: string;
+export interface WaitingReason {
+  kind: "decisions" | "outcomes" | "unfinished" | "interrupted" | "ready";
+  count: number;
 }
 
-function waitingReason(rows: DurableAttentionSummary[]): string {
+export interface WaitingTask {
+  chat: ChatShell;
+  reason: WaitingReason;
+}
+
+function waitingReason(rows: DurableAttentionSummary[]): WaitingReason {
   const total = (pick: (row: DurableAttentionSummary) => number) =>
     rows.reduce((sum, row) => sum + pick(row), 0);
   const approvals = total((row) => row.pendingApprovals);
@@ -17,22 +22,22 @@ function waitingReason(rows: DurableAttentionSummary[]): string {
   const unknown = total((row) => row.unknownCount);
 
   if (approvals > 0) {
-    return `${countPhrase(approvals, "decision")} needed`;
+    return { kind: "decisions", count: approvals };
   }
 
   if (unknown > 0) {
-    return `${countPhrase(unknown, "outcome")} to check`;
+    return { kind: "outcomes", count: unknown };
   }
 
   if (executions > 0) {
-    return `${countPhrase(executions, "approved item")} not finished`;
+    return { kind: "unfinished", count: executions };
   }
 
   if (rows.some((row) => row.interrupted || row.status === "interrupted")) {
-    return "Stopped before it finished";
+    return { kind: "interrupted", count: 0 };
   }
 
-  return "Ready to continue";
+  return { kind: "ready", count: 0 };
 }
 
 export function splitTasks(

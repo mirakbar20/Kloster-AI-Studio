@@ -1,14 +1,16 @@
 import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Composer } from "@/components/chat/composer";
-import { FirstSteps } from "@/components/home/first-steps";
+import { SetupSteps } from "@/components/home/setup-steps";
 import { RecentTasks, WaitingTasks } from "@/components/home/task-list";
 import { splitTasks } from "@/components/home/tasks";
 import { Button } from "@/components/ui/button";
 import { useChats } from "@/hooks/use-chats";
 import { useDurableAttention } from "@/hooks/use-durable-attention";
-import { useActiveProject, useAddProject } from "@/hooks/use-projects";
-import { isDesktopRuntime, toErrorMessage } from "@/services/tauri";
+import { useActiveProject } from "@/hooks/use-projects";
+import { useT } from "@/i18n";
+import { describeError } from "@/i18n/errors";
+import { isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
 import type { Project } from "@/types/project";
 
@@ -21,6 +23,7 @@ function Heading({ children }: { children: ReactNode }) {
 }
 
 function ProjectHome({ project }: { project: Project }) {
+  const t = useT().home;
   const chats = useChats(project.id);
   const attention = useDurableAttention(project.id);
   const sendTaskToChat = useUIStore((state) => state.sendTaskToChat);
@@ -35,7 +38,7 @@ function ProjectHome({ project }: { project: Project }) {
 
   return (
     <>
-      <Heading>New task in {project.name}</Heading>
+      <Heading>{t.newTask(project.name)}</Heading>
       <Composer
         variant="hero"
         autoFocus
@@ -47,7 +50,7 @@ function ProjectHome({ project }: { project: Project }) {
       <div className="mt-10 space-y-10">
         {chats.isError ? (
           <p className="text-sm text-danger" role="alert">
-            {toErrorMessage(chats.error)}
+            {describeError(chats.error)}
           </p>
         ) : null}
         <WaitingTasks tasks={waiting} onOpen={openChat} />
@@ -57,46 +60,20 @@ function ProjectHome({ project }: { project: Project }) {
   );
 }
 
-function FirstRun() {
-  const addProject = useAddProject();
-  const setView = useUIStore((state) => state.setView);
-  const hasModel = useUIStore((state) => state.selectedModel !== null);
-
-  return (
-    <>
-      <Heading>Start with a project folder</Heading>
-      <div className="mt-6">
-        <FirstSteps
-          hasModel={hasModel}
-          addingProject={addProject.isPending}
-          onChooseFolder={() => addProject.mutate()}
-          onConnectModel={() => setView("settings")}
-        />
-      </div>
-      {addProject.isError ? (
-        <p className="mt-4 text-sm text-danger" role="alert">
-          {toErrorMessage(addProject.error)}
-        </p>
-      ) : null}
-    </>
-  );
-}
-
 function PreviewHome() {
+  const t = useT().home;
+
   return (
     <>
-      <Heading>Kloster runs in the desktop app</Heading>
-      <p className="mt-3 max-w-xl text-sm leading-6 text-ink-muted">
-        This is a browser preview of the interface. Projects, models and tasks need the desktop app,
-        so nothing here can read files or send a task. Start the app with{" "}
-        <span className="whitespace-nowrap font-mono">pnpm tauri dev</span>.
-      </p>
+      <Heading>{t.previewTitle}</Heading>
+      <p className="mt-3 max-w-xl text-sm leading-6 text-ink-muted">{t.previewDetail}</p>
       <Composer variant="hero" className="mt-6" />
     </>
   );
 }
 
 export function HomeView() {
+  const t = useT();
   const { project, isPending, isError, error, refetch } = useActiveProject();
 
   let content: ReactNode;
@@ -106,32 +83,41 @@ export function HomeView() {
   } else if (isPending) {
     content = (
       <>
-        <h1 className="sr-only">Home</h1>
+        <h1 className="sr-only">{t.shell.home}</h1>
         <p className="flex items-center gap-2 text-sm text-ink-subtle">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          Loading project…
+          {t.home.loadingProject}
         </p>
       </>
     );
   } else if (isError) {
     content = (
       <>
-        <Heading>Your projects could not be loaded</Heading>
+        <Heading>{t.home.projectsFailed}</Heading>
         <p className="mt-3 text-sm text-danger" role="alert">
-          {toErrorMessage(error)}
+          {describeError(error)}
         </p>
         <Button className="mt-4" onClick={refetch}>
-          Try again
+          {t.common.tryAgain}
         </Button>
       </>
     );
   } else {
-    content = project ? <ProjectHome key={project.id} project={project} /> : <FirstRun />;
+    content = project ? (
+      <ProjectHome key={project.id} project={project} />
+    ) : (
+      <>
+        <Heading>{t.home.setup.title}</Heading>
+        <div className="mt-8">
+          <SetupSteps project={null} />
+        </div>
+      </>
+    );
   }
 
   return (
     <div className="scrollbar-thin h-full overflow-y-auto px-4 md:px-8">
-      <div className="mx-auto w-full max-w-3xl pb-12 pt-12 md:pt-20">{content}</div>
+      <div className="mx-auto w-full max-w-[45rem] pb-12 pt-10 md:pt-14">{content}</div>
     </div>
   );
 }

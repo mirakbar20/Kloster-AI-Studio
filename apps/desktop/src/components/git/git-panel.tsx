@@ -1,22 +1,50 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { GitBranch, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyNote } from "@/components/ui/empty-note";
+import { TextPreview } from "@/components/ui/text-preview";
 import { useGitDiff, useGitStatus } from "@/hooks/use-git";
+import { useT } from "@/i18n";
+import { describeError } from "@/i18n/errors";
 import { cn } from "@/lib/utils";
-import { toErrorMessage } from "@/services/tauri";
 import type { GitStatusEntry } from "@/types/git";
 
-function entryCode(entry: GitStatusEntry): string {
-  if (entry.untracked) {
-    return "??";
+type EntryState = "new" | "changed" | "deleted" | "renamed" | "conflict";
+
+const STATE_CLASS: Record<EntryState, string> = {
+  new: "text-success",
+  changed: "text-ink-subtle",
+  deleted: "text-danger",
+  renamed: "text-ink-subtle",
+  conflict: "text-warning",
+};
+
+function entryState(entry: GitStatusEntry): EntryState {
+  const code = `${entry.indexStatus}${entry.worktreeStatus}`;
+
+  if (code.includes("U") || code === "AA" || code === "DD") {
+    return "conflict";
   }
 
-  return `${entry.indexStatus}${entry.worktreeStatus}`;
+  if (entry.untracked) {
+    return "new";
+  }
+
+  if (code.includes("D")) {
+    return "deleted";
+  }
+
+  if (entry.originalPath) {
+    return "renamed";
+  }
+
+  return code.includes("A") ? "new" : "changed";
 }
 
+/** Files that differ from the last commit. Git is only read here. */
 export function GitPanel({ projectId }: { projectId: string }) {
+  const t = useT().git;
   const queryClient = useQueryClient();
   const status = useGitStatus(projectId);
   const entries = useMemo(() => status.data?.entries ?? [], [status.data?.entries]);
@@ -41,184 +69,133 @@ export function GitPanel({ projectId }: { projectId: string }) {
     selectedEntry && !selectedEntry.untracked ? selectedEntry.path : null,
   );
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["git", projectId] });
-  };
-
   if (status.isPending) {
-    return <p className="text-xs text-ink-subtle">Loading Git status…</p>;
+    return <p className="text-[0.8125rem] text-ink-subtle">{t.loading}</p>;
   }
 
   if (status.isError) {
     return (
-      <p className="text-xs text-danger" role="alert">
-        {toErrorMessage(status.error)}
+      <p className="text-[0.8125rem] text-danger" role="alert">
+        {describeError(status.error)}
       </p>
     );
   }
 
   if (!status.data?.isRepo) {
     return (
-      <div className="space-y-2 rounded-lg border border-dashed border-line px-3 py-5 text-center">
-        <GitBranch className="mx-auto size-4 text-ink-subtle" aria-hidden="true" />
-        <p className="text-xs font-medium text-foreground">Not a Git repository root</p>
-        <p className="text-2xs leading-4 text-ink-subtle">
-          {status.data?.error ?? "Open the top-level folder of a Git repository to inspect it."}
-        </p>
-      </div>
+      <EmptyNote
+        title={t.notRepo}
+        detail={status.data?.error ? describeError(status.data.error) : t.notRepoDetail}
+      />
     );
   }
 
-  const branchLabel =
-    status.data.branch === "(detached)" ? "detached HEAD" : (status.data.branch ?? "No branch");
+  const { ahead, behind, branch, truncated, upstream } = status.data;
+  const distance = [
+    ahead !== null && ahead > 0 ? t.ahead(ahead) : null,
+    behind !== null && behind > 0 ? t.behind(behind) : null,
+  ].filter(Boolean);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4 text-[0.8125rem] leading-5 text-ink-muted">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <GitBranch className="size-3.5 text-ink-muted" aria-hidden="true" />
-            <span className="truncate">{branchLabel}</span>
+          <p className="truncate text-sm font-semibold text-foreground">
+            {branch === "(detached)" ? t.detached : (branch ?? t.noBranch)}
           </p>
-          {status.data.upstream ? (
-            <p className="mt-0.5 truncate font-mono text-2xs text-ink-subtle">
-              {status.data.upstream}
-              {status.data.ahead !== null && status.data.ahead > 0
-                ? ` · ahead ${status.data.ahead}`
-                : ""}
-              {status.data.behind !== null && status.data.behind > 0
-                ? ` · behind ${status.data.behind}`
-                : ""}
+          {upstream ? (
+            <p className="truncate text-ink-subtle">
+              <span className="font-mono text-xs">{upstream}</span>
+              {distance.length > 0 ? `, ${distance.join(", ")}` : ""}
             </p>
           ) : null}
         </div>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Refresh git status"
-          onClick={refresh}
+          aria-label={t.refresh}
+          title={t.refresh}
           disabled={status.isFetching}
+          onClick={() => void queryClient.invalidateQueries({ queryKey: ["git", projectId] })}
         >
-          <RefreshCw
-            className={cn("size-3.5", status.isFetching ? "animate-spin" : "")}
-            aria-hidden="true"
-          />
+          <RefreshCw className={cn(status.isFetching && "animate-spin")} aria-hidden="true" />
         </Button>
       </div>
 
-      <p className="rounded-md border border-line bg-white/[0.02] px-2.5 py-1.5 text-2xs leading-4 text-ink-subtle">
-        Read-only fixed Git inspection: no pager, external diff, textconv, network, or repository
-        mutation.
-      </p>
+      <p className="text-ink-subtle">{t.readOnly}</p>
 
-      {status.data.truncated ? (
-        <p className="text-2xs text-warning" role="status">
-          Git status output was truncated.
+      {truncated ? (
+        <p className="text-warning" role="status">
+          {t.truncated}
         </p>
       ) : null}
 
       {entries.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-line px-3 py-5 text-center">
-          <p className="text-xs font-medium text-foreground">Working tree clean</p>
-          <p className="mt-1 text-2xs text-ink-subtle">
-            No staged, unstaged, untracked, or conflicted files.
-          </p>
-        </div>
+        <EmptyNote title={t.clean} detail={t.cleanDetail} />
       ) : (
-        <>
-          <div className="space-y-1" aria-label="Git changes">
-            {entries.map((entry) => {
-              const active = entry.path === selectedPath;
-              const variant = entry.untracked
-                ? "warning"
-                : entryCode(entry).includes("D")
-                  ? "danger"
-                  : "neutral";
+        <div
+          role="group"
+          aria-label={t.changes}
+          className="divide-y divide-line overflow-hidden rounded-lg border border-line"
+        >
+          {entries.map((entry) => {
+            const state = entryState(entry);
 
-              return (
-                <button
-                  key={`${entry.path}:${entry.originalPath ?? ""}`}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSelectedPath(entry.path)}
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors",
-                    active
-                      ? "border-line-strong bg-white/[0.06]"
-                      : "border-line bg-white/[0.02] hover:border-line-strong",
-                  )}
-                >
-                  <Badge variant={variant} className="shrink-0 font-mono">
-                    {entryCode(entry)}
-                  </Badge>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-mono text-2xs text-ink-muted">
-                      {entry.path}
-                    </span>
-                    {entry.originalPath ? (
-                      <span className="block truncate font-mono text-[0.65rem] text-ink-subtle">
-                        from {entry.originalPath}
-                      </span>
-                    ) : null}
+            return (
+              <button
+                key={`${entry.path}:${entry.originalPath ?? ""}`}
+                type="button"
+                aria-pressed={entry.path === selectedPath}
+                onClick={() => setSelectedPath(entry.path)}
+                className={cn(
+                  "flex w-full items-start gap-3 px-3 py-2 text-left transition-colors focus-visible:outline-offset-[-2px]",
+                  entry.path === selectedPath ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
+                )}
+              >
+                <span className="min-w-0 flex-1 font-mono text-xs leading-5">
+                  <span className="block truncate text-foreground" title={entry.path}>
+                    {entry.path}
                   </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {selectedEntry ? (
-            <div className="rounded-lg border border-line bg-white/[0.02]">
-              <div className="border-b border-line px-2.5 py-2">
-                <p className="truncate font-mono text-2xs text-foreground">{selectedEntry.path}</p>
-              </div>
-
-              {selectedEntry.untracked ? (
-                <p className="px-2.5 py-2 text-2xs text-ink-subtle">
-                  Untracked file — Git has no diff for it until it is staged.
-                </p>
-              ) : diff.isPending ? (
-                <p className="px-2.5 py-2 text-2xs text-ink-subtle">Loading diff…</p>
-              ) : diff.isError ? (
-                <p className="px-2.5 py-2 text-2xs text-danger" role="alert">
-                  {toErrorMessage(diff.error)}
-                </p>
-              ) : diff.data && (diff.data.worktreeDiff.trim() || diff.data.stagedDiff.trim()) ? (
-                <>
-                  {diff.data.worktreeDiff.trim() ? (
-                    <div>
-                      <p className="border-b border-line px-2.5 py-1.5 text-2xs font-medium uppercase tracking-[0.1em] text-ink-subtle">
-                        Working tree
-                      </p>
-                      <pre className="scrollbar-thin max-h-64 overflow-auto whitespace-pre-wrap break-words bg-[#0b0e13] p-2.5 font-mono text-[0.65rem] leading-4 text-ink-muted">
-                        {diff.data.worktreeDiff}
-                      </pre>
-                    </div>
+                  {entry.originalPath ? (
+                    <span className="block truncate text-ink-subtle">
+                      {t.renamedFrom(entry.originalPath)}
+                    </span>
                   ) : null}
-                  {diff.data.stagedDiff.trim() ? (
-                    <div>
-                      <p className="border-y border-line px-2.5 py-1.5 text-2xs font-medium uppercase tracking-[0.1em] text-ink-subtle">
-                        Staged
-                      </p>
-                      <pre className="scrollbar-thin max-h-64 overflow-auto whitespace-pre-wrap break-words bg-[#0b0e13] p-2.5 font-mono text-[0.65rem] leading-4 text-ink-muted">
-                        {diff.data.stagedDiff}
-                      </pre>
-                    </div>
-                  ) : null}
-                  {diff.data.truncated ? (
-                    <p className="border-t border-line px-2.5 py-1.5 text-2xs text-warning">
-                      Diff was truncated at 512 KiB.
-                    </p>
-                  ) : null}
-                </>
-              ) : (
-                <p className="px-2.5 py-2 text-2xs text-ink-subtle">
-                  No working-tree or staged diff for this path.
-                </p>
-              )}
-            </div>
-          ) : null}
-        </>
+                </span>
+                <span className={cn("shrink-0 text-xs leading-5", STATE_CLASS[state])}>
+                  {t.state[state]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       )}
+
+      {selectedEntry ? (
+        <section aria-label={selectedEntry.path} className="space-y-3">
+          {selectedEntry.untracked ? (
+            <p className="text-ink-subtle">{t.untracked}</p>
+          ) : diff.isPending ? (
+            <p className="text-ink-subtle">{t.loadingDiff}</p>
+          ) : diff.isError ? (
+            <p className="text-danger" role="alert">
+              {describeError(diff.error)}
+            </p>
+          ) : diff.data && (diff.data.worktreeDiff.trim() || diff.data.stagedDiff.trim()) ? (
+            <>
+              {diff.data.worktreeDiff.trim() ? (
+                <TextPreview label={t.worktree} content={diff.data.worktreeDiff} />
+              ) : null}
+              {diff.data.stagedDiff.trim() ? (
+                <TextPreview label={t.staged} content={diff.data.stagedDiff} />
+              ) : null}
+              {diff.data.truncated ? <p className="text-warning">{t.diffTruncated}</p> : null}
+            </>
+          ) : (
+            <p className="text-ink-subtle">{t.noDiff}</p>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

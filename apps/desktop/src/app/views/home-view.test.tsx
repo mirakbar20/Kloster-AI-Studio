@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeView } from "@/app/views/home-view";
@@ -74,8 +74,8 @@ describe("HomeView", () => {
     expect(
       await screen.findByRole("heading", { name: "New task in storefront-web", level: 1 }),
     ).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Describe a task"), "Fix the login form");
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.type(screen.getByLabelText("Task text"), "Fix the login form");
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     const state = useUIStore.getState();
     expect(state.view).toBe("chat");
@@ -108,7 +108,7 @@ describe("HomeView", () => {
     const waiting = await screen.findByRole("region", { name: "Waiting for you" });
     expect(waiting).toHaveTextContent("Validate the login form");
     expect(waiting).toHaveTextContent("1 decision needed");
-    const recent = screen.getByRole("region", { name: "Recent" });
+    const recent = screen.getByRole("region", { name: "Recent tasks" });
     expect(recent).toHaveTextContent("Explain the checkout");
     expect(recent).not.toHaveTextContent("Validate the login form");
 
@@ -122,9 +122,9 @@ describe("HomeView", () => {
   it("shows no empty lists for a project without chats", async () => {
     renderWithProviders(<HomeView />);
 
-    expect(await screen.findByLabelText("Describe a task")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Task text")).toBeInTheDocument();
     expect(screen.queryByText("Waiting for you")).not.toBeInTheDocument();
-    expect(screen.queryByText("Recent")).not.toBeInTheDocument();
+    expect(screen.queryByText("Recent tasks")).not.toBeInTheDocument();
   });
 
   it("shows three first steps without a project and opens the folder dialog", async () => {
@@ -134,9 +134,9 @@ describe("HomeView", () => {
 
     renderWithProviders(<HomeView />);
 
-    const steps = await screen.findByRole("list", { name: "First steps" });
+    const steps = await screen.findByRole("list", { name: "Setup steps" });
     expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.queryByLabelText("Describe a task")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Task text")).not.toBeInTheDocument();
 
     await user.click(within(steps).getByRole("button", { name: "Choose folder" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The folder is not readable");
@@ -149,24 +149,16 @@ describe("HomeView", () => {
     ).toBeInTheDocument();
   });
 
-  it("marks the model step done and otherwise leads to settings", async () => {
-    const user = userEvent.setup();
+  it("opens the model step only after a folder is chosen", async () => {
     mocks.listProjects.mockResolvedValue([]);
 
     renderWithProviders(<HomeView />);
 
-    await user.click(await screen.findByRole("button", { name: "Add a key" }));
-    expect(useUIStore.getState().view).toBe("settings");
-
-    useUIStore.getState().setSelectedModel({
-      provider: "openai",
-      model: "model-1",
-      displayName: "Model One",
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole("button", { name: "Add a key" })).not.toBeInTheDocument();
-    });
-    expect(screen.getByText("(done)")).toBeInTheDocument();
+    const steps = await screen.findByRole("list", { name: "Setup steps" });
+    const [folder, model] = within(steps).getAllByRole("listitem");
+    expect(folder).toHaveAttribute("aria-current", "step");
+    expect(model).not.toHaveAttribute("aria-current");
+    expect(within(model).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("says plainly that the browser preview cannot run tasks", () => {
@@ -177,7 +169,7 @@ describe("HomeView", () => {
     expect(
       screen.getByRole("heading", { name: "Kloster runs in the desktop app" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     expect(mocks.listProjects).not.toHaveBeenCalled();
   });
 });

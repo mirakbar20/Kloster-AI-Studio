@@ -80,11 +80,11 @@ describe("CommandPanel", () => {
 
     await screen.findByText(/No commands yet/);
     await user.click(screen.getByText("New command"));
-    await user.type(screen.getByLabelText("Command program"), "git");
-    await user.type(screen.getByLabelText("Command arguments"), "status\n--short");
-    await user.click(screen.getByRole("button", { name: "Propose command" }));
+    await user.type(screen.getByLabelText("Program"), "git");
+    await user.type(screen.getByLabelText("Arguments"), "status\n--short");
+    await user.click(screen.getByRole("button", { name: "Add command" }));
 
-    expect(await screen.findByRole("button", { name: "Approve & run" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Approve and run" })).toBeInTheDocument();
     expect(screen.getAllByText("git status --short").length).toBeGreaterThan(0);
 
     await waitFor(() => {
@@ -108,7 +108,7 @@ describe("CommandPanel", () => {
 
     renderWithProviders(<CommandPanel projectId="project-1" />);
 
-    const review = await screen.findByRole("group", { name: "Exact command to review" });
+    const review = await screen.findByRole("group", { name: "Command to check" });
     expect(
       within(review)
         .getAllByRole("listitem")

@@ -23,7 +23,10 @@ export async function readProjectAttachment(projectId: string, path: string): Pr
   });
 }
 
-export async function pickProjectFile(defaultPath?: string): Promise<string | null> {
+export async function pickProjectFile(
+  title: string,
+  defaultPath?: string,
+): Promise<string | null> {
   if (!isDesktopRuntime()) {
     throw new DesktopOnlyError();
   }
@@ -32,7 +35,7 @@ export async function pickProjectFile(defaultPath?: string): Promise<string | nu
   const selected = await open({
     directory: false,
     multiple: false,
-    title: "Attach a project file",
+    title,
     defaultPath,
   });
 

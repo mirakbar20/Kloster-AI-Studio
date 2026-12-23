@@ -226,7 +226,7 @@ describe("RightPanel durable awareness", () => {
     });
   });
 
-  it("shows a durable review notice instead of the misleading empty state and redirects to Agent", async () => {
+  it("shows a durable review notice instead of the misleading empty state and leads to the task", async () => {
     const user = userEvent.setup();
     const run = makeRun({ status: "awaiting_operation_results" });
     mocks.useActiveDurableRun.mockReturnValue(
@@ -244,22 +244,22 @@ describe("RightPanel durable awareness", () => {
 
     renderWithProviders(<RightPanel />);
 
-    const notice = screen.getByRole("region", { name: "Durable agent review" });
-    expect(notice).toHaveTextContent("Awaiting operation results");
+    const notice = screen.getByRole("region", { name: "Task needs you" });
+    expect(notice).toHaveTextContent("The task is paused");
     expect(notice).toHaveTextContent("Apply the requested change");
-    expect(within(notice).getByText("2 operations pending or active")).toBeInTheDocument();
-    expect(screen.queryByText("No pending changes")).not.toBeInTheDocument();
+    expect(within(notice).getByText("2 approved actions not finished")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing to review")).not.toBeInTheDocument();
 
-    const tabs = screen.getByRole("group", { name: "Workspace panel tabs" });
+    const tabs = screen.getByRole("group", { name: "Side panel sections" });
     expect(
-      within(tabs).getByRole("button", { name: /Changes\s*0/ }),
+      within(tabs).getByRole("button", { name: "Changes" }),
     ).toBeInTheDocument();
     expect(
       within(tabs).getByRole("button", { name: /Commands\s*2/ }),
     ).toBeInTheDocument();
-    expect(within(tabs).getByRole("button", { name: /Agent\s*2/ })).toBeInTheDocument();
+    expect(within(tabs).getByRole("button", { name: /Task\s*2/ })).toBeInTheDocument();
 
-    await user.click(within(notice).getByRole("button", { name: "Review in Agent" }));
+    await user.click(within(notice).getByRole("button", { name: "Open the task" }));
 
     expect(screen.getByTestId("durable-workflow-panel")).toHaveTextContent(
       "Workflow for chat-1",
@@ -296,9 +296,9 @@ describe("RightPanel durable awareness", () => {
 
     renderWithProviders(<RightPanel />);
 
-    expect(screen.getByRole("region", { name: "Durable agent review" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Task needs you" })).toBeInTheDocument();
     expect(screen.getByText("src/main.ts")).toBeInTheDocument();
-    expect(screen.getByText("1 pending change")).toBeInTheDocument();
+    expect(screen.getByText("1 change waiting")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Changes\s*2/ }),
     ).toBeInTheDocument();
@@ -307,15 +307,15 @@ describe("RightPanel durable awareness", () => {
   it("shows the legacy empty state when there is no durable attention", () => {
     renderWithProviders(<RightPanel />);
 
-    expect(screen.getByText("No pending changes")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Durable agent review" })).not.toBeInTheDocument();
-    const tabs = screen.getByRole("group", { name: "Workspace panel tabs" });
-    expect(within(tabs).getByRole("button", { name: /Changes\s*0/ })).toBeInTheDocument();
+    expect(screen.getByText("Nothing to review")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Task needs you" })).not.toBeInTheDocument();
+    const tabs = screen.getByRole("group", { name: "Side panel sections" });
+    expect(within(tabs).getByRole("button", { name: "Changes" })).toBeInTheDocument();
     expect(within(tabs).getByRole("button", { name: /Commands/ })).toBeInTheDocument();
-    expect(within(tabs).getByRole("button", { name: /Agent/ })).toBeInTheDocument();
+    expect(within(tabs).getByRole("button", { name: "Task" })).toBeInTheDocument();
   });
 
-  it("shows durable review above the legacy command panel and redirects to Agent", async () => {
+  it("shows durable review above the legacy command panel and leads to the task", async () => {
     const user = userEvent.setup();
     useUIStore.setState({ rightPanelTab: "commands" });
     mocks.useActiveDurableRun.mockReturnValue(
@@ -328,18 +328,18 @@ describe("RightPanel durable awareness", () => {
 
     renderWithProviders(<RightPanel />);
 
-    const notice = screen.getByRole("region", { name: "Durable agent review" });
-    expect(notice).toHaveTextContent("Awaiting approval");
-    expect(within(notice).getByText("2 approvals pending")).toBeInTheDocument();
+    const notice = screen.getByRole("region", { name: "Task needs you" });
+    expect(notice).toHaveTextContent("The task waits for your decision");
+    expect(within(notice).getByText("2 decisions waiting")).toBeInTheDocument();
     expect(screen.getByTestId("legacy-command-panel")).toHaveTextContent(
       "Legacy commands for project-1",
     );
 
-    await user.click(within(notice).getByRole("button", { name: "Review in Agent" }));
+    await user.click(within(notice).getByRole("button", { name: "Open the task" }));
     expect(screen.getByTestId("durable-workflow-panel")).toBeInTheDocument();
   });
 
-  it("shows project-wide attention on the Agent tab while scoping Changes and Commands to the active chat", () => {
+  it("shows project-wide attention on the Task tab while scoping Changes and Commands to the active chat", () => {
     mocks.useActiveDurableRun.mockReturnValue(
       makeActiveDurable({
         attention: [
@@ -362,17 +362,17 @@ describe("RightPanel durable awareness", () => {
 
     renderWithProviders(<RightPanel />);
 
-    const tabs = screen.getByRole("group", { name: "Workspace panel tabs" });
-    expect(within(tabs).getByRole("button", { name: /Agent\s*4/ })).toBeInTheDocument();
+    const tabs = screen.getByRole("group", { name: "Side panel sections" });
+    expect(within(tabs).getByRole("button", { name: /Task\s*4/ })).toBeInTheDocument();
     expect(
       within(tabs).getByRole("button", { name: /Changes\s*1/ }),
     ).toBeInTheDocument();
     expect(
       within(tabs).getByRole("button", { name: /Commands\s*1/ }),
     ).toBeInTheDocument();
-    const notice = screen.getByRole("region", { name: "Durable agent review" });
-    expect(within(notice).getByText("1 approval pending")).toBeInTheDocument();
-    expect(within(notice).queryByText("2 approvals pending")).not.toBeInTheDocument();
+    const notice = screen.getByRole("region", { name: "Task needs you" });
+    expect(within(notice).getByText("1 decision waiting")).toBeInTheDocument();
+    expect(within(notice).queryByText("2 decisions waiting")).not.toBeInTheDocument();
   });
 
   it("appends completed resume summaries and invalidates durable workflow state", async () => {

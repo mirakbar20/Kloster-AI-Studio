@@ -1,14 +1,14 @@
-import { ArrowUp, FileText, Info, Loader2, Paperclip, Square, X } from "lucide-react";
+import { FileText, Loader2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ModeCards, ModeTabs } from "@/components/chat/mode-choice";
 import { ModelSelector } from "@/components/chat/model-selector";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useAutoResizeTextarea } from "@/hooks/use-auto-resize-textarea";
-import { cn, shortcutLabel } from "@/lib/utils";
+import { useT } from "@/i18n";
+import { describeError } from "@/i18n/errors";
 import { isSensitivePath } from "@/lib/sensitive-files";
-import { WORKSPACE_MODES } from "@/lib/workspace-config";
+import { cn } from "@/lib/utils";
 import { pickProjectFile, readProjectAttachment } from "@/services/files";
-import { toErrorMessage } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
 import type { MessageAttachment } from "@/types/message";
 
@@ -42,12 +42,13 @@ export function Composer({
   projectRootPath = null,
   onSubmit,
   isGenerating = false,
-  stopLabel = "Stop generation",
+  stopLabel,
   onStop,
   disabled = false,
   hint,
   initialDraft = null,
 }: ComposerProps) {
+  const t = useT();
   const [value, setValue] = useState(initialDraft?.content ?? "");
   const [attachments, setAttachments] = useState<MessageAttachment[]>(
     initialDraft?.attachments ?? [],
@@ -70,16 +71,8 @@ export function Composer({
     !isGenerating &&
     !disabled &&
     !submitting &&
-    (mode === "ask" || mode === "agent" || mode === "edit") &&
     selectedModel !== null &&
     (value.trim().length > 0 || attachments.length > 0);
-
-  const modeOptions = WORKSPACE_MODES.map((definition) => ({
-    value: definition.id,
-    label: definition.label,
-    icon: definition.icon,
-    hint: `${definition.summary} (${definition.permission})`,
-  }));
 
   const submit = async () => {
     if (!canSend || !onSubmit) {
@@ -123,31 +116,34 @@ export function Composer({
     setAttachmentError(null);
 
     try {
-      const path = await pickProjectFile(projectRootPath ?? undefined);
+      const path = await pickProjectFile(
+        t.composer.chooseFileTitle,
+        projectRootPath ?? undefined,
+      );
 
       if (!path) {
         return;
       }
 
       if (isSensitivePath(path)) {
-        setAttachmentError("Sensitive files such as .env and private keys cannot be attached.");
+        setAttachmentError(t.composer.sensitiveFile);
         return;
       }
 
       const preview = await readProjectAttachment(projectId, path);
 
       if (preview.isBinary || preview.content === null) {
-        setAttachmentError("Binary files cannot be attached as text.");
+        setAttachmentError(t.composer.binaryFile);
         return;
       }
 
       if (attachments.some((attachment) => attachment.relativePath === preview.relativePath)) {
-        setAttachmentError("That file is already attached.");
+        setAttachmentError(t.composer.sameFile);
         return;
       }
 
       if (attachments.length >= 4) {
-        setAttachmentError("You can attach at most 4 project files.");
+        setAttachmentError(t.composer.tooManyFiles);
         return;
       }
 
@@ -162,63 +158,47 @@ export function Composer({
         },
       ]);
     } catch (attachError) {
-      setAttachmentError(toErrorMessage(attachError));
+      setAttachmentError(describeError(attachError));
     } finally {
       setAttaching(false);
     }
   };
 
-  const sendTitle = !onSubmit
-    ? "Sending works in the desktop app"
+  const blocker = !onSubmit
+    ? t.composer.needsApp
     : !projectId
-      ? "Open a project first"
+      ? t.composer.needsProject
       : selectedModel === null
-        ? "Select a connected model"
-        : mode === "agent"
-          ? `Run agent · stage changes (${shortcutLabel("Enter")})`
-          : mode === "edit"
-            ? `Stage edits (${shortcutLabel("Enter")})`
-            : `Send message (${shortcutLabel("Enter")})`;
-
-  const notice = !onSubmit
-    ? "Sending works in the desktop app. This preview does not simulate conversations."
-    : !projectId
-      ? "Open a project to send messages."
-      : selectedModel === null
-        ? "Select a connected model to send. Configure providers in settings."
-        : mode === "agent"
-          ? "Agent mode plans and reads your project, stages proposed file changes, and waits for your approval. Nothing is written automatically."
-          : mode === "edit"
-            ? "Edit mode stages proposed file changes for review. Nothing is written until you accept the diff."
-            : isGenerating
-              ? "Generating… stop at any time. The response is saved locally when it finishes."
-              : "Enter to send · Shift+Enter for newline. Attached files stay read-only and are validated in Rust.";
+        ? t.composer.needsModel
+        : null;
 
   return (
     <div className={cn("mx-auto w-full max-w-3xl", className)}>
       <form
-        aria-label="Task composer"
+        aria-label={t.composer.form}
         onSubmit={(event: FormEvent<HTMLFormElement>) => {
           event.preventDefault();
           void submit();
         }}
         className={cn(
-          "relative overflow-hidden rounded-xl border bg-surface/80 shadow-composer backdrop-blur transition-[border-color,box-shadow] focus-within:border-ring/40 focus-within:ring-1 focus-within:ring-ring/15",
-          variant === "hero" ? "border-line-strong" : "border-line",
+          "overflow-hidden rounded-xl border border-line-strong bg-surface transition-[border-color,box-shadow] focus-within:border-ring/40 focus-within:ring-1 focus-within:ring-ring/15",
+          variant === "thread" && "shadow-composer",
         )}
       >
         {attachments.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 border-b border-line px-3 py-2">
+          <ul className="flex flex-wrap gap-2 px-3 pt-3">
             {attachments.map((attachment) => (
-              <span
+              <li
                 key={attachment.relativePath}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-white/[0.04] px-2 py-1 text-2xs text-ink-muted"
+                className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-white/[0.04] py-1 pl-2.5 pr-1 text-[0.8125rem] text-ink-muted"
               >
-                <FileText className="size-3 shrink-0 text-ink-subtle" aria-hidden="true" />
+                <FileText className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
                 <span className="truncate" title={attachment.relativePath}>
                   {attachment.relativePath}
                 </span>
-                {attachment.truncated ? <span className="text-warning">truncated</span> : null}
+                {attachment.truncated ? (
+                  <span className="shrink-0 text-warning">{t.composer.partOfFile}</span>
+                ) : null}
                 <button
                   type="button"
                   onClick={() =>
@@ -228,23 +208,23 @@ export function Composer({
                       ),
                     )
                   }
-                  aria-label={`Remove ${attachment.name}`}
-                  className="rounded p-0.5 text-ink-subtle transition-colors hover:bg-white/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60"
+                  aria-label={t.composer.removeFile(attachment.name)}
+                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-white/[0.06] hover:text-foreground"
                 >
-                  <X className="size-3" aria-hidden="true" />
+                  <X className="size-3.5" aria-hidden="true" />
                 </button>
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : null}
 
         <label htmlFor={inputId} className="sr-only">
-          Describe a task
+          {t.composer.taskText}
         </label>
         <textarea
           ref={textareaRef}
           id={inputId}
-          rows={2}
+          rows={variant === "hero" ? 3 : 2}
           value={value}
           autoFocus={autoFocus}
           onChange={(event) => {
@@ -252,68 +232,38 @@ export function Composer({
             setValue(event.target.value);
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Describe a task, ask about your code, or paste an error…"
-          className="scrollbar-thin block min-h-[72px] w-full resize-none border-0 bg-transparent px-4 py-3.5 text-[0.9375rem] leading-6 text-foreground placeholder:text-ink-subtle focus:outline-none"
+          placeholder={
+            variant === "hero" ? t.composer.placeholder : t.composer.replyPlaceholder
+          }
+          className={cn(
+            "scrollbar-thin block w-full resize-none border-0 bg-transparent px-4 text-[0.9375rem] leading-6 text-foreground placeholder:text-ink-subtle focus:outline-none",
+            variant === "hero" ? "min-h-[104px] py-4" : "min-h-[72px] py-3",
+          )}
         />
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-line/70 px-2.5 py-2">
-          <SegmentedControl
-            options={modeOptions}
-            value={mode}
-            onChange={setMode}
-            ariaLabel="Working mode"
-          />
-
-          <div className="ml-auto flex items-center gap-0.5">
+        <div className="space-y-3 px-3 pb-3">
+          {variant === "hero" ? <ModeCards value={mode} onChange={setMode} /> : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {variant === "thread" ? <ModeTabs value={mode} onChange={setMode} /> : null}
             <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Attach a project file"
-              title={
-                canAttach
-                  ? "Attach a text file from this project"
-                  : "Attaching files is not available right now"
-              }
+              variant={variant === "hero" ? "secondary" : "ghost"}
               disabled={!canAttach || attaching}
-              onClick={() => {
-                void handleAttach();
-              }}
+              title={canAttach ? undefined : t.composer.addFileUnavailable}
+              onClick={() => void handleAttach()}
+              className="px-3"
             >
-              {attaching ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Paperclip className="size-3.5" aria-hidden="true" />
-              )}
+              {attaching ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+              {t.composer.addFile}
             </Button>
-
-            <ModelSelector />
-
+            <ModelSelector variant={variant === "hero" ? "secondary" : "ghost"} />
             {isGenerating ? (
-              <Button
-                type="button"
-                size="icon"
-                aria-label={stopLabel}
-                title={stopLabel}
-                onClick={onStop}
-                className="ml-1 size-8 rounded-full"
-              >
-                <Square className="size-3.5" aria-hidden="true" />
+              <Button type="button" className="ml-auto" onClick={onStop}>
+                {stopLabel ?? t.composer.stopAnswer}
               </Button>
             ) : (
-              <Button
-                type="submit"
-                variant="primary"
-                size="icon"
-                aria-label="Send message"
-                disabled={!canSend}
-                title={sendTitle}
-                className="ml-1 size-8 rounded-full"
-              >
-                {submitting ? (
-                  <Loader2 className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <ArrowUp className="size-4" aria-hidden="true" />
-                )}
+              <Button type="submit" variant="primary" className="ml-auto" disabled={!canSend}>
+                {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+                {t.composer.send}
               </Button>
             )}
           </div>
@@ -321,24 +271,26 @@ export function Composer({
       </form>
 
       {attachmentError ? (
-        <p className="mt-2 px-1 text-2xs text-danger" role="alert">
+        <p className="mt-2 px-1 text-[0.8125rem] leading-5 text-danger" role="alert">
           {attachmentError}
         </p>
       ) : null}
 
-      <div className="mt-2 flex items-start gap-2 px-1 text-2xs leading-5 text-ink-subtle">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        <p>
-          {hint ?? notice}{" "}
-          <button
-            type="button"
-            onClick={() => setView("settings")}
-            className="text-ink-muted underline decoration-line-strong underline-offset-2 transition-colors hover:text-foreground"
-          >
-            Provider settings
-          </button>
-        </p>
-      </div>
+      <p className="mt-2 px-1 text-xs leading-5 text-ink-subtle">
+        {hint ?? blocker ?? t.composer.enterHint}
+        {onSubmit && projectId && selectedModel === null ? (
+          <>
+            {" "}
+            <button
+              type="button"
+              onClick={() => setView("settings")}
+              className="rounded-sm text-foreground underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-foreground"
+            >
+              {t.composer.openSettings}
+            </button>
+          </>
+        ) : null}
+      </p>
     </div>
   );
 }

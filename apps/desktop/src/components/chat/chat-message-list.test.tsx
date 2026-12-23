@@ -42,7 +42,7 @@ describe("ChatMessageList", () => {
     expect(text.indexOf("Run block")).toBeLessThan(text.indexOf("Answer"));
   });
 
-  it("offers Retry only on the latest answer that did not finish", () => {
+  it("offers another try only on the latest answer that did not finish", () => {
     const failed = { role: "assistant", status: "error", error: "Provider failed" } as const;
 
     render(
@@ -59,7 +59,7 @@ describe("ChatMessageList", () => {
     );
 
     expect(screen.getAllByText("Provider failed")).toHaveLength(2);
-    expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(1);
   });
 
   it("offers to continue only the latest answer that hit its length limit", async () => {
@@ -80,7 +80,7 @@ describe("ChatMessageList", () => {
     );
 
     expect(screen.getAllByText(/reached its length limit/)).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Continue the answer" }));
     expect(onContinue).toHaveBeenCalledTimes(1);
   });

@@ -116,7 +116,7 @@ describe("ProjectsView", () => {
     renderWithProviders(<ProjectsView />);
 
     expect(
-      await screen.findByRole("button", { name: "Open project Demo" }, { timeout: 3_000 }),
+      await screen.findByRole("button", { name: /^Demo/ }, { timeout: 3_000 }),
     ).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "README.md" })).toBeInTheDocument();
 
@@ -124,7 +124,7 @@ describe("ProjectsView", () => {
 
     expect(await screen.findByText("hello world")).toBeInTheDocument();
     expect(mocks.readFilePreview).toHaveBeenCalledWith("project-1", "README.md");
-    expect(screen.getAllByText("Scoped access").length).toBeGreaterThan(0);
+    expect(screen.getByText("view only")).toBeInTheDocument();
   });
 
   it("registers a project chosen in the folder picker", async () => {
@@ -143,13 +143,13 @@ describe("ProjectsView", () => {
 
     renderWithProviders(<ProjectsView />);
 
-    await user.click(await screen.findByRole("button", { name: "Open folder" }));
+    await user.click(await screen.findByRole("button", { name: "Open a folder" }));
 
     await waitFor(() => {
       expect(mocks.addProject).toHaveBeenCalledTimes(1);
     });
     expect(
-      await screen.findByRole("button", { name: "Open project New project" }, { timeout: 3_000 }),
+      await screen.findByRole("button", { name: /^New project/ }, { timeout: 3_000 }),
     ).toBeInTheDocument();
   });
 
@@ -159,7 +159,7 @@ describe("ProjectsView", () => {
 
     renderWithProviders(<ProjectsView />);
 
-    await user.click(await screen.findByRole("button", { name: "Open folder" }));
+    await user.click(await screen.findByRole("button", { name: "Open a folder" }));
 
     await waitFor(() => {
       expect(mocks.addProject).toHaveBeenCalledTimes(1);
@@ -173,18 +173,18 @@ describe("ProjectsView", () => {
     renderWithProviders(<ProjectsView />);
 
     expect(
-      await screen.findByText(/Folder grants use the native Tauri shell/i),
+      await screen.findByText("Projects open in the desktop app"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open folder" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Open a folder" })).toBeDisabled();
   });
 
   it("renders the empty project state for a fresh workspace", async () => {
     mocks.listProjects.mockResolvedValue([]);
     renderWithProviders(<ProjectsView />);
 
-    expect(await screen.findByText("Your projects live on your machine")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open folder" })).toBeEnabled();
-    expect(screen.queryByRole("heading", { name: "Registry" })).not.toBeInTheDocument();
+    expect(await screen.findByText("No projects yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open a folder" })).toBeEnabled();
+    expect(screen.queryByRole("list", { name: "Your projects" })).not.toBeInTheDocument();
   });
 
   it("renders a retryable registry error", async () => {
@@ -192,7 +192,7 @@ describe("ProjectsView", () => {
     renderWithProviders(<ProjectsView />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Project registry unavailable");
-    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
 
     await waitFor(() => {
       expect(mocks.listProjects).toHaveBeenCalledTimes(2);

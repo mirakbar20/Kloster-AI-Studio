@@ -1,15 +1,14 @@
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  describeFileExecutionResult,
-  formatErrorSummary,
-  normalized,
-  RUNNING_EXECUTION_STATES,
-} from "@/components/durable/workflow-state";
+import { recordedProblem } from "@/components/durable/item-state";
+import { normalized, RUNNING_EXECUTION_STATES } from "@/components/durable/workflow-state";
 import {
   invalidateDurableWorkflow,
   type DurableWorkflowInvalidation,
 } from "@/hooks/use-durable-workflow";
+import { getMessages } from "@/i18n";
+import { describeError, describeRecordedError } from "@/i18n/errors";
+import { labelFor } from "@/i18n/label";
 import {
   acknowledgeDurableCommandUnknown,
   approveDurableCommand,
@@ -23,11 +22,11 @@ import {
   rejectDurableOperation,
   verifyDurableCommandUnknown,
 } from "@/services/durable-agent";
-import { toErrorMessage } from "@/services/tauri";
 import type {
   DurableAgentRun,
   DurableCommandDetail,
   DurableCommandVerificationOutcome,
+  DurableOperationExecutionResult,
 } from "@/types/durable-agent";
 
 export type FileOperationAction = "approve" | "reject" | "execute" | "reconcile" | "cancel";
@@ -77,7 +76,7 @@ function useNativeAction(run: RunScope) {
       });
       return !outcome.error;
     } catch (failure) {
-      setError(toErrorMessage(failure));
+      setError(describeError(failure));
       return false;
     } finally {
       inFlight.current = false;
@@ -88,6 +87,21 @@ function useNativeAction(run: RunScope) {
   return { busy, error, notice, reset, start };
 }
 
+function describeFileExecution(result: DurableOperationExecutionResult): ActionOutcome {
+  const { notices } = getMessages().run;
+
+  switch (result.outcome) {
+    case "unknown":
+      return { error: notices.fileUnknown };
+    case "failed":
+      return {
+        error: describeRecordedError(result.errorCode, result.error) ?? notices.fileFailed,
+      };
+    default:
+      return { notice: result.applied ? notices.fileApplied : notices.fileNotApplied };
+  }
+}
+
 async function runFileOperationAction(
   action: FileOperationAction,
   { id, runVersion }: DecisionTarget,
@@ -95,34 +109,29 @@ async function runFileOperationAction(
   switch (action) {
     case "approve":
       await approveDurableOperation(id, runVersion);
-      return {
-        notice: "Approved. The file has not been changed yet — execute the operation to apply it.",
-      };
+      return { notice: getMessages().run.notices.fileApproved };
     case "reject":
       await rejectDurableOperation(id, runVersion);
-      return { notice: "Rejected. The operation will not be applied." };
+      return { notice: getMessages().run.notices.fileRejected };
     case "cancel": {
       const detail = await cancelDurableOperation(id, runVersion);
       return {
         notice:
           normalized(detail.summary.decisionState) === "cancelled"
-            ? "Operation cancelled. The file will not be changed."
-            : "Cancellation requested.",
+            ? getMessages().run.notices.fileCancelled
+            : getMessages().run.notices.stopRequested,
       };
     }
     case "execute":
-      return describeFileExecutionResult(await executeDurableOperation(id, runVersion));
+      return describeFileExecution(await executeDurableOperation(id, runVersion));
     case "reconcile":
-      return describeFileExecutionResult(await reconcileUnknownFileOperation(id, runVersion));
+      return describeFileExecution(await reconcileUnknownFileOperation(id, runVersion));
   }
 }
 
-function commandError(detail: DurableCommandDetail): string | null {
-  return formatErrorSummary(detail.summary.errorCode, detail.summary.errorMessage);
-}
-
 function describeCommandExecution(detail: DurableCommandDetail): ActionOutcome {
-  const error = commandError(detail);
+  const { notices } = getMessages().run;
+  const error = recordedProblem(detail.summary);
 
   if (error) {
     return { error };
@@ -130,24 +139,23 @@ function describeCommandExecution(detail: DurableCommandDetail): ActionOutcome {
 
   switch (normalized(detail.summary.executionState)) {
     case "succeeded":
-      return { notice: "Command completed." };
+      return { notice: notices.commandDone };
     case "failed":
-      return { error: "The command failed." };
+      return { error: notices.commandFailed };
     case "unknown":
-      return { notice: "Command execution outcome is unknown. Review the warning below." };
+      return { notice: notices.commandUnknown };
     default:
-      return { notice: "Execution requested. The command may still be running." };
+      return { notice: notices.commandStarted };
   }
 }
 
 function describeCommandCancellation(detail: DurableCommandDetail): ActionOutcome {
+  const { notices } = getMessages().run;
   const decisionState = normalized(detail.summary.decisionState);
   const executionState = normalized(detail.summary.executionState);
 
   if (executionState === "unknown") {
-    return {
-      error: "Cancellation requested, but the command outcome is unknown; verify it below.",
-    };
+    return { error: notices.commandStopUnknown };
   }
 
   if (
@@ -155,15 +163,15 @@ function describeCommandCancellation(detail: DurableCommandDetail): ActionOutcom
     executionState === "cancelled" ||
     executionState === "not_required"
   ) {
-    return { notice: "Command cancelled." };
+    return { notice: notices.commandCancelled };
   }
 
   if (executionState !== null && RUNNING_EXECUTION_STATES.has(executionState)) {
-    return { notice: "Cancellation requested. The command is still running." };
+    return { notice: notices.commandStillRunning };
   }
 
-  const error = commandError(detail);
-  return error ? { error } : { notice: "Cancellation requested." };
+  const error = recordedProblem(detail.summary);
+  return error ? { error } : { notice: notices.stopRequested };
 }
 
 async function runCommandAction(
@@ -173,20 +181,17 @@ async function runCommandAction(
   switch (action) {
     case "approve":
       await approveDurableCommand(id, runVersion);
-      return { notice: "Approved. The command has not been executed." };
+      return { notice: getMessages().run.notices.commandApproved };
     case "reject":
       await rejectDurableCommand(id, runVersion);
-      return { notice: "Rejected. The command will not be executed." };
+      return { notice: getMessages().run.notices.commandRejected };
     case "execute":
       return describeCommandExecution(await executeDurableCommand(id, runVersion));
     case "cancel":
       return describeCommandCancellation(await cancelDurableCommand(id, runVersion));
-    case "acknowledge": {
-      const error = commandError(await acknowledgeDurableCommandUnknown(id, runVersion));
-      return error
-        ? { error }
-        : { notice: "Unknown outcome acknowledged. Record verification to unblock the run." };
-    }
+    case "acknowledge":
+      await acknowledgeDurableCommandUnknown(id, runVersion);
+      return { notice: getMessages().run.notices.commandAcknowledged };
   }
 }
 
@@ -219,19 +224,15 @@ export function useCommandActions(run: RunScope) {
           outcome,
           note,
         );
-        const error = commandError(detail);
-
-        if (error) {
-          return { error };
-        }
-
         const recorded = normalized(detail.summary.verificationOutcome) ?? outcome;
+        const { run, workflow } = getMessages();
+        const label = labelFor(workflow.unknown.outcomes, recorded);
 
         return {
           notice:
             recorded === "completed" || recorded === "not_applied"
-              ? `Verification recorded as ${recorded}. This is your attestation, not an observed exit code.`
-              : `Verification recorded as ${recorded}. The run stays blocked until this is resolved.`,
+              ? run.notices.outcomeRecorded(label)
+              : run.notices.outcomeBlocks(label),
         };
       }),
   };

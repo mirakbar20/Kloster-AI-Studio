@@ -1,7 +1,10 @@
-import { Activity, ListChecks } from "lucide-react";
 import { useId } from "react";
-import { Badge } from "@/components/ui/badge";
+import { describeTimelineItem } from "@/components/durable/timeline-text";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/i18n";
+import { formatClock, formatNumber } from "@/i18n/format";
+import { labelFor } from "@/i18n/label";
+import { cn } from "@/lib/utils";
 import type {
   DurableAgentRun,
   DurableRunTimeline,
@@ -12,21 +15,13 @@ import type {
 const MAX_ACTIVITY_ITEMS = 100;
 const MAX_DETAIL_CHARS = 280;
 
-function activityStatusVariant(
-  status: TimelineItem["status"],
-): "neutral" | "success" | "warning" | "danger" {
-  switch (status) {
-    case "ok":
-      return "success";
-    case "warning":
-    case "pending":
-      return "warning";
-    case "error":
-      return "danger";
-    default:
-      return "neutral";
-  }
-}
+const MARK_CLASS: Record<TimelineItem["status"], string> = {
+  ok: "text-success",
+  warning: "text-warning",
+  pending: "text-warning",
+  error: "text-danger",
+  info: "text-ink-subtle",
+};
 
 function planStepsFromUnknown(plan: unknown): string[] {
   if (!Array.isArray(plan)) {
@@ -36,28 +31,17 @@ function planStepsFromUnknown(plan: unknown): string[] {
   return plan.filter((step): step is string => typeof step === "string" && step.trim().length > 0);
 }
 
-function selectRecordedPlan(
-  timeline: DurableRunTimeline | null,
-  run: DurableAgentRun,
-): { steps: string[]; revision: PlanRevision | null } {
-  const revisions = timeline?.planRevisions ?? [];
-  const latest = revisions.reduce<PlanRevision | null>(
+function recordedPlan(timeline: DurableRunTimeline | null, run: DurableAgentRun): string[] {
+  const latest = (timeline?.planRevisions ?? []).reduce<PlanRevision | null>(
     (current, revision) => (!current || revision.seq >= current.seq ? revision : current),
     null,
   );
-  const latestSteps = latest?.steps.filter((step) => step.trim().length > 0) ?? [];
 
-  if (latest && latestSteps.length > 0) {
-    return { steps: latestSteps, revision: latest };
-  }
-
-  const timelinePlan = (timeline?.plan ?? []).filter((step) => step.trim().length > 0);
-
-  if (timelinePlan.length > 0) {
-    return { steps: timelinePlan, revision: null };
-  }
-
-  return { steps: planStepsFromUnknown(run.plan), revision: null };
+  return (
+    [latest?.steps, timeline?.plan, run.plan].map(planStepsFromUnknown).find(
+      (steps) => steps.length > 0,
+    ) ?? []
+  );
 }
 
 function boundDetail(detail: string | null): string | null {
@@ -70,28 +54,15 @@ function boundDetail(detail: string | null): string | null {
   return compact.length > MAX_DETAIL_CHARS ? `${compact.slice(0, MAX_DETAIL_CHARS)}…` : compact;
 }
 
-function formatItemTime(timestamp: number): string {
-  const date = new Date(timestamp);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  return date.toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
-
 function safeIsoTimestamp(timestamp: number): string | undefined {
   const date = new Date(timestamp);
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 function usage(used: number, limit: number | undefined): string {
-  const formatted = used.toLocaleString("en-US");
-  return limit === undefined ? formatted : `${formatted} / ${limit.toLocaleString("en-US")}`;
+  return limit === undefined
+    ? formatNumber(used)
+    : `${formatNumber(used)} / ${formatNumber(limit)}`;
 }
 
 interface RunDetailsProps {
@@ -101,56 +72,55 @@ interface RunDetailsProps {
   onOpenWorkflow?: () => void;
 }
 
-/** Plan, activity, budgets, and raw state. Useful to inspect a run, not needed to decide on it. */
+/** Plan, history and limits. Useful to look into a task, not needed to decide on it. */
 export function RunDetails({ id, run, timeline, onOpenWorkflow }: RunDetailsProps) {
+  const { composer, run: t } = useT();
   const planHeadingId = useId();
   const activityHeadingId = useId();
+  const summaryHeadingId = useId();
   const limits = timeline?.limits ?? run.loopLimits;
-  const { steps, revision } = selectRecordedPlan(timeline, run);
+  const steps = recordedPlan(timeline, run);
   const activity = (timeline?.activity ?? []).slice(-MAX_ACTIVITY_ITEMS);
   const reportedSummary =
     timeline?.completion?.reportedSummary?.trim() || (run.summary ?? "").trim() || null;
+  const modes: Record<string, { name: string }> = composer.modes;
   const facts = [
-    { label: "Task", value: run.goal },
-    { label: "Status", value: run.status, mono: true },
-    { label: "Mode", value: run.mode },
-    { label: "Run version", value: String(run.runVersion) },
-    { label: "Steps", value: usage(run.stepsUsed, limits?.maxSteps) },
-    { label: "Tool calls", value: usage(run.toolCallsUsed, limits?.maxToolCalls) },
-    {
-      label: "Context limit",
-      value: limits
-        ? `${limits.maxContextChars.toLocaleString("en-US")} characters`
-        : "Not reported",
-    },
+    [t.facts.task, run.goal],
+    [t.facts.status, labelFor(t.status, run.status)],
+    [t.facts.mode, modes[run.mode]?.name ?? run.mode],
+    [t.facts.steps, usage(run.stepsUsed, limits?.maxSteps)],
+    [t.facts.actions, usage(run.toolCallsUsed, limits?.maxToolCalls)],
+    [
+      t.facts.context,
+      limits ? t.facts.contextValue(formatNumber(limits.maxContextChars)) : t.facts.contextUnknown,
+    ],
   ];
 
   return (
-    <div id={id} className="space-y-5 rounded-xl border border-line px-4 py-4 text-xs leading-5">
+    <div
+      id={id}
+      className="space-y-5 rounded-xl border border-line px-4 py-4 text-[0.8125rem] leading-5"
+    >
       <dl
-        aria-label="Run facts"
-        className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-ink-muted"
+        aria-label={t.facts.label}
+        className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1"
       >
-        {facts.map((fact) => (
-          <div key={fact.label} className="contents">
-            <dt className="text-ink-subtle">{fact.label}</dt>
-            <dd className={fact.mono ? "break-words font-mono" : "break-words"}>{fact.value}</dd>
+        {facts.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-ink-subtle">{label}</dt>
+            <dd className="break-words text-ink-muted">{value}</dd>
           </div>
         ))}
       </dl>
 
       {steps.length > 0 ? (
         <section aria-labelledby={planHeadingId}>
-          <h3 id={planHeadingId} className="flex items-center gap-1.5 font-medium text-foreground">
-            <ListChecks className="size-3.5 text-ink-subtle" aria-hidden="true" />
-            Recorded plan
+          <h3 id={planHeadingId} className="font-medium text-foreground">
+            {t.plan}
           </h3>
-          <p className="mt-0.5 text-ink-subtle">
-            For reference only. It does not track per-step completion.
-            {revision ? ` Plan revision ${revision.seq}.` : ""}
-          </p>
+          <p className="mt-0.5 text-ink-subtle">{t.planNote}</p>
           <ol
-            aria-label="Recorded plan steps"
+            aria-labelledby={planHeadingId}
             className="mt-2 list-decimal space-y-1 pl-5 text-ink-muted marker:text-ink-subtle"
           >
             {steps.map((step, index) => (
@@ -164,24 +134,23 @@ export function RunDetails({ id, run, timeline, onOpenWorkflow }: RunDetailsProp
 
       {activity.length > 0 ? (
         <section aria-labelledby={activityHeadingId}>
-          <h3
-            id={activityHeadingId}
-            className="flex items-center gap-1.5 font-medium text-foreground"
-          >
-            <Activity className="size-3.5 text-ink-subtle" aria-hidden="true" />
-            Activity
+          <h3 id={activityHeadingId} className="font-medium text-foreground">
+            {t.activity}
           </h3>
-          <ol aria-label="Run activity" className="mt-1 divide-y divide-line/60">
+          <ol aria-labelledby={activityHeadingId} className="mt-1 divide-y divide-line/60">
             {activity.map((item) => {
-              const detail = boundDetail(item.detail);
+              const text = describeTimelineItem(item);
+              const detail = boundDetail(text.detail);
 
               return (
                 <li key={item.id} className="flex items-start gap-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="break-words text-ink-muted">{item.title}</span>
-                      <Badge variant={activityStatusVariant(item.status)}>{item.status}</Badge>
-                    </div>
+                    <p className="break-words text-ink-muted">
+                      {text.title}{" "}
+                      <span className={cn("ml-2", MARK_CLASS[item.status])}>
+                        {labelFor(t.mark, item.status)}
+                      </span>
+                    </p>
                     {detail ? (
                       <p className="line-clamp-3 break-words text-ink-subtle">{detail}</p>
                     ) : null}
@@ -190,7 +159,7 @@ export function RunDetails({ id, run, timeline, onOpenWorkflow }: RunDetailsProp
                     className="shrink-0 tabular-nums text-ink-subtle"
                     dateTime={safeIsoTimestamp(item.timestamp)}
                   >
-                    {formatItemTime(item.timestamp)}
+                    {formatClock(item.timestamp)}
                   </time>
                 </li>
               );
@@ -200,20 +169,20 @@ export function RunDetails({ id, run, timeline, onOpenWorkflow }: RunDetailsProp
       ) : null}
 
       {reportedSummary || run.status === "completed" ? (
-        <section aria-label="Model-reported summary">
-          <h3 className="font-medium text-foreground">Model-reported summary</h3>
-          <p className="mt-0.5 text-ink-subtle">
-            Reported by the model — not verified by evidence.
-          </p>
+        <section aria-labelledby={summaryHeadingId}>
+          <h3 id={summaryHeadingId} className="font-medium text-foreground">
+            {t.summary}
+          </h3>
+          <p className="mt-0.5 text-ink-subtle">{t.summaryNote}</p>
           <p className="mt-2 whitespace-pre-wrap break-words text-ink-muted">
-            {reportedSummary ?? "No model-reported summary recorded."}
+            {reportedSummary ?? t.noSummary}
           </p>
         </section>
       ) : null}
 
       {onOpenWorkflow ? (
         <Button variant="secondary" size="sm" onClick={onOpenWorkflow}>
-          Open Agent panel
+          {t.openPanel}
         </Button>
       ) : null}
     </div>

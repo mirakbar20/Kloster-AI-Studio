@@ -23,7 +23,7 @@ describe("AppErrorBoundary", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Something went wrong" })).toBeInTheDocument();
-    expect(screen.getByText(/local files are untouched/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reload workspace" })).toBeInTheDocument();
+    expect(screen.getByText(/your files were not touched/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
   });
 });

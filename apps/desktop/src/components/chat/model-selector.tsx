@@ -1,5 +1,5 @@
 import type { ProviderId } from "@kloster/ai-protocol";
-import { Check, ChevronDown, ChevronRight, Sparkles } from "lucide-react";
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,11 +11,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAiProviders, useProviderModels } from "@/hooks/use-ai";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
 
-export function ModelSelector({ className }: { className?: string }) {
+export function ModelSelector({
+  variant = "ghost",
+  className,
+}: {
+  variant?: "ghost" | "secondary";
+  className?: string;
+}) {
+  const t = useT();
   const desktop = isDesktopRuntime();
   const providers = useAiProviders();
   const selectedModel = useUIStore((state) => state.selectedModel);
@@ -50,37 +58,32 @@ export function ModelSelector({ className }: { className?: string }) {
     >
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
-          size="sm"
-          aria-label={
-            selectedModel ? `Select model: ${selectedModel.displayName}` : "Select model: No model"
-          }
-          className={cn("gap-1.5 px-2 text-ink-muted", className)}
-          title={selectedModel ? selectedModel.displayName : "No model selected"}
+          variant={variant}
+          title={selectedModel?.displayName}
+          className={cn("min-w-0 px-3", className)}
         >
-          <Sparkles className="size-3.5 text-ink-subtle" aria-hidden="true" />
-          <span className="hidden max-w-36 truncate sm:inline">
-            {selectedModel ? selectedModel.displayName : "No model"}
+          <span className="max-w-48 truncate">
+            {t.composer.model}: {selectedModel?.displayName ?? t.composer.noModel}
           </span>
-          <ChevronDown className="size-3 text-ink-subtle" aria-hidden="true" />
+          <ChevronDown className="text-ink-subtle" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="max-h-96 w-72 overflow-y-auto scrollbar-thin">
-        <DropdownMenuLabel>Model access</DropdownMenuLabel>
+      <DropdownMenuContent align="start" className="max-h-96 w-72 overflow-y-auto scrollbar-thin">
+        <DropdownMenuLabel>{t.composer.modelList}</DropdownMenuLabel>
 
-        {!desktop ? <DropdownMenuItem disabled>Desktop app required</DropdownMenuItem> : null}
+        {!desktop ? <DropdownMenuItem disabled>{t.common.desktopOnly}</DropdownMenuItem> : null}
 
         {desktop && providers.isPending ? (
-          <DropdownMenuItem disabled>Loading providers…</DropdownMenuItem>
+          <DropdownMenuItem disabled>{t.composer.loadingConnections}</DropdownMenuItem>
         ) : null}
 
         {desktop && providers.isError ? (
-          <DropdownMenuItem disabled>Provider status unavailable</DropdownMenuItem>
+          <DropdownMenuItem disabled>{t.composer.connectionsFailed}</DropdownMenuItem>
         ) : null}
 
         {desktop && providers.data && configuredProviders.length === 0 ? (
-          <DropdownMenuItem disabled>No provider connected</DropdownMenuItem>
+          <DropdownMenuItem disabled>{t.composer.noConnections}</DropdownMenuItem>
         ) : null}
 
         {configuredProviders.map((provider) => {
@@ -96,14 +99,7 @@ export function ModelSelector({ className }: { className?: string }) {
                 className="justify-between"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={cn(
-                      "size-1.5 shrink-0 rounded-full",
-                      selectedModel?.provider === provider.id ? "bg-foreground" : "bg-success",
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{provider.displayName}</span>
+                  <span className="truncate">{t.models.providers[provider.id].name}</span>
                 </span>
                 {expanded ? (
                   <ChevronDown className="size-3.5 text-ink-subtle" aria-hidden="true" />
@@ -113,17 +109,17 @@ export function ModelSelector({ className }: { className?: string }) {
               </DropdownMenuItem>
 
               {expanded ? (
-                <div className="pb-1" role="group" aria-label={`${provider.displayName} models`}>
+                <div className="pb-1" role="group" aria-label={t.composer.modelsOf(t.models.providers[provider.id].name)}>
                   {models.isPending ? (
                     <DropdownMenuItem disabled className="pl-6">
-                      Loading models…
+                      {t.composer.loadingModels}
                     </DropdownMenuItem>
                   ) : null}
 
                   {models.isError ? (
                     <>
                       <DropdownMenuItem disabled className="pl-6">
-                        Could not load models
+                        {t.composer.modelsFailed}
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         className="pl-6"
@@ -132,14 +128,14 @@ export function ModelSelector({ className }: { className?: string }) {
                           setView("settings");
                         }}
                       >
-                        Open provider settings…
+                        {t.composer.openSettings}
                       </DropdownMenuItem>
                     </>
                   ) : null}
 
                   {models.data && models.data.models.length === 0 ? (
                     <DropdownMenuItem disabled className="pl-6">
-                      No models available
+                      {t.composer.noModels}
                     </DropdownMenuItem>
                   ) : null}
 
@@ -174,8 +170,8 @@ export function ModelSelector({ className }: { className?: string }) {
         })}
 
         {configuredProviders.length > 0 ? (
-          <p className="px-2.5 pb-1 pt-1 text-2xs leading-4 text-ink-subtle">
-            Model lists are provider-reported; unsupported models fail when used.
+          <p className="px-2.5 pb-1 pt-1 text-xs leading-4 text-ink-subtle">
+            {t.composer.modelsNote}
           </p>
         ) : null}
 
@@ -186,7 +182,7 @@ export function ModelSelector({ className }: { className?: string }) {
             setView("settings");
           }}
         >
-          Manage providers…
+          {t.composer.manageModels}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

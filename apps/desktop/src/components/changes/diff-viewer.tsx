@@ -1,8 +1,8 @@
-import { Check, FileDiff, X } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { buildDiff, type DiffRow } from "@/components/changes/diff-rows";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import type { StagedChangeDetail } from "@/types/staged-change";
 
@@ -22,6 +22,8 @@ export interface DiffPreviewProps {
   className?: string;
   /** Leave out the path and counts when the surrounding card already shows them. */
   hideHeader?: boolean;
+  /** Uses the height of the surrounding pane instead of a short scroll area. */
+  tall?: boolean;
 }
 
 function DiffRowLine({ row }: { row: DiffRow }) {
@@ -54,9 +56,11 @@ export function DiffPreview({
   proposedContent,
   className,
   hideHeader = false,
+  tall = false,
 }: DiffPreviewProps) {
-  const deleting = changeKind === "delete";
-  const creating = changeKind === "create";
+  const { panel, run } = useT();
+  const t = panel.diff;
+  const kind = changeKind === "delete" || changeKind === "create" ? t.kinds[changeKind] : null;
   const [openGaps, setOpenGaps] = useState<ReadonlySet<number>>(new Set());
   const { blocks, added, removed, truncated } = useMemo(
     () => buildDiff(baseContent, proposedContent),
@@ -66,35 +70,29 @@ export function DiffPreview({
   return (
     <div
       role="group"
-      aria-label={`Diff preview: ${relativePath}`}
+      aria-label={t.preview(relativePath)}
       className={cn("flex min-h-0 flex-col", className)}
     >
       {hideHeader ? null : (
-        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <FileDiff className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-              <p className="truncate text-xs font-medium text-foreground" title={relativePath}>
-                {relativePath}
-              </p>
-            </div>
-            <p className="mt-0.5 text-2xs text-ink-subtle">
-              {deleting ? "Delete file" : creating ? "New file" : "Modified file"} · +{added} / −
-              {removed}
-            </p>
-          </div>
-          <Badge variant={deleting ? "danger" : creating ? "success" : "neutral"}>
-            {deleting ? "Delete" : creating ? "Create" : "Modify"}
-          </Badge>
+        <div className="border-b border-line px-3 py-2">
+          <p className="break-words font-mono text-xs leading-5 text-foreground">{relativePath}</p>
+          <p className="text-xs leading-5 text-ink-muted">
+            {kind} {run.linesChanged(added, removed)}
+          </p>
         </div>
       )}
 
       <div
-        className="scrollbar-thin max-h-[360px] min-h-0 flex-1 overflow-auto bg-[#0b0e13]"
+        role="region"
+        aria-label={relativePath}
+        className={cn(
+          "scrollbar-thin min-h-0 flex-1 overflow-auto bg-[#0b0e13]",
+          !tall && "max-h-[360px]",
+        )}
         tabIndex={0}
       >
         {added + removed === 0 ? (
-          <p className="px-3 py-4 text-xs text-ink-subtle">No textual difference.</p>
+          <p className="px-3 py-4 text-xs text-ink-subtle">{t.noDifference}</p>
         ) : (
           <div className="min-w-max py-1 font-mono text-xs leading-5">
             {blocks.map((block, index) => {
@@ -127,7 +125,7 @@ export function DiffPreview({
                   onClick={() => setOpenGaps((current) => new Set(current).add(key))}
                   className="sticky left-0 block py-1 pl-16 pr-3 text-left font-sans text-xs text-ink-subtle transition-colors hover:text-foreground focus-visible:outline-offset-[-2px]"
                 >
-                  Show {rows.length.toLocaleString("en-US")} unchanged lines
+                  {t.showUnchanged(formatNumber(rows.length))}
                 </button>
               );
             })}
@@ -135,7 +133,7 @@ export function DiffPreview({
         )}
         {truncated ? (
           <p className="border-t border-line px-3 py-2 text-xs text-warning">
-            Diff display truncated after 1,500 lines.
+            {t.truncated}
           </p>
         ) : null}
       </div>
@@ -144,6 +142,7 @@ export function DiffPreview({
 }
 
 export function DiffViewer({ detail, busy, error, onAccept, onReject }: DiffViewerProps) {
+  const t = useT().panel.diff;
   const deleting = detail.summary.changeKind === "delete";
 
   return (
@@ -156,25 +155,23 @@ export function DiffViewer({ detail, busy, error, onAccept, onReject }: DiffView
       />
 
       {error ? (
-        <p className="border-t border-line px-3 py-2 text-2xs text-danger" role="alert">
+        <p className="border-t border-line px-3 py-2 text-[0.8125rem] leading-5 text-danger" role="alert">
           {error}
         </p>
       ) : null}
 
       {detail.summary.error ? (
-        <p className="border-t border-line px-3 py-2 text-2xs text-danger" role="alert">
+        <p className="border-t border-line px-3 py-2 text-[0.8125rem] leading-5 text-danger" role="alert">
           {detail.summary.error}
         </p>
       ) : null}
 
       <div className="flex shrink-0 items-center gap-1.5 border-t border-line px-3 py-2">
         <Button variant="decision" size="sm" onClick={onAccept} disabled={busy}>
-          <Check aria-hidden="true" />
-          {deleting ? "Delete file" : "Accept changes"}
+          {deleting ? t.deleteFile : t.accept}
         </Button>
         <Button variant="ghost" size="sm" onClick={onReject} disabled={busy}>
-          <X aria-hidden="true" />
-          Reject
+          {t.reject}
         </Button>
       </div>
     </div>

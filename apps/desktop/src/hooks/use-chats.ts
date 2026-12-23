@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getMessages } from "@/i18n";
 import { createChat, deleteChat, listChats, renameChat } from "@/services/chats";
 import { isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
@@ -22,7 +23,7 @@ export function useCreateChat(projectId: string | null) {
   return useMutation({
     mutationFn: () => {
       if (!projectId) {
-        throw new Error("Open a project before starting a chat.");
+        throw new Error(getMessages().chat.problems.needsProject);
       }
 
       return createChat(projectId);

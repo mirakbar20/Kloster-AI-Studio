@@ -5,10 +5,11 @@ import { commandKeys } from "@/hooks/use-commands";
 import { invalidateDurableWorkflow } from "@/hooks/use-durable-workflow";
 import { appendToMessageCache } from "@/hooks/use-messages";
 import { stagedChangeKeys } from "@/hooks/use-staged-changes";
+import { getMessages } from "@/i18n";
+import { describeError } from "@/i18n/errors";
 import { readChatRunActiveError } from "@/services/durable-agent";
 import type { DurableAgentRunnerResult } from "@/services/durable-runner";
 import { appendMessage } from "@/services/messages";
-import { toErrorMessage } from "@/services/tauri";
 import type { DurableAgentRun } from "@/types/durable-agent";
 
 export interface RunFeedback {
@@ -126,7 +127,7 @@ export function useAgentRunner({ activeChatId, onSaved }: AgentRunnerOptions) {
       const busy = readChatRunActiveError(failure);
 
       if (!busy) {
-        setFeedback({ tone: "error", message: toErrorMessage(failure) });
+        setFeedback({ tone: "error", message: describeError(failure) });
         return;
       }
 
@@ -134,8 +135,7 @@ export function useAgentRunner({ activeChatId, onSaved }: AgentRunnerOptions) {
       await invalidateDurableWorkflow(queryClient, { projectId, chatId, runId: busy.runId });
       setFeedback({
         tone: "warning",
-        message:
-          "This chat already has a run in progress. Finish or cancel it before you send another task.",
+        message: getMessages().chat.problems.alreadyRunning,
       });
     } finally {
       if (abortRef.current === controller) {

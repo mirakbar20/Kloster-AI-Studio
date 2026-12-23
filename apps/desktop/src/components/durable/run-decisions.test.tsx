@@ -252,19 +252,19 @@ describe("RunDecisions", () => {
     expect(row).toHaveAttribute("aria-expanded", "true");
     expect(row).toHaveTextContent("Needs your decision");
     expect(
-      await within(card).findByRole("group", { name: "Diff preview: src/auth.ts" }),
+      await within(card).findByRole("group", { name: "Change preview: src/auth.ts" }),
     ).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Reject" })).toBeEnabled();
-    expect(within(card).queryByRole("button", { name: "Apply change" })).not.toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Write to file" })).not.toBeInTheDocument();
 
     fireEvent.click(within(card).getByRole("button", { name: "Approve change" }));
 
-    const apply = await within(card).findByRole("button", { name: "Apply change" });
+    const apply = await within(card).findByRole("button", { name: "Write to file" });
     expect(mocks.approveDurableOperation).toHaveBeenCalledWith("op-1", 4);
     expect(mocks.executeDurableOperation).not.toHaveBeenCalled();
-    expect(row).toHaveTextContent("Approved, not applied");
+    expect(row).toHaveTextContent("Approved, not written");
     expect(row).toHaveFocus();
-    expect(within(card).getByText("Approved. The file has not been changed yet.")).toBeVisible();
+    expect(within(card).getByText("Approved. The file has not changed yet.")).toBeVisible();
 
     fireEvent.click(apply, { detail: 2 });
     expect(mocks.executeDurableOperation).not.toHaveBeenCalled();
@@ -275,14 +275,14 @@ describe("RunDecisions", () => {
     fireEvent.click(apply, { detail: 1 });
 
     await waitFor(() => {
-      expect(row).toHaveTextContent("Applied");
+      expect(row).toHaveTextContent("Written");
     });
     expect(mocks.executeDurableOperation).toHaveBeenCalledTimes(1);
     expect(mocks.executeDurableOperation).toHaveBeenCalledWith("op-1", 5);
     expect(row).toHaveAttribute("aria-expanded", "false");
 
     await user.click(row);
-    expect(within(card).queryByRole("button", { name: /Approve|Apply/ })).not.toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: /Approve|Write/ })).not.toBeInTheDocument();
   });
 
   it("keeps approval off until the change can be seen, but still lets the user reject", async () => {
@@ -339,7 +339,7 @@ describe("RunDecisions", () => {
 
     const approve = await screen.findByRole("button", { name: "Approve command" });
     expect(screen.getByText(/1 argument/)).toBeInTheDocument();
-    expect(screen.getByText(/Commands are not sandboxed/)).toBeInTheDocument();
+    expect(screen.getByText(/can reach files and the network outside the project/)).toBeInTheDocument();
     fireEvent.click(approve);
 
     const runButton = await screen.findByRole("button", { name: "Run command" });
@@ -351,7 +351,7 @@ describe("RunDecisions", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /pnpm test/ })).toHaveTextContent(
-        "Finished · exit 0",
+        "Finished, code 0",
       );
     });
     expect(mocks.executeDurableCommand).toHaveBeenCalledTimes(1);
@@ -372,15 +372,15 @@ describe("RunDecisions", () => {
     expect(screen.getByRole("button", { name: "Approve change" })).toBeEnabled();
   });
 
-  it("sends unknown command outcomes to the Agent panel instead of guessing", async () => {
+  it("sends unknown command outcomes to the task panel instead of guessing", async () => {
     commands = [makeCommand({ decisionState: "approved", executionState: "unknown" })];
     const { onOpenWorkflow } = renderRun({ status: "awaiting_operation_results" });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Record the outcome" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Record what happened" }));
 
     expect(onOpenWorkflow).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("An outcome is unknown");
+    expect(screen.getByRole("status")).toHaveTextContent("One result is unknown");
   });
 
   it("offers no approval on a run that has already ended", async () => {

@@ -1,8 +1,10 @@
-import { FileText, Loader2, RotateCcw } from "lucide-react";
+import { FileText, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Markdown } from "@/components/chat/markdown";
 import { Button } from "@/components/ui/button";
-import { formatRelativeTime } from "@/lib/utils";
+import { useT } from "@/i18n";
+import { describeRecordedError } from "@/i18n/errors";
+import { formatRelativeTime } from "@/i18n/format";
 import type { ChatMessageRecord, MessageAttachment } from "@/types/message";
 
 export interface StreamingMessage {
@@ -24,6 +26,8 @@ interface ChatMessageListProps {
 }
 
 function AttachmentChips({ attachments }: { attachments: MessageAttachment[] }) {
+  const t = useT().chat;
+
   if (attachments.length === 0) {
     return null;
   }
@@ -38,7 +42,7 @@ function AttachmentChips({ attachments }: { attachments: MessageAttachment[] }) 
         >
           <FileText className="size-3 shrink-0 text-ink-subtle" aria-hidden="true" />
           <span className="truncate">{attachment.relativePath}</span>
-          {attachment.truncated ? <span className="text-warning">truncated</span> : null}
+          {attachment.truncated ? <span className="text-warning">{t.partOfFile}</span> : null}
         </span>
       ))}
     </div>
@@ -46,15 +50,17 @@ function AttachmentChips({ attachments }: { attachments: MessageAttachment[] }) 
 }
 
 function UserMessage({ message }: { message: ChatMessageRecord }) {
+  const t = useT().chat;
+
   return (
-    <article aria-label="You" className="flex flex-col items-end">
+    <article aria-label={t.you} className="flex flex-col items-end">
       <div className="max-w-[85%] rounded-xl bg-white/[0.06] px-4 py-3">
         {message.content ? (
           <p className="whitespace-pre-wrap break-words text-[0.9375rem] leading-6 text-foreground">
             {message.content}
           </p>
         ) : (
-          <p className="text-xs italic text-ink-subtle">Message with attachments only.</p>
+          <p className="text-sm text-ink-subtle">{t.attachmentsOnly}</p>
         )}
         <AttachmentChips attachments={message.attachments} />
       </div>
@@ -76,41 +82,42 @@ function AssistantMessage({
   onRetry: (message: ChatMessageRecord) => void;
   onContinue: () => void;
 }) {
+  const t = useT().chat;
   const truncated = message.status === "truncated";
   const unfinished = message.status === "cancelled" || message.status === "error";
 
   return (
-    <article aria-label={message.modelId ?? "Assistant"}>
+    <article aria-label={message.modelId ?? t.model}>
       <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-subtle">
-        <span>{message.modelId ?? "Assistant"}</span>
+        <span>{message.modelId ?? t.model}</span>
         <span>{formatRelativeTime(message.createdAt)}</span>
-        {truncated ? <span className="text-warning">Not finished</span> : null}
-        {message.status === "cancelled" ? <span className="text-warning">Cancelled</span> : null}
-        {message.status === "error" ? <span className="text-danger">Failed</span> : null}
+        {truncated ? <span className="text-warning">{t.notFinished}</span> : null}
+        {message.status === "cancelled" ? <span className="text-warning">{t.stopped}</span> : null}
+        {message.status === "error" ? <span className="text-danger">{t.failed}</span> : null}
       </p>
 
       {message.content ? (
         <Markdown content={message.content} className="mt-1.5" />
       ) : (
-        <p className="mt-1.5 text-xs italic text-ink-subtle">No text was returned.</p>
+        <p className="mt-1.5 text-sm text-ink-subtle">{t.noText}</p>
       )}
 
       <AttachmentChips attachments={message.attachments} />
 
       {message.status === "error" && message.error ? (
-        <p className="mt-2 rounded-md border border-danger/25 bg-danger/[0.05] px-3 py-2 text-xs leading-5 text-danger">
-          {message.error}
+        <p className="mt-2 text-[0.8125rem] leading-5 text-danger">
+          {describeRecordedError(null, message.error)}
         </p>
       ) : null}
 
       {truncated ? (
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="text-xs leading-5 text-ink-muted">
-            The model stopped here because the answer reached its length limit.
+          <p className="text-[0.8125rem] leading-5 text-ink-muted">
+            {t.lengthLimit}
           </p>
           {latest ? (
             <Button variant="secondary" size="sm" onClick={onContinue} disabled={retrying}>
-              Continue the answer
+              {t.continueAnswer}
             </Button>
           ) : null}
         </div>
@@ -124,8 +131,7 @@ function AssistantMessage({
           onClick={() => onRetry(message)}
           disabled={retrying}
         >
-          <RotateCcw aria-hidden="true" />
-          Retry
+          {t.retry}
         </Button>
       ) : null}
     </article>
@@ -140,6 +146,7 @@ export function ChatMessageList({
   onContinue,
   run = null,
 }: ChatMessageListProps) {
+  const t = useT().chat;
   const lastId = messages.at(-1)?.id;
   const runIndex = run
     ? messages.filter((message) => message.createdAt <= run.createdAt).length
@@ -169,14 +176,14 @@ export function ChatMessageList({
         <article aria-label={streaming.displayName || streaming.model} aria-live="polite">
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-subtle">
             <span>{streaming.displayName || streaming.model}</span>
-            <span>Writing…</span>
+            <span>{t.writing}</span>
           </p>
           {streaming.text ? (
             <Markdown content={streaming.text} className="mt-1.5" />
           ) : (
             <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-subtle">
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              Waiting for the first words…
+              {t.waiting}
             </p>
           )}
         </article>

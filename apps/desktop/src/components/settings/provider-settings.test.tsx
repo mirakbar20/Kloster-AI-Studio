@@ -96,17 +96,17 @@ describe("ProviderSettings", () => {
 
     renderWithProviders(<ProviderSettings />);
 
-    await user.click(await screen.findByRole("button", { name: "Connect" }));
-    await user.type(screen.getByLabelText("OpenAI API key"), "sk-test-key");
-    await user.click(screen.getByRole("button", { name: "Save & test" }));
+    await user.click(await screen.findByRole("button", { name: "Connect: OpenAI" }));
+    await user.type(screen.getByLabelText("OpenAI key"), "sk-test-key");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
 
     await waitFor(() => {
       expect(mocks.saveProviderKey).toHaveBeenCalledWith("openai", "sk-test-key");
     });
     expect(mocks.testProvider).toHaveBeenCalledWith("openai");
-    expect(await screen.findByText(/Connection verified/i)).toBeInTheDocument();
-    expect(await screen.findByText("Key stored")).toBeInTheDocument();
-    expect(screen.queryByLabelText("OpenAI API key")).not.toBeInTheDocument();
+    expect(await screen.findByText(/^Connected\. 1 model available\./)).toBeInTheDocument();
+    expect(await screen.findByText("Key saved")).toBeInTheDocument();
+    expect(screen.queryByLabelText("OpenAI key")).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue("sk-test-key")).not.toBeInTheDocument();
   });
 
@@ -128,14 +128,14 @@ describe("ProviderSettings", () => {
 
     renderWithProviders(<ProviderSettings />);
 
-    await user.click(await screen.findByRole("button", { name: "Update credentials" }));
-    const address = screen.getByLabelText("OpenAI-compatible base URL");
+    await user.click(await screen.findByRole("button", { name: "Change: Your server" }));
+    const address = screen.getByLabelText("Server address");
     await user.clear(address);
     await user.type(address, "https://new.example/v1");
-    await user.click(screen.getByRole("button", { name: "Save & test" }));
+    await user.click(screen.getByRole("button", { name: "Connect" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /stored API key was removed.*provider rejected the API key/i,
+      /saved key was removed.*provider rejected the API key/i,
     );
     expect(mocks.saveProviderKey).not.toHaveBeenCalled();
   });
@@ -152,7 +152,7 @@ describe("ProviderSettings", () => {
     mocks.runtime.desktop = false;
     renderWithProviders(<ProviderSettings />);
 
-    expect(screen.getByText(/stored by the native desktop app/i)).toBeInTheDocument();
+    expect(screen.getByText(/saved by the desktop app/i)).toBeInTheDocument();
     expect(mocks.listAiProviders).not.toHaveBeenCalled();
   });
 });

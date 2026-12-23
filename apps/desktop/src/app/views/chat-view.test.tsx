@@ -307,8 +307,8 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    await user.click(await screen.findByRole("button", { name: "Rename chat" }));
-    const title = screen.getByRole("textbox", { name: "Chat title" });
+    await user.click(await screen.findByRole("button", { name: "Rename task" }));
+    const title = screen.getByRole("textbox", { name: "Task name" });
     await user.clear(title);
     await user.type(title, "Fix sign-in");
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -318,7 +318,7 @@ describe("ChatView", () => {
 
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
-      expect(screen.queryByRole("textbox", { name: "Chat title" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Task name" })).not.toBeInTheDocument();
     });
     expect(mocks.renameChat).toHaveBeenLastCalledWith("chat-1", "Fix sign-in");
   });
@@ -336,23 +336,23 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    const toggle = await screen.findByRole("button", { name: "Delete chat" });
+    const toggle = await screen.findByRole("button", { name: "Delete task" });
     await user.click(toggle);
-    const confirmation = screen.getByRole("group", { name: "Delete this chat?" });
+    const confirmation = screen.getByRole("group", { name: "Delete this task?" });
     expect(mocks.deleteChat).not.toHaveBeenCalled();
-    await user.click(within(confirmation).getByRole("button", { name: "Delete chat" }));
+    await user.click(within(confirmation).getByRole("button", { name: "Delete task" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Stop or resolve the active run before deleting this chat.",
+      "Stop the task before you delete it.",
     );
     expect(mocks.deleteChat).not.toHaveBeenCalled();
 
     mocks.useActiveDurableRun.mockReturnValue(makeDurableState());
-    await user.click(screen.getByRole("button", { name: "Dismiss error" }));
-    await user.click(screen.getByRole("button", { name: "Delete chat" }));
+    await user.click(screen.getByRole("button", { name: "Hide this error" }));
+    await user.click(screen.getByRole("button", { name: "Delete task" }));
     await user.click(
-      within(screen.getByRole("group", { name: "Delete this chat?" })).getByRole("button", {
-        name: "Delete chat",
+      within(screen.getByRole("group", { name: "Delete this task?" })).getByRole("button", {
+        name: "Delete task",
       }),
     );
 
@@ -398,12 +398,12 @@ describe("ChatView", () => {
       await screen.findByRole("heading", { level: 1, name: "Ask about the project" }),
     ).toBeInTheDocument();
 
-    const textarea = await screen.findByLabelText("Describe a task");
+    const textarea = await screen.findByLabelText("Task text");
     await user.type(textarea, "Explain this");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
       expect(mocks.appendMessage).toHaveBeenCalledTimes(1);
@@ -412,8 +412,8 @@ describe("ChatView", () => {
     expect(captured.request?.provider).toBe("openai");
     expect(captured.request?.model).toBe("model-1");
     expect(captured.request?.messages[0]).toEqual({ role: "user", content: "Explain this" });
-    expect(await screen.findByRole("button", { name: "Stop generation" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Stop the answer" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop the task" })).not.toBeInTheDocument();
 
     await act(async () => {
       emitEvent?.({ type: "text_delta", text: "Hello" });
@@ -454,11 +454,11 @@ describe("ChatView", () => {
     useUIStore.getState().setComposerMode("ask");
 
     renderWithProviders(<ChatView />);
-    await user.type(await screen.findByLabelText("Describe a task"), "Explain this");
+    await user.type(await screen.findByLabelText("Task text"), "Explain this");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(emitters).toHaveLength(1));
 
     await act(async () => {
@@ -472,7 +472,7 @@ describe("ChatView", () => {
       status: "truncated",
       error: null,
     });
-    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
 
     await user.click(await screen.findByRole("button", { name: "Continue the answer" }));
     await waitFor(() => expect(requests).toHaveLength(2));
@@ -504,11 +504,11 @@ describe("ChatView", () => {
     useUIStore.getState().setComposerMode("ask");
 
     renderWithProviders(<ChatView />);
-    await user.type(await screen.findByLabelText("Describe a task"), "Explain this");
+    await user.type(await screen.findByLabelText("Task text"), "Explain this");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(emitEvent).not.toBeNull());
     await act(async () => {
       emitEvent?.({ type: "completed", stopReason: "refusal", end: "refused" });
@@ -519,6 +519,11 @@ describe("ChatView", () => {
       status: "error",
       error: expect.stringContaining("declined to answer"),
     });
+    expect(
+      await screen.findByText(
+        "The model declined to answer this. Change the request or choose another model.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows the active run inside the conversation on reload and keeps sending off", async () => {
@@ -540,8 +545,8 @@ describe("ChatView", () => {
         {
           id: "activity-1",
           kind: "tool",
-          title: "read_file",
-          detail: "src/auth.ts",
+          title: "read_file src/auth.ts (start 1, count 200)",
+          detail: null,
           status: "ok",
           timestamp: Date.UTC(2026, 0, 1, 12, 0, 0),
         },
@@ -575,26 +580,26 @@ describe("ChatView", () => {
     ).toBeInTheDocument();
     expect(mocks.useActiveDurableRun).toHaveBeenCalledWith(chat.id, project.id);
 
-    const region = await screen.findByRole("region", { name: "Agent run activity" });
+    const region = await screen.findByRole("region", { name: "Task progress" });
     expect(screen.getByRole("region", { name: "Conversation" })).toContainElement(region);
     expect(within(region).getByRole("status")).toHaveTextContent("Waiting for the model");
-    expect(within(region).getByText("3 tool calls in 2 steps")).toBeInTheDocument();
-    expect(within(region).getByText("read_file · src/auth.ts")).toBeInTheDocument();
+    expect(within(region).getByText(/^2 steps done/)).toBeInTheDocument();
+    expect(within(region).getByText("Read 1 file")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Conversations" })).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Project chats" })).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Finish or cancel the run above before you send another task/),
+      screen.getByText(/Finish or stop the task above before you send another message/),
     ).toBeInTheDocument();
 
     await user.click(within(region).getByRole("button", { name: "Details" }));
     expect(within(region).getByText("Read auth module")).toBeInTheDocument();
     expect(within(region).queryByText("Old step")).not.toBeInTheDocument();
-    await user.click(within(region).getByRole("button", { name: "Open Agent panel" }));
+    await user.click(within(region).getByRole("button", { name: "Open the task panel" }));
     expect(useUIStore.getState().rightPanelOpen).toBe(true);
     expect(useUIStore.getState().rightPanelTab).toBe("workflow");
 
-    await user.type(screen.getByLabelText("Describe a task"), "Next task");
-    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Task text"), "Next task");
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
   });
 
   it("wires onUpdate and onError, merges the final run, invalidates workflow, and appends the summary", async () => {
@@ -633,11 +638,11 @@ describe("ChatView", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Explain auth" }),
     ).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Describe a task"), "Explain auth");
+    await user.type(screen.getByLabelText("Task text"), "Explain auth");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
       expect(mocks.runDurableProjectAgent).toHaveBeenCalledTimes(1);
@@ -706,14 +711,14 @@ describe("ChatView", () => {
     renderWithProviders(<ChatView />);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Stop work" })).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Describe a task"), "Stop work");
+    await user.type(screen.getByLabelText("Task text"), "Stop work");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
-      expect(screen.getByText("Run cancelled.")).toBeInTheDocument();
+      expect(screen.getByText("Task stopped")).toBeInTheDocument();
     });
     expect(mocks.appendMessage).toHaveBeenCalledTimes(1);
     expect(mocks.mergeDurableRunIntoCache).toHaveBeenCalledWith(expect.anything(), cancelledRun);
@@ -747,11 +752,11 @@ describe("ChatView", () => {
     renderWithProviders(<ChatView />);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Fail work" })).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Describe a task"), "Fail work");
+    await user.type(screen.getByLabelText("Task text"), "Fail work");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Model unavailable");
     expect(mocks.appendMessage).toHaveBeenCalledTimes(1);
@@ -782,11 +787,11 @@ describe("ChatView", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Pause work" }),
     ).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Describe a task"), "Pause work");
+    await user.type(screen.getByLabelText("Task text"), "Pause work");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     expect(await screen.findByText("Waiting for your decision")).toBeInTheDocument();
     expect(useUIStore.getState().rightPanelOpen).toBe(false);
@@ -825,11 +830,11 @@ describe("ChatView", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Resume work" }),
     ).toBeInTheDocument();
-    const region = await screen.findByRole("region", { name: "Agent run activity" });
+    const region = await screen.findByRole("region", { name: "Task progress" });
     expect(within(region).getByText("Waiting for the model")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
 
-    await user.click(within(region).getByRole("button", { name: "Cancel run" }));
+    await user.click(within(region).getByRole("button", { name: "Stop the task" }));
 
     await waitFor(() => {
       expect(mocks.cancelAgentRun).toHaveBeenCalledWith(run.id, 7);
@@ -840,7 +845,7 @@ describe("ChatView", () => {
       chatId: chat.id,
       runId: run.id,
     });
-    expect(await within(region).findByText("Run cancelled.")).toBeInTheDocument();
+    expect(await within(region).findByText("Task stopped")).toBeInTheDocument();
     expect(mocks.runDurableProjectAgent).not.toHaveBeenCalled();
   });
 
@@ -878,9 +883,9 @@ describe("ChatView", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Interrupted work" }),
     ).toBeInTheDocument();
-    const region = await screen.findByRole("region", { name: "Agent run activity" });
+    const region = await screen.findByRole("region", { name: "Task progress" });
     expect(within(region).getByText("Stopped before it finished")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
 
     mocks.resumeDurableProjectAgent.mockResolvedValue({
       run: makeDurableRun({ status: "completed", runVersion: 9, modelId: "model-2" }),
@@ -931,11 +936,11 @@ describe("ChatView", () => {
     expect(useUIStore.getState().composerMode).toBe("edit");
     expect(screen.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-pressed", "true");
 
-    await user.type(screen.getByLabelText("Describe a task"), "Edit work");
+    await user.type(screen.getByLabelText("Task text"), "Edit work");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
       expect(mocks.runDurableProjectAgent).toHaveBeenCalledTimes(1);
@@ -979,11 +984,11 @@ describe("ChatView", () => {
     expect(await screen.findByRole("heading", { name: "New task in Demo" })).toBeInTheDocument();
     expect(useUIStore.getState().activeChatId).toBeNull();
 
-    await user.type(screen.getByLabelText("Describe a task"), "Fix login");
+    await user.type(screen.getByLabelText("Task text"), "Fix login");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
       expect(mocks.createChat).toHaveBeenCalledWith(project.id);
@@ -1018,16 +1023,16 @@ describe("ChatView", () => {
     renderWithProviders(<ChatView />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Chat store is locked");
-    expect(screen.getByLabelText("Describe a task")).toHaveValue("Fix login");
+    expect(screen.getByLabelText("Task text")).toHaveValue("Fix login");
     expect(mocks.createChat).toHaveBeenCalledTimes(1);
     expect(useUIStore.getState().taskDraft).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => {
       expect(mocks.runDurableProjectAgent).toHaveBeenCalledTimes(1);
     });
     expect(mocks.appendMessage).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText("Describe a task")).toHaveValue("");
+    expect(screen.getByLabelText("Task text")).toHaveValue("");
   });
 
   it("takes the message back when the chat already has a run", async () => {
@@ -1050,18 +1055,18 @@ describe("ChatView", () => {
 
     renderWithProviders(<ChatView />);
 
-    await user.type(await screen.findByLabelText("Describe a task"), "Second task");
+    await user.type(await screen.findByLabelText("Task text"), "Second task");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
-    expect(await screen.findByText(/already has a run in progress/)).toBeInTheDocument();
+    expect(await screen.findByText(/already being worked on/)).toBeInTheDocument();
     expect(mocks.deleteMessage).toHaveBeenCalledWith("message-1");
     expect(screen.queryByText("Second task")).not.toBeInTheDocument();
   });
 
-  it("labels the composer stop control as Cancel run during a durable agent run", async () => {
+  it("offers to stop the task, not an answer, while a task runs", async () => {
     const user = userEvent.setup();
     const chat = makeChat({ title: "Fix the bug" });
     const run = makeDurableRun({ status: "executing_model", goal: "Fix the bug", runVersion: 3 });
@@ -1086,19 +1091,19 @@ describe("ChatView", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Fix the bug" }),
     ).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Describe a task"), "Fix the bug");
+    await user.type(screen.getByLabelText("Task text"), "Fix the bug");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     });
-    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
       expect(mocks.runDurableProjectAgent).toHaveBeenCalledTimes(1);
     });
-    const composer = screen.getByRole("form", { name: "Task composer" });
-    const cancelButton = within(composer).getByRole("button", { name: "Cancel run" });
+    const composer = screen.getByRole("form", { name: "New task" });
+    const cancelButton = within(composer).getByRole("button", { name: "Stop the task" });
     expect(
-      within(composer).queryByRole("button", { name: "Stop generation" }),
+      within(composer).queryByRole("button", { name: "Stop the answer" }),
     ).not.toBeInTheDocument();
 
     await user.click(cancelButton);
@@ -1115,7 +1120,7 @@ describe("ChatView", () => {
 
     await waitFor(() => {
       expect(
-        within(composer).queryByRole("button", { name: "Cancel run" }),
+        within(composer).queryByRole("button", { name: "Stop the task" }),
       ).not.toBeInTheDocument();
     });
   });
@@ -1135,7 +1140,7 @@ describe("ChatView", () => {
     renderWithProviders(<ChatView />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Chat store unavailable");
-    expect(screen.getByRole("button", { name: "Retry loading conversations" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("renders a retryable message-history error", async () => {
@@ -1149,6 +1154,6 @@ describe("ChatView", () => {
     renderWithProviders(<ChatView />);
 
     expect(await screen.findByText("Message store unavailable")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Retry loading messages" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });

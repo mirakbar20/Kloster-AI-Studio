@@ -1,32 +1,28 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Loader2, Play, X } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/durable/action-button";
-import {
-  completionPresentation,
-  DurableChatVerificationSummary,
-} from "@/components/durable/durable-chat-verification-summary";
+import { DurableChatVerificationSummary } from "@/components/durable/durable-chat-verification-summary";
+import { completionPresentation } from "@/components/durable/evidence";
+import { continueHint } from "@/components/durable/continue-hint";
 import { RunDecisions } from "@/components/durable/run-decisions";
 import { RunDetails } from "@/components/durable/run-details";
+import { runHeadline } from "@/components/durable/run-headline";
+import { RunSteps } from "@/components/durable/run-steps";
 import {
   collectResumeBlockers,
-  commandBlockKind,
-  formatErrorSummary,
   isTerminalDurableRunStatus,
-  operationBlockKind,
 } from "@/components/durable/workflow-state";
+import { Button } from "@/components/ui/button";
 import { mergeDurableRunIntoCache } from "@/hooks/use-active-durable-run";
 import { invalidateDurableWorkflow, useDurableRunWorkflow } from "@/hooks/use-durable-workflow";
+import { useT, type Messages } from "@/i18n";
+import { describeError, describeRecordedError } from "@/i18n/errors";
 import { cn } from "@/lib/utils";
 import { cancelAgentRun } from "@/services/durable-agent";
-import { limitExtension, reachedLimit, stoppedAtLimit } from "@/services/run-limits";
-import { toErrorMessage } from "@/services/tauri";
+import { stoppedAtLimit } from "@/services/run-limits";
 import type {
   DurableAgentRun,
-  DurableCommandSummary,
-  DurableOperationSummary,
   DurableRunStatus,
   DurableRunTimeline,
 } from "@/types/durable-agent";
@@ -40,11 +36,8 @@ export interface DurableRunActivityProps {
   continuing?: boolean;
   onOpenWorkflow?: () => void;
   onAfterCancel?: () => void;
-}
-
-interface Headline {
-  text: string;
-  mark: "working" | "decision" | "none";
+  /** Where to show the change or command under review when there is room beside the conversation. */
+  reviewPane?: HTMLElement | null;
 }
 
 function isNewerRun(candidate: DurableAgentRun, current: DurableAgentRun): boolean {
@@ -69,111 +62,32 @@ function selectRun(
   return run;
 }
 
-function openWorkHeadline(
-  operations: DurableOperationSummary[],
-  commands: DurableCommandSummary[],
-): Headline | null {
-  const kinds = [...operations.map(operationBlockKind), ...commands.map(commandBlockKind)];
-
-  if (kinds.includes("pending")) {
-    return { text: "Waiting for your decision", mark: "decision" };
+function progressText(run: DurableAgentRun, t: Messages["run"]): string | null {
+  if (run.stepsUsed === 0) {
+    return null;
   }
 
-  if (kinds.includes("running")) {
-    return { text: "Carrying out what you approved", mark: "working" };
-  }
-
-  if (kinds.includes("notExecuted")) {
-    return { text: "Approved, not carried out yet", mark: "decision" };
-  }
-
-  if (kinds.some((kind) => kind?.startsWith("unknown"))) {
-    return { text: "An outcome is unknown and needs your check", mark: "decision" };
-  }
-
-  return null;
+  const left = (run.loopLimits?.maxSteps ?? 0) - run.stepsUsed;
+  const done = t.stepsDone(run.stepsUsed);
+  return left > 0 && !isTerminalDurableRunStatus(run.status)
+    ? `${done}, ${t.stepsLeft(left)}.`
+    : `${done}.`;
 }
 
-function runHeadline(
-  run: DurableAgentRun,
-  operations: DurableOperationSummary[],
-  commands: DurableCommandSummary[],
-  loading: boolean,
-): Headline {
-  switch (run.status) {
-    case "created":
-      return { text: "Starting", mark: "working" };
-    case "planning":
-      return { text: "Planning", mark: "working" };
-    case "executing_model":
-      return { text: "Waiting for the model", mark: "working" };
-    case "executing_tools":
-      return { text: "Using tools", mark: "working" };
-    case "resuming":
-      return { text: "Continuing", mark: "working" };
-    default:
-      break;
-  }
-
-  const openWork = openWorkHeadline(operations, commands);
-
-  if (openWork) {
-    return openWork;
-  }
-
-  switch (run.status) {
-    case "awaiting_approval":
-      return { text: "Waiting for your decision", mark: "decision" };
-    case "awaiting_operation_results":
-      return loading
-        ? { text: "Paused", mark: "none" }
-        : { text: "Everything is decided. Ready to continue", mark: "decision" };
-    case "interrupted":
-      return {
-        text: stoppedAtLimit(run) ? "Stopped at its limit" : "Stopped before it finished",
-        mark: "decision",
-      };
+function cancellationOutcomeNotice(
+  status: DurableRunStatus,
+  t: Messages["run"],
+): string | null {
+  switch (status) {
     case "cancelled":
-      return { text: "Run cancelled.", mark: "none" };
+      return null;
+    case "completed":
+      return t.alreadyCompleted;
     case "failed":
-      return { text: "Run failed.", mark: "none" };
+      return t.alreadyFailed;
     default:
-      return { text: "Run completed", mark: "none" };
+      return t.stopUnconfirmed;
   }
-}
-
-function usageText(run: DurableAgentRun): string | null {
-  if (run.stepsUsed === 0 && run.toolCallsUsed === 0) {
-    return null;
-  }
-
-  const calls = `${run.toolCallsUsed} tool ${run.toolCallsUsed === 1 ? "call" : "calls"}`;
-  const steps = `${run.stepsUsed} ${run.stepsUsed === 1 ? "step" : "steps"}`;
-  return `${calls} in ${steps}`;
-}
-
-function continueHint(run: DurableAgentRun): string {
-  const extension = limitExtension(run);
-
-  if (extension) {
-    return `The task used its ${reachedLimit(run)}. Continue allows up to ${extension.additionalSteps} more steps and ${extension.additionalToolCalls} more tool calls.`;
-  }
-
-  return run.status === "interrupted"
-    ? "Kloster picks up from the last saved step. A lost model request is not repeated on its own."
-    : "Kloster continues with the results above.";
-}
-
-function cancellationOutcomeNotice(status: DurableRunStatus): string | null {
-  if (status === "cancelled") {
-    return null;
-  }
-
-  if (isTerminalDurableRunStatus(status)) {
-    return `Run is already ${status}.`;
-  }
-
-  return "Cancellation could not be confirmed. The run is still open.";
 }
 
 /** One run inside the conversation: what it is doing, what it needs from the user, how it ended. */
@@ -185,7 +99,9 @@ export function DurableRunActivity({
   continuing = false,
   onOpenWorkflow,
   onAfterCancel,
+  reviewPane = null,
 }: DurableRunActivityProps) {
+  const { run: t, workflow } = useT();
   const queryClient = useQueryClient();
   const detailsId = useId();
   const [confirmedRun, setConfirmedRun] = useState<DurableAgentRun | null>(null);
@@ -223,15 +139,14 @@ export function DurableRunActivity({
   const workError = operationsQuery.error ?? commandsQuery.error;
   const terminal = isTerminalDurableRunStatus(displayRun.status);
   const headline = runHeadline(displayRun, operations, commands, workLoading);
-  const usage = usageText(displayRun);
-  const latest = headline.mark === "working" ? activeTimeline?.activity.at(-1) : undefined;
+  const progress = progressText(displayRun, t);
   const errorText = stoppedAtLimit(displayRun)
     ? null
-    : formatErrorSummary(displayRun.errorCode, displayRun.error);
+    : describeRecordedError(displayRun.errorCode, displayRun.error);
   const completion = activeTimeline?.completion ?? null;
   const verification = activeTimeline?.verification ?? null;
   const completed = displayRun.status === "completed";
-  const completionBadge = completed ? completionPresentation(completion, verification) : null;
+  const completionKind = completed ? completionPresentation(completion, verification).kind : null;
   const canContinue =
     Boolean(onContinue) &&
     (displayRun.status === "awaiting_operation_results" || displayRun.status === "interrupted") &&
@@ -247,7 +162,7 @@ export function DurableRunActivity({
     inFlightRef.current = true;
     setCancelling(true);
     setActionError(null);
-    setNotice("Cancellation requested…");
+    setNotice(t.stopping);
 
     try {
       let updated: DurableAgentRun;
@@ -256,12 +171,12 @@ export function DurableRunActivity({
         updated = await cancelAgentRun(displayRun.id, displayRun.runVersion);
       } catch (failure) {
         setNotice(null);
-        setActionError(toErrorMessage(failure));
+        setActionError(describeError(failure));
         return;
       }
 
       setConfirmedRun(updated);
-      setNotice(cancellationOutcomeNotice(updated.status));
+      setNotice(cancellationOutcomeNotice(updated.status, t));
       onAfterCancel?.();
       await mergeDurableRunIntoCache(queryClient, updated).catch(() => undefined);
       await invalidateDurableWorkflow(queryClient, {
@@ -277,70 +192,43 @@ export function DurableRunActivity({
 
   return (
     <section
-      aria-label="Agent run activity"
+      aria-label={t.progress}
       aria-busy={isLoading ? true : undefined}
-      className="space-y-3"
+      className="space-y-4"
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         {headline.mark === "working" ? (
-          <Loader2 className="size-3.5 shrink-0 animate-spin text-ink-subtle" aria-hidden="true" />
+          <Loader2 className="size-4 shrink-0 animate-spin text-ink-subtle" aria-hidden="true" />
         ) : headline.mark === "decision" ? (
           <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
         ) : null}
-        <p role="status" className="min-w-0 text-sm text-ink-muted">
-          {completionBadge ? (
-            <Badge variant={completionBadge.variant}>{completionBadge.label}</Badge>
-          ) : (
-            <span className={cn(headline.mark === "decision" && "text-foreground")}>
-              {headline.text}
-            </span>
+        <p
+          role="status"
+          className={cn(
+            "min-w-0 text-sm font-medium",
+            headline.mark === "working" ? "text-ink-muted" : "text-foreground",
           )}
+        >
+          {completionKind ? workflow.completion[completionKind].label : t.headline[headline.text]}
         </p>
-        {usage ? <span className="text-xs text-ink-subtle">{usage}</span> : null}
-
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded={detailsOpen}
-            aria-controls={detailsId}
-            onClick={() => setDetailsOpen((open) => !open)}
-          >
-            Details
-            <ChevronDown
-              className={cn("size-3.5", detailsOpen && "rotate-180")}
-              aria-hidden="true"
-            />
-          </Button>
-          {terminal ? null : (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={cancelling}
-              aria-busy={cancelling ? true : undefined}
-              onClick={() => void handleCancel()}
-            >
-              {cancelling ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <X className="size-3.5" aria-hidden="true" />
-              )}
-              Cancel run
-            </Button>
-          )}
-        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-expanded={detailsOpen}
+          aria-controls={detailsId}
+          className="ml-auto"
+          onClick={() => setDetailsOpen((open) => !open)}
+        >
+          {t.details}
+          <ChevronDown className={cn("size-3.5", detailsOpen && "rotate-180")} aria-hidden="true" />
+        </Button>
       </div>
 
-      {latest ? (
-        <p className="truncate font-mono text-xs text-ink-subtle">
-          {latest.title}
-          {latest.detail ? ` · ${latest.detail.replace(/\s+/g, " ").trim().slice(0, 160)}` : ""}
-        </p>
-      ) : null}
+      {activeTimeline ? <RunSteps activity={activeTimeline.activity} /> : null}
 
       {actionError ? (
         <p
-          className="whitespace-pre-wrap break-words rounded-lg border border-danger/25 bg-danger/[0.05] px-3 py-2 text-xs leading-5 text-danger"
+          className="whitespace-pre-wrap break-words text-[0.8125rem] leading-5 text-danger"
           role="alert"
         >
           {actionError}
@@ -348,7 +236,7 @@ export function DurableRunActivity({
       ) : null}
 
       {notice ? (
-        <p role="status" className="text-xs leading-5 text-ink-muted">
+        <p role="status" className="text-[0.8125rem] leading-5 text-ink-muted">
           {notice}
         </p>
       ) : null}
@@ -356,15 +244,15 @@ export function DurableRunActivity({
       {errorText ? (
         <p
           role={displayRun.status === "failed" ? "alert" : undefined}
-          className="whitespace-pre-wrap break-words rounded-lg border border-danger/25 bg-danger/[0.05] px-3 py-2 text-xs leading-5 text-danger"
+          className="whitespace-pre-wrap break-words text-[0.8125rem] leading-5 text-danger"
         >
           {errorText}
         </p>
       ) : null}
 
       {workError ? (
-        <p className="text-xs leading-5 text-danger" role="alert">
-          {toErrorMessage(workError)}
+        <p className="text-[0.8125rem] leading-5 text-danger" role="alert">
+          {describeError(workError)}
         </p>
       ) : null}
 
@@ -382,6 +270,7 @@ export function DurableRunActivity({
         operations={operations}
         commands={commands}
         onOpenWorkflow={onOpenWorkflow}
+        reviewPane={reviewPane}
       />
 
       {canContinue ? (
@@ -391,14 +280,12 @@ export function DurableRunActivity({
             disabled={continuing || cancelling}
             onAct={() => onContinue?.(displayRun)}
           >
-            {continuing ? (
-              <Loader2 className="animate-spin" aria-hidden="true" />
-            ) : (
-              <Play aria-hidden="true" />
-            )}
-            Continue
+            {continuing ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+            {t.continue}
           </ActionButton>
-          <span className="text-xs leading-5 text-ink-subtle">{continueHint(displayRun)}</span>
+          <p className="min-w-0 flex-1 basis-60 text-[0.8125rem] leading-5 text-ink-muted">
+            {continueHint(displayRun, t)}
+          </p>
         </div>
       ) : null}
 
@@ -410,6 +297,27 @@ export function DurableRunActivity({
           isLoading={isLoading}
           onReview={onOpenWorkflow}
         />
+      ) : null}
+
+      {progress || !terminal ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-2">
+          <p className="text-[0.8125rem] leading-5 text-ink-muted">{progress}</p>
+          {terminal ? null : (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-mx-3"
+              disabled={cancelling}
+              aria-busy={cancelling ? true : undefined}
+              onClick={() => void handleCancel()}
+            >
+              {cancelling ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : null}
+              {t.stopTask}
+            </Button>
+          )}
+        </div>
       ) : null}
     </section>
   );

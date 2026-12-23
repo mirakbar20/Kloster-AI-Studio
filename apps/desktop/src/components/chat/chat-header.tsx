@@ -2,6 +2,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/i18n";
 import type { ChatShell } from "@/types/project";
 
 interface ChatHeaderProps {
@@ -12,6 +13,7 @@ interface ChatHeaderProps {
 }
 
 export function ChatHeader({ chat, renaming, onRename, onDelete }: ChatHeaderProps) {
+  const { chat: t, common } = useT();
   const [mode, setMode] = useState<"view" | "rename" | "delete">("view");
   const [title, setTitle] = useState(chat.title);
 
@@ -28,7 +30,7 @@ export function ChatHeader({ chat, renaming, onRename, onDelete }: ChatHeaderPro
       <header className="shrink-0 px-4 pt-3 md:px-8">
         <form
           onSubmit={(event) => void handleRename(event)}
-          className="mx-auto flex max-w-3xl items-center gap-2"
+          className="mx-auto flex max-w-3xl items-center gap-2 md:pr-8"
         >
           <Input
             value={title}
@@ -39,16 +41,16 @@ export function ChatHeader({ chat, renaming, onRename, onDelete }: ChatHeaderPro
                 setMode("view");
               }
             }}
-            aria-label="Chat title"
+            aria-label={t.title}
             maxLength={120}
             autoFocus
-            className="h-8 text-sm"
+            className="h-9 text-sm"
           />
           <Button type="submit" size="sm" disabled={!title.trim() || renaming}>
-            Save
+            {common.save}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setMode("view")}>
-            Cancel
+            {common.cancel}
           </Button>
         </form>
       </header>
@@ -57,15 +59,15 @@ export function ChatHeader({ chat, renaming, onRename, onDelete }: ChatHeaderPro
 
   return (
     <header className="shrink-0 px-4 pt-3 md:px-8">
-      <div className="mx-auto flex max-w-3xl items-center gap-1">
-        <h1 className="min-w-0 truncate text-sm font-medium text-foreground" title={chat.title}>
+      <div className="mx-auto flex max-w-3xl items-center gap-1 md:pr-8">
+        <h1 className="min-w-0 truncate text-lg font-semibold leading-7 text-foreground" title={chat.title}>
           {chat.title}
         </h1>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Rename chat"
-          title="Rename chat"
+          aria-label={t.rename}
+          title={t.rename}
           className="ml-1 shrink-0"
           onClick={() => {
             setTitle(chat.title);
@@ -77,9 +79,9 @@ export function ChatHeader({ chat, renaming, onRename, onDelete }: ChatHeaderPro
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Delete chat"
+          aria-label={t.remove}
           aria-expanded={mode === "delete"}
-          title="Delete chat"
+          title={t.remove}
           className="shrink-0"
           onClick={() => setMode(mode === "delete" ? "view" : "delete")}
         >
@@ -90,11 +92,11 @@ export function ChatHeader({ chat, renaming, onRename, onDelete }: ChatHeaderPro
       {mode === "delete" ? (
         <div
           role="group"
-          aria-label="Delete this chat?"
+          aria-label={t.removeQuestion}
           className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center gap-2 rounded-lg border border-danger/25 bg-danger/[0.05] px-3 py-2"
         >
-          <p className="min-w-0 flex-1 basis-56 text-xs leading-5 text-ink-muted">
-            Delete this chat and its messages? This cannot be undone.
+          <p className="min-w-0 flex-1 basis-56 text-[0.8125rem] leading-5 text-ink-muted">
+            {t.removeDetail}
           </p>
           <Button
             variant="danger"
@@ -104,10 +106,10 @@ export function ChatHeader({ chat, renaming, onRename, onDelete }: ChatHeaderPro
               onDelete();
             }}
           >
-            Delete chat
+            {t.remove}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setMode("view")}>
-            Keep chat
+            {t.keep}
           </Button>
         </div>
       ) : null}

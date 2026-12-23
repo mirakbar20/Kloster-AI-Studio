@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DurableWorkflowPanel } from "@/components/durable/durable-workflow-panel";
+import { formatDateTime } from "@/i18n/format";
 import type { DurableAgentRunnerResult } from "@/services/durable-runner";
 import type {
   CompletionAssessment,
@@ -18,19 +19,19 @@ import type {
 } from "@/types/durable-agent";
 
 const COMMAND_DISCLOSURE =
-  "Commands run with the project directory and a sanitized environment. They are not sandboxed and may access files and network beyond the project. Approval opens a system confirmation and does not mean the command has run. No command is executed until you approve and execute it.";
+  "A command can reach files and the network outside the project. Approving opens a question from your system, and nothing runs until you press Run command.";
 
 const UNKNOWN_COMMAND_WARNING =
-  "Outcome unknown — the process may have run; exit status is not known. Approval/acknowledgment does not prove success or failure and the command will not be retried automatically.";
+  "The command may have run, but its result is unknown. It is not started again by itself.";
 
 const CANCEL_RUN_DISCLOSURE =
-  "Cancels the agent run and unstarted approved file operations. It does not stop an already-running command; use Cancel execution in Commands.";
+  "Stops the task and drops approved changes that are not written yet. A command that already runs has its own stop button.";
 
 const COMMAND_CANCEL_RUNNING_HINT =
-  "This stops the running command separately from cancelling the agent run. Cancellation is confirmed only when the command reaches a cancelled state; otherwise the outcome may remain unknown.";
+  "This stops only the command. The task stays open. It counts as stopped only when the command has really ended.";
 
-const COMMAND_CANCEL_NOT_STARTED_HINT =
-  "Cancels this approved command separately from cancelling the agent run.";
+const REQUEST_UNKNOWN =
+  "It is not known whether the model received the last request. It is not sent again by itself.";
 
 const mocks = vi.hoisted(() => ({
   listDurableAgentRuns: vi.fn(),
@@ -409,8 +410,8 @@ describe("DurableWorkflowPanel", () => {
   it("shows an empty state when a chat has no durable runs", async () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    expect(await screen.findByText("No durable agent runs")).toBeInTheDocument();
-    expect(screen.getByText(/appear here with their approvals/i)).toBeInTheDocument();
+    expect(await screen.findByText("No task to show")).toBeInTheDocument();
+    expect(screen.getByText(/appear here when it works in your project/i)).toBeInTheDocument();
   });
 
   it("selects the latest run by default and lets the user switch runs", async () => {
@@ -422,7 +423,7 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     expect(await screen.findByText("Latest goal")).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("Durable run"), "run-old");
+    await user.selectOptions(screen.getByLabelText("Which run"), "run-old");
     expect(await screen.findByText("Older goal")).toBeInTheDocument();
   });
 
@@ -440,21 +441,21 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     expect(await screen.findByText(COMMAND_DISCLOSURE)).toBeInTheDocument();
-    expect(screen.getByText("Waiting for approval")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Resume agent" })).not.toBeInTheDocument();
+    expect(screen.getByText("Waiting for your decision.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
     expect(screen.getAllByText('pnpm test --filter "my app"').length).toBeGreaterThan(0);
-    expect(screen.getByText(/cwd \. · low risk · timeout 120s/)).toBeInTheDocument();
+    expect(screen.getByText("Project folder, low risk, stops after 120 s")).toBeInTheDocument();
     expect(screen.getByText("Reason: Run tests")).toBeInTheDocument();
 
     const region = screen.getByRole("region", { name: "Commands" });
-    await user.click(within(region).getByRole("button", { name: "Approve" }));
+    await user.click(within(region).getByRole("button", { name: "Approve command" }));
 
     await waitFor(() => {
       expect(mocks.approveDurableCommand).toHaveBeenCalledWith("cmd-1", 7);
     });
     expect(mocks.executeDurableCommand).not.toHaveBeenCalled();
     expect(
-      await screen.findByText("Approved. The command has not been executed."),
+      await screen.findByText("Approved. The command has not run yet."),
     ).toBeInTheDocument();
   });
 
@@ -482,29 +483,26 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "File operations" });
+    const region = await screen.findByRole("region", { name: "Changes to files" });
     const preview = await within(region).findByRole("group", {
-      name: "Diff preview: src/main.ts",
+      name: "Change preview: src/main.ts",
     });
     expect(preview).toHaveTextContent("const a = 1;");
     expect(preview).toHaveTextContent("const a = 2;");
-    expect(preview).toHaveTextContent("Modified file");
-    expect(preview).toHaveTextContent("+1");
-    expect(preview).toHaveTextContent("−1");
-    expect(within(region).getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    expect(preview).toHaveTextContent("1 line added, 1 removed");
 
-    await user.click(within(region).getByRole("button", { name: "Approve" }));
+    await user.click(within(region).getByRole("button", { name: "Approve change" }));
 
     await waitFor(() => {
       expect(mocks.approveDurableOperation).toHaveBeenCalledWith("op-1", 4);
     });
 
-    await user.click(await within(region).findByRole("button", { name: "Execute" }));
+    await user.click(await within(region).findByRole("button", { name: "Write to file" }));
 
     await waitFor(() => {
       expect(mocks.executeDurableOperation).toHaveBeenCalledWith("op-1", 4);
     });
-    expect(await screen.findByText("Operation applied.")).toBeInTheDocument();
+    expect(await screen.findByText("Written to the file.")).toBeInTheDocument();
     expect(mocks.approveDurableCommand).not.toHaveBeenCalled();
   });
 
@@ -549,21 +547,20 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     expect(await screen.findByText(UNKNOWN_COMMAND_WARNING)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Verification outcome")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("What happened")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Acknowledge unknown outcome" }));
+    await user.click(screen.getByRole("button", { name: "I have seen this" }));
 
     await waitFor(() => {
       expect(mocks.acknowledgeDurableCommandUnknown).toHaveBeenCalledWith("cmd-1", 9);
     });
 
-    const outcomeSelect = await screen.findByLabelText("Verification outcome");
-    expect(screen.getByText(/not an observed exit code/)).toBeInTheDocument();
-    expect(screen.getByText(/fresh workspace snapshot/)).toBeInTheDocument();
+    const outcomeSelect = await screen.findByLabelText("What happened");
+    expect(screen.getByText(/your own statement, not something Kloster saw/)).toBeInTheDocument();
 
     await user.selectOptions(outcomeSelect, "completed");
-    await user.type(screen.getByLabelText("Verification note"), "Ran the test suite manually");
-    await user.click(screen.getByRole("button", { name: "Record verification" }));
+    await user.type(screen.getByLabelText("Note"), "Ran the test suite manually");
+    await user.click(screen.getByRole("button", { name: "Save the result" }));
 
     await waitFor(() => {
       expect(mocks.verifyDurableCommandUnknown).toHaveBeenCalledWith(
@@ -574,23 +571,21 @@ describe("DurableWorkflowPanel", () => {
       );
     });
 
-    expect(await screen.findByText("fingerprint-before")).toBeInTheDocument();
-    expect(screen.getByText("fingerprint-after")).toBeInTheDocument();
-    expect(screen.getByText("Outcome: completed")).toBeInTheDocument();
-    expect(screen.getByText("Verification state: verified")).toBeInTheDocument();
-    const recorded = screen.getByText("Recorded verification").closest("div");
-    expect(recorded).not.toBeNull();
-    expect(
-      within(recorded as HTMLElement).getByText("User-attested — no observed exit code"),
-    ).toBeInTheDocument();
-    expect(within(recorded as HTMLElement).getByText("completed").className).not.toContain(
+    const recorded = await screen.findByRole("group", { name: "What you recorded" });
+    expect(within(recorded).getByText("It ran to the end").className).not.toContain(
       "text-success",
     );
+    expect(within(recorded).getByText("Note: Ran the test suite manually")).toBeInTheDocument();
+    expect(within(recorded).getByText(`Recorded ${formatDateTime(900)}`)).toBeInTheDocument();
+    expect(screen.getByText("Result recorded by you")).toBeInTheDocument();
   });
 
-  it.each(["partial", "unresolved"] as const)(
-    "labels %s verification outcomes as still required instead of user-attested",
-    async (outcome) => {
+  it.each([
+    ["partial", "It ran only in part"],
+    ["unresolved", "I do not know"],
+  ] as const)(
+    "keeps a %s outcome open instead of treating it as settled",
+    async (outcome, label) => {
       const run = makeRun({ status: "awaiting_operation_results", runVersion: 9 });
       const command = makeCommand({
         decisionState: "approved",
@@ -611,19 +606,13 @@ describe("DurableWorkflowPanel", () => {
 
       renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-      expect(await screen.findByText("Verification still required")).toBeInTheDocument();
-      const pending = screen.getByText("Verification still required").closest("div");
-      expect(pending).not.toBeNull();
-      expect(within(pending as HTMLElement).getByText(outcome)).toBeInTheDocument();
-      expect(
-        within(pending as HTMLElement).getByText("Run remains blocked"),
-      ).toBeInTheDocument();
-      expect(within(pending as HTMLElement).queryByText(/User-attested/)).not.toBeInTheDocument();
-      expect(screen.queryByText("Recorded verification")).not.toBeInTheDocument();
-      expect(screen.getByText("Verification state: required")).toBeInTheDocument();
-      expect(screen.getByText("fingerprint-after")).toBeInTheDocument();
-      expect(screen.getByText("Outcome: " + outcome)).toBeInTheDocument();
-      expect(screen.getByLabelText("Verification outcome")).toBeInTheDocument();
+      const pending = await screen.findByRole("group", { name: "Still to be settled" });
+      expect(within(pending).getByText(label)).toBeInTheDocument();
+      expect(within(pending).queryByText(/^Recorded /)).not.toBeInTheDocument();
+      expect(screen.queryByText("What you recorded")).not.toBeInTheDocument();
+      expect(screen.getByText("Result unknown")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+      expect(screen.getByLabelText("What happened")).toBeInTheDocument();
     },
   );
 
@@ -652,12 +641,7 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     const region = await screen.findByRole("region", { name: "Commands" });
-    const cancelButton = await within(region).findByRole("button", {
-      name: "Cancel execution",
-    });
-    const hint = within(region).getByText(COMMAND_CANCEL_NOT_STARTED_HINT);
-    expect(hint).toBeVisible();
-    expect(cancelButton).toHaveAttribute("aria-describedby", hint.id);
+    const cancelButton = await within(region).findByRole("button", { name: "Do not run" });
 
     await user.click(cancelButton);
 
@@ -667,14 +651,13 @@ describe("DurableWorkflowPanel", () => {
     expect(await within(region).findByRole("status")).toHaveTextContent("Command cancelled.");
     await waitFor(() => {
       expect(
-        within(region).queryByRole("button", { name: "Cancel execution" }),
+        within(region).queryByRole("button", { name: "Do not run" }),
       ).not.toBeInTheDocument();
     });
     expect(within(region).queryByRole("alert")).not.toBeInTheDocument();
     expect(within(region).queryByText(/command_cancelled/)).not.toBeInTheDocument();
-    expect(
-      within(region).getByText("Cancelled — the command will not be executed."),
-    ).toBeInTheDocument();
+    expect(within(region).getByText("Cancelled")).toBeInTheDocument();
+    expect(mocks.executeDurableCommand).not.toHaveBeenCalled();
   });
 
   it("reports requested cancellation while a running command is still running", async () => {
@@ -697,7 +680,7 @@ describe("DurableWorkflowPanel", () => {
 
     const region = await screen.findByRole("region", { name: "Commands" });
     const cancelButton = await within(region).findByRole("button", {
-      name: "Cancel execution",
+      name: "Stop command",
     });
     const hint = within(region).getByText(COMMAND_CANCEL_RUNNING_HINT);
     expect(hint).toBeVisible();
@@ -709,7 +692,7 @@ describe("DurableWorkflowPanel", () => {
       expect(mocks.cancelDurableCommand).toHaveBeenCalledWith("cmd-1", 8);
     });
     expect(
-      await within(region).findByText("Cancellation requested. The command is still running."),
+      await within(region).findByText("Stop requested. The command is still running."),
     ).toHaveAttribute("role", "status");
     expect(within(region).queryByText("Command cancelled.")).not.toBeInTheDocument();
   });
@@ -742,7 +725,7 @@ describe("DurableWorkflowPanel", () => {
     const region = await screen.findByRole("region", { name: "Commands" });
     await user.click(
       await within(region).findByRole("button", {
-        name: "Cancel execution",
+        name: "Stop command",
       }),
     );
 
@@ -751,7 +734,7 @@ describe("DurableWorkflowPanel", () => {
     });
     expect(
       await within(region).findByText(
-        "Cancellation requested, but the command outcome is unknown; verify it below.",
+        "Stop requested, but the result is unknown. Record it below.",
       ),
     ).toHaveAttribute("role", "alert");
     expect(within(region).queryByText("Command cancelled.")).not.toBeInTheDocument();
@@ -787,17 +770,16 @@ describe("DurableWorkflowPanel", () => {
 
     const region = await screen.findByRole("region", { name: "Commands" });
     await within(region).findByRole("button", { name: /pnpm test/ });
+    expect(within(region).getByRole("button", { name: "Do not run" })).toBeVisible();
+    expect(within(region).queryByRole("button", { name: /^Approve/ })).not.toBeInTheDocument();
     expect(
-      within(region).getByRole("button", { name: "Cancel execution" }),
-    ).toBeVisible();
-    expect(within(region).getByText(COMMAND_CANCEL_NOT_STARTED_HINT)).toBeVisible();
-    expect(within(region).queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
-    expect(within(region).queryByRole("button", { name: "Execute" })).not.toBeInTheDocument();
+      within(region).queryByRole("button", { name: /^(Run command|Write to file)$/ }),
+    ).not.toBeInTheDocument();
 
     await user.click(await within(region).findByRole("button", { name: /pnpm build/ }));
 
     const cancelButton = await within(region).findByRole("button", {
-      name: "Cancel execution",
+      name: "Stop command",
     });
     const hint = within(region).getByText(COMMAND_CANCEL_RUNNING_HINT);
     expect(hint).toBeVisible();
@@ -839,14 +821,16 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "File operations" });
+    const region = await screen.findByRole("region", { name: "Changes to files" });
     const reconcileButton = await within(region).findByRole("button", {
-      name: "Reconcile unknown",
+      name: "Check the file",
     });
-    expect(within(region).queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
-    expect(within(region).queryByRole("button", { name: "Execute" })).not.toBeInTheDocument();
+    expect(within(region).queryByRole("button", { name: /^Approve/ })).not.toBeInTheDocument();
     expect(
-      within(region).queryByRole("button", { name: "Cancel operation" }),
+      within(region).queryByRole("button", { name: /^(Run command|Write to file)$/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(region).queryByRole("button", { name: "Do not write" }),
     ).not.toBeInTheDocument();
     await waitFor(() => expect(listCalls).toBeGreaterThanOrEqual(1));
     const callsBefore = listCalls;
@@ -856,11 +840,11 @@ describe("DurableWorkflowPanel", () => {
     await waitFor(() => {
       expect(mocks.reconcileUnknownFileOperation).toHaveBeenCalledWith("op-1", 12);
     });
-    expect(await within(region).findByText("Operation applied.")).toBeInTheDocument();
+    expect(await within(region).findByText("Written to the file.")).toBeInTheDocument();
     await waitFor(() => expect(listCalls).toBeGreaterThan(callsBefore));
     await waitFor(() => {
       expect(
-        within(region).queryByRole("button", { name: "Reconcile unknown" }),
+        within(region).queryByRole("button", { name: "Check the file" }),
       ).not.toBeInTheDocument();
     });
   });
@@ -911,28 +895,30 @@ describe("DurableWorkflowPanel", () => {
 
     const region = await screen.findByRole("region", { name: "Commands" });
     expect(await within(region).findByText(UNKNOWN_COMMAND_WARNING)).toBeInTheDocument();
-    expect(within(region).queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
-    expect(within(region).queryByRole("button", { name: "Execute" })).not.toBeInTheDocument();
+    expect(within(region).queryByRole("button", { name: /^Approve/ })).not.toBeInTheDocument();
     expect(
-      within(region).queryByRole("button", { name: "Cancel execution" }),
+      within(region).queryByRole("button", { name: /^(Run command|Write to file)$/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(region).queryByRole("button", { name: "Stop command" }),
     ).not.toBeInTheDocument();
     await waitFor(() => expect(listCalls).toBeGreaterThanOrEqual(1));
     const callsBeforeAcknowledge = listCalls;
 
     await user.click(
-      within(region).getByRole("button", { name: "Acknowledge unknown outcome" }),
+      within(region).getByRole("button", { name: "I have seen this" }),
     );
 
     await waitFor(() => {
       expect(mocks.acknowledgeDurableCommandUnknown).toHaveBeenCalledWith("cmd-1", 12);
     });
     await waitFor(() => expect(listCalls).toBeGreaterThan(callsBeforeAcknowledge));
-    const outcomeSelect = await within(region).findByLabelText("Verification outcome");
-    expect(within(region).getByText(/not an observed exit code/)).toBeInTheDocument();
+    const outcomeSelect = await within(region).findByLabelText("What happened");
+    expect(within(region).getByText(/your own statement, not something Kloster saw/)).toBeInTheDocument();
 
     await user.selectOptions(outcomeSelect, "completed");
     const callsBeforeVerify = listCalls;
-    await user.click(within(region).getByRole("button", { name: "Record verification" }));
+    await user.click(within(region).getByRole("button", { name: "Save the result" }));
 
     await waitFor(() => {
       expect(mocks.verifyDurableCommandUnknown).toHaveBeenCalledWith(
@@ -942,8 +928,8 @@ describe("DurableWorkflowPanel", () => {
         null,
       );
     });
-    expect(await within(region).findByText("fingerprint-before")).toBeInTheDocument();
-    expect(within(region).getByText("Outcome: completed")).toBeInTheDocument();
+    const recorded = await within(region).findByRole("group", { name: "What you recorded" });
+    expect(within(recorded).getByText("It ran to the end")).toBeInTheDocument();
     await waitFor(() => expect(listCalls).toBeGreaterThan(callsBeforeVerify));
   });
 
@@ -969,18 +955,17 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const resumeSection = await screen.findByRole("region", { name: "Resume" });
+    const resumeSection = await screen.findByRole("region", { name: "Continue the task" });
     expect(
-      await within(resumeSection).findByText("1 file operation awaiting approval"),
+      await within(resumeSection).findByText("1 file change waiting for your decision"),
     ).toBeInTheDocument();
     expect(
-      within(resumeSection).getByText("1 unknown command outcome awaiting acknowledgment"),
+      within(resumeSection).getByText("1 command with an unknown result. Confirm that you have seen it"),
     ).toBeInTheDocument();
     expect(
-      within(resumeSection).getByText("Resolve the remaining items before resuming."),
+      within(resumeSection).getByText("Settle these first:"),
     ).toBeInTheDocument();
-    expect(within(resumeSection).getByRole("button", { name: "Resume agent" })).toBeDisabled();
-    expect(screen.queryByText("Waiting for approval")).not.toBeInTheDocument();
+    expect(within(resumeSection).getByRole("button", { name: "Continue" })).toBeDisabled();
     expect(mocks.resumeDurableProjectAgent).not.toHaveBeenCalled();
   });
 
@@ -1012,11 +997,11 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" onResumed={onResumed} />);
 
-    const resumeSection = await screen.findByRole("region", { name: "Resume" });
+    const resumeSection = await screen.findByRole("region", { name: "Continue the task" });
     expect(
-      await screen.findByText("All operations and commands are resolved."),
+      await screen.findByText("Kloster goes on with the results above."),
     ).toBeInTheDocument();
-    const resumeButton = within(resumeSection).getByRole("button", { name: "Resume agent" });
+    const resumeButton = within(resumeSection).getByRole("button", { name: "Continue" });
     await waitFor(() => expect(resumeButton).toBeEnabled());
 
     await user.click(resumeButton);
@@ -1024,7 +1009,7 @@ describe("DurableWorkflowPanel", () => {
     await waitFor(() => {
       expect(mocks.resumeDurableProjectAgent).toHaveBeenCalledWith(run);
     });
-    const busyButton = await within(resumeSection).findByRole("button", { name: "Resuming…" });
+    const busyButton = await within(resumeSection).findByRole("button", { name: "Continuing…" });
     expect(busyButton).toBeDisabled();
 
     resolveResume({
@@ -1072,20 +1057,20 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "File operations" });
-    await within(region).findByRole("group", { name: "Diff preview: src/main.ts" });
-    await user.click(within(region).getByRole("button", { name: "Execute" }));
+    const region = await screen.findByRole("region", { name: "Changes to files" });
+    await within(region).findByRole("group", { name: "Change preview: src/main.ts" });
+    await user.click(within(region).getByRole("button", { name: "Write to file" }));
 
     await waitFor(() => {
       expect(mocks.executeDurableOperation).toHaveBeenCalledWith("op-1", 5);
     });
 
     expect(
-      await screen.findByText(/The target file matches neither the approved original/),
+      await screen.findByText(/The result is unknown\. The file may or may not have changed/),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Operation applied.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Written to the file.")).not.toBeInTheDocument();
     expect(
-      await within(region).findByRole("button", { name: "Reconcile unknown" }),
+      await within(region).findByRole("button", { name: "Check the file" }),
     ).toBeInTheDocument();
   });
 
@@ -1113,22 +1098,22 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "File operations" });
-    const cancelButton = await within(region).findByRole("button", {
-      name: "Cancel operation",
-    });
+    const region = await screen.findByRole("region", { name: "Changes to files" });
+    const cancelButton = await within(region).findByRole("button", { name: "Do not write" });
     await user.click(cancelButton);
 
     await waitFor(() => {
       expect(mocks.cancelDurableOperation).toHaveBeenCalledWith("op-1", 5);
     });
     expect(
-      await within(region).findByText("Operation cancelled. The file will not be changed."),
+      await within(region).findByText("Cancelled. The file will not be changed."),
     ).toBeInTheDocument();
     await waitFor(() => {
-      expect(within(region).getByText("cancelled", { exact: true })).toBeInTheDocument();
+      expect(within(region).getByText("Cancelled")).toBeInTheDocument();
     });
-    expect(within(region).queryByRole("button", { name: "Execute" })).not.toBeInTheDocument();
+    expect(
+      within(region).queryByRole("button", { name: /^(Run command|Write to file)$/ }),
+    ).not.toBeInTheDocument();
     expect(mocks.executeDurableOperation).not.toHaveBeenCalled();
   });
 
@@ -1145,13 +1130,13 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const controls = await screen.findByRole("region", { name: "Run controls" });
-    const cancelButton = within(controls).getByRole("button", { name: "Cancel run" });
+    const controls = await screen.findByRole("region", { name: "Stop or restore" });
+    const cancelButton = within(controls).getByRole("button", { name: "Stop the task" });
     expect(cancelButton).toBeEnabled();
     const cancelDisclosure = within(controls).getByText(CANCEL_RUN_DISCLOSURE);
     expect(cancelDisclosure).toBeVisible();
     expect(cancelButton).toHaveAttribute("aria-describedby", cancelDisclosure.id);
-    expect(within(controls).queryByRole("button", { name: "Recover run" })).not.toBeInTheDocument();
+    expect(within(controls).queryByRole("button", { name: "Restore the task" })).not.toBeInTheDocument();
 
     await user.click(cancelButton);
 
@@ -1159,11 +1144,11 @@ describe("DurableWorkflowPanel", () => {
       expect(mocks.cancelAgentRun).toHaveBeenCalledWith("run-1", 7);
     });
     expect(mocks.cancelAgentRun).toHaveBeenCalledTimes(1);
-    expect(within(controls).getByRole("status")).toHaveTextContent("Cancellation requested…");
-    expect(screen.getByText("awaiting_approval", { exact: true })).toBeInTheDocument();
-    expect(screen.queryByText("cancelled", { exact: true })).not.toBeInTheDocument();
+    expect(within(controls).getByRole("status")).toHaveTextContent("Stopping the task…");
+    expect(screen.getByText("Waiting for your decision.")).toBeInTheDocument();
+    expect(screen.queryByText("Task stopped.")).not.toBeInTheDocument();
 
-    const busyCancel = within(controls).getByRole("button", { name: "Cancel run" });
+    const busyCancel = within(controls).getByRole("button", { name: "Stop the task" });
     expect(busyCancel).toBeDisabled();
     await user.click(busyCancel).catch(() => undefined);
     expect(mocks.cancelAgentRun).toHaveBeenCalledTimes(1);
@@ -1172,11 +1157,11 @@ describe("DurableWorkflowPanel", () => {
     resolveCancel(cancelledRun);
 
     await waitFor(() => {
-      expect(within(controls).getByRole("status")).toHaveTextContent("Run cancelled.");
+      expect(within(controls).getByRole("status")).toHaveTextContent("Task stopped.");
     });
-    expect(screen.getByText("cancelled", { exact: true })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText("Task stopped.")).toHaveLength(2));
     expect(
-      within(controls).queryByRole("button", { name: "Cancel run" }),
+      within(controls).queryByRole("button", { name: "Stop the task" }),
     ).not.toBeInTheDocument();
     expect(within(controls).queryByText(CANCEL_RUN_DISCLOSURE)).not.toBeInTheDocument();
     expect(mocks.cancelAgentRun).toHaveBeenCalledTimes(1);
@@ -1192,11 +1177,11 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const controls = await screen.findByRole("region", { name: "Run controls" });
-    expect(within(controls).getByRole("button", { name: "Cancel run" })).toBeEnabled();
-    expect(within(controls).queryByRole("button", { name: "Recover run" })).not.toBeInTheDocument();
+    const controls = await screen.findByRole("region", { name: "Stop or restore" });
+    expect(within(controls).getByRole("button", { name: "Stop the task" })).toBeEnabled();
+    expect(within(controls).queryByRole("button", { name: "Restore the task" })).not.toBeInTheDocument();
     expect(
-      screen.queryByText("Lease expired — recovery is available."),
+      screen.queryByText("The task lost its place. You can restore it below."),
     ).not.toBeInTheDocument();
   });
 
@@ -1208,15 +1193,15 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const controls = await screen.findByRole("region", { name: "Run controls" });
-    await user.click(within(controls).getByRole("button", { name: "Cancel run" }));
+    const controls = await screen.findByRole("region", { name: "Stop or restore" });
+    await user.click(within(controls).getByRole("button", { name: "Stop the task" }));
 
     await waitFor(() => {
       expect(within(controls).getByRole("status")).toHaveTextContent(
-        "Run is already completed.",
+        "The task had already finished.",
       );
     });
-    expect(within(controls).queryByText("Run cancelled.")).not.toBeInTheDocument();
+    expect(within(controls).queryByText("Task stopped.")).not.toBeInTheDocument();
   });
 
   it("reports an unconfirmed cancellation without claiming the run was cancelled", async () => {
@@ -1229,15 +1214,15 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const controls = await screen.findByRole("region", { name: "Run controls" });
-    await user.click(within(controls).getByRole("button", { name: "Cancel run" }));
+    const controls = await screen.findByRole("region", { name: "Stop or restore" });
+    await user.click(within(controls).getByRole("button", { name: "Stop the task" }));
 
     await waitFor(() => {
       expect(within(controls).getByRole("status")).toHaveTextContent(
-        "Cancellation could not be confirmed — run is paused (awaiting_operation_results).",
+        "The task has not confirmed that it stopped. It is still open.",
       );
     });
-    expect(within(controls).queryByText("Run cancelled.")).not.toBeInTheDocument();
+    expect(within(controls).queryByText("Task stopped.")).not.toBeInTheDocument();
   });
 
   it("shows an error and does not claim cancellation when the cancel request fails", async () => {
@@ -1254,16 +1239,16 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const controls = await screen.findByRole("region", { name: "Run controls" });
-    await user.click(within(controls).getByRole("button", { name: "Cancel run" }));
+    const controls = await screen.findByRole("region", { name: "Stop or restore" });
+    await user.click(within(controls).getByRole("button", { name: "Stop the task" }));
 
     expect(await within(controls).findByRole("alert")).toHaveTextContent(
       "The durable run changed before cancellation was requested.",
     );
-    expect(within(controls).queryByText("Run cancelled.")).not.toBeInTheDocument();
-    expect(within(controls).queryByText("Cancellation requested…")).not.toBeInTheDocument();
-    expect(screen.getByText("executing_model", { exact: true })).toBeInTheDocument();
-    expect(screen.queryByText("cancelled", { exact: true })).not.toBeInTheDocument();
+    expect(within(controls).queryByText("Task stopped.")).not.toBeInTheDocument();
+    expect(within(controls).queryByText("Stopping the task…")).not.toBeInTheDocument();
+    expect(screen.getByText("Waiting for the model.")).toBeInTheDocument();
+    expect(screen.queryByText("Task stopped.")).not.toBeInTheDocument();
   });
 
   it("recovers a stale-lease run with null token, disables while in flight, and reports the actual state", async () => {
@@ -1292,17 +1277,15 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     expect(
-      await screen.findByText("Lease expired — recovery is available."),
+      await screen.findByText("The task lost its place. You can restore it below."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "A model request outcome may be unknown; it will not be retried automatically.",
-      ),
+      screen.getByText(REQUEST_UNKNOWN),
     ).toBeInTheDocument();
 
-    const controls = await screen.findByRole("region", { name: "Run controls" });
-    expect(within(controls).getByRole("button", { name: "Cancel run" })).toBeEnabled();
-    const recoverButton = within(controls).getByRole("button", { name: "Recover run" });
+    const controls = await screen.findByRole("region", { name: "Stop or restore" });
+    expect(within(controls).getByRole("button", { name: "Stop the task" })).toBeEnabled();
+    const recoverButton = within(controls).getByRole("button", { name: "Restore the task" });
     expect(recoverButton).toBeEnabled();
 
     await user.click(recoverButton);
@@ -1311,14 +1294,14 @@ describe("DurableWorkflowPanel", () => {
       expect(mocks.recoverAgentRun).toHaveBeenCalledWith("run-1", null);
     });
     expect(mocks.recoverAgentRun).toHaveBeenCalledTimes(1);
-    expect(within(controls).getByRole("status")).toHaveTextContent("Recovery requested…");
-    expect(within(controls).getByRole("button", { name: "Recover run" })).toBeDisabled();
-    expect(within(controls).getByRole("button", { name: "Cancel run" })).toBeDisabled();
-    expect(screen.getByText("executing_model", { exact: true })).toBeInTheDocument();
-    expect(screen.queryByText("interrupted", { exact: true })).not.toBeInTheDocument();
+    expect(within(controls).getByRole("status")).toHaveTextContent("Restoring the task…");
+    expect(within(controls).getByRole("button", { name: "Restore the task" })).toBeDisabled();
+    expect(within(controls).getByRole("button", { name: "Stop the task" })).toBeDisabled();
+    expect(screen.getByText("Waiting for the model.")).toBeInTheDocument();
+    expect(screen.queryByText("Stopped before it finished.")).not.toBeInTheDocument();
 
     await user
-      .click(within(controls).getByRole("button", { name: "Recover run" }))
+      .click(within(controls).getByRole("button", { name: "Restore the task" }))
       .catch(() => undefined);
     expect(mocks.recoverAgentRun).toHaveBeenCalledTimes(1);
 
@@ -1327,15 +1310,13 @@ describe("DurableWorkflowPanel", () => {
 
     await waitFor(() => {
       expect(within(controls).getByRole("status")).toHaveTextContent(
-        "Run state reconciled: interrupted — explicit resume may be available.",
+        "Restored. The task is interrupted.",
       );
     });
-    expect(await screen.findByRole("region", { name: "Resume" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Continue the task" })).toBeInTheDocument();
+    expect(screen.getByText("Stopped before it finished.")).toBeInTheDocument();
     expect(
-      screen.getByText("Run interrupted - explicit resume may be available."),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Lease expired — recovery is available."),
+      screen.queryByText("The task lost its place. You can restore it below."),
     ).not.toBeInTheDocument();
     expect(mocks.recoverAgentRun).toHaveBeenCalledTimes(1);
   });
@@ -1349,23 +1330,18 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     expect(
-      await screen.findByText(
-        "A model request outcome may be unknown; it will not be retried automatically.",
-      ),
+      await screen.findByText(REQUEST_UNKNOWN),
     ).toBeInTheDocument();
-    const controls = await screen.findByRole("region", { name: "Run controls" });
-    await user.click(within(controls).getByRole("button", { name: "Recover run" }));
+    const controls = await screen.findByRole("region", { name: "Stop or restore" });
+    await user.click(within(controls).getByRole("button", { name: "Restore the task" }));
 
     expect(await within(controls).findByRole("alert")).toHaveTextContent(
       "The durable run could not be recovered.",
     );
-    expect(within(controls).queryByText(/Run state reconciled/)).not.toBeInTheDocument();
-    expect(
-      within(controls).queryByText(/explicit resume may be available/),
-    ).not.toBeInTheDocument();
+    expect(within(controls).queryByText(/^Restored/)).not.toBeInTheDocument();
   });
 
-  it("shows the recorded plan as informational steps with budget metadata", async () => {
+  it("shows the plan without claiming which steps are done, and what the run used", async () => {
     const run = makeRun({
       planRecorded: true,
       plan: ["Inspect the target file", "Apply the requested change"],
@@ -1384,12 +1360,11 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const plan = await screen.findByRole("region", { name: "Recorded plan (informational)" });
-    expect(within(plan).getByText("Recorded plan (informational)")).toBeInTheDocument();
+    const plan = await screen.findByRole("region", { name: "Plan" });
     expect(within(plan).getByText("Inspect the target file")).toBeInTheDocument();
     expect(within(plan).getByText("Apply the requested change")).toBeInTheDocument();
-    expect(within(plan).getByText(/not tracked as completed/)).toBeInTheDocument();
-    expect(within(plan).getByText(/Budget: 2\/6 steps/)).toBeInTheDocument();
+    expect(within(plan).getByText(/does not show which steps are done/)).toBeInTheDocument();
+    expect(screen.getByText("Used 2/6 steps and 3/20 actions")).toBeInTheDocument();
     expect(within(plan).queryByText("completed", { exact: true })).not.toBeInTheDocument();
     expect(within(plan).queryAllByRole("checkbox")).toHaveLength(0);
   });
@@ -1406,10 +1381,10 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const pending = await screen.findByRole("region", { name: "Pending work" });
-    expect(await within(pending).findByText("2 approvals pending")).toBeInTheDocument();
-    expect(within(pending).queryByText(/pending or active/)).not.toBeInTheDocument();
-    expect(within(pending).queryByText(/unresolved/)).not.toBeInTheDocument();
+    const pending = await screen.findByRole("region", { name: "Waiting for you" });
+    expect(await within(pending).findByText("2 decisions needed")).toBeInTheDocument();
+    expect(within(pending).queryByText(/not done/)).not.toBeInTheDocument();
+    expect(within(pending).queryByText(/unknown/)).not.toBeInTheDocument();
   });
 
   it("summarizes pending executions and unresolved outcomes", async () => {
@@ -1434,9 +1409,9 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const pending = await screen.findByRole("region", { name: "Pending work" });
-    expect(await within(pending).findByText("1 operation pending or active")).toBeInTheDocument();
-    expect(within(pending).getByText("1 unresolved/unknown")).toBeInTheDocument();
+    const pending = await screen.findByRole("region", { name: "Waiting for you" });
+    expect(await within(pending).findByText("1 approved action not done")).toBeInTheDocument();
+    expect(within(pending).getByText("1 result unknown")).toBeInTheDocument();
   });
 
   it("renders a line diff for created files instead of raw content blobs", async () => {
@@ -1458,12 +1433,11 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "File operations" });
+    const region = await screen.findByRole("region", { name: "Changes to files" });
     const preview = await within(region).findByRole("group", {
-      name: "Diff preview: src/new.ts",
+      name: "Change preview: src/new.ts",
     });
-    expect(preview).toHaveTextContent("New file");
-    expect(preview).toHaveTextContent("+1");
+    expect(preview).toHaveTextContent("New file. 1 line added, 0 removed");
     expect(preview).toHaveTextContent("export const created = true;");
     expect(within(region).queryByLabelText("Base content")).not.toBeInTheDocument();
   });
@@ -1487,12 +1461,11 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "File operations" });
+    const region = await screen.findByRole("region", { name: "Changes to files" });
     const preview = await within(region).findByRole("group", {
-      name: "Diff preview: src/legacy.ts",
+      name: "Change preview: src/legacy.ts",
     });
-    expect(preview).toHaveTextContent("Delete file");
-    expect(preview).toHaveTextContent("−1");
+    expect(preview).toHaveTextContent("File deletion. 0 lines added, 1 removed");
     expect(preview).toHaveTextContent("legacy line;");
   });
 
@@ -1516,15 +1489,14 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "File operations" });
+    const region = await screen.findByRole("region", { name: "Changes to files" });
     const preview = await within(region).findByRole("group", {
-      name: "Diff preview: src/patched.ts",
+      name: "Change preview: src/patched.ts",
     });
     expect(preview).toHaveTextContent("two");
     expect(preview).toHaveTextContent("three");
-    expect(preview).toHaveTextContent("+1");
-    expect(preview).toHaveTextContent("−1");
-    expect(within(region).queryByLabelText("Operation patch")).not.toBeInTheDocument();
+    expect(preview).toHaveTextContent("1 line added, 1 removed");
+    expect(within(region).queryByLabelText("Change")).not.toBeInTheDocument();
   });
 
   it("falls back to the raw patch when a line diff cannot be produced", async () => {
@@ -1542,11 +1514,11 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "File operations" });
-    expect(await within(region).findByLabelText("Operation patch")).toHaveTextContent(
+    const region = await screen.findByRole("region", { name: "Changes to files" });
+    expect(await within(region).findByLabelText("Change")).toHaveTextContent(
       "--- a/src/main.ts",
     );
-    expect(within(region).queryByRole("group", { name: /Diff preview:/ })).not.toBeInTheDocument();
+    expect(within(region).queryByRole("group", { name: /^Change preview/ })).not.toBeInTheDocument();
   });
 
   it("falls back to the raw patch when operation content is oversized", async () => {
@@ -1564,11 +1536,11 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "File operations" });
-    expect(await within(region).findByLabelText("Operation patch")).toHaveTextContent(
+    const region = await screen.findByRole("region", { name: "Changes to files" });
+    expect(await within(region).findByLabelText("Change")).toHaveTextContent(
       "--- raw oversized patch ---",
     );
-    expect(within(region).queryByRole("group", { name: /Diff preview:/ })).not.toBeInTheDocument();
+    expect(within(region).queryByRole("group", { name: /^Change preview/ })).not.toBeInTheDocument();
   });
 
   it("renders a compact test summary above raw command output", async () => {
@@ -1589,16 +1561,16 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     const region = await screen.findByRole("region", { name: "Commands" });
-    const summary = await within(region).findByRole("group", { name: "Test summary" });
+    const summary = await within(region).findByRole("group", { name: "Test results" });
     expect(within(summary).getByText("58 passed")).toBeInTheDocument();
     expect(within(summary).getByText("1 failed")).toBeInTheDocument();
     expect(within(summary).getByText("src/foo.test.ts > renders panel")).toBeInTheDocument();
-    expect(within(region).getByLabelText("Command stdout")).toHaveTextContent(
+    expect(within(region).getByLabelText("Output")).toHaveTextContent(
       "1 failed | 58 passed (59)",
     );
   });
 
-  it("keeps receipt-less raw test summaries advisory and never green", async () => {
+  it("never shows numbers read from raw output in green", async () => {
     const run = makeRun({ status: "awaiting_operation_results", runVersion: 7 });
     const command = makeCommand({
       decisionState: "approved",
@@ -1615,14 +1587,12 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     const region = await screen.findByRole("region", { name: "Commands" });
-    const summary = await within(region).findByRole("group", { name: "Test summary" });
+    const summary = await within(region).findByRole("group", { name: "Test results" });
     const passed = within(summary).getByText("99 passed");
     expect(passed).toBeInTheDocument();
     expect(passed.className).not.toContain("text-success");
     expect(
-      within(summary).getByText(
-        "Advisory only — parsed from raw command output without a native verification receipt; not independent proof.",
-      ),
+      within(summary).getByText("The numbers come from the output of the command."),
     ).toBeInTheDocument();
   });
 
@@ -1645,7 +1615,7 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     const region = await screen.findByRole("region", { name: "Commands" });
-    const summary = await within(region).findByRole("group", { name: "Test summary" });
+    const summary = await within(region).findByRole("group", { name: "Test results" });
     expect(within(summary).getByText("4 passed")).toBeInTheDocument();
     expect(within(summary).queryByText(/failed/)).not.toBeInTheDocument();
   });
@@ -1665,10 +1635,10 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     const region = await screen.findByRole("region", { name: "Commands" });
-    expect(await within(region).findByLabelText("Command stdout")).toHaveTextContent(
+    expect(await within(region).findByLabelText("Output")).toHaveTextContent(
       "build succeeded",
     );
-    expect(within(region).queryByRole("group", { name: "Test summary" })).not.toBeInTheDocument();
+    expect(within(region).queryByRole("group", { name: "Test results" })).not.toBeInTheDocument();
   });
 
   it("shows a verification loading placeholder while timeline data is pending", async () => {
@@ -1678,8 +1648,8 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "Verification" });
-    expect(within(region).getByText("Loading verification summary…")).toBeInTheDocument();
+    const region = await screen.findByRole("region", { name: "Checks" });
+    expect(within(region).getByText("Loading the checks…")).toBeInTheDocument();
     expect(mocks.useDurableRunTimeline).toHaveBeenCalledWith("run-1");
   });
 
@@ -1698,7 +1668,7 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const review = await screen.findByRole("group", { name: "Exact command to review" });
+    const review = await screen.findByRole("group", { name: "Command to check" });
     const shown = within(review)
       .getAllByRole("listitem")
       .map((item) => item.textContent);
@@ -1709,7 +1679,7 @@ describe("DurableWorkflowPanel", () => {
       "4hidden-by-redaction",
     ]);
     expect(
-      review.compareDocumentPosition(screen.getByRole("button", { name: "Approve" })) &
+      review.compareDocumentPosition(screen.getByRole("button", { name: "Approve command" })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
@@ -1781,18 +1751,17 @@ describe("DurableWorkflowPanel", () => {
 
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "Verification" });
+    const region = await screen.findByRole("region", { name: "Checks" });
     const completionGroup = within(region).getByRole("group", {
-      name: "Completion assessment",
+      name: "Task finished, checked in part",
     });
-    expect(within(completionGroup).getByText("Partially verified")).toBeInTheDocument();
-    expect(within(completionGroup).getByText("Model-reported summary")).toBeInTheDocument();
+    expect(within(completionGroup).getByText("What the model says it did")).toBeInTheDocument();
     expect(
       within(completionGroup).getByText("I ran the tests and they passed."),
     ).toBeInTheDocument();
 
-    const current = within(region).getByRole("group", { name: "Current verification" });
-    expect(within(current).getByText("Stale")).toBeInTheDocument();
+    const current = within(region).getByRole("region", { name: "Latest check" });
+    expect(within(region).getByText("Out of date")).toBeInTheDocument();
     expect(within(current).getByText("pnpm test --filter <redacted>")).toBeInTheDocument();
     expect(within(current).getAllByText(/Workspace changed since execution/).length).toBeGreaterThan(
       0,
@@ -1852,27 +1821,18 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     const commandsRegion = await screen.findByRole("region", { name: "Commands" });
-    const evidence = await within(commandsRegion).findByRole("group", {
-      name: "Receipt evidence",
-    });
-    expect(
-      within(evidence).getByText("Stale — Workspace changed since execution"),
-    ).toBeInTheDocument();
-    expect(
-      within(evidence).getByText("User-attested — no observed exit code"),
-    ).toBeInTheDocument();
+    expect(await within(commandsRegion).findByText("out of date")).toBeInTheDocument();
+    expect(within(commandsRegion).getByText("The result was recorded by you")).toBeInTheDocument();
 
-    const summary = await within(commandsRegion).findByRole("group", { name: "Test summary" });
-    expect(within(summary).getByText("vitest")).toBeInTheDocument();
+    const summary = await within(commandsRegion).findByRole("group", { name: "Test results" });
     expect(within(summary).getByText("5 passed")).toBeInTheDocument();
-    expect(within(summary).getByText("low confidence")).toBeInTheDocument();
-    expect(within(summary).getByText("truncated input")).toBeInTheDocument();
+    expect(within(summary).getByText(/these numbers may be incomplete/)).toBeInTheDocument();
     expect(within(summary).queryByText("99 passed")).not.toBeInTheDocument();
     expect(within(summary).getByText("5 passed").className).not.toContain("text-success");
 
-    const verificationRegion = screen.getByRole("region", { name: "Verification" });
+    const verificationRegion = screen.getByRole("region", { name: "Checks" });
     expect(
-      within(verificationRegion).getAllByText("User-attested — no observed exit code").length,
+      within(verificationRegion).getAllByText("The result was recorded by you").length,
     ).toBeGreaterThan(0);
   });
 
@@ -1921,8 +1881,7 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     const commandsRegion = await screen.findByRole("region", { name: "Commands" });
-    const summary = await within(commandsRegion).findByRole("group", { name: "Test summary" });
-    expect(within(summary).getByText("cargo")).toBeInTheDocument();
+    const summary = await within(commandsRegion).findByRole("group", { name: "Test results" });
     expect(within(summary).getByText("9 passed")).toBeInTheDocument();
     expect(within(summary).getByText("1 failed")).toBeInTheDocument();
     expect(within(summary).getByText("auth::rejects_expired")).toBeInTheDocument();
@@ -1982,12 +1941,10 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     const commandsRegion = await screen.findByRole("region", { name: "Commands" });
-    const summary = await within(commandsRegion).findByRole("group", { name: "Test summary" });
+    const summary = await within(commandsRegion).findByRole("group", { name: "Test results" });
     expect(within(summary).getByText("4 passed").className).not.toContain("text-success");
-    const verificationRegion = screen.getByRole("region", { name: "Verification" });
-    expect(within(verificationRegion).getByText("Passed").className).not.toContain(
-      "text-success",
-    );
+    const verificationRegion = screen.getByRole("region", { name: "Checks" });
+    expect(within(verificationRegion).queryByText("Passed")).not.toBeInTheDocument();
     expect(verificationRegion.querySelector(".text-success")).toBeNull();
   });
 
@@ -2043,13 +2000,11 @@ describe("DurableWorkflowPanel", () => {
     renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
     const commandsRegion = await screen.findByRole("region", { name: "Commands" });
-    const summary = await within(commandsRegion).findByRole("group", { name: "Test summary" });
+    const summary = await within(commandsRegion).findByRole("group", { name: "Test results" });
     expect(within(summary).getByText("0 passed").className).not.toContain("text-success");
-    const verificationRegion = screen.getByRole("region", { name: "Verification" });
+    const verificationRegion = screen.getByRole("region", { name: "Checks" });
     expect(verificationRegion.querySelector(".text-success")).toBeNull();
-    expect(within(verificationRegion).getByText("Passed").className).not.toContain(
-      "text-success",
-    );
+    expect(within(verificationRegion).queryByText("Passed")).not.toBeInTheDocument();
   });
 
   const nonGreenCases: Array<{
@@ -2084,7 +2039,7 @@ describe("DurableWorkflowPanel", () => {
       renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
       const region = await screen.findByRole("region", { name: "Commands" });
-      const summary = await within(region).findByRole("group", { name: "Test summary" });
+      const summary = await within(region).findByRole("group", { name: "Test results" });
       expect(within(summary).getByText("4 passed").className).not.toContain("text-success");
     },
   );
@@ -2109,15 +2064,15 @@ describe("DurableWorkflowPanel", () => {
 
     const rendered = renderWithProviders(<DurableWorkflowPanel chatId="chat-1" />);
 
-    const region = await screen.findByRole("region", { name: "Verification" });
-    expect(within(region).getByText("Unverified")).toBeInTheDocument();
-    expect(within(region).queryByText("Verification confirmed")).not.toBeInTheDocument();
+    const region = await screen.findByRole("region", { name: "Checks" });
+    expect(within(region).getByText("Task finished, not checked")).toBeInTheDocument();
+    expect(within(region).queryByText("Task finished, checks passed")).not.toBeInTheDocument();
 
     mocks.useDurableRunTimeline.mockReturnValue(timelineQuery(refreshedTimeline));
     rendered.rerender(<DurableWorkflowPanel chatId="chat-1" />);
 
-    expect(await within(region).findByText("Verification confirmed")).toBeInTheDocument();
-    const current = within(region).getByRole("group", { name: "Current verification" });
+    expect(await within(region).findByText("Task finished, checks passed")).toBeInTheDocument();
+    const current = within(region).getByRole("region", { name: "Latest check" });
     expect(within(current).getByText("pnpm test --filter <redacted>")).toBeInTheDocument();
   });
 });

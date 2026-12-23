@@ -1,9 +1,9 @@
+import type { Messages } from "@/i18n";
 import { formatCommandLine, toVisibleText } from "@/lib/command-display";
 import type {
   DurableAgentRun,
   DurableAttentionSummary,
   DurableCommandSummary,
-  DurableOperationExecutionResult,
   DurableOperationSummary,
   DurableRunTimeline,
 } from "@/types/durable-agent";
@@ -145,24 +145,6 @@ export function commandDisplayText(command: DurableCommandSummary): string {
   return display ? toVisibleText(display) : formatCommandLine(command.program, command.arguments);
 }
 
-export function formatErrorSummary(
-  code: string | null | undefined,
-  message: string | null | undefined,
-): string | null {
-  const messageText = normalized(message);
-  const codeText = normalized(code);
-
-  if (messageText && codeText) {
-    return `${messageText} (${codeText})`;
-  }
-
-  return messageText ?? codeText;
-}
-
-export function countPhrase(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
 export function operationBlockKind(
   operation: DurableOperationSummary,
 ): "pending" | "notExecuted" | "running" | "unknown" | null {
@@ -243,122 +225,74 @@ export function commandBlockKind(command: DurableCommandSummary): CommandBlockKi
   return null;
 }
 
+export interface ResumeBlocker {
+  kind: keyof Messages["workflow"]["blockers"];
+  count: number;
+}
+
+const OPERATION_BLOCKERS: Record<
+  NonNullable<ReturnType<typeof operationBlockKind>>,
+  ResumeBlocker["kind"]
+> = {
+  pending: "filesPending",
+  notExecuted: "filesNotWritten",
+  running: "filesRunning",
+  unknown: "filesUnknown",
+};
+
+const COMMAND_BLOCKERS: Record<CommandBlockKind, ResumeBlocker["kind"]> = {
+  pending: "commandsPending",
+  notExecuted: "commandsNotRun",
+  running: "commandsRunning",
+  unknownUnacknowledged: "commandsUnseen",
+  unknownVerificationRequired: "commandsUnrecorded",
+  unknownBlocked: "commandsUnsettled",
+};
+
+/** What must be settled before a paused run may continue: files first, then commands. */
 export function collectResumeBlockers(
   operations: DurableOperationSummary[],
   commands: DurableCommandSummary[],
-): string[] {
-  const operationCounts = { pending: 0, notExecuted: 0, running: 0, unknown: 0 };
+): ResumeBlocker[] {
+  const counts = new Map<ResumeBlocker["kind"], number>(
+    [...Object.values(OPERATION_BLOCKERS), ...Object.values(COMMAND_BLOCKERS)].map((kind) => [
+      kind,
+      0,
+    ]),
+  );
 
   for (const operation of operations) {
     const kind = operationBlockKind(operation);
 
     if (kind) {
-      operationCounts[kind] += 1;
+      const blocker = OPERATION_BLOCKERS[kind];
+      counts.set(blocker, (counts.get(blocker) ?? 0) + 1);
     }
   }
-
-  const commandCounts: Record<CommandBlockKind, number> = {
-    pending: 0,
-    notExecuted: 0,
-    running: 0,
-    unknownUnacknowledged: 0,
-    unknownVerificationRequired: 0,
-    unknownBlocked: 0,
-  };
 
   for (const command of commands) {
     const kind = commandBlockKind(command);
 
     if (kind) {
-      commandCounts[kind] += 1;
+      const blocker = COMMAND_BLOCKERS[kind];
+      counts.set(blocker, (counts.get(blocker) ?? 0) + 1);
     }
   }
 
-  const blockers: string[] = [];
-
-  if (operationCounts.pending > 0) {
-    blockers.push(`${countPhrase(operationCounts.pending, "file operation")} awaiting approval`);
-  }
-
-  if (operationCounts.notExecuted > 0) {
-    blockers.push(
-      `${countPhrase(operationCounts.notExecuted, "approved file operation")} not executed`,
-    );
-  }
-
-  if (operationCounts.running > 0) {
-    blockers.push(`${countPhrase(operationCounts.running, "file operation")} still running`);
-  }
-
-  if (operationCounts.unknown > 0) {
-    blockers.push(
-      `${countPhrase(operationCounts.unknown, "file operation")} with unknown outcome (reconcile required)`,
-    );
-  }
-
-  if (commandCounts.pending > 0) {
-    blockers.push(`${countPhrase(commandCounts.pending, "command")} awaiting approval`);
-  }
-
-  if (commandCounts.notExecuted > 0) {
-    blockers.push(`${countPhrase(commandCounts.notExecuted, "approved command")} not executed`);
-  }
-
-  if (commandCounts.running > 0) {
-    blockers.push(`${countPhrase(commandCounts.running, "command")} still running`);
-  }
-
-  if (commandCounts.unknownUnacknowledged > 0) {
-    blockers.push(
-      `${countPhrase(commandCounts.unknownUnacknowledged, "unknown command outcome")} awaiting acknowledgment`,
-    );
-  }
-
-  if (commandCounts.unknownVerificationRequired > 0) {
-    blockers.push(
-      `${countPhrase(commandCounts.unknownVerificationRequired, "unknown command outcome")} awaiting verification`,
-    );
-  }
-
-  if (commandCounts.unknownBlocked > 0) {
-    blockers.push(
-      `${countPhrase(commandCounts.unknownBlocked, "command verification")} marked partial or unresolved`,
-    );
-  }
-
-  return blockers;
+  return [...counts].flatMap(([kind, count]) => (count > 0 ? [{ kind, count }] : []));
 }
 
-export function describeFileExecutionResult(result: DurableOperationExecutionResult): {
-  error: string | null;
-  notice: string | null;
-} {
-  const errorSummary = formatErrorSummary(result.errorCode, result.error);
-
-  if (result.outcome === "unknown") {
-    return {
-      error:
-        errorSummary ??
-        "Outcome unknown — the file may or may not have changed. Review and reconcile before retrying.",
-      notice: null,
-    };
+/** A run that lost its worker can be put back into a state from which it may continue. */
+export function canRecoverRun(run: DurableAgentRun): boolean {
+  if (
+    isTerminalDurableRunStatus(run.status) ||
+    run.status === "awaiting_approval" ||
+    run.status === "awaiting_operation_results"
+  ) {
+    return false;
   }
 
-  if (result.outcome === "failed") {
-    return {
-      error: errorSummary ?? "The operation failed.",
-      notice: null,
-    };
-  }
-
-  if (result.applied) {
-    return { error: null, notice: "Operation applied." };
-  }
-
-  return {
-    error: null,
-    notice: "Operation did not apply any file changes.",
-  };
+  return run.status === "interrupted" || !run.leaseExpiresAt || run.leaseExpiresAt <= Date.now();
 }
 
 export function attentionNeedsDecision(row: DurableAttentionSummary): boolean {

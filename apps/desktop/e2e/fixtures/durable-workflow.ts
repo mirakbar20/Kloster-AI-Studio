@@ -1791,14 +1791,8 @@ export class DurableMockBackend {
       activity.push({
         id: `operation:${operation.id}`,
         kind: "file_operation",
-        title: `${operation.changeKind} ${operation.relativePath}`,
-        detail:
-          operation.errorMessage ??
-          (operation.executionState === "not_started"
-            ? operation.decisionState === "approved"
-              ? "Approved — awaiting execution"
-              : "Awaiting approval"
-            : operation.executionState),
+        title: `${operation.changeKind.charAt(0).toUpperCase()}${operation.changeKind.slice(1)} ${operation.relativePath}`,
+        detail: operation.errorMessage,
         status:
           operation.executionState === "unknown" || operation.errorCode
             ? "error"
@@ -1812,8 +1806,11 @@ export class DurableMockBackend {
       activity.push({
         id: `command:${command.id}`,
         kind: "command",
-        title: `${command.program} ${command.arguments.join(" ")}`.trim(),
-        detail: command.errorMessage ?? `exit ${command.exitCode ?? "unknown"}`,
+        title: `Run ${command.program} ${command.arguments.join(" ")}`.trim(),
+        detail:
+          command.exitCode === null
+            ? "Outcome unknown"
+            : `Exit code ${command.exitCode}`,
         status:
           command.executionState === "unknown" || command.errorCode
             ? "error"
@@ -2210,6 +2207,7 @@ export function installDurableMockInitScript(): void {
         activeProjectId: "project-1",
         activeChatId: "chat-1",
         selectedModel: null,
+        setupDone: true,
       },
       version: 0,
     }),
@@ -2222,6 +2220,8 @@ export interface DurableWorkspaceLayout {
   composerMode?: "ask" | "agent" | "edit";
   activeChatId?: string | null;
   selectedModel?: { provider: string; model: string; displayName: string } | null;
+  language?: "en" | "ru" | "uz";
+  setupDone?: boolean;
 }
 
 export async function openDurableWorkspace(
@@ -2259,6 +2259,8 @@ export async function openDurableWorkspace(
       activeChatId:
         overrides.activeChatId === undefined ? parsed.state.activeChatId : overrides.activeChatId,
       selectedModel: overrides.selectedModel ?? parsed.state.selectedModel,
+      language: overrides.language ?? parsed.state.language,
+      setupDone: overrides.setupDone ?? parsed.state.setupDone,
     };
     window.localStorage.setItem("kloster.ui.v1", JSON.stringify(parsed));
   }, layout);

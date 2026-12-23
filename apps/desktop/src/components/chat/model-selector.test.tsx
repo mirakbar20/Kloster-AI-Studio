@@ -70,11 +70,11 @@ describe("ModelSelector", () => {
     });
   });
 
-  it("expands a provider and persists the chosen model", async () => {
+  it("opens a service and persists the chosen model", async () => {
     const user = userEvent.setup();
     renderWithProviders(<ModelSelector />);
 
-    await user.click(screen.getByRole("button", { name: /select model/i }));
+    await user.click(screen.getByRole("button", { name: /^Model:/ }));
 
     const model = await screen.findByRole("menuitem", { name: "Model One" });
     await user.click(model);
@@ -86,6 +86,6 @@ describe("ModelSelector", () => {
         displayName: "Model One",
       });
     });
-    expect(screen.getByRole("button", { name: /select model/i })).toHaveTextContent("Model One");
+    expect(screen.getByRole("button", { name: /^Model:/ })).toHaveTextContent("Model One");
   });
 });

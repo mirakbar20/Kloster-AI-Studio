@@ -130,18 +130,17 @@ describe("Sidebar", () => {
 
     renderWithProviders(<Sidebar />);
 
-    expect(await screen.findByText("Model One")).toBeInTheDocument();
-    expect(screen.getByText("OpenAI connected")).toBeInTheDocument();
+    const status = await screen.findByRole("button", { name: "OpenAI connected, Model One" });
+    expect(status).toHaveAttribute("title", "Model One");
 
-    await user.click(screen.getByRole("button", { name: /Model One/ }));
+    await user.click(status);
     expect(useUIStore.getState().view).toBe("settings");
   });
 
   it("shows no model selected when a provider is connected", async () => {
     renderWithProviders(<Sidebar />);
 
-    expect(await screen.findByText("No model selected")).toBeInTheDocument();
-    expect(screen.getByText("1 provider connected")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Choose a model" })).toBeInTheDocument();
   });
 
   it("shows no provider connected when no provider is configured", async () => {
@@ -149,8 +148,7 @@ describe("Sidebar", () => {
 
     renderWithProviders(<Sidebar />);
 
-    expect(await screen.findByText("No provider connected")).toBeInTheDocument();
-    expect(screen.getByText("Add a provider key in settings")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Connect a model" })).toBeInTheDocument();
   });
 
   it("reports a stale selected model whose provider is not connected", async () => {
@@ -163,8 +161,8 @@ describe("Sidebar", () => {
 
     renderWithProviders(<Sidebar />);
 
-    expect(await screen.findByText("Selected model unavailable")).toBeInTheDocument();
-    expect(screen.getByText("Anthropic not connected")).toBeInTheDocument();
+    const status = await screen.findByRole("button", { name: "Anthropic not connected" });
+    expect(status).not.toHaveAttribute("title", "Claude Test");
     expect(screen.queryByText("Claude Test")).not.toBeInTheDocument();
   });
 
@@ -183,12 +181,12 @@ describe("Sidebar", () => {
 
     renderWithProviders(<Sidebar />);
 
-    expect(await screen.findByText("Checking providers…")).toBeInTheDocument();
+    expect(await screen.findByText("Checking the model…")).toBeInTheDocument();
 
     resolveProviders([provider("openai", true)]);
 
     await waitFor(() => {
-      expect(screen.getByText("Model One")).toBeInTheDocument();
+      expect(screen.getByText("OpenAI connected")).toBeInTheDocument();
     });
   });
 });

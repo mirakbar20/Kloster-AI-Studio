@@ -1,23 +1,20 @@
-import {
-  Check,
-  ChevronDown,
-  FileDiff,
-  Loader2,
-  Play,
-  RefreshCw,
-  Square,
-  Terminal,
-  X,
-} from "lucide-react";
+import { ChevronDown, FileText, Loader2, SquareTerminal } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { buildDiff } from "@/components/changes/diff-rows";
-import { ActionButton } from "@/components/durable/action-button";
 import { CommandReview } from "@/components/commands/command-review";
+import { ActionButton } from "@/components/durable/action-button";
+import {
+  commandState,
+  fileState,
+  recordedProblem,
+  TONE_CLASS,
+  type ItemState,
+} from "@/components/durable/item-state";
 import { OperationPreview } from "@/components/durable/operation-preview";
 import {
   commandBlockKind,
   commandDisplayText,
-  formatErrorSummary,
   isTerminalDurableRunStatus,
   normalized,
   operationBlockKind,
@@ -25,112 +22,53 @@ import {
 import { Button } from "@/components/ui/button";
 import { useCommandActions, useFileOperationActions } from "@/hooks/use-durable-decisions";
 import { useDurableOperationDetail } from "@/hooks/use-durable-workflow";
+import { useT } from "@/i18n";
+import { describeError } from "@/i18n/errors";
+import { labelFor } from "@/i18n/label";
 import { cn } from "@/lib/utils";
-import { toErrorMessage } from "@/services/tauri";
 import type {
   DurableAgentRun,
   DurableCommandSummary,
   DurableOperationSummary,
 } from "@/types/durable-agent";
 
-interface ItemState {
-  label: string;
-  tone: "decision" | "danger" | "warning" | "success" | "neutral";
-}
-
-const TONE_CLASS: Record<ItemState["tone"], string> = {
-  decision: "text-foreground",
-  danger: "text-danger",
-  warning: "text-warning",
-  success: "text-success",
-  neutral: "text-ink-subtle",
-};
-
-function fileState(operation: DurableOperationSummary): ItemState {
-  switch (operationBlockKind(operation)) {
-    case "pending":
-      return { label: "Needs your decision", tone: "decision" };
-    case "notExecuted":
-      return { label: "Approved, not applied", tone: "decision" };
-    case "running":
-      return { label: "Applying…", tone: "neutral" };
-    case "unknown":
-      return { label: "Outcome unknown", tone: "warning" };
-    default:
-      break;
-  }
-
-  if (operation.executionState === "succeeded") {
-    return { label: "Applied", tone: "success" };
-  }
-
-  if (operation.executionState === "failed") {
-    return { label: "Failed", tone: "danger" };
-  }
-
-  return {
-    label: operation.decisionState === "rejected" ? "Rejected" : "Cancelled",
-    tone: "neutral",
-  };
-}
-
-function commandState(command: DurableCommandSummary): ItemState {
-  switch (commandBlockKind(command)) {
-    case "pending":
-      return { label: "Needs your decision", tone: "decision" };
-    case "notExecuted":
-      return { label: "Approved, not run", tone: "decision" };
-    case "running":
-      return { label: "Running…", tone: "neutral" };
-    case "unknownUnacknowledged":
-    case "unknownVerificationRequired":
-    case "unknownBlocked":
-      return { label: "Outcome unknown", tone: "warning" };
-    default:
-      break;
-  }
-
-  const exit = typeof command.exitCode === "number" ? ` · exit ${command.exitCode}` : "";
-
-  switch (command.executionState) {
-    case "succeeded":
-      return { label: `Finished${exit}`, tone: "success" };
-    case "failed":
-      return { label: `Failed${exit}`, tone: "danger" };
-    case "timed_out":
-      return { label: "Timed out", tone: "danger" };
-    case "unknown":
-      return { label: "Outcome recorded by you", tone: "neutral" };
-    default:
-      return {
-        label: command.decisionState === "rejected" ? "Rejected" : "Cancelled",
-        tone: "neutral",
-      };
-  }
-}
-
 interface DecisionRowProps {
   icon: ReactNode;
   title: string;
   state: ItemState;
-  counts?: { added: number; removed: number } | null;
+  /** Heading of the side pane. */
+  heading: string;
+  summary?: string | null;
   error: string | null;
   open: boolean;
   onToggle: () => void;
+  reviewPane: HTMLElement | null;
   children: ReactNode;
 }
 
+/** A change or command as one line. Its contents open below it, or beside the conversation. */
 function DecisionRow({
   icon,
   title,
   state,
-  counts,
+  heading,
+  summary,
   error,
   open,
   onToggle,
+  reviewPane,
   children,
 }: DecisionRowProps) {
   const contentId = useId();
+  const headingId = useId();
+  const errorText = error ? (
+    <p
+      className="whitespace-pre-wrap break-words px-4 pb-3 text-[0.8125rem] leading-5 text-danger"
+      role="alert"
+    >
+      {error}
+    </p>
+  ) : null;
 
   return (
     <>
@@ -140,40 +78,72 @@ function DecisionRow({
         aria-expanded={open}
         aria-controls={contentId}
         onClick={onToggle}
-        className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-offset-[-2px]"
+        className={cn(
+          "flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-offset-[-2px]",
+          open && reviewPane && "bg-white/[0.05]",
+        )}
       >
         {icon}
         <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground" title={title}>
           {title}
         </span>
-        {counts ? (
-          <span className="shrink-0 font-mono text-xs tabular-nums">
-            <span className="text-success">+{counts.added}</span>{" "}
-            <span className="text-danger">−{counts.removed}</span>
-          </span>
-        ) : null}
-        <span className={cn("flex shrink-0 items-center gap-1.5 text-xs", TONE_CLASS[state.tone])}>
+        <span
+          className={cn(
+            "flex shrink-0 items-center gap-1.5 text-[0.8125rem]",
+            TONE_CLASS[state.tone],
+          )}
+        >
           {state.tone === "decision" ? (
             <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
           ) : null}
           {state.label}
         </span>
         <ChevronDown
-          className={cn("size-3.5 shrink-0 text-ink-subtle", open && "rotate-180")}
+          className={cn(
+            "size-3.5 shrink-0 text-ink-subtle",
+            reviewPane ? "-rotate-90" : open && "rotate-180",
+          )}
           aria-hidden="true"
         />
       </button>
-      {error ? (
-        <p
-          className="whitespace-pre-wrap break-words px-4 pb-3 text-xs leading-5 text-danger"
-          role="alert"
-        >
-          {error}
-        </p>
-      ) : null}
-      <div id={contentId} hidden={!open}>
-        {open ? children : null}
-      </div>
+      {reviewPane && open ? (
+        createPortal(
+          <section
+            id={contentId}
+            aria-labelledby={headingId}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <header className="px-4 pb-4 pr-14 pt-5">
+              <h2 id={headingId} className="text-base font-semibold leading-6 text-foreground">
+                {heading}
+              </h2>
+              <p className="mt-1 break-words font-mono text-[0.8125rem] leading-5 text-ink-muted">
+                {title}
+              </p>
+              {summary ? (
+                <p className="text-[0.8125rem] leading-5 text-ink-muted">{summary}</p>
+              ) : null}
+            </header>
+            {errorText}
+            <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">{children}</div>
+          </section>,
+          reviewPane,
+        )
+      ) : (
+        <>
+          {errorText}
+          <div id={contentId} hidden={!open}>
+            {open ? (
+              <>
+                {summary ? (
+                  <p className="px-4 pb-3 text-[0.8125rem] leading-5 text-ink-muted">{summary}</p>
+                ) : null}
+                {children}
+              </>
+            ) : null}
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -187,17 +157,20 @@ function ActionBar({
   note?: string;
   children: ReactNode;
 }) {
+  const t = useT().common;
+
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3">
-      {children}
-      {busy ? (
-        <span className="inline-flex items-center gap-1.5 text-xs text-ink-subtle">
-          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-          Working…
-        </span>
-      ) : note ? (
-        <span className="text-xs leading-5 text-ink-subtle sm:ml-auto">{note}</span>
-      ) : null}
+    <div className="border-t border-line px-4 py-3">
+      {note ? <p className="mb-3 text-[0.8125rem] leading-5 text-ink-muted">{note}</p> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {children}
+        {busy ? (
+          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-ink-subtle">
+            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            {t.working}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -208,28 +181,23 @@ function useRowFocus() {
 
   const keepFocus = () => {
     const active = document.activeElement;
+    const toggle = rowRef.current?.querySelector<HTMLElement>("[data-decision-toggle]");
+    const content = document.getElementById(toggle?.getAttribute("aria-controls") ?? "");
 
-    if (!active || active === document.body || rowRef.current?.contains(active)) {
-      rowRef.current
-        ?.querySelector<HTMLElement>("[data-decision-toggle]")
-        ?.focus({ preventScroll: true });
+    if (!active || active === document.body || content?.contains(active)) {
+      toggle?.focus({ preventScroll: true });
     }
   };
 
   return { rowRef, keepFocus };
 }
 
-const FILE_LABELS = {
-  create: { approve: "Approve new file", apply: "Create file" },
-  modify: { approve: "Approve change", apply: "Apply change" },
-  delete: { approve: "Approve deletion", apply: "Delete file" },
-} as const;
-
 interface ItemProps {
   run: DurableAgentRun;
   open: boolean;
   onToggle: () => void;
   onSettled: () => void;
+  reviewPane: HTMLElement | null;
 }
 
 function FileDecision({
@@ -238,7 +206,9 @@ function FileDecision({
   open,
   onToggle,
   onSettled,
+  reviewPane,
 }: ItemProps & { operation: DurableOperationSummary }) {
+  const t = useT().run;
   const { busy, error, perform } = useFileOperationActions(run);
   const { rowRef, keepFocus } = useRowFocus();
   const detailQuery = useDurableOperationDetail(open ? operation.id : null);
@@ -246,8 +216,10 @@ function FileDecision({
   const counts = detail ? buildDiff(detail.baseContent, detail.proposedContent) : null;
   const kind = operationBlockKind(operation);
   const terminal = isTerminalDurableRunStatus(run.status);
-  const labels = FILE_LABELS[operation.changeKind] ?? FILE_LABELS.modify;
-  const recordedError = formatErrorSummary(operation.errorCode, operation.errorMessage);
+  const changeKind = Object.hasOwn(t.approve, operation.changeKind)
+    ? operation.changeKind
+    : "modify";
+  const recordedError = recordedProblem(operation);
 
   const act = async (action: "approve" | "reject" | "execute" | "cancel" | "reconcile") => {
     const done = await perform(action, operation);
@@ -261,20 +233,27 @@ function FileDecision({
   return (
     <li ref={rowRef}>
       <DecisionRow
-        icon={<FileDiff className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />}
+        icon={<FileText className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />}
         title={operation.relativePath}
-        state={fileState(operation)}
-        counts={counts}
+        state={fileState(operation, t)}
+        heading={t.reviewChange}
+        summary={counts ? t.linesChanged(counts.added, counts.removed) : null}
         error={error ?? recordedError}
         open={open}
         onToggle={onToggle}
+        reviewPane={reviewPane}
       >
         {detailQuery.isPending ? (
-          <p className="border-t border-line px-4 py-3 text-xs text-ink-subtle">Loading change…</p>
+          <p className="border-t border-line px-4 py-3 text-[0.8125rem] text-ink-subtle">
+            {t.loadingChange}
+          </p>
         ) : null}
         {detailQuery.isError ? (
-          <p className="border-t border-line px-4 py-3 text-xs text-danger" role="alert">
-            {toErrorMessage(detailQuery.error)}
+          <p
+            className="border-t border-line px-4 py-3 text-[0.8125rem] leading-5 text-danger"
+            role="alert"
+          >
+            {describeError(detailQuery.error)}
           </p>
         ) : null}
         {detail ? (
@@ -283,12 +262,13 @@ function FileDecision({
             relativePath={operation.relativePath}
             changeKind={operation.changeKind}
             className="border-t border-line"
+            tall={reviewPane !== null}
             hideHeader
           />
         ) : null}
 
         {kind === "pending" ? (
-          <ActionBar busy={busy} note="The file stays as it is until you approve and apply this.">
+          <ActionBar busy={busy} note={t.filePending}>
             {terminal ? null : (
               <ActionButton
                 key="approve"
@@ -296,8 +276,7 @@ function FileDecision({
                 disabled={busy || !detail}
                 onAct={() => void act("approve")}
               >
-                <Check aria-hidden="true" />
-                {labels.approve}
+                {t.approve[changeKind]}
               </ActionButton>
             )}
             <ActionButton
@@ -306,14 +285,13 @@ function FileDecision({
               disabled={busy}
               onAct={() => void act("reject")}
             >
-              <X aria-hidden="true" />
-              Reject
+              {t.reject}
             </ActionButton>
           </ActionBar>
         ) : null}
 
         {kind === "notExecuted" ? (
-          <ActionBar busy={busy} note="Approved. The file has not been changed yet.">
+          <ActionBar busy={busy} note={t.fileApproved}>
             {terminal ? null : (
               <ActionButton
                 key="execute"
@@ -321,8 +299,7 @@ function FileDecision({
                 disabled={busy || !detail}
                 onAct={() => void act("execute")}
               >
-                <Play aria-hidden="true" />
-                {labels.apply}
+                {t.apply[changeKind]}
               </ActionButton>
             )}
             <ActionButton
@@ -331,25 +308,20 @@ function FileDecision({
               disabled={busy}
               onAct={() => void act("cancel")}
             >
-              <X aria-hidden="true" />
-              Do not apply
+              {t.doNotApply}
             </ActionButton>
           </ActionBar>
         ) : null}
 
         {kind === "unknown" ? (
-          <ActionBar
-            busy={busy}
-            note="The file may or may not have changed. Check it before you continue."
-          >
+          <ActionBar busy={busy} note={t.fileUnknown}>
             <ActionButton
               key="reconcile"
               variant="decision"
               disabled={busy}
               onAct={() => void act("reconcile")}
             >
-              <RefreshCw aria-hidden="true" />
-              Check the file
+              {t.checkFile}
             </ActionButton>
           </ActionBar>
         ) : null}
@@ -365,16 +337,15 @@ function CommandDecision({
   onToggle,
   onSettled,
   onOpenWorkflow,
+  reviewPane,
 }: ItemProps & { command: DurableCommandSummary; onOpenWorkflow?: () => void }) {
+  const t = useT().run;
   const { busy, error, perform } = useCommandActions(run);
   const { rowRef, keepFocus } = useRowFocus();
   const kind = commandBlockKind(command);
   const terminal = isTerminalDurableRunStatus(run.status);
   const reason = normalized(command.reason);
-  const recordedError =
-    command.errorCode === "command_cancelled"
-      ? null
-      : formatErrorSummary(command.errorCode, command.errorMessage);
+  const recordedError = recordedProblem(command);
 
   const act = async (action: "approve" | "reject" | "execute" | "cancel") => {
     const done = await perform(action, command);
@@ -388,29 +359,28 @@ function CommandDecision({
   return (
     <li ref={rowRef}>
       <DecisionRow
-        icon={<Terminal className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />}
+        icon={<SquareTerminal className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />}
         title={commandDisplayText(command)}
-        state={commandState(command)}
+        state={commandState(command, t)}
+        heading={t.reviewCommand}
         error={error ?? recordedError}
         open={open}
         onToggle={onToggle}
+        reviewPane={reviewPane}
       >
-        <div className="space-y-2 border-t border-line px-4 py-3 text-xs leading-5 text-ink-muted">
+        <div className="space-y-2 border-t border-line px-4 py-3 text-[0.8125rem] leading-5 text-ink-muted">
           {kind === "pending" ? (
             <CommandReview program={command.program} commandArguments={command.arguments} />
           ) : null}
-          {reason ? <p className="break-words">Reason: {reason}</p> : null}
-          <p className="text-ink-subtle">
-            Folder {normalized(command.cwdRelative) ?? "."} · {command.riskLevel} risk · stops after{" "}
-            {command.timeoutSeconds} s
+          {reason ? <p className="break-words">{t.reason(reason)}</p> : null}
+          <p>
+            {[
+              t.folder(normalized(command.cwdRelative) ?? "."),
+              labelFor(t.risk, command.riskLevel),
+              t.stopsAfter(command.timeoutSeconds),
+            ].join(", ")}
           </p>
-          {kind === "pending" || kind === "notExecuted" ? (
-            <p>
-              Commands are not sandboxed: this one can reach files and the network outside the
-              project. Approving opens a system confirmation, and nothing runs until you press Run
-              command.
-            </p>
-          ) : null}
+          {kind === "pending" || kind === "notExecuted" ? <p>{t.commandWarning}</p> : null}
         </div>
 
         {kind === "pending" ? (
@@ -422,8 +392,7 @@ function CommandDecision({
                 disabled={busy}
                 onAct={() => void act("approve")}
               >
-                <Check aria-hidden="true" />
-                Approve command
+                {t.approveCommand}
               </ActionButton>
             )}
             <ActionButton
@@ -432,14 +401,13 @@ function CommandDecision({
               disabled={busy}
               onAct={() => void act("reject")}
             >
-              <X aria-hidden="true" />
-              Reject
+              {t.reject}
             </ActionButton>
           </ActionBar>
         ) : null}
 
         {kind === "notExecuted" ? (
-          <ActionBar busy={busy} note="Approved. The command has not run yet.">
+          <ActionBar busy={busy} note={t.commandApproved}>
             {terminal ? null : (
               <ActionButton
                 key="execute"
@@ -447,8 +415,7 @@ function CommandDecision({
                 disabled={busy}
                 onAct={() => void act("execute")}
               >
-                <Play aria-hidden="true" />
-                Run command
+                {t.runCommand}
               </ActionButton>
             )}
             <ActionButton
@@ -457,33 +424,28 @@ function CommandDecision({
               disabled={busy}
               onAct={() => void act("cancel")}
             >
-              <X aria-hidden="true" />
-              Do not run
+              {t.doNotRun}
             </ActionButton>
           </ActionBar>
         ) : null}
 
         {kind === "running" ? (
-          <ActionBar busy={busy} note="Stopping is confirmed only once the command has ended.">
+          <ActionBar busy={busy} note={t.stopNote}>
             <ActionButton
               key="stop"
               variant="secondary"
               disabled={busy}
               onAct={() => void act("cancel")}
             >
-              <Square aria-hidden="true" />
-              Stop command
+              {t.stopCommand}
             </ActionButton>
           </ActionBar>
         ) : null}
 
         {kind?.startsWith("unknown") ? (
-          <ActionBar
-            busy={busy}
-            note="The command may have run. Record what happened before you continue."
-          >
+          <ActionBar busy={busy} note={t.commandUnknown}>
             <Button key="verify" variant="decision" onClick={onOpenWorkflow}>
-              Record the outcome
+              {t.recordOutcome}
             </Button>
           </ActionBar>
         ) : null}
@@ -491,7 +453,7 @@ function CommandDecision({
         {kind === null && onOpenWorkflow ? (
           <ActionBar busy={false}>
             <Button key="output" variant="secondary" size="sm" onClick={onOpenWorkflow}>
-              See output
+              {t.seeOutput}
             </Button>
           </ActionBar>
         ) : null}
@@ -511,13 +473,22 @@ interface RunDecisionsProps {
   operations: DurableOperationSummary[];
   commands: DurableCommandSummary[];
   onOpenWorkflow?: () => void;
+  /** Shows the open item here instead of below its row. */
+  reviewPane?: HTMLElement | null;
 }
 
 /**
  * Every file change and command of a run in one card. The first one that needs the user is open,
  * and the next one opens when it is settled.
  */
-export function RunDecisions({ run, operations, commands, onOpenWorkflow }: RunDecisionsProps) {
+export function RunDecisions({
+  run,
+  operations,
+  commands,
+  onOpenWorkflow,
+  reviewPane = null,
+}: RunDecisionsProps) {
+  const t = useT().run;
   const [chosenId, setChosenId] = useState<string | null | undefined>(undefined);
   const [settledShown, setSettledShown] = useState(false);
   const items: DecisionItem[] = [
@@ -547,7 +518,7 @@ export function RunDecisions({ run, operations, commands, onOpenWorkflow }: RunD
 
   return (
     <ul
-      aria-label="Changes and commands"
+      aria-label={t.changesAndCommands}
       className="divide-y divide-line overflow-hidden rounded-xl border border-line-strong bg-surface"
     >
       {foldSettled ? (
@@ -556,9 +527,9 @@ export function RunDecisions({ run, operations, commands, onOpenWorkflow }: RunD
             type="button"
             aria-expanded={false}
             onClick={() => setSettledShown(true)}
-            className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs text-ink-muted transition-colors hover:bg-white/[0.03] hover:text-foreground focus-visible:outline-offset-[-2px]"
+            className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-[0.8125rem] text-ink-muted transition-colors hover:bg-white/[0.03] hover:text-foreground focus-visible:outline-offset-[-2px]"
           >
-            <span className="flex-1">Show {settledCount} finished changes and commands</span>
+            <span className="flex-1">{t.showFinished(settledCount)}</span>
             <ChevronDown className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
           </button>
         </li>
@@ -569,6 +540,7 @@ export function RunDecisions({ run, operations, commands, onOpenWorkflow }: RunD
           open: item.id === openId,
           onToggle: () => setChosenId(item.id === openId ? null : item.id),
           onSettled: () => setChosenId(undefined),
+          reviewPane,
         };
 
         return "operation" in item ? (

@@ -22,8 +22,13 @@ export function loopLimitsForMode(mode: "edit" | "agent"): DurableLoopLimits {
   };
 }
 
-/** The limit a task used up, described for the user, or null while it may still go on. */
-export function reachedLimit(run: DurableAgentRun): string | null {
+export interface ReachedLimit {
+  kind: "steps" | "actions";
+  limit: number;
+}
+
+/** The limit a task used up, or null while it may still go on. */
+export function reachedLimit(run: DurableAgentRun): ReachedLimit | null {
   const limits = run.loopLimits;
 
   if (!limits) {
@@ -31,10 +36,12 @@ export function reachedLimit(run: DurableAgentRun): string | null {
   }
 
   if (run.stepsUsed >= limits.maxSteps) {
-    return `${limits.maxSteps} steps`;
+    return { kind: "steps", limit: limits.maxSteps };
   }
 
-  return run.toolCallsUsed >= limits.maxToolCalls ? `${limits.maxToolCalls} tool calls` : null;
+  return run.toolCallsUsed >= limits.maxToolCalls
+    ? { kind: "actions", limit: limits.maxToolCalls }
+    : null;
 }
 
 export function stoppedAtLimit(run: DurableAgentRun): boolean {

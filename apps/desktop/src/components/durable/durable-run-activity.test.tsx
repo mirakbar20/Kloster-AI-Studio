@@ -240,7 +240,7 @@ describe("DurableRunActivity", () => {
   it("renders nothing when there is no durable run", () => {
     renderWithProviders(<DurableRunActivity run={null} />);
 
-    expect(screen.queryByRole("region", { name: "Agent run activity" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Task progress" })).not.toBeInTheDocument();
   });
 
   it("keeps plan, budgets, and bounded activity one click away from a single status line", async () => {
@@ -294,11 +294,10 @@ describe("DurableRunActivity", () => {
 
     renderWithProviders(<DurableRunActivity run={run} timeline={timeline} />);
 
-    const region = screen.getByRole("region", { name: "Agent run activity" });
+    const region = screen.getByRole("region", { name: "Task progress" });
     expect(within(region).getByRole("status")).toHaveTextContent("Waiting for the model");
-    expect(within(region).getByText("3 tool calls in 2 steps")).toBeInTheDocument();
-    expect(within(region).getByText(/^Large output · x+$/)).toBeInTheDocument();
-    expect(within(region).queryByRole("list", { name: "Run activity" })).not.toBeInTheDocument();
+    expect(within(region).getByText("2 steps done, 4 more possible.")).toBeInTheDocument();
+    expect(within(region).queryByRole("list", { name: "What happened" })).not.toBeInTheDocument();
     expect(within(region).queryByText("executing_model")).not.toBeInTheDocument();
 
     const details = within(region).getByRole("button", { name: "Details" });
@@ -307,23 +306,23 @@ describe("DurableRunActivity", () => {
     expect(details).toHaveAttribute("aria-expanded", "true");
 
     expect(within(region).getByText("Inspect the authentication flow")).toBeInTheDocument();
-    expect(within(region).getByText("executing_model")).toBeInTheDocument();
+    expect(within(region).getByText("waiting for the model")).toBeInTheDocument();
     expect(within(region).getByText("2 / 6")).toBeInTheDocument();
     expect(within(region).getByText("3 / 20")).toBeInTheDocument();
-    expect(within(region).getByText("60,000 characters")).toBeInTheDocument();
+    expect(within(region).getByText("up to 60,000 characters")).toBeInTheDocument();
 
-    const planList = within(region).getByRole("list", { name: "Recorded plan steps" });
-    expect(within(region).getByText("Recorded plan")).toBeInTheDocument();
-    expect(within(region).getByText(/does not track per-step completion/i)).toBeInTheDocument();
+    const planList = within(region).getByRole("list", { name: "Plan" });
+    expect(within(region).getByRole("heading", { name: "Plan" })).toBeInTheDocument();
+    expect(within(region).getByText(/does not show which steps are done/i)).toBeInTheDocument();
     expect(within(planList).getByText("Inspect auth module")).toBeInTheDocument();
     expect(within(planList).getByText("Patch handler")).toBeInTheDocument();
     expect(within(planList).queryByText("Old plan step")).not.toBeInTheDocument();
     expect(within(planList).queryByText(/completed/i)).not.toBeInTheDocument();
 
-    const activityList = within(region).getByRole("list", { name: "Run activity" });
+    const activityList = within(region).getByRole("list", { name: "What happened" });
     expect(within(activityList).getByText("read_file")).toBeInTheDocument();
     expect(within(activityList).getByText("src/auth.ts")).toBeInTheDocument();
-    expect(within(activityList).getByText("ok")).toBeInTheDocument();
+    expect(within(activityList).getByText("done")).toBeInTheDocument();
     expect(within(activityList).getByText("Large output")).toBeInTheDocument();
     expect(activityList).not.toHaveTextContent("END_MARKER");
   });
@@ -340,7 +339,7 @@ describe("DurableRunActivity", () => {
     renderWithProviders(<DurableRunActivity run={run} />);
     await openDetails(user);
 
-    const planList = screen.getByRole("list", { name: "Recorded plan steps" });
+    const planList = screen.getByRole("list", { name: "Plan" });
     expect(within(planList).getByText("Inspect files")).toBeInTheDocument();
     expect(within(planList).getByText("Apply patch")).toBeInTheDocument();
     expect(within(planList).queryByRole("checkbox")).not.toBeInTheDocument();
@@ -356,22 +355,17 @@ describe("DurableRunActivity", () => {
 
     renderWithProviders(<DurableRunActivity run={run} />);
 
-    const badge = screen.getByText("Run completed · Unverified");
-    expect(badge).toBeInTheDocument();
-    expect(badge).not.toHaveClass("text-success");
+    expect(screen.getByText("Task finished, not checked")).not.toHaveClass("text-success");
     await openDetails(user);
-    expect(screen.getByText("Model-reported summary")).toBeInTheDocument();
+    expect(screen.getByText("What the model says it did")).toBeInTheDocument();
     expect(
-      screen.getByText("Reported by the model — not verified by evidence."),
+      screen.getByText("This is the model's own account. Nothing here confirms it."),
     ).toBeInTheDocument();
     expect(screen.getByText("All tests passed and the feature is verified.")).toBeInTheDocument();
-    expect(screen.queryByText(/Verification passed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/checks passed/)).not.toBeInTheDocument();
 
-    const verification = screen.getByRole("region", { name: "Run verification summary" });
-    expect(within(verification).getByText("Unverified")).toBeInTheDocument();
-    expect(
-      within(verification).getByText("Verification details are unavailable for this run."),
-    ).toBeInTheDocument();
+    const verification = screen.getByRole("region", { name: "Checks" });
+    expect(verification).toHaveTextContent("The checks of this task could not be loaded.");
   });
 
   it("shows a scoped verification-confirmed completion and opens the verification panel", async () => {
@@ -387,22 +381,22 @@ describe("DurableRunActivity", () => {
       <DurableRunActivity run={run} timeline={timeline} onOpenWorkflow={onOpenWorkflow} />,
     );
 
-    const badge = screen.getByText("Run completed · Verification passed");
-    expect(badge).toHaveClass("text-success");
-    const verification = screen.getByRole("region", { name: "Run verification summary" });
-    expect(within(verification).getByText("Passed")).toBeInTheDocument();
+    expect(screen.getByText("Task finished, checks passed")).toBeInTheDocument();
+    const verification = screen.getByRole("region", { name: "Checks" });
+    expect(within(verification).getByText("Passed")).toHaveClass("text-success");
     expect(within(verification).getByText("1 check")).toBeInTheDocument();
     expect(within(verification).getByText("pnpm test")).toBeInTheDocument();
-    expect(within(verification).getByText("exit 0")).toBeInTheDocument();
+    expect(within(verification).getByText("Done, code 0")).toBeInTheDocument();
     expect(within(verification).getByText("3 passed")).toBeInTheDocument();
-    expect(within(verification).getByText(/Verification passed · 1 check/)).toBeInTheDocument();
-    expect(within(verification).getByText(/other behavior is not verified/i)).toBeInTheDocument();
+    expect(
+      within(verification).getByText("Only what these checks cover is confirmed."),
+    ).toBeInTheDocument();
 
     await openDetails(user);
-    expect(screen.getByText("Model-reported summary")).toBeInTheDocument();
+    expect(screen.getByText("What the model says it did")).toBeInTheDocument();
     expect(screen.getByText("All tests passed.")).toBeInTheDocument();
 
-    await user.click(within(verification).getByRole("button", { name: "Review verification" }));
+    await user.click(within(verification).getByRole("button", { name: "See the checks" }));
     expect(onOpenWorkflow).toHaveBeenCalledTimes(1);
   });
 
@@ -440,23 +434,22 @@ describe("DurableRunActivity", () => {
       <DurableRunActivity run={run} timeline={timeline} onOpenWorkflow={onOpenWorkflow} />,
     );
 
-    const badge = screen.getByText("Run completed · Partially verified");
-    expect(badge).toHaveClass("text-warning");
-    expect(screen.queryByText("Run completed · Verification passed")).not.toBeInTheDocument();
+    expect(screen.getByText("Task finished, checked in part")).toBeInTheDocument();
+    expect(screen.queryByText("Task finished, checks passed")).not.toBeInTheDocument();
     await openDetails(user);
     expect(screen.getByText("All tests passed.")).toBeInTheDocument();
     expect(
-      screen.getByText("Reported by the model — not verified by evidence."),
+      screen.getByText("This is the model's own account. Nothing here confirms it."),
     ).toBeInTheDocument();
 
-    const verification = screen.getByRole("region", { name: "Run verification summary" });
+    const verification = screen.getByRole("region", { name: "Checks" });
     expect(within(verification).getAllByText("Failed").length).toBeGreaterThan(0);
-    expect(within(verification).getByText("exit 1")).toBeInTheDocument();
+    expect(within(verification).getByText("Failed, code 1")).toBeInTheDocument();
     expect(within(verification).getByText("auth rejects expired token")).toBeInTheDocument();
     expect(within(verification).getByText(/FAIL src\/auth\.test\.ts/)).toBeInTheDocument();
     expect(within(verification).queryByText("Passed")).not.toBeInTheDocument();
 
-    await user.click(within(verification).getByRole("button", { name: "Review failed check" }));
+    await user.click(within(verification).getByRole("button", { name: "See the failed check" }));
     expect(onOpenWorkflow).toHaveBeenCalledTimes(1);
   });
 
@@ -483,13 +476,12 @@ describe("DurableRunActivity", () => {
 
     renderWithProviders(<DurableRunActivity run={run} timeline={timeline} />);
 
-    const badge = screen.getByText("Run completed · Partially verified");
-    expect(badge).not.toHaveClass("text-success");
-    expect(screen.queryByText("Run completed · Verification passed")).not.toBeInTheDocument();
-    const verification = screen.getByRole("region", { name: "Run verification summary" });
-    expect(within(verification).getByText("Unverified")).toBeInTheDocument();
+    expect(screen.getByText("Task finished, checked in part")).toBeInTheDocument();
+    expect(screen.queryByText("Task finished, checks passed")).not.toBeInTheDocument();
+    const verification = screen.getByRole("region", { name: "Checks" });
+    expect(within(verification).getByText("Not confirmed")).toBeInTheDocument();
     expect(
-      within(verification).getByText("User-attested — no observed exit code"),
+      within(verification).getByText(/The result was recorded by you/),
     ).toBeInTheDocument();
     expect(within(verification).queryByText("Passed")).not.toBeInTheDocument();
   });
@@ -504,13 +496,13 @@ describe("DurableRunActivity", () => {
       <DurableRunActivity run={run} timeline={executionOnly} />,
     );
 
-    expect(screen.getByText("Run completed · Execution confirmed")).toBeInTheDocument();
-    const verification = screen.getByRole("region", { name: "Run verification summary" });
-    expect(within(verification).getByText("No verification")).toBeInTheDocument();
+    expect(screen.getByText("Task finished, not checked")).toBeInTheDocument();
+    const verification = screen.getByRole("region", { name: "Checks" });
+    expect(within(verification).getByText("Not checked")).toBeInTheDocument();
     expect(
-      within(verification).getByText("No verification recorded for this run."),
+      within(verification).getByText(/no test or build confirms the result/i),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Verification passed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/checks passed/)).not.toBeInTheDocument();
 
     const partial = makeTimeline(run, {
       completion: makeCompletion({ kind: "partially_verified" }),
@@ -525,14 +517,14 @@ describe("DurableRunActivity", () => {
     });
     rerender(<DurableRunActivity run={run} timeline={partial} />);
 
-    expect(screen.getByText("Run completed · Partially verified")).toBeInTheDocument();
-    const staleVerification = screen.getByRole("region", { name: "Run verification summary" });
-    expect(within(staleVerification).getByText("Stale")).toBeInTheDocument();
+    expect(screen.getByText("Task finished, checked in part")).toBeInTheDocument();
+    const staleVerification = screen.getByRole("region", { name: "Checks" });
+    expect(within(staleVerification).getByText("Out of date")).toBeInTheDocument();
     expect(
-      within(staleVerification).getByText("Stale evidence — re-verification required."),
+      within(staleVerification).getByText("The check is out of date. Run it again."),
     ).toBeInTheDocument();
     expect(
-      within(staleVerification).getByText("Workspace changed since verification"),
+      within(staleVerification).getByText("Files changed after the check"),
     ).toBeInTheDocument();
   });
 
@@ -545,17 +537,17 @@ describe("DurableRunActivity", () => {
     renderWithProviders(<DurableRunActivity run={run} timeline={timeline} />);
 
     expect(screen.getByRole("status")).toHaveTextContent("Waiting for the model");
-    expect(screen.queryByText(/Run completed ·/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Task finished/)).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("region", { name: "Run verification summary" }),
+      screen.queryByRole("region", { name: "Checks" }),
     ).not.toBeInTheDocument();
   });
 
   it("shows explicit cancelled, failed, and interrupted notices", () => {
     const cancelled = makeRun({ status: "cancelled" });
     const { rerender } = renderWithProviders(<DurableRunActivity run={cancelled} />);
-    expect(screen.getByText("Run cancelled.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
+    expect(screen.getByText("Task stopped")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop the task" })).not.toBeInTheDocument();
 
     const failed = makeRun({
       status: "failed",
@@ -563,10 +555,8 @@ describe("DurableRunActivity", () => {
       errorCode: "provider_request_failed",
     });
     rerender(<DurableRunActivity run={failed} />);
-    expect(screen.getByText("Run failed.")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Provider request failed (provider_request_failed)",
-    );
+    expect(screen.getByText("Task failed")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Provider request failed");
 
     const interrupted = makeRun({ status: "interrupted" });
     rerender(<DurableRunActivity run={interrupted} />);
@@ -610,7 +600,7 @@ describe("DurableRunActivity", () => {
 
     mocks.useDurableRunWorkflow.mockReturnValue(undecided);
     rerender(<DurableRunActivity run={run} onContinue={onContinue} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Carrying out what you approved");
+    expect(screen.getByRole("status")).toHaveTextContent("Doing what you approved");
     expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
 
     mocks.useDurableRunWorkflow.mockReturnValue(workflowState());
@@ -629,7 +619,7 @@ describe("DurableRunActivity", () => {
     );
 
     expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
-    expect(screen.getByText(/lost model request is not repeated/i)).toBeInTheDocument();
+    expect(screen.getByText(/lost request to the model is not sent again/i)).toBeInTheDocument();
   });
 
   it("reports unreadable operation records instead of offering to continue", () => {
@@ -667,24 +657,24 @@ describe("DurableRunActivity", () => {
 
     renderWithProviders(<DurableRunActivity run={run} onAfterCancel={onAfterCancel} />);
 
-    const cancelButton = screen.getByRole("button", { name: "Cancel run" });
+    const cancelButton = screen.getByRole("button", { name: "Stop the task" });
     fireEvent.click(cancelButton);
     fireEvent.click(cancelButton);
 
     expect(mocks.cancelAgentRun).toHaveBeenCalledTimes(1);
     expect(mocks.cancelAgentRun).toHaveBeenCalledWith("run-1", 4);
     expect(cancelButton).toBeDisabled();
-    expect(screen.getByText("Cancellation requested…")).toBeInTheDocument();
+    expect(screen.getByText("Stopping the task…")).toBeInTheDocument();
     expect(screen.getByText("Waiting for the model")).toBeInTheDocument();
-    expect(screen.queryByText("Run cancelled.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Task stopped")).not.toBeInTheDocument();
     expect(mocks.mergeDurableRunIntoCache).not.toHaveBeenCalled();
 
     resolveCancel(updated);
 
     await waitFor(() => {
-      expect(screen.getByText("Run cancelled.")).toBeInTheDocument();
+      expect(screen.getByText("Task stopped")).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop the task" })).not.toBeInTheDocument();
     expect(onAfterCancel).toHaveBeenCalledTimes(1);
     expect(mocks.mergeDurableRunIntoCache).toHaveBeenCalledWith(expect.anything(), updated);
     expect(mocks.invalidateDurableWorkflow).toHaveBeenCalledWith(expect.anything(), {
@@ -701,14 +691,14 @@ describe("DurableRunActivity", () => {
 
     renderWithProviders(<DurableRunActivity run={run} />);
 
-    await user.click(screen.getByRole("button", { name: "Cancel run" }));
+    await user.click(screen.getByRole("button", { name: "Stop the task" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Native cancel failed");
     expect(screen.getByText("Waiting for the model")).toBeInTheDocument();
-    expect(screen.queryByText("Run cancelled.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Task stopped")).not.toBeInTheDocument();
     expect(mocks.mergeDurableRunIntoCache).not.toHaveBeenCalled();
     expect(mocks.invalidateDurableWorkflow).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Cancel run" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Stop the task" })).toBeEnabled();
   });
 
   it("reports unconfirmed cancellation when the native run remains active", async () => {
@@ -724,12 +714,12 @@ describe("DurableRunActivity", () => {
 
     renderWithProviders(<DurableRunActivity run={run} />);
 
-    await user.click(screen.getByRole("button", { name: "Cancel run" }));
+    await user.click(screen.getByRole("button", { name: "Stop the task" }));
 
     expect(
-      await screen.findByText("Cancellation could not be confirmed. The run is still open."),
+      await screen.findByText("The task has not confirmed that it stopped. It is still open."),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Run cancelled.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Task stopped")).not.toBeInTheDocument();
     expect(screen.getByText("Waiting for the model")).toBeInTheDocument();
     expect(mocks.mergeDurableRunIntoCache).toHaveBeenCalledWith(expect.anything(), stillRunning);
   });
@@ -754,10 +744,10 @@ describe("DurableRunActivity", () => {
 
     renderWithProviders(<DurableRunActivity run={run} onContinue={onContinue} />);
 
-    expect(screen.getByText("Stopped at its limit")).toBeInTheDocument();
+    expect(screen.getByText("Stopped after the allowed number of steps")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The task used its 25 steps. Continue allows up to 25 more steps and 100 more tool calls.",
+        "The task used its 25 steps. Continue allows up to 25 more steps and 100 more actions.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/step_limit_reached/)).not.toBeInTheDocument();

@@ -1,6 +1,7 @@
 import type { SelectedModel } from "@kloster/ai-protocol";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { detectLanguage, type Language } from "@/i18n/language";
 import type { MessageAttachment } from "@/types/message";
 import type { RightPanelTab, WorkspaceMode, WorkspaceView } from "@/types/workspace";
 
@@ -17,6 +18,9 @@ export interface UIState {
   rightPanelOpen: boolean;
   rightPanelTab: RightPanelTab;
   composerMode: WorkspaceMode;
+  language: Language;
+  /** False until the first project and model are in place, or the person skips the setup. */
+  setupDone: boolean;
   reduceMotion: boolean;
   activeProjectId: string | null;
   activeChatId: string | null;
@@ -32,6 +36,8 @@ interface UIActions {
   setRightPanelOpen: (open: boolean) => void;
   setRightPanelTab: (tab: RightPanelTab) => void;
   setComposerMode: (mode: WorkspaceMode) => void;
+  setLanguage: (language: Language) => void;
+  finishSetup: () => void;
   setReduceMotion: (enabled: boolean) => void;
   setActiveProjectId: (projectId: string | null) => void;
   setActiveChatId: (chatId: string | null) => void;
@@ -51,6 +57,8 @@ export const initialUIState: UIState = {
   rightPanelOpen: false,
   rightPanelTab: "context",
   composerMode: "agent",
+  language: detectLanguage(),
+  setupDone: false,
   reduceMotion: false,
   activeProjectId: null,
   activeChatId: null,
@@ -69,6 +77,8 @@ export const useUIStore = create<UIStore>()(
       setRightPanelOpen: (rightPanelOpen) => set({ rightPanelOpen }),
       setRightPanelTab: (rightPanelTab) => set({ rightPanelTab }),
       setComposerMode: (composerMode) => set({ composerMode }),
+      setLanguage: (language) => set({ language }),
+      finishSetup: () => set({ setupDone: true }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
       setActiveProjectId: (activeProjectId) =>
         set((state) => ({
@@ -81,7 +91,14 @@ export const useUIStore = create<UIStore>()(
         set({ taskDraft, view: "chat", activeChatId: null, mobileSidebarOpen: false }),
       clearTaskDraft: () => set({ taskDraft: null }),
       setSelectedModel: (selectedModel) => set({ selectedModel }),
-      resetUiPreferences: () => set({ ...initialUIState }),
+      resetUiPreferences: () =>
+        set({
+          sidebarCollapsed: initialUIState.sidebarCollapsed,
+          rightPanelOpen: initialUIState.rightPanelOpen,
+          rightPanelTab: initialUIState.rightPanelTab,
+          composerMode: initialUIState.composerMode,
+          reduceMotion: initialUIState.reduceMotion,
+        }),
     }),
     {
       name: "kloster.ui.v1",
@@ -90,6 +107,8 @@ export const useUIStore = create<UIStore>()(
         rightPanelOpen: state.rightPanelOpen,
         rightPanelTab: state.rightPanelTab,
         composerMode: state.composerMode,
+        language: state.language,
+        setupDone: state.setupDone,
         reduceMotion: state.reduceMotion,
         activeProjectId: state.activeProjectId,
         activeChatId: state.activeChatId,

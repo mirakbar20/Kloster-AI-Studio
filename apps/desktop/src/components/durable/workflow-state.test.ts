@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  collectResumeBlockers,
   hasActiveWorkflowRecords,
   isActiveCommandExecution,
   isActiveOperationExecution,
@@ -345,6 +346,63 @@ function createWrapper(queryClient: QueryClient) {
   return ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
 }
+
+describe("what must be settled before a task goes on", () => {
+  const command = (overrides: Partial<DurableCommandSummary>) =>
+    ({
+      decisionState: "approved",
+      executionState: "succeeded",
+      acknowledgedAt: null,
+      verificationState: "not_required",
+      verificationOutcome: null,
+      ...overrides,
+    }) as DurableCommandSummary;
+  const operation = (decisionState: string, executionState: string) =>
+    ({ decisionState, executionState }) as DurableOperationSummary;
+
+  it("lists files first and counts items of one kind together", () => {
+    expect(
+      collectResumeBlockers(
+        [operation("pending", "not_started"), operation("pending", "not_started")],
+        [command({ decisionState: "approved", executionState: "not_started" })],
+      ),
+    ).toEqual([
+      { kind: "filesPending", count: 2 },
+      { kind: "commandsNotRun", count: 1 },
+    ]);
+  });
+
+  it("asks to see an unknown result first, then to record it, then to settle it", () => {
+    const unknown = { executionState: "unknown", verificationState: "required" } as const;
+    const kinds = [
+      command(unknown),
+      command({ ...unknown, acknowledgedAt: 1 }),
+      command({ ...unknown, acknowledgedAt: 1, verificationOutcome: "partial" }),
+      command({
+        ...unknown,
+        acknowledgedAt: 1,
+        verificationState: "verified",
+        verificationOutcome: "completed",
+      }),
+    ].map((item) => collectResumeBlockers([], [item]).map(({ kind }) => kind));
+
+    expect(kinds).toEqual([
+      ["commandsUnseen"],
+      ["commandsUnrecorded"],
+      ["commandsUnsettled"],
+      [],
+    ]);
+  });
+
+  it("has nothing left when everything was written, run or rejected", () => {
+    expect(
+      collectResumeBlockers(
+        [operation("approved", "succeeded"), operation("rejected", "not_required")],
+        [command({}), command({ executionState: "failed" })],
+      ),
+    ).toEqual([]);
+  });
+});
 
 describe("workflow execution state helpers", () => {
   it("identifies active operation execution states only", () => {
