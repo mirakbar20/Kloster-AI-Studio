@@ -23,6 +23,8 @@ Install-App $installer
 $details = Get-ItemProperty $registry
 Write-Output "Listed as $($details.DisplayName) $($details.DisplayVersion) by $($details.Publisher)"
 Write-Output "Signature: $((Get-AuthenticodeSignature $installer).Status)"
+$language = (Get-ItemProperty "HKCU:\Software\Kloster AI Studio\Kloster AI Studio")."Installer Language"
+Assert ([bool] $language) "The language was not saved, so each update would ask for it"
 Start-App "first"
 
 Write-Output "== Install it again while the app is open, as an update does"
