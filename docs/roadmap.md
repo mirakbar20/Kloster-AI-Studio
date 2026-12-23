@@ -300,11 +300,11 @@ Remaining:
 
 ## Phase 8 — Stabilization and release
 
-**Status:** the installers are **unsigned** and **not published**. The workflow that builds and tries
-them on Windows, macOS, and Linux is written and **has not passed as a whole yet**. Installed security
-smoke, browser E2E/axe checks, packaged CSP/console checks, frontend code-splitting, targeted
-approval-boundary tests, and native command/staged-change QA are verified on Windows. Code signing, the
-update key, and official-provider live QA remain open.
+**Status:** the installers for Windows, macOS, and Linux are **ready for internal testing**; they are
+**unsigned** and **not published**. Packaging and updates are verified in CI on all three systems. The
+macOS package for Apple silicon is built, but no such Mac was free to try it yet. Installed security smoke, browser E2E/axe checks, packaged CSP/console checks, frontend code-splitting,
+targeted approval-boundary tests, and native command/staged-change QA are verified on Windows. Code
+signing, the update key, and official-provider live QA remain open.
 
 Delivered:
 
@@ -330,9 +330,9 @@ Delivered:
 - A production dependency audit reports no high-severity advisories.
 - A workflow for NSIS, `.dmg` for both Mac chips, AppImage, and `.deb`, with tests on fresh machines and
   a draft release for a tag (ADR-0016).
-- The app finds a new version on GitHub and installs it on request. In a rehearsal on Linux, the old
-  version replaced itself, opened again, and kept the data. Packages with a foreign signature, without
-  a version in the signature, or for another version were refused.
+- The app finds a new version on GitHub and installs it on request. CI proves it on each system: an old
+  version replaces itself, opens again, and keeps the data. In a rehearsal on Linux, packages with a
+  foreign signature, without a version in the signature, or for another version were refused.
 - The Windows installer speaks English, Russian, and Uzbek.
 
 Acceptance criteria:
@@ -345,12 +345,12 @@ Acceptance criteria:
 - [x] Targeted security-boundary tests for path and approval boundaries.
 - [x] Native Windows approved-command and staged-change QA.
 - [ ] Code signing and SmartScreen/release distribution.
-- [ ] macOS/Linux packaging and validation on fresh machines.
-- [ ] Updates with signed packages, tested on all three systems.
+- [x] macOS (Intel) and Linux packaging and validation on fresh machines.
+- [ ] The macOS package on a fresh Mac with Apple silicon.
+- [x] Updates with signed packages, tested on all three systems.
 - [ ] Update key of the owner, without which updates stay off.
 - [ ] Official provider live QA; OpenAI-compatible chat/Agent/staged-edit/git-command QA passed.
-- [x] Vault round-trip on Linux.
-- [ ] Vault round-trip on macOS.
+- [x] Vault round-trip on macOS and Linux.
 - [ ] Approved commands on macOS and Linux with a real project.
 
 Remaining:
@@ -369,7 +369,7 @@ Remaining:
 ## Immediate next tasks
 
 1. Live QA with official provider keys; compatible provider chat/agent/staged/command QA is done.
-2. Phase 8: sign/package for release and finish cross-platform validation.
+2. Phase 8: sign the installers, add the update key, and publish the first version.
 
 ## Agent 0.2.2.1 — Durable workflow foundation
 

@@ -66,19 +66,6 @@ jobs:
       - name: Update (Linux)
         if: runner.os == 'Linux'
         run: ./scripts/release/update-test/linux.sh old new ${{ steps.versions.outputs.new }} pictures
-      - name: TEMPORARY pictures in the log
-        if: always()
-        shell: bash
-        run: |
-          for file in pictures/*.png; do
-            small="$RUNNER_TEMP/$(basename "$file" .png).jpg"
-            case "$RUNNER_OS" in
-              macOS) sips -Z 1100 -s format jpeg -s formatOptions 60 "$file" --out "$small" >/dev/null ;;
-              Windows) magick "$file" -resize 1100x -quality 60 "$small" || cp "$file" "$small" ;;
-              *) convert "$file" -resize 1100x -quality 60 "$small" ;;
-            esac
-            echo "PICTURE $(basename "$small") $(base64 < "$small" | tr -d '\r\n')"
-          done
       - uses: actions/upload-artifact@v7
         if: always()
         with:

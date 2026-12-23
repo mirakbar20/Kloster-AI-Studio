@@ -8,9 +8,9 @@ hand a multi-step task to an agent — and review every change before it reaches
 > **Status: Phases 0–7 are implemented; Phase 8 release hardening is in progress.** The workspace UI,
 > local projects, SQLite persistence, BYOK providers, persisted streaming chat, search, attachments,
 > Agent/Edit modes, staged file changes, diff approval, controlled terminal command proposals,
-> execution approval, streaming output, and command history are real. A workflow builds
-> the installers for Windows, macOS, and Linux and tries them on fresh machines; it is new and **has not
-> passed as a whole yet**. The installers are unsigned and not published, and live QA with the official
+> execution approval, streaming output, and command history are real. A workflow builds the
+> installers for Windows, macOS, and Linux, tries them on fresh machines, and lets an old version update
+> itself. They are **ready for internal testing**, unsigned, and not published; live QA with the official
 > providers' keys remains open. No provider responses, tool actions, file writes, or commands run
 > without explicit approval.
 
@@ -33,7 +33,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Read-only file tree and text previews scoped to granted roots                   | Implemented                                                      |
 | Chat shells and messages persisted in SQLite                                    | Implemented; restores across restarts                            |
 | BYOK provider gateway: OpenAI, Anthropic, Gemini, OpenAI-compatible             | Implemented; official APIs, text streaming in the Rust host      |
-| Provider keys in the OS credential vault                                        | Implemented; verified in CI on Windows and Linux, macOS pending  |
+| Provider keys in the OS credential vault                                        | Implemented; round-trip verified in CI on all three systems      |
 | Provider model catalogs fetched from provider APIs and cached                   | Implemented; refreshable, no hardcoded availability              |
 | Streaming chat, cancellation, retry, rename, project-file attachments, search   | Implemented (Ask mode); external files project-only              |
 | Agent/Edit mode: context, native tools, staged edits/commands, history          | Implemented; compatible live QA passed, official pending         |
@@ -41,8 +41,8 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Staged diff review, accept/reject/accept-all, conflict detection, retention     | Implemented (create/edit/delete/unified patch)                   |
 | Git: read-only branch/status/diff panel plus approved terminal commands         | Implemented; live-validated on Windows                           |
 | Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
-| Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Windows and Linux build in CI; tests there are not finished      |
-| Updates from GitHub Releases, installed only on request                         | Implemented; rehearsed on Linux; off until the owner adds a key  |
+| Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built in CI; tried there except on Apple silicon; unsigned       |
+| Updates from GitHub Releases, installed only on request                         | Tested in CI on three systems; off until the owner adds a key    |
 | Public website (`apps/site`): start page, guides, privacy policy, ad settings    | Built and tested; not published, owner details missing           |
 | Managed FastAPI backend                                                         | Not yet — later backend milestone (desktop stays standalone)     |
 
@@ -201,11 +201,11 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 - The current UI was captured at 1440×900 and 390×844 in Chromium. The native captures `08`–`12` are
   older. See `docs/assets/ui/`. Official provider QA requires the user's own API keys;
   no real keys are stored in the repository or tests.
-- The [Installers](.github/workflows/installers.yml) workflow is meant to install, start, install over
-  the open app, and remove the packages on Windows Server 2022 and 2025, macOS 15 (both chips), and
-  Ubuntu 24.04 and 26.04, and to let an old version update itself with real clicks. It has not passed as
-  a whole yet. Windows 10/11 themselves, SmartScreen, and Gatekeeper for a downloaded file were not
-  tried either.
+- The [Installers](.github/workflows/installers.yml) workflow installs, starts, installs again, and
+  removes the packages on Windows Server 2022 and 2025, macOS 15 (Intel), and Ubuntu 24.04 and
+  26.04. It also lets an old version update itself with real clicks, on macOS only with an Intel chip.
+  Windows 10/11 themselves, SmartScreen, and Gatekeeper for a downloaded file were not tried yet.
+  The macOS package for Apple silicon is built, but no such Mac was free to try it yet.
 
 ## Known limitations
 

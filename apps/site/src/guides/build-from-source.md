@@ -1,12 +1,12 @@
-There is no public installer yet. The Windows installer builds and works in our tests, but it is not signed, so we do not offer it for download. Until then, you can build the app yourself. It takes four commands. The first build is slow, because it compiles the native part of the app.
+There is no public installer yet. The installers build and work in our tests, but they are not signed, so we do not offer them for download. Until then, you can build the app yourself. It takes four commands. The first build is slow, because it compiles the native part of the app.
 
 ## What has been tested
 
-| System            | State                                       |
-| ----------------- | ------------------------------------------- |
-| Windows 10 and 11 | Built, installed, and used                  |
-| Linux             | Built and started from source, not packaged |
-| macOS             | Not tested yet                              |
+| System            | State                                                              |
+| ----------------- | ------------------------------------------------------------------ |
+| Windows 10 and 11 | Built, installed, and used                                         |
+| Ubuntu            | Installed, started, and removed by our automatic tests             |
+| macOS 15          | Installed, started, and removed by our automatic tests, Intel only |
 
 ## Install the tools
 
@@ -40,13 +40,13 @@ The app opens in its own window. `pnpm dev` without `tauri` opens a preview in t
 
 ## Make an installer for yourself
 
-On Windows, this creates a setup file:
+This creates the installers for the system that you are on:
 
 ```bash
-pnpm --filter @kloster/desktop tauri build --bundles nsis
+pnpm --filter @kloster/desktop tauri build
 ```
 
-You find it in `apps/desktop/src-tauri/target/release/bundle/nsis/`. Windows shows a SmartScreen warning when you run it, because the file is not signed. That is expected for a file that you built yourself. Do not click past the same warning for a file that somebody else sent you.
+You find them in `apps/desktop/src-tauri/target/release/bundle/`: a setup file on Windows, a `.dmg` on macOS, an AppImage and a `.deb` on Linux. Windows shows a SmartScreen warning when you run the setup file, because it is not signed. That is expected for a file that you built yourself. Do not click past the same warning for a file that somebody else sent you.
 
 A copy that you built does not look for new versions. To update it, get the new source code and build again.
 

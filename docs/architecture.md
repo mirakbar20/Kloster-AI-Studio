@@ -4,7 +4,7 @@ Status: Phases 0–7 are implemented; Phase 8 release hardening is in progress. 
 grants, SQLite persistence, BYOK credentials, model catalogs, persisted streaming chat, attachments,
 search, Agent/Edit modes, staged file changes, diff approval, controlled approved terminal commands,
 output capture, and command history are live. A workflow builds unsigned installers for Windows, macOS,
-and Linux and tries them on fresh machines; it has not passed as a whole yet. Browser
+and Linux, tries them on fresh machines, and lets an old version update itself. Browser
 Playwright/axe checks pass, and the installed app loads Home, Projects, and Settings under the
 production CSP with no console/page errors or WCAG 2.2 A/AA violations. See [roadmap.md](roadmap.md)
 for sequence.
@@ -178,8 +178,7 @@ renders under the configured dev CSP, and the installed NSIS app loads Home, Pro
 with no console/page errors under the production CSP; axe reports zero WCAG 2.2 A/AA violations on
 those views. Provider keys travel only in request headers, redirects are refused, response sizes are
 capped, and provider error bodies are redacted (ADR-0012).
-CI saves, reads, and deletes a key in the vault of Windows and Linux (GNOME Keyring); the same check for
-macOS runs with the installers and has not passed yet.
+CI saves, reads, and deletes a key in the vault of Windows, macOS, and Linux (GNOME Keyring).
 
 Release hardening still requires code signing and OS-level command isolation. The installers are
 unsigned; commands are approved but run with the user's OS

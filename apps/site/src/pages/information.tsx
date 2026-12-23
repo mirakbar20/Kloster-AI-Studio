@@ -51,14 +51,14 @@ export function DownloadPage({ site }: PageProps) {
             <td>Tested</td>
           </tr>
           <tr>
-            <td>Linux</td>
-            <td>No</td>
+            <td>Ubuntu</td>
+            <td>Works in our tests, not published</td>
             <td>Built and started</td>
           </tr>
           <tr>
             <td>macOS</td>
-            <td>No</td>
-            <td>Not tested</td>
+            <td>Works in our tests, not published</td>
+            <td>Built and started</td>
           </tr>
         </tbody>
       </table>
