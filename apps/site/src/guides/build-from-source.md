@@ -6,7 +6,7 @@ There is no public installer yet. The installers build and work in our tests, bu
 | ----------------- | ------------------------------------------------------------------ |
 | Windows 10 and 11 | Built, installed, and used                                         |
 | Ubuntu            | Installed, started, and removed by our automatic tests             |
-| macOS 15          | Installed, started, and removed by our automatic tests, Intel only |
+| macOS 15          | Installed, started, and removed by our automatic tests, both chips |
 
 ## Install the tools
 

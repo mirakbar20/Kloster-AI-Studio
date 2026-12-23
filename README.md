@@ -203,7 +203,8 @@ Empty framework packages and the cloud backend are deliberately deferred until t
   no real keys are stored in the repository or tests.
 - The [Installers](.github/workflows/installers.yml) workflow installs, starts, installs again, and
   removes the packages on Windows Server 2022 and 2025, macOS 15 (both chips), and Ubuntu
-  24.04 and 26.04. It also lets an old version update itself with real clicks, on macOS only with an Intel chip.
+  24.04 and 26.04. It also lets an old version update itself with real clicks, on macOS only with an
+  Intel chip.
   Windows 10/11 themselves, SmartScreen, and Gatekeeper for a downloaded file were not tried yet.
 
 ## Known limitations
