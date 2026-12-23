@@ -1,26 +1,46 @@
 -- Works with a window through the accessibility interface of macOS, as a screen reader does.
 --   osascript press.applescript press <button>
 --   osascript press.applescript text <text>
-on run {action, wanted}
-	tell application "System Events" to tell process "kloster-ai-studio"
-		repeat 40 times
-			try
-				repeat with item_ in (entire contents of window 1)
+-- System Events has words of its own, such as "action". A variable with such a name is not read there.
+on run {wantedStep, wantedText}
+	set seenItems to {}
+	set lastProblem to "none"
+	repeat 40 times
+		set seenItems to {}
+		try
+			tell application "System Events" to tell (first application process whose bundle identifier is "ai.kloster.studio")
+				repeat with oneItem in (entire contents of window 1)
 					try
-						set role_ to role of item_
-						if action is "press" and role_ is "AXButton" then
-							if (description of item_ is wanted) or (title of item_ is wanted) or (name of item_ is wanted) then
-								perform action "AXPress" of item_
-								return wanted & " was pressed."
+						set itemRole to role of oneItem
+						if itemRole is "AXButton" then
+							set itemNames to {description of oneItem, title of oneItem, name of oneItem}
+							set end of seenItems to "button " & my joined(itemNames, "/")
+							if wantedStep is "press" and itemNames contains wantedText then
+								perform action "AXPress" of oneItem
+								return wantedText & " was pressed."
 							end if
-						else if action is "text" and role_ is "AXStaticText" then
-							if (value of item_ as text) contains wanted then return "The window shows: " & wanted
+						else if itemRole is "AXStaticText" then
+							set itemText to (value of oneItem) as text
+							set end of seenItems to "text " & itemText
+							if wantedStep is "text" and itemText contains wantedText then return "The window shows: " & wantedText
 						end if
+					on error itemProblem
+						set lastProblem to itemProblem
 					end try
 				end repeat
-			end try
-			delay 1
-		end repeat
-	end tell
-	error action & " " & wanted & " failed."
+			end tell
+		on error windowProblem
+			set lastProblem to windowProblem
+		end try
+		delay 1
+	end repeat
+	error wantedStep & " " & wantedText & " failed. The window shows: " & my joined(seenItems, ", ") & ". Last problem: " & lastProblem
 end run
+
+on joined(parts, separator)
+	set oldDelimiters to AppleScript's text item delimiters
+	set AppleScript's text item delimiters to separator
+	set joinedText to parts as text
+	set AppleScript's text item delimiters to oldDelimiters
+	return joinedText
+end joined
