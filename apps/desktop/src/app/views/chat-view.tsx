@@ -7,12 +7,18 @@ import { Composer, type ComposerSubmission } from "@/components/chat/composer";
 import { DurableRunActivity } from "@/components/durable/durable-run-activity";
 import { Button } from "@/components/ui/button";
 import { useActiveDurableRun } from "@/hooks/use-active-durable-run";
-import { useAgentRunner, type RunFeedback } from "@/hooks/use-agent-runner";
-import { chatKeys, useChats, useCreateChat, useDeleteChat, useRenameChat } from "@/hooks/use-chats";
-import { useCompletionStream } from "@/hooks/use-completion-stream";
+import type { RunFeedback } from "@/hooks/use-agent-runner";
+import {
+  invalidateChat,
+  useChats,
+  useCreateChat,
+  useDeleteChat,
+  useRenameChat,
+} from "@/hooks/use-chats";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { appendToMessageCache, messageKeys, useMessages } from "@/hooks/use-messages";
 import { useActiveProject } from "@/hooks/use-projects";
+import { useRunningWork, useWorkPlace } from "@/hooks/use-running-work";
 import { useStickToBottom } from "@/hooks/use-stick-to-bottom";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
@@ -138,21 +144,11 @@ export function ChatView() {
   const [reviewPane, setReviewPane] = useState<HTMLElement | null>(null);
   const [initialDraft] = useState(() => useUIStore.getState().taskDraft);
 
-  const invalidateChat = async (chatId: string) => {
-    await queryClient.invalidateQueries({ queryKey: messageKeys.chat(chatId) });
-
-    if (projectId) {
-      await queryClient.invalidateQueries({ queryKey: chatKeys(projectId) });
-    }
-  };
-
-  const stream = useCompletionStream({
-    activeChatId,
-    systemInstructions: CHAT_SYSTEM_INSTRUCTIONS,
-    onError: setActionError,
-    onSaved: invalidateChat,
-  });
-  const agent = useAgentRunner({ activeChatId, onSaved: invalidateChat });
+  const { stream, agent } = useRunningWork();
+  const workPlace = useWorkPlace();
+  const workingHere = workPlace !== null && workPlace.chatId === activeChatId;
+  const workingElsewhere = workPlace !== null && !workingHere;
+  const agentHere = workingHere && agent.place !== null;
   const { scrollerRef, contentRef, follow, onScroll, onClickCapture } =
     useStickToBottom(activeChatId);
 
@@ -161,6 +157,9 @@ export function ChatView() {
   const messages = messagesQuery.data ?? [];
   const run = durable.activeRun ?? durable.latestRun ?? durable.timeline?.run ?? null;
   const streaming = stream.streaming?.chatId === activeChatId ? stream.streaming : null;
+  const feedback = agent.feedback?.chatId === activeChatId ? agent.feedback : null;
+  const errorHere =
+    actionError ?? (stream.problem?.chatId === activeChatId ? stream.problem.message : null);
 
   useEffect(() => {
     clearTaskDraft();
@@ -184,7 +183,11 @@ export function ChatView() {
       return t.problems.runLoading;
     }
 
-    if (stream.isActive() || agent.running || durable.blocking) {
+    if (workingElsewhere) {
+      return t.workingElsewhere;
+    }
+
+    if (stream.isActive() || agent.isRunning() || durable.blocking) {
       return t.problems.busy;
     }
 
@@ -199,6 +202,18 @@ export function ChatView() {
     return null;
   };
 
+  const answer = (chatId: string, project: string, history: ChatMessageRecord[]) => {
+    if (selectedModel) {
+      stream.start({
+        chatId,
+        projectId: project,
+        systemInstructions: CHAT_SYSTEM_INSTRUCTIONS,
+        messages: buildProviderMessages(history),
+        selected: selectedModel,
+      });
+    }
+  };
+
   const handleSubmit = async (submission: ComposerSubmission) => {
     const blocker = sendBlocker();
 
@@ -209,6 +224,7 @@ export function ChatView() {
 
     setActionError(null);
     agent.clearFeedback();
+    stream.clearProblem();
 
     try {
       const chat = activeChat ?? (await createChatMutation.mutateAsync());
@@ -222,11 +238,10 @@ export function ChatView() {
 
       appendToMessageCache(queryClient, userMessage);
       follow();
-      await invalidateChat(chat.id);
+      await invalidateChat(queryClient, chat.id);
 
       if (composerMode === "ask") {
-        const history = [...(activeChat ? messages : []), userMessage];
-        stream.start(chat.id, buildProviderMessages(history), selectedModel);
+        answer(chat.id, project.id, [...(activeChat ? messages : []), userMessage]);
         return;
       }
 
@@ -257,6 +272,11 @@ export function ChatView() {
   };
 
   const handleContinue = (paused: DurableAgentRun) => {
+    if (workingElsewhere) {
+      setActionError(t.workingElsewhere);
+      return;
+    }
+
     setActionError(null);
     follow();
     void agent.start({
@@ -288,14 +308,19 @@ export function ChatView() {
 
       appendToMessageCache(queryClient, request);
       follow();
-      stream.start(activeChat.id, buildProviderMessages([...messages, request]), selectedModel);
+      answer(activeChat.id, activeChat.projectId, [...messages, request]);
     } catch (continueError) {
       setActionError(describeError(continueError));
     }
   };
 
   const handleRetry = (message: ChatMessageRecord) => {
-    if (!activeChat || !selectedModel || stream.isActive() || agent.running || durable.blocking) {
+    if (workingElsewhere) {
+      setActionError(t.workingElsewhere);
+      return;
+    }
+
+    if (!activeChat || !selectedModel || workingHere || durable.blocking) {
       setActionError(t.problems.retryBusy);
       return;
     }
@@ -312,15 +337,11 @@ export function ChatView() {
       return;
     }
 
-    stream.start(activeChat.id, buildProviderMessages(history), selectedModel);
+    answer(activeChat.id, activeChat.projectId, history);
   };
 
   const handleDelete = (chatId: string) => {
-    if (
-      stream.isActiveIn(chatId) ||
-      agent.isRunningIn(chatId) ||
-      (durable.blocking && activeChatId === chatId)
-    ) {
+    if (workPlace?.chatId === chatId || (durable.blocking && activeChatId === chatId)) {
       setActionError(t.problems.removeBusy);
       return;
     }
@@ -350,7 +371,9 @@ export function ChatView() {
 
   let hint: string | undefined;
 
-  if (agent.running) {
+  if (workingElsewhere) {
+    hint = t.workingElsewhere;
+  } else if (agentHere) {
     hint = t.agentWorking;
   } else if (durable.blocking) {
     hint = t.finishFirst;
@@ -457,9 +480,9 @@ export function ChatView() {
                               timeline={durable.timeline}
                               isLoading={durable.isLoading}
                               onContinue={handleContinue}
-                              continuing={agent.running}
+                              continuing={agentHere}
                               onOpenWorkflow={openWorkflowPanel}
-                              onAfterCancel={agent.stop}
+                              onAfterCancel={agentHere ? agent.stop : undefined}
                               reviewPane={roomBeside ? reviewPane : null}
                             />
                           ),
@@ -469,9 +492,7 @@ export function ChatView() {
                 />
 
                 {messagesQuery.isSuccess && messages.length === 0 && !run && !streaming ? (
-                  <p className="my-auto text-sm leading-6 text-ink-muted">
-                    {t.empty}
-                  </p>
+                  <p className="my-auto text-sm leading-6 text-ink-muted">{t.empty}</p>
                 ) : null}
               </>
             )}
@@ -479,28 +500,36 @@ export function ChatView() {
         </div>
 
         <div className="shrink-0 px-4 pb-4 pt-2 md:px-8">
-          {actionError ? (
-            <Notice tone="error" dismissLabel={t.dismissError} onDismiss={() => setActionError(null)}>
-              {actionError}
+          {errorHere ? (
+            <Notice
+              tone="error"
+              dismissLabel={t.dismissError}
+              onDismiss={() => {
+                setActionError(null);
+                stream.clearProblem();
+              }}
+            >
+              {errorHere}
             </Notice>
           ) : null}
-          {agent.feedback ? (
+          {feedback ? (
             <Notice
-              tone={agent.feedback.tone}
+              tone={feedback.tone}
               dismissLabel={t.dismissNotice}
               onDismiss={agent.clearFeedback}
             >
-              {agent.feedback.message}
+              {feedback.message}
             </Notice>
           ) : null}
           <Composer
+            place={activeChatId ? `chat:${activeChatId}` : `new:${projectId}`}
             variant="thread"
             autoFocus
             projectId={projectId}
             projectRootPath={project?.rootPath ?? null}
             onSubmit={desktop ? handleSubmit : undefined}
-            isGenerating={stream.streaming !== null || agent.running}
-            stopLabel={agent.running ? composer.stopTask : composer.stopAnswer}
+            isGenerating={workingHere}
+            stopLabel={agentHere ? composer.stopTask : composer.stopAnswer}
             onStop={() => {
               agent.stop();
               stream.stop();
@@ -510,7 +539,8 @@ export function ChatView() {
             disabled={
               Boolean(activeChat && (messagesQuery.isPending || messagesQuery.isError)) ||
               Boolean(projectId && chats.isPending) ||
-              agent.running ||
+              agentHere ||
+              workingElsewhere ||
               durable.blocking ||
               durable.isLoading
             }

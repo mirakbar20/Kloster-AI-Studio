@@ -43,6 +43,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
 | Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built and tried in CI on fresh machines; unsigned, not published |
 | Updates from GitHub Releases, installed only on request                         | Tested in CI on three systems; off until the owner adds a key    |
+| Problem report that the person copies and sends; nothing is sent by the app      | Implemented; tested against a mock host, native check on Linux   |
 | Public website (`apps/site`) in three languages: downloads, guides, legal pages | Built and tested; not published, owner details missing           |
 | Managed FastAPI backend                                                         | Not yet — later backend milestone (desktop stays standalone)     |
 
@@ -107,6 +108,13 @@ failed or stopped answers offer **Try again**, and an answer that reached its le
 32 KiB each); files outside the project are rejected. A task sent from Home opens a new conversation
 and starts there. Recent tasks are in the sidebar.
 
+Work goes on while you look at Settings or another task, and unsent text stays in its task. Only one
+task works at a time; the sidebar marks it.
+
+If something fails, **Settings → Report a problem** shows a list of error codes from this computer that
+you can copy and send. The app sends nothing itself. People who test the app start with
+[docs/beta](docs/beta/README.md).
+
 In Edit and Agent mode, each proposed file change and command is listed in the conversation. The open
 one stands beside the conversation in a wide window and below its row in a narrow one. **Approve** and
 **Write to file** (or **Run command**) are separate steps, and nothing touches the disk before both.
@@ -142,20 +150,20 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Testing and verification
 
-- `pnpm --filter @kloster/desktop test` — 53 Vitest files, 546 tests: UI store behavior and
+- `pnpm --filter @kloster/desktop test` — 55 Vitest files, 559 tests: UI store behavior and
   persistence, texts in all three languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
   shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows
   including lease heartbeat, cancellation, recovery, snapshot refresh, critical-state compaction,
   uncertain IPC reconciliation, terminal-run polling/detail merge, command cancellation semantics,
   chat streaming and message persistence, provider settings, and desktop command payloads.
-- `pnpm --filter @kloster/desktop test:e2e` — 54 Playwright tests against installed Edge: first start,
+- `pnpm --filter @kloster/desktop test:e2e` — 57 Playwright tests against installed Edge: first start,
   language change, a new version of the app, work without the internet, desktop navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
   including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
 - `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, the same
   content in three languages, download addresses, the button for each system, required privacy
   statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every page.
-- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 408 active Rust tests (plus 1
+- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 418 active Rust tests (plus 1
   ignored credential-vault test): migrations (including v1→v11 upgrades), canonical path grants,
   traversal/symlink rejection, command cwd escape and approval-state checks, durable file/command
   lifecycles, read-only observation tools, deterministic E1/E6/E7 and context-envelope/snapshot/
@@ -192,8 +200,8 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 - Native Windows QA verified an approved `git diff` command completes in history without a reload,
   and an accepted staged change writes only after explicit approval.
 - `pnpm --filter @kloster/desktop lint`, `typecheck`, and `build` all pass.
-- The production frontend lazy-loads Projects, Settings, and Chat: the main JS bundle is 695 KB
-  (211 KB gzip), which includes the texts of three languages, and the Chat chunk is 295 KB (89 KB
+- The production frontend lazy-loads Projects, Settings, and Chat: the main JS bundle is 720 KB
+  (219 KB gzip), which includes the texts of three languages, and the Chat chunk is 293 KB (89 KB
   gzip). The app loads both from the disk.
 - `pnpm --filter @kloster/desktop tauri build --bundles nsis` produced a 4.30 MiB Windows installer.
   A silent install to a temporary directory, launch (native window titled Kloster AI Studio), and

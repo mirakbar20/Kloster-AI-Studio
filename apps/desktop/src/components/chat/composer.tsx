@@ -10,15 +10,15 @@ import { describeError } from "@/i18n/errors";
 import { isSensitivePath } from "@/lib/sensitive-files";
 import { cn } from "@/lib/utils";
 import { pickProjectFile, readProjectAttachment } from "@/services/files";
-import { useUIStore } from "@/stores/ui-store";
-import type { MessageAttachment } from "@/types/message";
+import { useUIStore, type TaskDraft } from "@/stores/ui-store";
 
-export interface ComposerSubmission {
-  content: string;
-  attachments: MessageAttachment[];
-}
+export type ComposerSubmission = TaskDraft;
+
+const EMPTY: ComposerSubmission = { content: "", attachments: [] };
 
 interface ComposerProps {
+  /** Unsent text is kept under this name while the person looks at something else. */
+  place: string;
   variant?: "hero" | "thread";
   autoFocus?: boolean;
   className?: string;
@@ -36,6 +36,7 @@ interface ComposerProps {
 }
 
 export function Composer({
+  place,
   variant = "thread",
   autoFocus = false,
   className,
@@ -50,10 +51,12 @@ export function Composer({
   initialDraft = null,
 }: ComposerProps) {
   const t = useT();
-  const [value, setValue] = useState(initialDraft?.content ?? "");
-  const [attachments, setAttachments] = useState<MessageAttachment[]>(
-    initialDraft?.attachments ?? [],
-  );
+  const kept = useUIStore((state) => state.drafts[place]);
+  const saveDraft = useUIStore((state) => state.saveDraft);
+  const [handedOver, setHandedOver] = useState(initialDraft);
+  const draft = handedOver ?? kept ?? EMPTY;
+  const { content: value, attachments } = draft;
+  const placeRef = useRef(place);
   const sendDraftRef = useRef(initialDraft !== null);
   const [attaching, setAttaching] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -75,6 +78,15 @@ export function Composer({
     selectedModel !== null &&
     (value.trim().length > 0 || attachments.length > 0);
 
+  useEffect(() => {
+    placeRef.current = place;
+  }, [place]);
+
+  const change = (next: ComposerSubmission) => {
+    setHandedOver(null);
+    saveDraft(placeRef.current, next.content || next.attachments.length > 0 ? next : null);
+  };
+
   const submit = async () => {
     if (!canSend || !onSubmit) {
       return;
@@ -85,10 +97,13 @@ export function Composer({
 
     try {
       await onSubmit({ content: value.trim(), attachments });
-      setValue("");
-      setAttachments([]);
+      setHandedOver(null);
+      saveDraft(place, null);
     } catch {
-      // The parent surface renders the actionable error.
+      // The parent surface renders the actionable error. A new task may have become a chat meanwhile,
+      // and the text has to stay where the person is.
+      saveDraft(place, null);
+      change(draft);
     } finally {
       setSubmitting(false);
     }
@@ -117,10 +132,7 @@ export function Composer({
     setAttachmentError(null);
 
     try {
-      const path = await pickProjectFile(
-        t.composer.chooseFileTitle,
-        projectRootPath ?? undefined,
-      );
+      const path = await pickProjectFile(t.composer.chooseFileTitle, projectRootPath ?? undefined);
 
       if (!path) {
         return;
@@ -148,16 +160,22 @@ export function Composer({
         return;
       }
 
-      setAttachments((current) => [
-        ...current,
-        {
-          name: preview.relativePath.split("/").at(-1) ?? preview.relativePath,
-          relativePath: preview.relativePath,
-          content: preview.content as string,
-          size: preview.size,
-          truncated: preview.isTruncated,
-        },
-      ]);
+      // The person can go on writing while the file is read.
+      const current = useUIStore.getState().drafts[place] ?? handedOver ?? EMPTY;
+      setHandedOver(null);
+      saveDraft(place, {
+        content: current.content,
+        attachments: [
+          ...current.attachments,
+          {
+            name: preview.relativePath.split("/").at(-1) ?? preview.relativePath,
+            relativePath: preview.relativePath,
+            content: preview.content as string,
+            size: preview.size,
+            truncated: preview.isTruncated,
+          },
+        ],
+      });
     } catch (attachError) {
       setAttachmentError(describeError(attachError));
     } finally {
@@ -201,11 +219,12 @@ export function Composer({
                 <button
                   type="button"
                   onClick={() =>
-                    setAttachments((current) =>
-                      current.filter(
+                    change({
+                      content: value,
+                      attachments: attachments.filter(
                         (candidate) => candidate.relativePath !== attachment.relativePath,
                       ),
-                    )
+                    })
                   }
                   aria-label={t.composer.removeFile(attachment.name)}
                   className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-white/[0.06] hover:text-foreground"
@@ -228,12 +247,10 @@ export function Composer({
           autoFocus={autoFocus}
           onChange={(event) => {
             sendDraftRef.current = false;
-            setValue(event.target.value);
+            change({ content: event.target.value, attachments });
           }}
           onKeyDown={handleKeyDown}
-          placeholder={
-            variant === "hero" ? t.composer.placeholder : t.composer.replyPlaceholder
-          }
+          placeholder={variant === "hero" ? t.composer.placeholder : t.composer.replyPlaceholder}
           className={cn(
             "scrollbar-thin block w-full resize-none border-0 bg-transparent px-4 text-[0.9375rem] leading-6 text-foreground placeholder:text-ink-subtle focus:outline-none",
             variant === "hero" ? "min-h-[104px] py-4" : "min-h-[72px] py-3",

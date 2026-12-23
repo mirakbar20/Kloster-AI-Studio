@@ -19,7 +19,40 @@ export async function invokeDesktop<T>(
     throw new DesktopOnlyError();
   }
 
-  return invoke<T>(command, args);
+  try {
+    return await invoke<T>(command, args);
+  } catch (error) {
+    noteCommandProblem(command, error);
+    throw error;
+  }
+}
+
+/** Answers to the person's own decision, not problems. */
+const DECISIONS = new Set([
+  "approval_declined",
+  "chat_run_active",
+  "command_cancelled",
+  "dialog_already_open",
+  "operation_cancelled",
+  "run_cancelled",
+]);
+
+/**
+ * Adds an entry to the list on this computer that the person can copy into a report. Only names from
+ * our own code go in. The text of an error can hold a path or a part of a file, so it never does.
+ */
+export function noteProblem(kind: "command" | "screen", place: string, code: string): void {
+  if (isDesktopRuntime()) {
+    void invoke("record_problem", { kind, place, code }).catch(() => undefined);
+  }
+}
+
+export function noteCommandProblem(command: string, error: unknown): void {
+  const code = errorCode(error) ?? "unknown";
+
+  if (!DECISIONS.has(code)) {
+    noteProblem("command", command, code);
+  }
 }
 
 export function toErrorMessage(error: unknown): string {

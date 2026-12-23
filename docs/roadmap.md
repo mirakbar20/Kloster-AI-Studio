@@ -757,6 +757,21 @@ Second stage of the plan for the first public release; the decisions are in
 - Open: a review of the Russian and Uzbek words by the owner, and the goal of the stage: a new person
   opens a project and gets a first answer without help, in the native app with a real key.
 
+## Closed beta (December 2026)
+
+Fourth stage of the plan for the first public release; the decisions are in
+[ADR-0018](adr/0018-work-that-goes-on-and-problem-reports.md).
+
+- Done: an answer or a task goes on while the person opens Settings or another task, and unsent text
+  stays in its task; a copy of the database before an update changes it; a clear message when the data
+  cannot be opened; a list of problems without code, keys, or messages that the person can copy and
+  send; pages for testers in three languages and a guide for the owner in [docs/beta](beta/README.md);
+  the design guides for AI agents are no longer in the repository.
+- Checked in the native window on Linux: the message for a damaged database and for one from a newer
+  version. On Windows and macOS this message was not seen yet.
+- Open: the owner chooses a license, 10–20 people test the app, and every mistake that loses data or
+  stops a task is fixed. The stage counts as complete only after that.
+
 ## Agent 0.2 follow-up backlog (deferred)
 
 The following review findings remain tracked and are **not implemented** in Phase 0.2.1 / 0.2.1.6:

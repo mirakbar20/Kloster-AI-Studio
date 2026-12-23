@@ -7,7 +7,7 @@ import type {
   ProviderTestResult,
   StreamRequest,
 } from "@kloster/ai-protocol";
-import { invokeDesktop } from "@/services/tauri";
+import { invokeDesktop, noteCommandProblem } from "@/services/tauri";
 
 export async function listAiProviders(): Promise<ProviderInfo[]> {
   return invokeDesktop<ProviderInfo[]>("list_ai_providers");
@@ -57,7 +57,12 @@ export function startCompletionStream(
 ): CompletionStreamHandle {
   const requestId = crypto.randomUUID();
   const channel = new Channel<AiEvent>();
-  channel.onmessage = onEvent;
+  channel.onmessage = (event) => {
+    if (event.type === "error") {
+      noteCommandProblem("stream_completion", event);
+    }
+    onEvent(event);
+  };
 
   const started = invokeDesktop<void>("stream_completion", {
     requestId,

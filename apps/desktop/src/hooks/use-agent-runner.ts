@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { mergeDurableRunIntoCache } from "@/hooks/use-active-durable-run";
 import { commandKeys } from "@/hooks/use-commands";
 import { invalidateDurableWorkflow } from "@/hooks/use-durable-workflow";
+import { invalidateChat } from "@/hooks/use-chats";
 import { appendToMessageCache } from "@/hooks/use-messages";
+import type { WorkPlace } from "@/hooks/use-running-work";
 import { stagedChangeKeys } from "@/hooks/use-staged-changes";
 import { getMessages } from "@/i18n";
 import { describeError } from "@/i18n/errors";
@@ -13,6 +15,7 @@ import { appendMessage } from "@/services/messages";
 import type { DurableAgentRun } from "@/types/durable-agent";
 
 export interface RunFeedback {
+  chatId: string;
   tone: "info" | "warning" | "error";
   message: string;
 }
@@ -31,29 +34,12 @@ interface AgentRunRequest {
   onChatBusy?: () => Promise<void>;
 }
 
-interface AgentRunnerOptions {
-  activeChatId: string | null;
-  onSaved: (chatId: string) => Promise<void>;
-}
-
 /** Drives one agent run, new or continued, and keeps the cached run and transcript current. */
-export function useAgentRunner({ activeChatId, onSaved }: AgentRunnerOptions) {
+export function useAgentRunner() {
   const queryClient = useQueryClient();
-  const [running, setRunning] = useState(false);
+  const [place, setPlace] = useState<WorkPlace | null>(null);
   const [feedback, setFeedback] = useState<RunFeedback | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const chatIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    setFeedback(null);
-
-    if (abortRef.current && chatIdRef.current !== activeChatId) {
-      abortRef.current.abort();
-      abortRef.current = null;
-      chatIdRef.current = null;
-      setRunning(false);
-    }
-  }, [activeChatId]);
 
   useEffect(() => {
     return () => {
@@ -75,6 +61,7 @@ export function useAgentRunner({ activeChatId, onSaved }: AgentRunnerOptions) {
     setFeedback(
       output.status === "failed" && !explained
         ? {
+            chatId: run.chatId,
             tone: run.status === "interrupted" ? "warning" : "error",
             message: output.error as string,
           }
@@ -92,7 +79,7 @@ export function useAgentRunner({ activeChatId, onSaved }: AgentRunnerOptions) {
         attachments: [],
       });
       appendToMessageCache(queryClient, saved);
-      await onSaved(run.chatId);
+      await invalidateChat(queryClient, run.chatId);
     }
   };
 
@@ -103,8 +90,7 @@ export function useAgentRunner({ activeChatId, onSaved }: AgentRunnerOptions) {
 
     const controller = new AbortController();
     abortRef.current = controller;
-    chatIdRef.current = chatId;
-    setRunning(true);
+    setPlace({ chatId, projectId });
     setFeedback(null);
 
     try {
@@ -113,7 +99,7 @@ export function useAgentRunner({ activeChatId, onSaved }: AgentRunnerOptions) {
         onUpdate: (run) => mergeDurableRunIntoCache(queryClient, run),
         onError: (message) => {
           if (abortRef.current === controller) {
-            setFeedback({ tone: "error", message });
+            setFeedback({ chatId, tone: "error", message });
           }
         },
       });
@@ -127,21 +113,21 @@ export function useAgentRunner({ activeChatId, onSaved }: AgentRunnerOptions) {
       const busy = readChatRunActiveError(failure);
 
       if (!busy) {
-        setFeedback({ tone: "error", message: describeError(failure) });
+        setFeedback({ chatId, tone: "error", message: describeError(failure) });
         return;
       }
 
       await onChatBusy?.();
       await invalidateDurableWorkflow(queryClient, { projectId, chatId, runId: busy.runId });
       setFeedback({
+        chatId,
         tone: "warning",
         message: getMessages().chat.problems.alreadyRunning,
       });
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
-        chatIdRef.current = null;
-        setRunning(false);
+        setPlace(null);
       }
 
       await invalidateDurableWorkflow(queryClient, { projectId, chatId });
@@ -151,11 +137,11 @@ export function useAgentRunner({ activeChatId, onSaved }: AgentRunnerOptions) {
   };
 
   return {
-    running,
+    place,
     feedback,
     clearFeedback: () => setFeedback(null),
     start,
     stop: () => abortRef.current?.abort(),
-    isRunningIn: (chatId: string) => running && chatIdRef.current === chatId,
+    isRunning: () => abortRef.current !== null,
   };
 }

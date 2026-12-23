@@ -2,7 +2,7 @@ use crate::error::{CommandError, CommandResult};
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const MIGRATIONS: &[&str] = &[
     MIGRATION_001,
@@ -20,6 +20,9 @@ const MIGRATIONS: &[&str] = &[
 
 #[cfg(test)]
 pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;
+
+const COPY_FILE_NAME: &str = "kloster-before-update.db";
+const COPY_RETENTION: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 const MIGRATION_001: &str = r#"
 CREATE TABLE projects (
@@ -568,6 +571,7 @@ impl Database {
 
         let connection = Connection::open(path)?;
         configure(&connection)?;
+        keep_copy_before_update(&connection, &path.with_file_name(COPY_FILE_NAME))?;
 
         let database = Self {
             connection: Arc::new(Mutex::new(connection)),
@@ -667,6 +671,48 @@ fn restrict_to_current_user(path: &Path) -> CommandResult<()> {
 #[cfg(not(unix))]
 fn restrict_to_current_user(_path: &Path) -> CommandResult<()> {
     Ok(())
+}
+
+/// A new version changes the tables. The copy from before that change stays for 30 days, in case the
+/// change itself has a mistake. A database from a newer version is left alone.
+fn keep_copy_before_update(connection: &Connection, copy: &Path) -> CommandResult<()> {
+    let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    let newest = MIGRATIONS.len() as i64;
+
+    if version > newest {
+        return Err(CommandError::new(
+            "database_newer",
+            "A newer version of Kloster made this database.",
+        ));
+    }
+    if version == 0 || version == newest {
+        let expired = std::fs::metadata(copy)
+            .and_then(|metadata| metadata.modified())
+            .is_ok_and(|modified| modified.elapsed().is_ok_and(|age| age > COPY_RETENTION));
+        if expired {
+            let _ = std::fs::remove_file(copy);
+        }
+        return Ok(());
+    }
+
+    let draft = copy.with_extension("new");
+    let failed = |error: CommandError| {
+        CommandError::new(
+            "database_copy_failed",
+            format!(
+                "Could not copy the database before the update: {}",
+                error.message
+            ),
+        )
+    };
+    if draft.exists() {
+        std::fs::remove_file(&draft).map_err(|error| failed(error.into()))?;
+    }
+    restrict_to_current_user(&draft)?;
+    connection
+        .execute("VACUUM INTO ?1", [draft.to_string_lossy()])
+        .map_err(|error| failed(error.into()))?;
+    std::fs::rename(&draft, copy).map_err(|error| failed(error.into()))
 }
 
 fn configure(connection: &Connection) -> CommandResult<()> {
@@ -1185,6 +1231,99 @@ mod tests {
                 Ok(())
             })
             .expect("inspect database");
+    }
+
+    fn database_at_version(path: &Path, version: usize) -> Connection {
+        let connection = Connection::open(path).expect("open");
+        for migration in &MIGRATIONS[..version] {
+            connection.execute_batch(migration).expect("migrate");
+        }
+        connection
+            .pragma_update(None, "user_version", version as i64)
+            .expect("version");
+        connection
+    }
+
+    #[test]
+    fn an_update_keeps_a_copy_of_the_old_database_for_a_month() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster.db");
+        let copy = directory.path().join(COPY_FILE_NAME);
+        let old = SCHEMA_VERSION as usize - 1;
+        let connection = database_at_version(&path, old);
+        set_setting(&connection, "note", "from before").expect("setting");
+        drop(connection);
+
+        drop(Database::open(&path).expect("update"));
+        let kept = Connection::open(&copy).expect("open copy");
+        let version: i64 = kept
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .expect("version");
+        assert_eq!(version, old as i64);
+        assert_eq!(
+            get_setting(&kept, "note").expect("setting").as_deref(),
+            Some("from before")
+        );
+        drop(kept);
+
+        drop(Database::open(&path).expect("the next start"));
+        assert!(copy.exists());
+
+        let long_ago = SystemTime::now() - COPY_RETENTION - Duration::from_secs(60);
+        std::fs::File::options()
+            .write(true)
+            .open(&copy)
+            .and_then(|file| file.set_modified(long_ago))
+            .expect("age");
+        drop(Database::open(&path).expect("a month later"));
+        assert!(!copy.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_copy_is_private_to_the_current_user() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster.db");
+        drop(database_at_version(&path, 1));
+        drop(Database::open(&path).expect("update"));
+        let mode = std::fs::metadata(directory.path().join(COPY_FILE_NAME))
+            .expect("metadata")
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+
+    #[test]
+    fn a_database_from_a_newer_version_is_left_alone() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster.db");
+        drop(Database::open(&path).expect("open"));
+        Connection::open(&path)
+            .and_then(|connection| {
+                connection.pragma_update(None, "user_version", SCHEMA_VERSION + 1)
+            })
+            .expect("newer");
+        let before = std::fs::read(&path).expect("read");
+
+        let error = Database::open(&path).err().expect("refused");
+        assert_eq!(error.code, "database_newer");
+        assert_eq!(std::fs::read(&path).expect("read"), before);
+    }
+
+    #[test]
+    fn a_damaged_database_is_reported_and_not_replaced() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster.db");
+        std::fs::write(&path, "not a database".repeat(400)).expect("write");
+
+        assert!(Database::open(&path).is_err());
+        assert!(
+            std::fs::read_to_string(&path)
+                .expect("read")
+                .starts_with("not a database")
+        );
     }
 
     #[test]

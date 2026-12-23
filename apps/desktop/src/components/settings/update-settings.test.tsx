@@ -90,7 +90,9 @@ describe("updates", () => {
     expect(await screen.findByText("Installing…")).toBeVisible();
 
     act(() => fail({ code: "update_not_trusted", message: "Host text." }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/not signed by Kloster/);
+    expect(await within(await section()).findByRole("alert")).toHaveTextContent(
+      /not signed by Kloster/,
+    );
     expect(screen.getByRole("button", { name: "Update and restart" })).toBeEnabled();
   });
 

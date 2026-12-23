@@ -16,13 +16,16 @@ export const chat = translations({
     previewDetail: "This browser preview does not send anything and shows no made-up answers.",
     loadingProject: "Loading the project…",
     openProjectTitle: "Open a project first",
-    openProjectDetail: "A task belongs to one project folder. Choose a folder, then write the task.",
+    openProjectDetail:
+      "A task belongs to one project folder. Choose a folder, then write the task.",
     openProject: "Open a project",
     newTask: (project: string) => `New task in ${project}`,
     newTaskDetail: "Say what to build, fix or explain. The task is saved on this computer.",
     loading: "Loading the conversation…",
     empty: "No messages yet. Say what to build, fix or explain.",
     agentWorking: "Kloster is working. Changes and commands still wait for your approval.",
+    workingElsewhere:
+      "Kloster is still working on another task. You can send this when it is done.",
     finishFirst: "Finish or stop the task above before you send another message.",
     dismissError: "Hide this error",
     dismissNotice: "Hide this message",
@@ -52,8 +55,7 @@ export const chat = translations({
       emptyTitle: "The name cannot be empty.",
       alreadyAnswering: "An answer is already being written. Stop it first.",
       alreadyRunning: "This task is already being worked on. Finish or stop it first.",
-      refused:
-        "The model declined to answer this. Change the request or choose another model.",
+      refused: "The model declined to answer this. Change the request or choose another model.",
       invalidAnswer: "The service ended this answer because it was not valid. Try again.",
     },
   },
@@ -80,6 +82,8 @@ export const chat = translations({
     loading: "Загружаем переписку…",
     empty: "Сообщений пока нет. Напишите, что сделать, исправить или объяснить.",
     agentWorking: "Kloster работает. Изменения и команды всё равно ждут вашего согласия.",
+    workingElsewhere:
+      "Kloster ещё работает над другой задачей. Отправить можно, когда он закончит.",
     finishFirst: "Завершите или остановите задачу выше, прежде чем отправить новое сообщение.",
     dismissError: "Скрыть эту ошибку",
     dismissNotice: "Скрыть это сообщение",
@@ -136,6 +140,8 @@ export const chat = translations({
     loading: "Suhbat yuklanmoqda…",
     empty: "Hali xabar yoʻq. Nima qilish, tuzatish yoki tushuntirish kerakligini yozing.",
     agentWorking: "Kloster ishlayapti. Oʻzgarish va buyruqlar baribir ruxsatingizni kutadi.",
+    workingElsewhere:
+      "Kloster hali boshqa vazifa ustida ishlayapti. U tugagach yuborishingiz mumkin.",
     finishFirst: "Yangi xabar yuborishdan oldin yuqoridagi vazifani tugating yoki toʻxtating.",
     dismissError: "Bu xatoni yashirish",
     dismissNotice: "Bu xabarni yashirish",
@@ -165,7 +171,8 @@ export const chat = translations({
       emptyTitle: "Nom boʻsh boʻlishi mumkin emas.",
       alreadyAnswering: "Javob allaqachon yozilmoqda. Avval uni toʻxtating.",
       alreadyRunning: "Bu vazifa ustida ish ketyapti. Avval uni tugating yoki toʻxtating.",
-      refused: "Model bunga javob berishdan bosh tortdi. Soʻrovni oʻzgartiring yoki boshqa model tanlang.",
+      refused:
+        "Model bunga javob berishdan bosh tortdi. Soʻrovni oʻzgartiring yoki boshqa model tanlang.",
       invalidAnswer: "Javob xato boʻlgani uchun xizmat uni toʻxtatdi. Qayta urinib koʻring.",
     },
   },

@@ -12,7 +12,10 @@ Kloster AI Studio kompyuteringizda ishlaydi va maʼlumotlarini ham oʻsha yerda 
 - **Kalitlaringiz.** Ular tizimning parollar omborida.
 - **Sozlamalaringiz,** masalan dastur tili.
 
-Kloster hisobi yoʻq. Dastur statistika va nosozlik hisobotlarini yubormaydi.
+- **Muammolarning qisqa roʻyxati.** Biror narsa ishlamasa, dastur vaqtni, oʻz versiyasini va xato kodini yozib qoʻyadi. Loyihangiz kodi, kalitlar va xabarlar unda yoʻq. Koʻpi bilan 50 ta yozuv 30 kun saqlanadi.
+- **Bazaning yangilanishdan oldingi nusxasi,** agar yangilanish bazani oʻzgartirsa. 30 kun oʻtgach, dastur uni ochilganda oʻchiradi.
+
+Kloster hisobi yoʻq. Dastur statistika va nosozlik hisobotlarini yubormaydi. Yordam kerak boʻlsa, **Sozlamalar**, keyin **Muammo haqida xabar berish** boʻlimini oching, matnni oʻqing, nusxalang va oʻzingiz yuboring.
 
 ## Model egasiga nima ketadi
 
@@ -47,7 +50,8 @@ Odatda maxfiy maʼlumot turadigan fayllar modelga koʻrsatilmaydi va ularni qoʻ
 
 ## Maʼlumotlaringizni oʻchirish
 
-- Bitta vazifani xabarlari bilan oʻchirish uchun uni ochib, nomi yonidagi savat belgisini bosing.
+- Bitta vazifani xabarlari bilan oʻchirish uchun uni ochib, nomi yonidagi savat belgisini bosing. Dastur oxirgi 30 kunda yangilangan boʻlsa, vazifa yangilanishdan oldingi nusxada qolgan boʻlishi mumkin. Bu yuqoridagi papkadagi `kloster-before-update.db` fayli, uni oʻchirsangiz boʻladi.
+- Muammolar roʻyxatini oʻchirish uchun sozlamalarning **Muammo haqida xabar berish** boʻlimida **Roʻyxatni tozalash** tugmasini bosing.
 - Hammasini oʻchirish uchun dasturni yoping va yuqoridagi papkani oʻchiring. Keyin tizimning parollar omboridan `ai.kloster.studio` bilan boshlanadigan yozuvlarni olib tashlang.
 
 Kompyuterdagi maʼlumotni oʻchirish model egasi saqlaganini oʻchirmaydi. Buning uchun uning oʻz sozlamalaridan foydalaning.

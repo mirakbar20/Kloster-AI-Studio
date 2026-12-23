@@ -30,6 +30,8 @@ export interface UIState {
   activeChatId: string | null;
   selectedModel: SelectedModel | null;
   taskDraft: TaskDraft | null;
+  /** Unsent text by the place it was written in. It lives in memory only. */
+  drafts: Record<string, TaskDraft>;
 }
 
 interface UIActions {
@@ -50,6 +52,8 @@ interface UIActions {
   startNewTask: () => void;
   sendTaskToChat: (draft: TaskDraft) => void;
   clearTaskDraft: () => void;
+  /** `null` forgets the draft. */
+  saveDraft: (place: string, draft: TaskDraft | null) => void;
   setSelectedModel: (model: SelectedModel | null) => void;
   resetUiPreferences: () => void;
 }
@@ -72,6 +76,7 @@ export const initialUIState: UIState = {
   activeChatId: null,
   selectedModel: null,
   taskDraft: null,
+  drafts: {},
 };
 
 export const useUIStore = create<UIStore>()(
@@ -101,6 +106,12 @@ export const useUIStore = create<UIStore>()(
       sendTaskToChat: (taskDraft) =>
         set({ taskDraft, view: "chat", activeChatId: null, mobileSidebarOpen: false }),
       clearTaskDraft: () => set({ taskDraft: null }),
+      saveDraft: (place, draft) =>
+        set((state) => {
+          const drafts = { ...state.drafts };
+          delete drafts[place];
+          return { drafts: draft ? { ...drafts, [place]: draft } : drafts };
+        }),
       setSelectedModel: (selectedModel) => set({ selectedModel }),
       resetUiPreferences: () =>
         set({

@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Sidebar } from "@/components/layout/sidebar";
+import { WorkPlaceContext } from "@/hooks/use-running-work";
 import { resetUIStoreForTests, useUIStore } from "@/stores/ui-store";
 import { renderWithProviders } from "@/test/utils";
 import type { Project } from "@/types/project";
@@ -100,6 +101,26 @@ describe("Sidebar", () => {
     mocks.listProjects.mockResolvedValue([project]);
     mocks.listChats.mockResolvedValue([]);
     mocks.searchMessages.mockResolvedValue([]);
+  });
+
+  it("marks the task that is being worked on", async () => {
+    const chat = { projectId: project.id, createdAt: 1, updatedAt: 1 };
+    mocks.listChats.mockResolvedValue([
+      { ...chat, id: "chat-1", title: "Fix the form" },
+      { ...chat, id: "chat-2", title: "Write a test" },
+    ]);
+    useUIStore.getState().setActiveProjectId(project.id);
+
+    renderWithProviders(
+      <WorkPlaceContext value={{ chatId: "chat-2", projectId: project.id }}>
+        <Sidebar />
+      </WorkPlaceContext>,
+    );
+
+    expect(await screen.findByRole("button", { name: /Write a test.*Working/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Fix the form/ })).not.toHaveAccessibleName(
+      /Working/,
+    );
   });
 
   it("starts a new task from the sidebar action", async () => {

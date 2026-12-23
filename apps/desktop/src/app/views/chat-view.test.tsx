@@ -1202,4 +1202,114 @@ describe("ChatView", () => {
     expect(await screen.findByText("Message store unavailable")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
+
+  describe("while the person looks at something else", () => {
+    function Workspace() {
+      return useUIStore((state) => state.view) === "chat" ? <ChatView /> : <p>Settings page</p>;
+    }
+
+    const first = makeChat({ id: "chat-a", title: "First task" });
+    const second = makeChat({ id: "chat-b", title: "Second task" });
+
+    async function send(text: string) {
+      const user = userEvent.setup();
+      await user.type(await screen.findByLabelText("Task text"), text);
+      await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeEnabled());
+      await user.click(screen.getByRole("button", { name: "Send" }));
+    }
+
+    beforeEach(() => {
+      installMessageStore();
+      mocks.listChats.mockResolvedValue([first, second]);
+      setActiveChatState(first);
+      useUIStore.setState({ view: "chat" });
+    });
+
+    it("goes on with a task, and keeps a second one from starting", async () => {
+      let signal: AbortSignal | undefined;
+      let finish: (value: DurableAgentRunnerResult) => void = () => {};
+      mocks.runDurableProjectAgent.mockImplementation((options: DurableAgentRunnerOptions) => {
+        signal = options.signal;
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      });
+      useUIStore.getState().setComposerMode("agent");
+      renderWithProviders(<Workspace />);
+      await send("Fix it");
+      await waitFor(() => expect(signal).toBeDefined());
+
+      act(() => useUIStore.getState().setView("settings"));
+      expect(screen.getByText("Settings page")).toBeInTheDocument();
+      act(() => {
+        useUIStore.getState().setActiveChatId(second.id);
+        useUIStore.getState().setView("chat");
+      });
+
+      expect(await screen.findByText(/still working on another task/)).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText("Task text"), "Next");
+      expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+      expect(screen.queryByRole("button", { name: "Stop the task" })).not.toBeInTheDocument();
+
+      act(() => useUIStore.getState().setActiveChatId(first.id));
+      expect(await screen.findByRole("button", { name: "Stop the task" })).toBeEnabled();
+      act(() => useUIStore.getState().setView("settings"));
+      expect(signal?.aborted).toBe(false);
+
+      await act(async () =>
+        finish({
+          run: makeDurableRun({ chatId: first.id, status: "completed" }),
+          status: "completed",
+          summary: "Fixed.",
+          error: null,
+        }),
+      );
+      expect(mocks.appendMessage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ chatId: first.id, role: "assistant", content: "Fixed." }),
+      );
+    });
+
+    it("goes on with an answer and saves all of it", async () => {
+      let emit: (event: AiEvent) => void = () => {};
+      const cancel = vi.fn().mockResolvedValue(true);
+      mocks.startCompletionStream.mockImplementation(
+        (_request: StreamRequest, onEvent: (event: AiEvent) => void) => {
+          emit = onEvent;
+          return { requestId: "request-1", started: Promise.resolve(), cancel };
+        },
+      );
+      useUIStore.getState().setComposerMode("ask");
+      renderWithProviders(<Workspace />);
+      await send("Why?");
+      await waitFor(() => expect(mocks.startCompletionStream).toHaveBeenCalled());
+
+      act(() => emit({ type: "text_delta", text: "Because " }));
+      act(() => useUIStore.getState().setView("settings"));
+      act(() => emit({ type: "text_delta", text: "of the cache." }));
+      act(() => useUIStore.getState().setView("chat"));
+      expect(await screen.findByText("Because of the cache.")).toBeInTheDocument();
+      expect(cancel).not.toHaveBeenCalled();
+
+      act(() => useUIStore.getState().setActiveChatId(second.id));
+      await act(async () => emit({ type: "completed", stopReason: "stop", end: "complete" }));
+      expect(mocks.appendMessage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ chatId: first.id, content: "Because of the cache." }),
+      );
+    });
+
+    it("keeps unsent text, each in its own task", async () => {
+      renderWithProviders(<Workspace />);
+      await userEvent.type(await screen.findByLabelText("Task text"), "Half a thought");
+
+      act(() => useUIStore.getState().setActiveChatId(second.id));
+      expect(screen.getByLabelText("Task text")).toHaveValue("");
+      act(() => useUIStore.getState().setView("settings"));
+      act(() => {
+        useUIStore.getState().setActiveChatId(first.id);
+        useUIStore.getState().setView("chat");
+      });
+      expect(await screen.findByLabelText("Task text")).toHaveValue("Half a thought");
+      expect(localStorage.getItem("kloster.ui.v1")).not.toContain("Half a thought");
+    });
+  });
 });

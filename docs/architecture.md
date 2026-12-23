@@ -137,6 +137,8 @@ flowchart LR
   no permission for the updater plugin and cannot name an address or a file. Every package needs a
   signature of our update key for exactly the offered version. A copy without that key never asks, and
   a `.deb` only announces the version (ADR-0016).
+- `problems.rs` keeps a short list of failures as names and codes from our own code, never error texts,
+  and `startup.rs` explains in a system dialog why the app cannot open its data (ADR-0018).
 - Tauri capabilities stay minimal: `core:default` plus `dialog:allow-open`. Application commands are
   typed and validated server-side; new plugin permissions require an explicit capability change.
 
@@ -213,9 +215,10 @@ SQLite migrations (ADR-0005, ADR-0007, ADR-0008, ADR-0009, ADR-0010) create:
   exit code, timeout, and timestamps; stale running rows are interrupted on startup.
 
 Foreign keys and indexes cover project last-opened, chat-per-project, and message-per-chat lookups.
-No provider secrets in SQLite. The database is `kloster.db` in the Tauri app-data directory; backup is
-a file copy while the app is closed, with `PRAGMA integrity_check` for verification. Automatic
-backup/restore is a documented limitation. Message search uses SQLite FTS5 (`unicode61`, prefix tokens,
+No provider secrets in SQLite. The database is `kloster.db` in the Tauri app-data directory. Before an
+update changes an existing database, the host keeps a copy, `kloster-before-update.db`, for 30 days; a
+database from a newer version is not opened (ADR-0018). There is no restore button: going back means
+replacing the file while the app is closed. Message search uses SQLite FTS5 (`unicode61`, prefix tokens,
 bm25 ranking, insert/delete triggers, migration 6) with a LIKE fallback; chat titles use substring
 filtering.
 
@@ -851,3 +854,5 @@ local-first.
   updates that install only on request.
 - [ADR-0017](adr/0017-website-languages-and-downloads.md) — website in three languages, download
   buttons, and ads only in languages that AdSense supports.
+- [ADR-0018](adr/0018-work-that-goes-on-and-problem-reports.md) — work that goes on when the view
+  changes, a copy of the database before an update, and problem reports that only the person sends.

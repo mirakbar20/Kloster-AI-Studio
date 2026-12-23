@@ -103,6 +103,18 @@ fn current_mode(app: &AppHandle) -> UpdateMode {
     update_mode(has_update_key(app.config()), bundle_type())
 }
 
+/// How this copy was installed, for a problem report.
+pub(crate) fn package_name() -> &'static str {
+    match bundle_type() {
+        Some(BundleType::Nsis) => "nsis",
+        Some(BundleType::App) => "app",
+        Some(BundleType::Dmg) => "dmg",
+        Some(BundleType::AppImage) => "appimage",
+        Some(BundleType::Deb) => "deb",
+        _ => "none",
+    }
+}
+
 fn short_notes(notes: Option<&str>) -> Option<String> {
     let text: String = notes?
         .trim()

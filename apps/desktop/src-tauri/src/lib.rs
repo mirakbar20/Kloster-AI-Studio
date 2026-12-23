@@ -18,21 +18,25 @@ mod messages;
 mod native_dialog;
 mod output_redaction;
 mod path_guard;
+mod problems;
 mod process;
 mod projects;
 mod single_instance;
 mod staged_changes;
+mod startup;
 mod updates;
 mod verification;
 
 #[cfg(test)]
 mod agent_eval;
 
+use std::path::Path;
 use std::sync::Arc;
 
 pub use db::Database;
 
 use ai::AiRuntime;
+use error::CommandResult;
 use tauri::Manager;
 
 pub struct AppState {
@@ -40,6 +44,24 @@ pub struct AppState {
     pub ai: Arc<AiRuntime>,
     pub processes: Arc<process::CommandRuntime>,
     pub durable_commands: Arc<durable_commands::DurableCommandRuntime>,
+}
+
+fn open_state(folder: &Path) -> CommandResult<AppState> {
+    let database = Arc::new(Database::open(&folder.join("kloster.db"))?);
+    database.with_connection(agent::interrupt_stale_runs)?;
+    durable_agent::recover_durable_runs(&database)?;
+    database.with_connection(process::interrupt_stale_commands)?;
+    let staged_retention_cutoff = db::now_millis() - staged_changes::RESOLVED_RETENTION_MS;
+    database.with_connection(|connection| {
+        staged_changes::prune_resolved(connection, staged_retention_cutoff)
+    })?;
+
+    Ok(AppState {
+        db: database,
+        ai: Arc::new(AiRuntime::new()?),
+        processes: Arc::new(process::CommandRuntime::new()),
+        durable_commands: Arc::new(durable_commands::DurableCommandRuntime::new()),
+    })
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -67,24 +89,14 @@ pub fn run() {
     builder
         .manage(updates::UpdateState::default())
         .setup(|app| {
-            let data_dir = app.path().app_data_dir()?;
-            let database = Arc::new(Database::open(&data_dir.join("kloster.db"))?);
-            database.with_connection(agent::interrupt_stale_runs)?;
-            durable_agent::recover_durable_runs(&database)?;
-            database.with_connection(process::interrupt_stale_commands)?;
-            let staged_retention_cutoff = db::now_millis() - staged_changes::RESOLVED_RETENTION_MS;
-            database.with_connection(|connection| {
-                staged_changes::prune_resolved(connection, staged_retention_cutoff)
-            })?;
-            let ai = Arc::new(AiRuntime::new()?);
-            let processes = Arc::new(process::CommandRuntime::new());
-            let durable_commands = Arc::new(durable_commands::DurableCommandRuntime::new());
-            app.manage(AppState {
-                db: database,
-                ai,
-                processes,
-                durable_commands,
-            });
+            let folder = app.path().app_data_dir()?;
+            problems::watch_for_crashes(folder.clone());
+            match open_state(&folder) {
+                Ok(state) => {
+                    app.manage(state);
+                }
+                Err(error) => startup::report_failure(app, &error, &folder),
+            }
 
             Ok(())
         })
@@ -171,6 +183,9 @@ pub fn run() {
             process::reject_terminal_command,
             process::list_terminal_commands,
             process::get_terminal_command,
+            problems::record_problem,
+            problems::get_problem_report,
+            problems::clear_problems,
             updates::get_update_info,
             updates::check_for_update,
             updates::install_update,

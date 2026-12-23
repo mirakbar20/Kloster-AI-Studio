@@ -25,7 +25,7 @@ describe("Composer", () => {
 
   it("switches the working mode through the store", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<Composer />);
+    renderWithProviders(<Composer place="test" />);
 
     await user.click(screen.getByRole("button", { name: "Ask" }));
 
@@ -33,7 +33,7 @@ describe("Composer", () => {
   });
 
   it("keeps sending off in the browser preview and says why", () => {
-    renderWithProviders(<Composer />);
+    renderWithProviders(<Composer place="test" />);
 
     expect(screen.getByLabelText("Task text")).toBeEnabled();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
@@ -51,16 +51,36 @@ describe("Composer", () => {
     });
 
     const { rerender } = renderWithProviders(
-      <Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} disabled />,
+      <Composer
+        place="test"
+        projectId="project-1"
+        onSubmit={onSubmit}
+        initialDraft={initialDraft}
+        disabled
+      />,
     );
     expect(screen.getByLabelText("Task text")).toHaveValue("Fix the login form");
     expect(onSubmit).not.toHaveBeenCalled();
 
-    rerender(<Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} />);
+    rerender(
+      <Composer
+        place="test"
+        projectId="project-1"
+        onSubmit={onSubmit}
+        initialDraft={initialDraft}
+      />,
+    );
     await waitFor(() => {
       expect(screen.getByLabelText("Task text")).toHaveValue("");
     });
-    rerender(<Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} />);
+    rerender(
+      <Composer
+        place="test"
+        projectId="project-1"
+        onSubmit={onSubmit}
+        initialDraft={initialDraft}
+      />,
+    );
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith(initialDraft);
@@ -77,10 +97,23 @@ describe("Composer", () => {
     });
 
     const { rerender } = renderWithProviders(
-      <Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} disabled />,
+      <Composer
+        place="test"
+        projectId="project-1"
+        onSubmit={onSubmit}
+        initialDraft={initialDraft}
+        disabled
+      />,
     );
     await user.type(screen.getByLabelText("Task text"), " today");
-    rerender(<Composer projectId="project-1" onSubmit={onSubmit} initialDraft={initialDraft} />);
+    rerender(
+      <Composer
+        place="test"
+        projectId="project-1"
+        onSubmit={onSubmit}
+        initialDraft={initialDraft}
+      />,
+    );
 
     expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -97,7 +130,7 @@ describe("Composer", () => {
       displayName: "Model One",
     });
 
-    renderWithProviders(<Composer projectId="project-1" onSubmit={onSubmit} />);
+    renderWithProviders(<Composer place="test" projectId="project-1" onSubmit={onSubmit} />);
 
     await user.type(screen.getByLabelText("Task text"), "Explain the project");
     await user.click(screen.getByRole("button", { name: "Send" }));
@@ -118,7 +151,12 @@ describe("Composer", () => {
     fileMocks.pickProjectFile.mockResolvedValue("D:/work/demo/keys/id_rsa");
 
     renderWithProviders(
-      <Composer projectId="project-1" projectRootPath="D:/work/demo" onSubmit={onSubmit} />,
+      <Composer
+        place="test"
+        projectId="project-1"
+        projectRootPath="D:/work/demo"
+        onSubmit={onSubmit}
+      />,
     );
 
     await user.click(screen.getByRole("button", { name: "Add file" }));
@@ -132,19 +170,17 @@ describe("Composer", () => {
     const user = userEvent.setup();
     const onStop = vi.fn();
     const { rerender } = renderWithProviders(
-      <Composer isGenerating onStop={onStop} />,
+      <Composer place="test" isGenerating onStop={onStop} />,
     );
 
     const stopButton = screen.getByRole("button", { name: "Stop the answer" });
     await user.click(stopButton);
     expect(onStop).toHaveBeenCalledTimes(1);
 
-    rerender(<Composer isGenerating stopLabel="Stop the task" onStop={onStop} />);
+    rerender(<Composer place="test" isGenerating stopLabel="Stop the task" onStop={onStop} />);
 
     const cancelButton = screen.getByRole("button", { name: "Stop the task" });
-    expect(
-      screen.queryByRole("button", { name: "Stop the answer" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop the answer" })).not.toBeInTheDocument();
     await user.click(cancelButton);
     expect(onStop).toHaveBeenCalledTimes(2);
   });
@@ -169,7 +205,12 @@ describe("Composer", () => {
     });
 
     renderWithProviders(
-      <Composer projectId="project-1" projectRootPath="D:/work/demo" onSubmit={onSubmit} />,
+      <Composer
+        place="test"
+        projectId="project-1"
+        projectRootPath="D:/work/demo"
+        onSubmit={onSubmit}
+      />,
     );
 
     await user.click(screen.getByRole("button", { name: "Add file" }));
@@ -201,13 +242,13 @@ describe("Composer", () => {
     const user = userEvent.setup();
     useUIStore.getState().setComposerMode("edit");
 
-    const { rerender } = renderWithProviders(<Composer />);
+    const { rerender } = renderWithProviders(<Composer place="test" />);
     expect(screen.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-pressed", "true");
 
     await user.click(screen.getByRole("button", { name: "Agent" }));
     expect(useUIStore.getState().composerMode).toBe("agent");
 
-    rerender(<Composer />);
+    rerender(<Composer place="test" />);
     expect(screen.getByRole("button", { name: "Agent" })).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -224,7 +265,7 @@ describe("Composer", () => {
     });
 
     const { rerender } = renderWithProviders(
-      <Composer projectId="project-1" onSubmit={onSubmit} disabled />,
+      <Composer place="test" projectId="project-1" onSubmit={onSubmit} disabled />,
     );
 
     await user.type(screen.getByLabelText("Task text"), "Draft");
@@ -236,6 +277,7 @@ describe("Composer", () => {
 
     rerender(
       <Composer
+        place="test"
         projectId="project-1"
         onSubmit={onSubmit}
         disabled

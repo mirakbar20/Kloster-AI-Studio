@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useChats } from "@/hooks/use-chats";
 import { useDurableAttention } from "@/hooks/use-durable-attention";
 import { useActiveProject } from "@/hooks/use-projects";
+import { useWorkPlace } from "@/hooks/use-running-work";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
 import { isDesktopRuntime } from "@/services/tauri";
@@ -23,12 +24,13 @@ function Heading({ children }: { children: ReactNode }) {
 }
 
 function ProjectHome({ project }: { project: Project }) {
-  const t = useT().home;
+  const { home: t, chat } = useT();
   const chats = useChats(project.id);
   const attention = useDurableAttention(project.id);
   const sendTaskToChat = useUIStore((state) => state.sendTaskToChat);
   const setActiveChatId = useUIStore((state) => state.setActiveChatId);
   const setView = useUIStore((state) => state.setView);
+  const working = useWorkPlace() !== null;
   const { waiting, recent } = splitTasks(chats.data ?? [], attention.data ?? []);
 
   const openChat = (chatId: string) => {
@@ -40,8 +42,11 @@ function ProjectHome({ project }: { project: Project }) {
     <>
       <Heading>{t.newTask(project.name)}</Heading>
       <Composer
+        place={`home:${project.id}`}
         variant="hero"
         autoFocus
+        disabled={working}
+        hint={working ? chat.workingElsewhere : undefined}
         className="mt-5"
         projectId={project.id}
         projectRootPath={project.rootPath}
@@ -67,7 +72,7 @@ function PreviewHome() {
     <>
       <Heading>{t.previewTitle}</Heading>
       <p className="mt-3 max-w-xl text-sm leading-6 text-ink-muted">{t.previewDetail}</p>
-      <Composer variant="hero" className="mt-6" />
+      <Composer place="preview" variant="hero" className="mt-6" />
     </>
   );
 }

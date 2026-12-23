@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { LanguagePicker } from "@/components/settings/language-picker";
+import { ProblemReport } from "@/components/settings/problem-report";
 import { ProviderSettings } from "@/components/settings/provider-settings";
 import { SettingRow } from "@/components/settings/setting-row";
 import { UpdateSettings } from "@/components/settings/update-settings";
@@ -51,7 +52,7 @@ function SettingsSection({
 }
 
 export function SettingsView() {
-  const { settings: t, updates } = useT();
+  const { report, settings: t, updates } = useT();
   const appInfo = useAppInfo();
   const reduceMotion = useUIStore((state) => state.reduceMotion);
   const setReduceMotion = useUIStore((state) => state.setReduceMotion);
@@ -120,6 +121,12 @@ export function SettingsView() {
             opened={openedSection === "updates"}
           >
             <UpdateSettings />
+          </SettingsSection>
+        ) : null}
+
+        {isDesktopRuntime() ? (
+          <SettingsSection title={report.title} description={report.detail}>
+            <ProblemReport />
           </SettingsSection>
         ) : null}
 

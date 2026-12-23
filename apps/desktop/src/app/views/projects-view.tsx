@@ -9,6 +9,7 @@ import {
   useRemoveProject,
   useRenameProject,
 } from "@/hooks/use-projects";
+import { useWorkPlace } from "@/hooks/use-running-work";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
 import { isDesktopRuntime } from "@/services/tauri";
@@ -20,6 +21,7 @@ export function ProjectsView() {
   const desktop = isDesktopRuntime();
   const { project, projects, isPending, isError, error, refetch } = useActiveProject();
   const setActiveProjectId = useUIStore((state) => state.setActiveProjectId);
+  const workPlace = useWorkPlace();
   const addProjectMutation = useAddProject();
   const renameProjectMutation = useRenameProject();
   const removeProjectMutation = useRemoveProject();
@@ -53,6 +55,11 @@ export function ProjectsView() {
   };
 
   const handleRemove = (id: string) => {
+    if (workPlace?.projectId === id) {
+      setActionError(t.removeBusy);
+      return;
+    }
+
     setActionError(null);
     removeProjectMutation.mutate(id, {
       onError: (mutationError) => setActionError(describeError(mutationError)),

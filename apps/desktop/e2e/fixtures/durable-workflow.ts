@@ -929,6 +929,15 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+interface MockProblem {
+  lastAt: number;
+  count: number;
+  version: string;
+  kind: string;
+  place: string;
+  code: string;
+}
+
 export class DurableMockBackend {
   readonly project: Project = {
     id: PROJECT_ID,
@@ -953,6 +962,9 @@ export class DurableMockBackend {
   messages: ChatMessageRecord[];
   readonly calls: MockCall[] = [];
   dialogLanguage: string | null = null;
+  /** An answer waits for this promise, so that a test can do something in the meantime. */
+  beforeAnswer: Promise<void> | null = null;
+  problems: MockProblem[] = [];
   availableUpdate: { version: string; notes: string | null } | null = null;
   commandExecuteOutcome: "succeeded" | "timed_out";
   resumeSummary: string;
@@ -1078,6 +1090,9 @@ export class DurableMockBackend {
     }
 
     try {
+      if (cmd === "stream_completion") {
+        await this.beforeAnswer;
+      }
       return await this.dispatch(cmd, args);
     } catch (error) {
       if (error instanceof MockNativeError) {
@@ -1093,6 +1108,23 @@ export class DurableMockBackend {
         return "0.1.0";
       case "get_update_info":
         return { mode: "install", currentVersion: "0.1.0" };
+      case "record_problem": {
+        const { kind, place, code } = args as Pick<MockProblem, "kind" | "place" | "code">;
+        this.problems.unshift({ lastAt: BASE_TIME, count: 1, version: "0.1.0", kind, place, code });
+        return null;
+      }
+      case "get_problem_report":
+        return {
+          version: "0.1.0",
+          system: "Windows 11 [64-bit]",
+          architecture: "x86_64",
+          package: "nsis",
+          webView: "143.0.3650.96",
+          problems: clone(this.problems),
+        };
+      case "clear_problems":
+        this.problems = [];
+        return null;
       case "check_for_update":
         return this.availableUpdate;
       case "set_interface_language":

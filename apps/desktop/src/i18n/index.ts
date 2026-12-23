@@ -8,6 +8,7 @@ import { home } from "@/i18n/areas/home";
 import { models } from "@/i18n/areas/models";
 import { panel } from "@/i18n/areas/panel";
 import { projects } from "@/i18n/areas/projects";
+import { report } from "@/i18n/areas/report";
 import { run } from "@/i18n/areas/run";
 import { settings } from "@/i18n/areas/settings";
 import { shell } from "@/i18n/areas/shell";
@@ -27,6 +28,7 @@ const AREAS = {
   models,
   panel,
   projects,
+  report,
   run,
   settings,
   shell,

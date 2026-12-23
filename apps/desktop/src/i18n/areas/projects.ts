@@ -24,6 +24,7 @@ export const projects = translations({
     removeQuestion:
       "Remove this project from Kloster? The files stay on your computer, but the tasks of this project are deleted.",
     removeAction: "Remove project",
+    removeBusy: "Kloster is working in this project. Stop the task first, then remove the project.",
     footer: "Kloster never deletes the folder of a project.",
     files: "Files",
     fileTree: "Project files",
@@ -43,7 +44,8 @@ export const projects = translations({
   },
   ru: {
     title: "Проекты",
-    intro: "Проект — это папка на вашем компьютере. Kloster читает только те папки, которые вы здесь выбрали.",
+    intro:
+      "Проект — это папка на вашем компьютере. Kloster читает только те папки, которые вы здесь выбрали.",
     openFolder: "Открыть папку",
     opening: "Открываем…",
     loading: "Загружаем проекты…",
@@ -63,6 +65,8 @@ export const projects = translations({
     removeQuestion:
       "Убрать этот проект из Kloster? Файлы останутся на компьютере, но задачи этого проекта удалятся.",
     removeAction: "Убрать проект",
+    removeBusy:
+      "Kloster работает в этом проекте. Сначала остановите задачу, потом убирайте проект.",
     footer: "Kloster никогда не удаляет папку проекта.",
     files: "Файлы",
     fileTree: "Файлы проекта",
@@ -103,6 +107,8 @@ export const projects = translations({
     removeQuestion:
       "Bu loyiha Klosterdan olib tashlansinmi? Fayllar kompyuterda qoladi, lekin shu loyihadagi vazifalar oʻchadi.",
     removeAction: "Loyihani olib tashlash",
+    removeBusy:
+      "Kloster shu loyihada ishlayapti. Avval vazifani toʻxtating, keyin loyihani olib tashlang.",
     footer: "Kloster loyiha papkasini hech qachon oʻchirmaydi.",
     files: "Fayllar",
     fileTree: "Loyiha fayllari",

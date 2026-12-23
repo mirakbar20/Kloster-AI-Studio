@@ -88,6 +88,8 @@ pnpm --filter @kloster/desktop tauri info
 - `.github/workflows/installers.yml`, `scripts/release/` — installers, their tests on fresh machines, the
   update test, and the draft release for a tag. The owner's steps are in
   `docs/releases/how-to-release.md`. Never push a tag or publish a release without the owner's ask.
+- `src-tauri/src/problems.rs` — the list for problem reports. Only names and codes from our own code go in;
+  never an error text, a path, a command, or a message.
 - `packages/ai-protocol/` — provider/model/request/event types shared by UI and future agent code.
   Do not hardcode model availability or invent capabilities; catalogs are provider-reported.
 - `apps/site/` — static public website in English, Russian, and Uzbek with downloads, guides, legal
@@ -135,8 +137,10 @@ persisted chat and agent history, read-only context tools, staged create/edit ch
 conflict detection, and approved terminal command execution with output/timeout/cancel are live. The
 interface speaks English, Russian, and Uzbek and starts with a three-step setup. A workflow
 builds the installers for Windows, macOS, and Linux, tries them on fresh machines, and lets an old
-version update itself (ADR-0016). The installers are unsigned, and updates stay off until the owner
-adds the update key.
+version update itself (ADR-0016). Work goes on when the view changes, an update first copies the
+database, and a problem report holds only error codes and is sent by the person, never by the app
+(ADR-0018). The installers are unsigned, and updates stay off until the owner adds the update key.
+A closed beta with 10–20 people comes next (`docs/beta/`).
 Browser Playwright/axe checks pass, and the installed app loads key views under the production CSP
 with no console/page errors or WCAG 2.2 A/AA violations. Live streaming, native-tool Agent/Edit
 staging, diff approval, and approved git-command execution against the configured OpenAI-compatible

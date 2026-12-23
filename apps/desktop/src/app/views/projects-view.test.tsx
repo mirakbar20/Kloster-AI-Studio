@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProjectsView } from "@/app/views/projects-view";
+import { WorkPlaceContext } from "@/hooks/use-running-work";
 import type { DirectoryListing, FilePreview, Project } from "@/types/project";
 import { resetUIStoreForTests } from "@/stores/ui-store";
 import { renderWithProviders } from "@/test/utils";
@@ -153,6 +154,21 @@ describe("ProjectsView", () => {
     ).toBeInTheDocument();
   });
 
+  it("does not remove a project while a task works in it", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <WorkPlaceContext value={{ chatId: "chat-1", projectId: project.id }}>
+        <ProjectsView />
+      </WorkPlaceContext>,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Remove project Demo" }));
+    await user.click(screen.getByRole("button", { name: "Remove project" }));
+
+    expect(await screen.findByText(/Stop the task first/)).toBeVisible();
+    expect(mocks.removeProject).not.toHaveBeenCalled();
+  });
+
   it("does nothing when the folder picker is cancelled", async () => {
     const user = userEvent.setup();
     mocks.addProject.mockResolvedValue(null);
@@ -172,9 +188,7 @@ describe("ProjectsView", () => {
     mocks.runtime.desktop = false;
     renderWithProviders(<ProjectsView />);
 
-    expect(
-      await screen.findByText("Projects open in the desktop app"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Projects open in the desktop app")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open a folder" })).toBeDisabled();
   });
 

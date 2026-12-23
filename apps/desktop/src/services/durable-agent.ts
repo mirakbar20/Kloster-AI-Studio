@@ -1,6 +1,6 @@
 import { Channel } from "@tauri-apps/api/core";
 import type { AiEvent, StreamRequest } from "@kloster/ai-protocol";
-import { invokeDesktop } from "@/services/tauri";
+import { invokeDesktop, noteCommandProblem } from "@/services/tauri";
 import type { CompletionStreamHandle } from "@/services/ai";
 import type {
   CommitModelResponseInput,
@@ -36,7 +36,12 @@ export function startDurableCompletionStream(
 ): CompletionStreamHandle {
   const requestId = crypto.randomUUID();
   const channel = new Channel<AiEvent>();
-  channel.onmessage = onEvent;
+  channel.onmessage = (event) => {
+    if (event.type === "error") {
+      noteCommandProblem("stream_durable_completion", event);
+    }
+    onEvent(event);
+  };
 
   const started = invokeDesktop<void>("stream_durable_completion", {
     requestId,

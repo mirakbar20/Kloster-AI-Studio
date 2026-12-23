@@ -2,6 +2,7 @@ import type { ChatMessage, SelectedModel } from "@kloster/ai-protocol";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { StreamingMessage } from "@/components/chat/chat-message-list";
+import { invalidateChat } from "@/hooks/use-chats";
 import { appendToMessageCache } from "@/hooks/use-messages";
 import { getMessages } from "@/i18n";
 import { describeError, describeRecordedError } from "@/i18n/errors";
@@ -11,33 +12,23 @@ import { appendMessage } from "@/services/messages";
 import { errorCode, toErrorMessage } from "@/services/tauri";
 import type { ChatMessageStatus } from "@/types/message";
 
-interface CompletionStreamOptions {
-  activeChatId: string | null;
+interface CompletionRequest {
+  chatId: string;
+  projectId: string;
   systemInstructions: string;
-  onError: (message: string | null) => void;
-  onSaved: (chatId: string) => Promise<void>;
+  messages: ChatMessage[];
+  selected: SelectedModel;
 }
 
 /** Streams one Ask answer at a time and saves it when it ends, however it ends. */
-export function useCompletionStream({
-  activeChatId,
-  systemInstructions,
-  onError,
-  onSaved,
-}: CompletionStreamOptions) {
+export function useCompletionStream() {
   const queryClient = useQueryClient();
-  const [streaming, setStreaming] = useState<(StreamingMessage & { chatId: string }) | null>(null);
+  const [streaming, setStreaming] = useState<
+    (StreamingMessage & { chatId: string; projectId: string }) | null
+  >(null);
+  const [problem, setProblem] = useState<{ chatId: string; message: string } | null>(null);
   const activeRef = useRef(false);
   const handleRef = useRef<{ chatId: string; cancel: () => Promise<boolean> } | null>(null);
-
-  useEffect(() => {
-    if (handleRef.current && handleRef.current.chatId !== activeChatId) {
-      void handleRef.current.cancel();
-      handleRef.current = null;
-      activeRef.current = false;
-      setStreaming(null);
-    }
-  }, [activeChatId]);
 
   useEffect(() => {
     return () => {
@@ -45,7 +36,16 @@ export function useCompletionStream({
     };
   }, []);
 
-  const start = (chatId: string, messages: ChatMessage[], selected: SelectedModel) => {
+  const start = ({
+    chatId,
+    projectId,
+    systemInstructions,
+    messages,
+    selected,
+  }: CompletionRequest) => {
+    const onError = (message: string | null) =>
+      setProblem(message === null ? null : { chatId, message });
+
     if (activeRef.current) {
       onError(getMessages().chat.problems.alreadyAnswering);
       return;
@@ -91,13 +91,13 @@ export function useCompletionStream({
         if (problem && !shown) {
           onError(describeRecordedError(problem.code, problem.message));
         }
-        await onSaved(chatId);
+        await invalidateChat(queryClient, chatId);
       }
     };
 
     activeRef.current = true;
-    setStreaming({ chatId, text: "", provider, model, displayName });
-    onError(null);
+    setStreaming({ chatId, projectId, text: "", provider, model, displayName });
+    setProblem(null);
 
     try {
       const handle = startCompletionStream(
@@ -147,9 +147,10 @@ export function useCompletionStream({
 
   return {
     streaming,
+    problem,
+    clearProblem: () => setProblem(null),
     start,
     isActive: () => activeRef.current,
-    isActiveIn: (chatId: string) => handleRef.current?.chatId === chatId,
     stop: () => void handleRef.current?.cancel(),
   };
 }

@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, type RenderOptions } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
+import { RunningWorkProvider } from "@/app/running-work-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 function Providers({ children }: { children: ReactNode }) {
@@ -15,7 +16,9 @@ function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>{children}</TooltipProvider>
+      <TooltipProvider>
+        <RunningWorkProvider>{children}</RunningWorkProvider>
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }

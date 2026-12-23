@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { messageKeys } from "@/hooks/use-messages";
 import { getMessages } from "@/i18n";
 import { createChat, deleteChat, listChats, renameChat } from "@/services/chats";
 import { isDesktopRuntime } from "@/services/tauri";
@@ -6,6 +7,12 @@ import { useUIStore } from "@/stores/ui-store";
 
 export function chatKeys(projectId: string | null) {
   return ["chats", projectId] as const;
+}
+
+/** Reads a conversation again, and the lists that show its name and time. */
+export async function invalidateChat(queryClient: QueryClient, chatId: string): Promise<void> {
+  await queryClient.invalidateQueries({ queryKey: messageKeys.chat(chatId) });
+  await queryClient.invalidateQueries({ queryKey: ["chats"] });
 }
 
 export function useChats(projectId: string | null) {
