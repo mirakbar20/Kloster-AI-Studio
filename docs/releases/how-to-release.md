@@ -79,6 +79,11 @@ the update signature is made.
    system and try it. Then press "Publish release". From that moment, installed copies offer the new
    version.
 
+5. After the first release, or when a new system or signature is added, tell the website: in
+   `apps/site/site.config.json`, `installers` lists the systems with a published file and `signed` the
+   systems whose file is signed, for example `"installers": ["windows", "linux"]`. The download buttons
+   always lead to the newest version, so other releases need no change there.
+
 If something is wrong after publishing, do not replace the files. Fix it and publish the next version.
 
 ## What the workflow checks

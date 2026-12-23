@@ -1,27 +1,17 @@
 import type { ReactNode } from "react";
+import { LANGUAGES, localPath, type Language } from "../languages";
 import type { SiteConfig } from "../site";
-
-const navigation = [
-  { href: "/guides/", label: "Guides" },
-  { href: "/download/", label: "Get the app" },
-  { href: "/about/", label: "About" },
-];
-
-const footerLinks = [
-  { href: "/guides/", label: "Guides" },
-  { href: "/download/", label: "Get the app" },
-  { href: "/about/", label: "About" },
-  { href: "/contact/", label: "Contact" },
-  { href: "/privacy/", label: "Privacy policy" },
-  { href: "/terms/", label: "Terms" },
-];
+import { common } from "../text/common";
 
 export const primaryButton =
-  "inline-flex min-h-11 items-center rounded-lg bg-foreground px-5 text-[0.9375rem] font-medium text-background transition-colors hover:bg-foreground/85";
+  "inline-flex min-h-11 items-center rounded-lg bg-foreground px-5 py-2 text-[0.9375rem] font-medium text-background transition-colors hover:bg-foreground/85";
 export const secondaryButton =
-  "inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface-raised px-5 text-[0.9375rem] font-medium text-foreground transition-colors hover:bg-elevated";
+  "inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface-raised px-5 py-2 text-[0.9375rem] font-medium text-foreground transition-colors hover:bg-elevated";
 export const textLink =
   "text-foreground underline decoration-ink-subtle underline-offset-4 transition-colors hover:decoration-foreground";
+
+const headerLink =
+  "inline-flex min-h-11 items-center rounded-lg px-3 text-ink-muted transition-colors hover:text-foreground aria-[current]:text-foreground";
 
 export function Container({
   className = "",
@@ -33,59 +23,105 @@ export function Container({
   return <div className={`mx-auto w-full max-w-[72rem] px-5 sm:px-8 ${className}`}>{children}</div>;
 }
 
+/** The same page in the other languages. A missing page leads to the start page. */
+function LanguageLinks({ language, path }: { language: Language; path: string }) {
+  return (
+    <nav
+      aria-label={common[language].languageMenu}
+      className="-mr-2 flex text-sm sm:-mr-3 lg:border-l lg:border-line lg:pl-3"
+    >
+      {LANGUAGES.map(({ id, name }) => (
+        <a
+          key={id}
+          href={localPath(id, path === "/404.html" ? "/" : path)}
+          hrefLang={id}
+          lang={id}
+          aria-current={id === language ? "true" : undefined}
+          className={`${headerLink} px-2 sm:px-3`}
+        >
+          <span aria-hidden="true" className="uppercase sm:hidden">
+            {id}
+          </span>
+          <span className="sr-only sm:not-sr-only">{name}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 export function Layout({
   site,
+  language,
   path,
   children,
 }: {
   site: SiteConfig;
+  language: Language;
   path: string;
   children: ReactNode;
 }) {
+  const t = common[language];
+  const main = [
+    { path: "/guides/", label: t.guides },
+    { path: "/download/", label: t.download },
+    { path: "/about/", label: t.about },
+  ];
+  const more = [
+    { path: "/contact/", label: t.contact },
+    { path: "/privacy/", label: t.privacy },
+    { path: "/terms/", label: t.terms },
+  ];
+
   return (
     <>
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-10 focus:rounded-lg focus:bg-elevated focus:px-4 focus:py-3"
       >
-        Skip to content
+        {t.skip}
       </a>
       <header className="border-b border-line">
-        <Container className="flex min-h-16 flex-wrap items-center justify-between gap-x-6 py-2">
-          <a href="/" className="flex min-h-11 items-center gap-2.5 font-semibold">
+        <Container className="flex min-h-16 flex-wrap items-center gap-x-6 py-2">
+          <a
+            href={localPath(language, "/")}
+            className="mr-auto flex min-h-11 items-center gap-2.5 font-semibold"
+          >
             <img src="/kloster-mark.svg" alt="" width="28" height="28" />
             Kloster AI Studio
           </a>
-          <nav aria-label="Main" className="-mx-3 flex text-[0.9375rem]">
-            {navigation.map(({ href, label }) => (
-              <a
-                key={href}
-                href={href}
-                aria-current={path === href ? "page" : undefined}
-                className="inline-flex min-h-11 items-center rounded-lg px-3 text-ink-muted transition-colors hover:text-foreground aria-[current=page]:text-foreground"
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
+          <div className="order-last -mx-3 w-[calc(100%+1.5rem)] lg:order-none lg:w-auto">
+            <nav aria-label={t.mainMenu} className="flex text-[0.9375rem]">
+              {main.map((link) => (
+                <a
+                  key={link.path}
+                  href={localPath(language, link.path)}
+                  aria-current={path === link.path ? "page" : undefined}
+                  className={headerLink}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+          <LanguageLinks language={language} path={path} />
         </Container>
       </header>
       <main id="content">{children}</main>
       <footer className="mt-24 border-t border-line">
         <Container className="flex flex-col gap-6 py-10 text-sm text-ink-muted md:flex-row md:items-center md:justify-between">
           <p className="max-w-sm leading-6">
-            Kloster AI Studio, a desktop app for coding with AI.
-            {site.operatorName ? ` This site is run by ${site.operatorName}.` : null}
+            {t.summary}
+            {site.operatorName ? ` ${t.runBy(site.operatorName)}` : null}
           </p>
-          <nav aria-label="Footer">
+          <nav aria-label={t.footerMenu}>
             <ul className="-mx-3 flex flex-wrap md:justify-end">
-              {footerLinks.map(({ href, label }) => (
-                <li key={href}>
+              {[...main, ...more].map((link) => (
+                <li key={link.path}>
                   <a
-                    href={href}
+                    href={localPath(language, link.path)}
                     className="inline-flex min-h-11 items-center px-3 transition-colors hover:text-foreground"
                   >
-                    {label}
+                    {link.label}
                   </a>
                 </li>
               ))}

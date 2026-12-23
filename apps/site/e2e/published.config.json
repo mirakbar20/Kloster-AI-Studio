@@ -1,0 +1,12 @@
+{
+  "url": null,
+  "operatorName": "Example Person",
+  "contactEmail": "hello@example.com",
+  "hosting": { "name": "Example Host", "privacyUrl": "https://example.com/privacy" },
+  "adsensePublisherId": null,
+  "repositoryUrl": "https://github.com/mirakbar20/Kloster-AI-Studio",
+  "installers": ["windows", "macos", "linux"],
+  "signed": [],
+  "privacyUpdated": "2026-12-23",
+  "termsUpdated": "2026-12-23"
+}

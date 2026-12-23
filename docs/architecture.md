@@ -785,7 +785,8 @@ src-tauri/                Tauri host, window config, CSP, capability allowlist
 ```
 
 The public website in `apps/site` is a separate static build. It shares only the color tokens and the
-Tailwind theme with the desktop app and has no connection to it (ADR-0013).
+Tailwind theme with the desktop app and has no connection to it (ADR-0013). Its three languages and its
+download buttons, which lead to GitHub Releases, are described in ADR-0017.
 
 Deliberately absent: the managed FastAPI backend and cloud sync; the desktop app remains standalone and
 local-first.
@@ -846,3 +847,7 @@ local-first.
   tasks that pause at their limit.
 - [ADR-0015](adr/0015-interface-languages-and-first-start.md) — interface in English, Russian, and
   Uzbek, plain words, and the first start.
+- [ADR-0016](adr/0016-installers-and-updates.md) — installers built and tried in CI, signatures, and
+  updates that install only on request.
+- [ADR-0017](adr/0017-website-languages-and-downloads.md) — website in three languages, download
+  buttons, and ads only in languages that AdSense supports.

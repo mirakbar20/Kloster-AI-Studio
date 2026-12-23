@@ -1,6 +1,7 @@
 # ADR-0013: Public website with ads, separate from the desktop app
 
-Status: Accepted — December 2026.
+Status: Accepted — December 2026. [ADR-0017](0017-website-languages-and-downloads.md) adds Russian and
+Uzbek, limits ads to the English and Russian guides, and lets the site launch without ads.
 
 ## Context
 

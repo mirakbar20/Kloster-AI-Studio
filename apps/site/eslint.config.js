@@ -4,7 +4,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default [
-  { ignores: ["dist", "dist-ssr"] },
+  { ignores: ["dist*"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,

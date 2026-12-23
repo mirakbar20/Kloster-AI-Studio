@@ -1,12 +1,20 @@
 import type { ReactNode } from "react";
-import { guidePath, guides } from "./guides";
+import { readDocument } from "./content";
+import { guidePath, guidesIn } from "./guides";
+import { LANGUAGES, type Language } from "./languages";
+import { DownloadPage } from "./pages/download";
 import { GuidePage, GuidesPage } from "./pages/guides";
 import { HomePage } from "./pages/home";
-import { AboutPage, ContactPage, DownloadPage, NotFoundPage, TermsPage } from "./pages/information";
-import { PrivacyPage } from "./pages/privacy";
+import { DocumentPage, NotFoundPage } from "./pages/information";
 import type { SiteConfig } from "./site";
+import { common } from "./text/common";
+import { download } from "./text/download";
+import { guideTexts } from "./text/guides";
+import { home } from "./text/home";
 
 export interface Page {
+  language: Language;
+  /** The address without the folder of the language. It is the same in every language. */
   path: string;
   title: string;
   description: string;
@@ -14,77 +22,77 @@ export interface Page {
   updated?: (site: SiteConfig) => string;
   article?: boolean;
   /**
-   * Google allows ads only next to real content. Contact, legal, error, and download pages stay
-   * without them. Ads near a download button can be mistaken for the button.
+   * Google allows ads only next to real content and only in languages that AdSense supports, and
+   * Uzbek is not one of them. Contact, legal, error, and download pages stay without ads: near a
+   * download button, an ad can be mistaken for the button.
    */
   ads?: boolean;
 }
 
-export const pages: Page[] = [
-  {
-    path: "/",
-    title: "Kloster AI Studio: an AI coding app that asks first",
-    description:
-      "A desktop app for coding with AI. It works in the folder you choose, with your own key, and shows every file change and command before anything happens.",
-    render: () => <HomePage />,
-  },
-  {
-    path: "/guides/",
-    title: "Guides | Kloster AI Studio",
-    description:
-      "Practical guides for working with AI on code: review changes, check commands, keep secrets out of prompts, and set up Kloster AI Studio.",
-    render: () => <GuidesPage />,
-  },
-  ...guides.map((guide) => ({
-    path: guidePath(guide),
-    title: `${guide.title} | Kloster AI Studio`,
-    description: guide.description,
-    render: () => <GuidePage guide={guide} />,
-    updated: () => guide.updated,
-    article: true,
-    ads: true,
-  })),
-  {
-    path: "/download/",
-    title: "Get the app | Kloster AI Studio",
-    description:
-      "Which systems Kloster AI Studio runs on, how to get it today, what you need, and what it costs.",
-    render: (site) => <DownloadPage site={site} />,
-  },
-  {
-    path: "/about/",
-    title: "About | Kloster AI Studio",
-    description:
-      "Who makes Kloster AI Studio, how the guides are written, and how this site is paid for.",
-    render: (site) => <AboutPage site={site} />,
-  },
-  {
-    path: "/contact/",
-    title: "Contact | Kloster AI Studio",
-    description:
-      "How to ask a question, report a bug or a security problem, or ask about your data.",
-    render: (site) => <ContactPage site={site} />,
-  },
-  {
-    path: "/privacy/",
-    title: "Privacy policy | Kloster AI Studio",
-    description:
-      "What data this website and the desktop app use, how Google ads use cookies, and how to say no.",
-    render: (site) => <PrivacyPage site={site} />,
-    updated: (site) => site.privacyUpdated,
-  },
-  {
-    path: "/terms/",
-    title: "Terms of use | Kloster AI Studio",
-    description: "The rules for using this website, its text, and its code examples.",
-    render: (site) => <TermsPage site={site} />,
-    updated: (site) => site.termsUpdated,
-  },
-];
+const named = (title: string) => `${title} | Kloster AI Studio`;
 
-export const notFoundPage: Page = {
+function pagesIn(language: Language): Page[] {
+  const document = (name: string, updated?: (site: SiteConfig) => string): Page => {
+    const { title, description } = readDocument(language, name);
+
+    return {
+      language,
+      path: `/${name}/`,
+      title: named(title),
+      description,
+      updated,
+      render: (site) => (
+        <DocumentPage name={name} site={site} language={language} updated={updated?.(site)} />
+      ),
+    };
+  };
+
+  return [
+    {
+      language,
+      path: "/",
+      title: home[language].pageTitle,
+      description: home[language].description,
+      render: (site) => <HomePage site={site} language={language} />,
+    },
+    {
+      language,
+      path: "/guides/",
+      title: named(guideTexts[language].pageTitle),
+      description: guideTexts[language].description,
+      render: () => <GuidesPage language={language} />,
+    },
+    ...guidesIn(language).map((guide) => ({
+      language,
+      path: guidePath(guide),
+      title: named(guide.title),
+      description: guide.description,
+      render: (site: SiteConfig) => <GuidePage guide={guide} site={site} language={language} />,
+      updated: () => guide.updated,
+      article: true,
+      ads: language !== "uz",
+    })),
+    {
+      language,
+      path: "/download/",
+      title: named(download[language].pageTitle),
+      description: download[language].description,
+      render: (site) => <DownloadPage site={site} language={language} />,
+    },
+    document("about"),
+    document("contact"),
+    document("privacy", (site) => site.privacyUpdated),
+    document("terms", (site) => site.termsUpdated),
+  ];
+}
+
+export const pages: Page[] = LANGUAGES.flatMap(({ id }) => pagesIn(id));
+
+/** A host shows the nearest one: /ru/404.html for an unknown address below /ru/. */
+export const notFoundPages: Page[] = LANGUAGES.map(({ id: language }) => ({
+  language,
   path: "/404.html",
-  title: "Page not found | Kloster AI Studio",
-  description: "This address does not lead to a page.",
-  render: () => <NotFoundPage />,
-};
+  title: named(common[language].notFound),
+  description: common[language].notFoundDetail,
+  render: () => <NotFoundPage language={language} />,
+}));

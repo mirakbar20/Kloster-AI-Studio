@@ -40,7 +40,7 @@ function previewNotFound(): Plugin {
   return {
     name: "kloster-site-not-found",
     configurePreviewServer(server) {
-      const output = fileURLToPath(new URL("dist", import.meta.url));
+      const output = fileURLToPath(new URL(server.config.build.outDir, import.meta.url));
 
       return () => {
         server.middlewares.use((request, response, next) => {
@@ -53,7 +53,9 @@ function previewNotFound(): Plugin {
 
           response.statusCode = 404;
           response.setHeader("Content-Type", "text/html; charset=utf-8");
-          response.end(readFileSync(join(output, "404.html")));
+          response.end(
+            readFileSync(join(output, /^\/(ru|uz)\//.exec(pathname)?.[0] ?? "", "404.html")),
+          );
         });
       };
     },

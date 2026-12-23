@@ -1,0 +1,140 @@
+---
+title: Maxfiylik siyosati
+description: Sayt va dastur qaysi maʼlumotlardan foydalanadi, ularni kim oladi va qanday huquqlaringiz bor.
+---
+
+Bu yerda saytga kirganingizda va Kloster AI Studio dasturidan foydalanganingizda maʼlumotlaringiz bilan nima boʻlishi yozilgan. Bu ikkisi bir-biridan juda farq qiladi, shuning uchun har birining oʻz qismi bor.
+
+## Qisqacha
+
+- Saytda hisob, forma va tashrif statistikasi yoʻq.
+{{#ads}}
+- Ingliz va rus tilidagi qoʻllanma sahifalarida Google reklamasi bor. Buning uchun Google va uning hamkorlari cookie fayllaridan foydalanadi. Shaxsiy reklamani oʻchirib qoʻyish mumkin.
+{{/ads}}
+{{#no-ads}}
+- Saytda reklama yoʻq va u cookie fayllarini saqlamaydi.
+{{/no-ads}}
+- Dasturda reklama yoʻq va u bizga hech narsa yubormaydi.
+
+## Kim javobgar
+
+Bu sayt va shu yerda yozilgan maʼlumotlar uchun javobgar: {{operator}}. Yozish uchun manzil: {{email}}.
+
+## Saytda nimani yigʻamiz
+
+### Texnik maʼlumotlar
+
+Brauzer sahifani soʻraganda IP manzilingizni, brauzer va tizim turini, sahifa manzilini, qaysi sahifadan kelganingizni va vaqtni yuboradi. Bularsiz server javob bera olmaydi. IP manzil shaxsiy maʼlumot hisoblanishi mumkin.
+
+Sahifalarni {{host}} yetkazib beradi. Xizmat ishlashi va hujumlarni toʻxtatish uchun u bu maʼlumotlarni qisqa vaqt saqlashi mumkin. Biz ulardan kimligingizni aniqlash uchun foydalanmaymiz.
+
+Sahifadagi kichik skript mos oʻrnatgichni taklif qilish uchun brauzer va tizim turiga qaraydi. U qurilmangizning oʻzida ishlaydi va natijani hech kimga yubormaydi.
+
+### Yuklab olish
+
+Oʻrnatgichlar GitHubda turadi. Faylni yuklab olganingizda GitHub IP manzilingizni va fayl nomini oladi. Bunda [GitHubning maxfiylik bayonoti](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) amal qiladi. Biz faqat fayl necha marta yuklab olinganini koʻramiz.
+
+### Bizga yozgan xatlaringiz
+
+Bizga yozsangiz, pochta manzilingizni, koʻrsatgan boʻlsangiz ismingizni va xat matnini olamiz. Ular javob berish uchun kerak. Qonun uzoqroq saqlashni talab qilmasa, masala yopilgandan keyin koʻpi bilan oʻn ikki oy ichida xatni oʻchiramiz.
+
+### Nimani yigʻmaymiz
+
+Google Analytics yoki boshqa statistika xizmatidan foydalanmaymiz. Xat tarqatmaymiz va mehmonlar haqida profil tuzmaymiz.
+
+{{#no-ads}}
+## Cookie fayllari
+
+Cookie sayt brauzeringizda saqlaydigan kichik fayl. Sahifalarimiz bunday faylni ham, boshqa narsani ham saqlamaydi.
+
+{{/no-ads}}
+{{#ads}}
+## Cookie fayllari va veb-mayoqlar
+
+Cookie sayt brauzeringizda saqlaydigan kichik fayl. Veb-mayoq sahifa ochilganini bildiradigan juda kichik rasm yoki kod parchasi. Brauzer shunga oʻxshash maʼlumotlarni mahalliy xotirada ham saqlashi mumkin.
+
+Oʻz sahifalarimiz cookie saqlamaydi. Qoʻllanma sahifalaridagi Google reklamasi cookie, veb-mayoq, IP manzil va boshqa belgilardan quyida yozilgandek foydalanadi. Cookie fayllarini brauzer sozlamalarida oʻchirish va taqiqlash mumkin. Sayt ularsiz ham ishlaydi.
+
+## Google AdSense reklamasi
+
+Reklama koʻrsatish va sayt xarajatini qoplash uchun Google AdSensedan foydalanamiz. Bu shuni anglatadi:
+
+- Uchinchi tomon yetkazib beruvchilari, jumladan Google, bu sayt va boshqa saytlarga oldingi tashriflaringiz asosida reklama koʻrsatish uchun cookie fayllaridan foydalanadi.
+- Reklama cookie fayllari Google va uning hamkorlariga bu sayt va internetdagi boshqa saytlarga tashrifingiz asosida reklama koʻrsatish imkonini beradi.
+- Reklama koʻrsatilganda uchinchi tomonlar brauzeringizga cookie joylashi va uni oʻqishi yoki veb-mayoq va IP manzillar yordamida maʼlumot yigʻishi mumkin.
+- Shaxsiy boʻlmagan reklama ham cookiedan foydalanadi, masalan bitta eʼlon necha marta koʻrinishini cheklash, koʻrishlarni sanash va firibgarlikning oldini olish uchun.
+
+Google [xizmatlaridan foydalanadigan saytlardagi maʼlumotlarni qanday ishlatishini](https://policies.google.com/technologies/partner-sites) tushuntiradi va oʻzi ishlaydigan [reklama texnologiyasi kompaniyalari roʻyxatini](https://support.google.com/adsense/answer/9012903) eʼlon qiladi.
+
+### Shaxsiy reklamani oʻchirish
+
+- Google uchun: [Mening reklama markazim](https://myadcenter.google.com/) yoki [Google reklama sozlamalari](https://www.google.com/settings/ads)
+- Boshqa kompaniyalar uchun: AQSHda [aboutads.info](https://www.aboutads.info/choices/), Yevropada [youronlinechoices.eu](https://www.youronlinechoices.eu/)
+
+Reklama baribir chiqadi, lekin u oldingi tashriflaringizga qarab tanlanmaydi.
+
+### Yevropa iqtisodiy hududi, Buyuk Britaniya va Shveysariyada rozilik
+
+Shu joylardan birida boʻlsangiz, shaxsiy reklama uchun cookie ishlatilishidan oldin Googlening rozilik xizmati sizdan soʻraydi. Rad etishingiz mumkin. Keyinroq fikringizni oʻzgartirish uchun reklama bor sahifa pastidagi maxfiylik va cookie sozlamalari havolasini oching.
+
+{{/ads}}
+## Bu maʼlumotlardan qanday asosda foydalanamiz
+
+{{#ads}}
+- **Roziligingiz:** qonun rozilik talab qiladigan joylarda shaxsiy reklama uchun cookie va shaxsiy maʼlumotlar. Uni istalgan vaqtda qaytarib olishingiz mumkin.
+{{/ads}}
+- **Qonuniy manfaatimiz:** sahifalarni yetkazish, ularni himoya qilish va xatlaringizga javob berish.
+- **Qonun:** maʼlumotni saqlashimiz yoki topshirishimiz shart boʻlganda.
+
+## Maʼlumotlarni kim oladi
+
+{{#ads}}
+Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatimiz, GitHub, Google va Googlening reklama hamkorlari oladi.
+{{/ads}}
+{{#no-ads}}
+Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatimiz va GitHub oladi.
+{{/no-ads}}
+Qonun talab qilsa, maʼlumotni davlat organlariga beramiz. Maʼlumotlaringizni pulga sotmaymiz.
+
+Bu kompaniyalarning baʼzilari boshqa davlatlarda, jumladan AQSHda ishlaydi. U yerda maʼlumotlarni himoya qilish qoidalari sizning davlatingiznikidan farq qilishi mumkin. Bunday uzatishda qanday himoya choralari koʻrilishi ularning maxfiylik siyosatlarida yozilgan.
+
+## Huquqlaringiz
+
+Qayerda yashashingizdan qatʼi nazar, bizdan quyidagilarni soʻrashingiz mumkin:
+
+- siz haqingizda qanday maʼlumot borligini aytish va nusxasini berish
+- xato maʼlumotni tuzatish
+- maʼlumotlaringizni oʻchirish
+- ulardan foydalanishni cheklash yoki toʻxtatish
+- ularni boshqa xizmat oʻqiy oladigan shaklda berish
+
+{{email}} manziliga yozing. Bir oy ichida, bepul javob beramiz. Maʼlumot sizniki ekanini tasdiqlaydigan biror tafsilot soʻrashimiz mumkin. Davlatingizdagi shaxsiy maʼlumotlarni himoya qilish organiga ham shikoyat qilishingiz mumkin. GitHub yoki Google saqlaydigan maʼlumotlarni oʻsha yerdagi hisobingiz sozlamalarida boshqaring, chunki bizda ularga kirish yoʻq.
+
+{{#ads}}
+### Kaliforniya va AQSHning boshqa shtatlari
+
+AQSHning baʼzi qonunlari, masalan Kaliforniyadagi CCPA, shaxsiy reklama uchun cookiedan foydalanishni, hatto maʼlumot uchun hech kim pul toʻlamasa ham, shaxsiy maʼlumotni «sotish» yoki «ulashish» deb hisoblaydi. Siz bunga rozi boʻlmaslikka haqlisiz. Reklama bilan birga taklif qilinadigan tanlovdan yoki «Shaxsiy reklamani oʻchirish» qismidagi havolalardan foydalaning yoxud bizga yozing. Maʼlumotlaringizni bilish, tuzatish va oʻchirishga ham haqlisiz. Bu huquqlardan foydalanganingiz uchun sizga hech qachon yomonroq munosabatda boʻlmaymiz.
+
+{{/ads}}
+## Bolalar
+
+Sayt dastur yozadigan kattalar va yoshlar uchun. U 16 yoshga toʻlmagan bolalarga moʻljallanmagan va biz ularning maʼlumotini bilib turib yigʻmaymiz. Bola bizga shaxsiy maʼlumot yuborgan boʻlsa, xabar bering, oʻchiramiz.
+
+## Dastur
+
+Kloster AI Studio hisobsiz ishlaydi. Unda reklama va reklama cookie fayllari yoʻq. U bizga statistika va nosozlik hisobotlarini yubormaydi.
+
+- **Kompyuteringizda:** yozishmalar, taklif qilingan oʻzgarishlar va buyruqlar natijasi mahalliy bazada turadi, u shifrlanmagan. Vazifa tugamaguncha bazada model egasi qaytarib kutadigan ish qaydlari ham turadi. Vazifa tugagach, ular oʻchiriladi. Kalitlaringiz tizimning parollar omborida saqlanadi.
+- **Model egasiga:** vazifa yuborganingizda dastur xabaringizni va loyihaning kerakli qismlarini toʻgʻridan-toʻgʻri siz ulagan kompaniyaga yuboradi. Bunda oʻsha kompaniyaning maxfiylik siyosati amal qiladi.
+- **GitHubga:** oʻrnatgichimizdan oʻrnatilgan dastur ochilganda va har 12 soatda GitHubdan yangi versiya bor-yoʻqligini soʻraydi. Bunda GitHub IP manzilingizni oladi, loyihalaringiz, versiyangiz va tizimingiz haqida esa hech narsa bilmaydi. Buni dastur sozlamalarida oʻchirish mumkin. Yangilashni tanlasangiz, dastur yangi versiyani GitHubdan yuklab oladi. Bunda GitHubning maxfiylik bayonoti amal qiladi.
+- **Bizga:** hech narsa. Loyihalaringiz, yozishmalaringiz va kalitlaringizni koʻrmaymiz, shuning uchun ularni siz uchun oʻchirib ham bera olmaymiz.
+
+[«Kompyuteringizdan nima chiqib ketadi»](/guides/what-leaves-your-computer/) qoʻllanmasida hammasi sanab oʻtilgan va qanday oʻchirish koʻrsatilgan.
+
+## Boshqa saytlarga havolalar
+
+Boshqa saytlarga, masalan GitHubga havola beramiz. Havola orqali oʻtganingizda oʻsha saytning maxfiylik siyosati amal qiladi.
+
+## Bu siyosatning oʻzgarishi
+
+Sayt, dastur yoki qonun oʻzgarganda bu sahifani yangilaymiz. Oxirgi marta qachon yangilangani tepada yozilgan. Oʻzgarish huquqlaringiz uchun muhim boʻlsa, buni sahifa boshida aytamiz.

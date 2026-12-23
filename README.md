@@ -43,7 +43,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
 | Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built and tried in CI on fresh machines; unsigned, not published |
 | Updates from GitHub Releases, installed only on request                         | Tested in CI on three systems; off until the owner adds a key    |
-| Public website (`apps/site`): start page, guides, privacy policy, ad settings    | Built and tested; not published, owner details missing           |
+| Public website (`apps/site`) in three languages: downloads, guides, legal pages | Built and tested; not published, owner details missing           |
 | Managed FastAPI backend                                                         | Not yet — later backend milestone (desktop stays standalone)     |
 
 ### Verified toolchain
@@ -132,7 +132,7 @@ apps/desktop/                 Tauri + React desktop application
     types/                    Shared workspace types
   src-tauri/ai/               BYOK vault, model catalog, HTTP/SSE provider transport
   src-tauri/                  Rust host, SQLite, window config, capabilities
-apps/site/                    Public website: static pages, guides, privacy policy
+apps/site/                    Public website: downloads, guides, legal pages in three languages
 docs/                         Architecture, ADRs, roadmap, UI captures
 packages/ai-protocol/         Shared TypeScript AI request/event/capability contracts
 ```
@@ -152,9 +152,9 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 - `pnpm --filter @kloster/desktop test:e2e` — 54 Playwright tests against installed Edge: first start,
   language change, a new version of the app, work without the internet, desktop navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
   including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
-- `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, titles, required
-  privacy statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every
-  page.
+- `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, the same
+  content in three languages, download addresses, the button for each system, required privacy
+  statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every page.
 - `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 408 active Rust tests (plus 1
   ignored credential-vault test): migrations (including v1→v11 upgrades), canonical path grants,
   traversal/symlink rejection, command cwd escape and approval-state checks, durable file/command

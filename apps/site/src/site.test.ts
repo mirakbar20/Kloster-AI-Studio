@@ -1,12 +1,17 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { guides } from "./guides";
-import { notFoundPage, pages } from "./pages";
-import { renderSite } from "./render";
+import { PACKAGES } from "../../../scripts/release/packages.mjs";
+import { readDocument } from "./content";
+import { guidesIn } from "./guides";
+import { LANGUAGES, localPath, type Language } from "./languages";
+import { notFoundPages, pages } from "./pages";
+import { renderPath, renderSite } from "./render";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
 
 const assets = { script: "/assets/client.js", styles: ["/assets/client.css"] };
+const languages = LANGUAGES.map(({ id }) => id);
+const documents = ["about", "contact", "download", "privacy", "terms"];
 const launched: SiteConfig = {
   ...siteConfig,
   url: "https://example.com",
@@ -14,6 +19,8 @@ const launched: SiteConfig = {
   contactEmail: "hello@example.com",
   hosting: { name: "Example Host", privacyUrl: "https://example.com/privacy" },
   adsensePublisherId: "pub-0000000000000000",
+  installers: ["windows", "macos", "linux"],
+  signed: [],
 };
 const unfilled: SiteConfig = {
   ...siteConfig,
@@ -22,7 +29,8 @@ const unfilled: SiteConfig = {
   contactEmail: null,
   hosting: null,
   adsensePublisherId: null,
-  installerUrl: null,
+  installers: [],
+  signed: [],
 };
 
 function render(site: SiteConfig): Map<string, string> {
@@ -31,6 +39,10 @@ function render(site: SiteConfig): Map<string, string> {
 
 const htmlOf = (files: Map<string, string>) =>
   [...files].filter(([path]) => path.endsWith(".html"));
+const languageOf = (path: string): Language =>
+  languages.find((id) => path.startsWith(`${id}/`)) ?? "en";
+const pageIn = (files: Map<string, string>, language: Language, path: string) =>
+  files.get(`${localPath(language, path).slice(1)}index.html`) ?? "";
 const textOf = (html: string) =>
   html
     .replace(/<[^>]+>/g, " ")
@@ -38,17 +50,20 @@ const textOf = (html: string) =>
     .replaceAll("&quot;", '"')
     .replace(/\s+/g, " ");
 
-describe("every page", () => {
-  const files = render(launched);
+describe.each([
+  ["launched with ads", launched],
+  ["launched without ads", { ...launched, adsensePublisherId: null }],
+  ["signed for Windows only", { ...launched, installers: ["windows"], signed: ["windows"] }],
+  ["not launched", unfilled],
+] satisfies [string, SiteConfig][])("every page, %s", (_, site) => {
+  const files = render(site);
 
-  it("has its own title and description, one main heading, and the page language", () => {
-    const all = [...pages, notFoundPage];
-    expect(new Set(all.map((page) => page.title)).size).toBe(all.length);
-    expect(new Set(all.map((page) => page.description)).size).toBe(all.length);
-
+  it("has one main heading, its language, and no unfilled text", () => {
     for (const [path, html] of htmlOf(files)) {
       expect(html.match(/<h1[ >]/g), path).toHaveLength(1);
-      expect(html, path).toContain('<html lang="en"');
+      expect(html, path).toContain(`<html lang="${languageOf(path)}"`);
+      expect(html, path).not.toMatch(/\{\{|\}\}|undefined|\[object/);
+      expect(textOf(html), path).not.toMatch(/[а-яёa-z]\.\.(?!\.)/i);
     }
   });
 
@@ -64,18 +79,137 @@ describe("every page", () => {
     }
   });
 
-  it("offers the privacy policy, the terms, and the contact page", () => {
+  it("keeps the visitor in the language and offers the legal pages", () => {
     for (const [path, html] of htmlOf(files)) {
+      const language = languageOf(path);
+
       for (const target of ["/privacy/", "/terms/", "/contact/"]) {
-        expect(html, path).toContain(`href="${target}"`);
+        expect(html, path).toContain(`href="${localPath(language, target)}"`);
+      }
+
+      const switches = /<nav aria-label="(?:Language|Язык|Til)".*?<\/nav>/s.exec(html)?.[0] ?? "";
+      expect(switches.match(/<a /g), path).toHaveLength(LANGUAGES.length);
+
+      for (const [, target] of html.replace(switches, "").matchAll(/<a[^>]* href="(\/[^"]*)"/g)) {
+        expect(languageOf(target.slice(1)), `${path} links to ${target}`).toBe(language);
+      }
+    }
+  });
+});
+
+describe("the three languages", () => {
+  it("have their own titles and descriptions", () => {
+    const all = [...pages, ...notFoundPages];
+    expect(new Set(all.map((page) => page.title)).size).toBe(all.length);
+    expect(new Set(all.map((page) => page.description)).size).toBe(all.length);
+  });
+
+  it("have the same pages, headings, code, and links", () => {
+    const names = [...documents, ...guidesIn("en").map(({ slug }) => `guides/${slug}`)];
+    const outline = (language: Language, name: string) => {
+      const { body } = readDocument(language, name);
+      const outsideCode = body.replace(/```[\s\S]*?```/g, "");
+
+      return {
+        headings: outsideCode.match(/^#+ /gm),
+        items: outsideCode.match(/^(?:- |\d\. |\|)/gm),
+        conditions: body.match(/\{\{[^}]+\}\}/g)?.sort(),
+        links: [...body.matchAll(/\]\(([^)]+)\)/g)].map(([, target]) => target).sort(),
+        shell: body.match(/```bash[\s\S]*?```/g),
+      };
+    };
+
+    for (const name of names) {
+      const english = outline("en", name);
+      expect(outline("ru", name), name).toEqual(english);
+      expect(outline("uz", name), name).toEqual(english);
+    }
+  });
+
+  it("have no text file that no page shows", () => {
+    for (const language of languages) {
+      const folder = fileURLToPath(new URL(`content/${language}`, import.meta.url));
+      const known = [...documents, ...guidesIn("en").map(({ slug }) => `guides/${slug}`)];
+      const found = readdirSync(folder, { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith(".md"))
+        .map((file) => file.replaceAll("\\", "/").replace(/\.md$/, ""));
+      expect(found.sort()).toEqual(known.sort());
+    }
+  });
+
+  it("use the right letters", () => {
+    for (const [path, html] of htmlOf(render(launched))) {
+      if (languageOf(path) === "uz") {
+        const main = /<main.*<\/main>/s.exec(html)?.[0] ?? "";
+        // Only the names of two buttons in Russian Windows are in Cyrillic.
+        const text = main.replace(/Подробнее|Выполнить в любом случае/g, "");
+        expect(text, path).not.toMatch(/[а-яё]/i);
+        expect(textOf(main), path).not.toMatch(/[og]['‘’`]|[a-z]['’‘`][a-z]/i);
       }
     }
   });
 
-  it("has guides with enough text to stand alone", () => {
-    for (const guide of guides) {
-      expect(guide.body.split(/\s+/).length, guide.slug).toBeGreaterThan(450);
+  it("have guides with enough text to stand alone", () => {
+    for (const language of languages) {
+      for (const guide of guidesIn(language)) {
+        // Russian and Uzbek need fewer words for the same text, so this counts characters.
+        expect(guide.body.length, `${language} ${guide.slug}`).toBeGreaterThan(2800);
+      }
     }
+  });
+
+  it("show an error page in the language of the address", () => {
+    for (const [path, language] of [
+      ["/missing/", "en"],
+      ["/ru/missing/", "ru"],
+      ["/uz/guides/missing/", "uz"],
+    ]) {
+      const { found, content } = renderPath(path, assets);
+      expect(found, path).toBe(false);
+      expect(content, path).toContain(`<html lang="${language}"`);
+    }
+    expect(renderPath("/uz/", assets).found).toBe(true);
+  });
+});
+
+describe("downloads", () => {
+  const latest = `${siteConfig.repositoryUrl}/releases/latest/download/`;
+
+  it("lead to the files that the release workflow publishes", () => {
+    const files = render(launched);
+    // The app itself uses the archives to update on macOS.
+    const names = PACKAGES.map(({ name }) => name)
+      .filter((name) => !name.endsWith(".tar.gz"))
+      .sort();
+
+    for (const language of languages) {
+      for (const path of ["/", "/download/"]) {
+        const found = [...pageIn(files, language, path).matchAll(/href="([^"]+)"/g)]
+          .map(([, target]) => target)
+          .filter((target) => target.startsWith(latest) && !target.endsWith("SHA256SUMS"));
+        expect([...new Set(found)].sort(), `${language} ${path}`).toEqual(
+          names.map((name) => `${latest}${name}`),
+        );
+      }
+    }
+  });
+
+  it("offer nothing before the first version", () => {
+    for (const [path, html] of htmlOf(render(unfilled))) {
+      expect(html, path).not.toContain(latest);
+      expect(html, path).not.toContain("data-download");
+    }
+  });
+
+  it("explain the warning only for systems without a signature", () => {
+    const page = (site: SiteConfig) => textOf(pageIn(render(site), "en", "/download/"));
+    expect(page(launched)).toContain("Run anyway");
+    expect(page(launched)).toContain("Open Anyway");
+
+    const signed = page({ ...launched, signed: ["windows", "macos"] });
+    expect(signed).not.toContain("Run anyway");
+    expect(signed).not.toContain("Open Anyway");
+    expect(signed).toContain("chmod +x");
   });
 });
 
@@ -85,10 +219,12 @@ describe("before launch", () => {
   it("names every missing value and accepts a complete configuration", () => {
     expect(missingBeforeLaunch(unfilled)).toHaveLength(5);
     expect(missingBeforeLaunch(launched)).toEqual([]);
+    expect(missingBeforeLaunch({ ...launched, adsensePublisherId: null })).toEqual([]);
     expect(missingBeforeLaunch({ ...launched, url: "https://example.com/" })).toHaveLength(1);
     expect(missingBeforeLaunch({ ...launched, url: "http://example.com" })).toHaveLength(1);
     expect(missingBeforeLaunch({ ...launched, contactEmail: "hello" })).toHaveLength(1);
     expect(missingBeforeLaunch({ ...launched, adsensePublisherId: "ca-pub-1" })).toHaveLength(1);
+    expect(missingBeforeLaunch({ ...launched, installers: [] })).toHaveLength(1);
   });
 
   it("stays out of search engines and loads nothing from Google", () => {
@@ -116,48 +252,78 @@ describe("after launch", () => {
     );
   });
 
-  it("loads ads only on guide pages", () => {
+  it("loads ads only on guide pages in languages that AdSense supports", () => {
     const withAds = htmlOf(files)
       .filter(([, html]) => html.includes("adsbygoogle.js?client=ca-pub-0000000000000000"))
       .map(([path]) => path);
-    expect(withAds).toEqual(guides.map((guide) => `guides/${guide.slug}/index.html`));
+    const slugs = guidesIn("en").map(({ slug }) => slug);
+    expect(withAds.sort()).toEqual(
+      [
+        ...slugs.map((slug) => `guides/${slug}/index.html`),
+        ...slugs.map((slug) => `ru/guides/${slug}/index.html`),
+      ].sort(),
+    );
   });
 
-  it("can be found, except for the error page", () => {
-    expect(files.get("index.html")).toContain(
-      '<link rel="canonical" href="https://example.com/"/>',
-    );
-    expect(files.get("index.html")).not.toContain("noindex");
-    expect(files.get("404.html")).toContain("noindex");
-    expect(files.get("robots.txt")).toContain("Sitemap: https://example.com/sitemap.xml");
+  it("can be found in every language, except for the error pages", () => {
+    const russian = files.get("ru/guides/index.html") ?? "";
+    expect(russian).toContain('<link rel="canonical" href="https://example.com/ru/guides/"/>');
+    expect(russian).not.toContain("noindex");
 
+    for (const [language, address] of [
+      ["en", "https://example.com/guides/"],
+      ["ru", "https://example.com/ru/guides/"],
+      ["uz", "https://example.com/uz/guides/"],
+      ["x-default", "https://example.com/guides/"],
+    ]) {
+      expect(russian).toContain(`<link rel="alternate" hrefLang="${language}" href="${address}"/>`);
+    }
+
+    for (const path of ["404.html", "ru/404.html", "uz/404.html"]) {
+      expect(files.get(path)).toContain("noindex");
+      expect(files.get(path)).not.toContain('rel="alternate"');
+    }
+
+    expect(files.get("robots.txt")).toContain("Sitemap: https://example.com/sitemap.xml");
     const sitemap = files.get("sitemap.xml") ?? "";
     expect(sitemap.match(/<loc>/g)).toHaveLength(pages.length);
+    expect(sitemap).toContain("<loc>https://example.com/uz/privacy/</loc>");
     expect(sitemap).not.toContain("404");
   });
 
   it("publishes a privacy policy with everything that AdSense asks for", () => {
-    const html = files.get("privacy/index.html") ?? "";
-    const text = textOf(html);
+    const text = textOf(pageIn(files, "en", "/privacy/"));
 
     for (const statement of [
       "Third-party vendors, including Google, use cookies to serve ads based on your earlier visits to this website or other websites.",
       "Google's use of advertising cookies enables it and its partners to serve ads to you",
       "web beacons and IP addresses",
-      "Example Person is responsible",
+      "described here: Example Person.",
       "Last updated: 23 December 2026",
     ]) {
       expect(text).toContain(statement);
     }
 
-    for (const target of [
-      "https://myadcenter.google.com/",
-      "https://www.google.com/settings/ads",
-      "https://www.aboutads.info/choices/",
-      "https://policies.google.com/technologies/partner-sites",
-      "mailto:hello@example.com",
-    ]) {
-      expect(html).toContain(`href="${target}"`);
+    for (const language of languages) {
+      for (const target of [
+        "https://myadcenter.google.com/",
+        "https://www.google.com/settings/ads",
+        "https://www.aboutads.info/choices/",
+        "https://policies.google.com/technologies/partner-sites",
+        "mailto:hello@example.com",
+      ]) {
+        expect(pageIn(files, language, "/privacy/"), language).toContain(`href="${target}"`);
+      }
+    }
+  });
+
+  it("does not speak of ads on a site without ads", () => {
+    const withoutAds = render({ ...launched, adsensePublisherId: null });
+
+    for (const language of languages) {
+      const html = pageIn(withoutAds, language, "/privacy/");
+      expect(html, language).not.toMatch(/AdSense|CCPA|myadcenter/);
+      expect(html, language).toContain("GitHub");
     }
   });
 });

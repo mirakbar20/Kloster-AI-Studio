@@ -1,8 +1,9 @@
 # Kloster website
 
-The public pages for Kloster AI Studio: a start page, guides, and the pages that Google AdSense asks
-for. It is a static site, so any host for static files can serve it. The reasons behind it are in
-[ADR-0013](../../docs/adr/0013-public-website-and-ads.md).
+The public pages for Kloster AI Studio in English, Russian, and Uzbek: a start page, downloads, guides,
+and the pages that Google AdSense asks for. It is a static site, so any host for static files can serve
+it. The reasons behind it are in [ADR-0013](../../docs/adr/0013-public-website-and-ads.md) and
+[ADR-0017](../../docs/adr/0017-website-languages-and-downloads.md).
 
 ```bash
 pnpm dev:site                            # http://localhost:4321
@@ -23,10 +24,14 @@ engines not to index it.
 | `operatorName`       | The person or company that runs the site. It is shown publicly             |
 | `contactEmail`       | A mailbox that somebody reads. It is shown publicly                        |
 | `hosting`            | `{ "name": "…", "privacyUrl": "https://…" }` of the hosting company        |
-| `adsensePublisherId` | The ID from your AdSense account, such as `pub-0000000000000000`           |
-| `installerUrl`       | Leave it `null` until a signed installer is published                      |
+| `installers`         | Systems with a published release: `["windows", "macos", "linux"]`          |
+| `signed`             | Systems whose installer is signed. The page explains the warning of others |
+| `adsensePublisherId` | The ID from your AdSense account, or `null` for a site without ads         |
 
-Then read the privacy policy, the terms, and all guides yourself. They promise things in your name,
+The privacy policy, the terms, and the download page follow these values. Without a publisher ID, for
+example, they do not speak of ads.
+
+Then read the privacy policy, the terms, and all guides yourself, in all three languages. They promise things in your name,
 for example an answer to a data request within one month and the deletion of messages after twelve
 months. If a promise is not right for you, change the text. When you change the policy or the terms,
 also change `privacyUpdated` or `termsUpdated`. This text is not legal advice.
@@ -50,13 +55,17 @@ own settings.
 4. Under **Privacy & messaging**, publish the message for European regulations and the one for US
    states. Without the European message, visitors there do not see personalized ads.
 5. Ask for the review. It usually takes a few days and can take several weeks.
-6. After approval, switch on Auto ads. The ad code is only on the guide articles, so no other page
-   can show an ad. Do not click on your own ads.
+6. After approval, switch on Auto ads. The ad code is only on the guide articles in English and
+   Russian, so no other page can show an ad. AdSense does not support Uzbek. Do not click on your own ads.
 
 The desktop app must stay without AdSense code. Google does not allow it in desktop software.
 
 ## Keep it true
 
-The guides describe version 0.1.0. When the app changes, update the text and the date in
-`src/guides.ts`. `src/site.test.ts` checks links, titles, the required statements in the privacy
-policy, and that ads stay on guide pages.
+Long texts are in `src/content/<language>`, short ones in `src/text`. The pictures of the app are in
+`public/images/<language>`.
+
+The guides describe version 0.1.0. When the app changes, update the text in all three languages and the
+date in `src/guides.ts`. `src/site.test.ts` checks that the languages have the same headings, commands,
+and links, that the download buttons match the files of a release, the required statements in the
+privacy policy, and that ads stay on guide pages.

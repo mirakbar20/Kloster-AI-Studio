@@ -90,9 +90,10 @@ pnpm --filter @kloster/desktop tauri info
   `docs/releases/how-to-release.md`. Never push a tag or publish a release without the owner's ask.
 - `packages/ai-protocol/` — provider/model/request/event types shared by UI and future agent code.
   Do not hardcode model availability or invent capabilities; catalogs are provider-reported.
-- `apps/site/` — static public website with guides, legal pages, and optional AdSense on guide
-  articles (ADR-0013). Ads, analytics, and tracking never go into the desktop app. When modes, limits,
-  storage, or network behavior change, update the guides and the privacy policy there too.
+- `apps/site/` — static public website in English, Russian, and Uzbek with downloads, guides, legal
+  pages, and optional AdSense on guide articles (ADR-0013, ADR-0017). Ads, analytics, and tracking never
+  go into the desktop app. When modes, limits, storage, or network behavior change, update the guides
+  and the privacy policy there too, in all three languages.
 - Future agent engine — provider-independent, UI-independent, with step/time/tool/context budgets,
   cancellation, approvals, and persisted run state.
 

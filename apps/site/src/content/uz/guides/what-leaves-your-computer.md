@@ -1,0 +1,57 @@
+---
+title: Kompyuteringizdan nima chiqib ketadi
+description: Kloster kompyuterda nimani saqlaydi, model egasiga nimani yuboradi va bularni qanday oʻchirish mumkin.
+---
+
+Kloster AI Studio kompyuteringizda ishlaydi va maʼlumotlarini ham oʻsha yerda saqlaydi. Lekin bir qismi tashqariga chiqadi, chunki model boshqa joyda ishlaydi. Dasturni qaysi loyihalarda ishlatishni hal qilishingiz uchun bu yerda ikkala tomon ham yozilgan.
+
+## Kompyuteringizda nima qoladi
+
+- **Loyiha fayllari.** Dastur ularni siz tanlagan papkadan oʻqiydi. Loyihani hech qayerga yuklamaydi va nusxalamaydi.
+- **Yozishmalar, model ishi va buyruqlar natijasi.** Hammasi foydalanuvchi profilingizdagi bitta `kloster.db` baza faylida turadi.
+- **Kalitlaringiz.** Ular tizimning parollar omborida.
+- **Sozlamalaringiz,** masalan dastur tili.
+
+Kloster hisobi yoʻq. Dastur statistika va nosozlik hisobotlarini yubormaydi.
+
+## Model egasiga nima ketadi
+
+Xabar yuborganingizda dastur siz tanlagan kompaniyaga quyidagilarni yuboradi:
+
+- Savol usulida: xabaringiz, suhbatdagi oldingi xabarlar va siz qoʻshgan fayllar nusxasi
+- Tahrir va Topshiriq usullarida: xabaringiz, qoʻshilgan fayllar nomi, loyiha nomi, uning eng yuqori papkasidagi fayllar roʻyxati va model oʻqishni soʻragan har bir fayl qismi
+- qarorlaringiz natijasi: qaysi oʻzgarishlar yozilgani va siz ishga tushirgan buyruqlar nima chiqargani
+- Tahrir va Topshiriq usullarida: model oʻsha ishning oldingi qadamlarida oʻzi uchun yozgan qaydlar. Odatda ular faqat model egasi oʻqiy oladigan shaklda keladi va u ularni qaytarib kutadi. Dastur ularni ish tugaguncha bazada saqlaydi, keyin oʻchiradi.
+
+Bu maʼlumot faqat sozlamalaringizdagi manzilga boradi. Keyin nima boʻlishini model egasi hal qiladi. Uning shartlaridan ikki narsani oʻqing: soʻrovlar qancha saqlanadi va ular modelni oʻrgatishga ishlatiladimi. API uchun qoidalar koʻpincha oʻsha kompaniyaning chat saytidagidan farq qiladi.
+
+## GitHub nimani koʻradi
+
+Oʻrnatgichimizdan oʻrnatilgan dastur ochilganda va har 12 soatda GitHubdan yangi versiya bor-yoʻqligini soʻraydi. Soʻrovda versiyangiz, tizimingiz va siz haqingizda hech narsa yoʻq. Har qanday veb-server kabi GitHub IP manzilingizni koʻradi. «Yangilash va qayta ochish» tugmasini bossangiz, dastur yangi versiyani GitHubdan yuklab oladi. Oʻzicha hech narsa oʻrnatmaydi.
+
+Bu qidiruvni sozlamalarning «Yangilanishlar» boʻlimida oʻchirish mumkin. Koddan oʻzingiz yigʻgan dastur hech qachon qidirmaydi.
+
+## Nimalar yuborilmaydi
+
+Odatda maxfiy maʼlumot turadigan fayllar modelga koʻrsatilmaydi va ularni qoʻshib boʻlmaydi. Maʼlum turdagi tokenlar buyruq natijasidan olib tashlanadi. Ikkalasi ham teshigi bor himoya toʻri. Ular nimani oʻtkazib yuborishi [«Parol va kalitlarni sunʼiy intellektga yubormaslik»](/guides/keep-secrets-out-of-prompts/) qoʻllanmasida yozilgan.
+
+## Baza qayerda turadi
+
+| Tizim   | Papka                                             |
+| ------- | ------------------------------------------------- |
+| Windows | `%APPDATA%\ai.kloster.studio`                     |
+| macOS   | `~/Library/Application Support/ai.kloster.studio` |
+| Linux   | `~/.local/share/ai.kloster.studio`                |
+
+**Baza shifrlanmagan.** Profilingizni oʻqiy oladigan har kim yozishmalaringizni ham oʻqiy oladi. macOS va Linuxda bu faylni faqat sizning foydalanuvchingiz ochishi mumkin. Noutbuk yoʻqolsa, bazani BitLocker yoki FileVault kabi disk shifrlash himoya qiladi. Uni yoqib qoʻyishni maslahat beramiz.
+
+## Maʼlumotlaringizni oʻchirish
+
+- Bitta vazifani xabarlari bilan oʻchirish uchun uni ochib, nomi yonidagi savat belgisini bosing.
+- Hammasini oʻchirish uchun dasturni yoping va yuqoridagi papkani oʻchiring. Keyin tizimning parollar omboridan `ai.kloster.studio` bilan boshlanadigan yozuvlarni olib tashlang.
+
+Kompyuterdagi maʼlumotni oʻchirish model egasi saqlaganini oʻchirmaydi. Buning uchun uning oʻz sozlamalaridan foydalaning.
+
+## Ishxonada ishlatishdan oldin
+
+Kod kimga tegishli ekanini va uning qismlarini tanlagan kompaniyangizga yuborish mumkinligini soʻrang. Koʻp tashkilotlarda ruxsat berilganlar roʻyxati bor. Hech biriga ruxsat boʻlmasa, kompyuteringizdagi model toʻgʻri keladi: mahalliy server bilan soʻrovlar kompyuterdan chiqmaydi.

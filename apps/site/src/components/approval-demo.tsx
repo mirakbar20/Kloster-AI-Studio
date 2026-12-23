@@ -1,3 +1,6 @@
+import type { Language } from "../languages";
+import { demo } from "../text/demo";
+
 const before = [
   "export async function submitLogin(form) {",
   '  track("login");',
@@ -41,26 +44,23 @@ const codeBlock =
 
 /**
  * The rule of the product, made tangible: approving leaves the file on the right alone, and only
- * writing changes it. `client.ts` moves `data-step` between pending, approved, applied, rejected.
+ * writing changes it. `client/demo.ts` moves `data-step` between pending, approved, applied, rejected.
  */
-export function ApprovalDemo() {
+export function ApprovalDemo({ language }: { language: Language }) {
+  const t = demo[language];
+
   return (
     <figure data-demo data-step="pending" className="group/demo">
       <div className="grid overflow-hidden rounded-xl border border-line-strong bg-surface md:grid-cols-2">
         <section
-          aria-label="Proposed change"
+          aria-label={t.change}
           className="flex min-w-0 flex-col border-b border-line-strong md:border-b-0 md:border-r"
         >
           <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-line px-4 py-2 text-sm">
-            <h2 className="font-medium">Proposed change</h2>
+            <h3 className="font-medium">{t.change}</h3>
             <span className="font-mono text-xs text-ink-muted">login-form.ts</span>
           </header>
-          <div
-            className={codeBlock}
-            tabIndex={0}
-            role="group"
-            aria-label="Difference in login-form.ts"
-          >
+          <div className={codeBlock} tabIndex={0} role="group" aria-label={t.changeCode}>
             <Line number={1}>{before[0]}</Line>
             <Line number={2}>{before[1]}</Line>
             {added.map((line, index) => (
@@ -75,37 +75,36 @@ export function ApprovalDemo() {
             <button
               type="button"
               data-demo-next
+              data-first={t.approve}
+              data-second={t.write}
               className="min-h-11 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-strong group-data-[step=applied]/demo:hidden group-data-[step=rejected]/demo:hidden"
             >
-              Approve change
+              {t.approve}
             </button>
             <button
               type="button"
               data-demo-reject
+              data-first={t.reject}
+              data-second={t.doNotWrite}
               className="min-h-11 rounded-lg border border-line-strong bg-elevated px-4 text-sm font-medium transition-colors hover:bg-line-strong group-data-[step=applied]/demo:hidden group-data-[step=rejected]/demo:hidden"
             >
-              Reject
+              {t.reject}
             </button>
             <button
               type="button"
               data-demo-reset
               className="hidden min-h-11 rounded-lg border border-line-strong bg-elevated px-4 text-sm font-medium transition-colors hover:bg-line-strong group-data-[step=applied]/demo:block group-data-[step=rejected]/demo:block"
             >
-              Start again
+              {t.again}
             </button>
           </div>
         </section>
-        <section aria-label="The file on disk" className="flex min-w-0 flex-col bg-background/60">
+        <section aria-label={t.disk} className="flex min-w-0 flex-col bg-background/60">
           <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-line px-4 py-2 text-sm">
-            <h2 className="font-medium">The file on disk</h2>
+            <h3 className="font-medium">{t.disk}</h3>
             <span className="font-mono text-xs text-ink-muted">login-form.ts</span>
           </header>
-          <div
-            className={codeBlock}
-            tabIndex={0}
-            role="group"
-            aria-label="Content of login-form.ts"
-          >
+          <div className={codeBlock} tabIndex={0} role="group" aria-label={t.diskCode}>
             <div data-demo-file="before">
               {before.map((line, index) => (
                 <Line key={line} number={index + 1}>
@@ -128,15 +127,17 @@ export function ApprovalDemo() {
           <p
             role="status"
             data-demo-status
+            data-pending={t.status.pending}
+            data-approved={t.status.approved}
+            data-applied={t.status.applied}
+            data-rejected={t.status.rejected}
             className="mt-auto flex min-h-[4.25rem] items-center border-t border-line px-4 py-3 text-sm leading-6 text-foreground"
           >
-            Not changed. The app is waiting for you.
+            {t.status.pending}
           </p>
         </section>
       </div>
-      <figcaption className="mt-3 text-sm text-ink-muted">
-        Try the buttons. This is an example with made-up code. The app works in the same two steps.
-      </figcaption>
+      <figcaption className="mt-3 text-sm text-ink-muted">{t.caption}</figcaption>
     </figure>
   );
 }

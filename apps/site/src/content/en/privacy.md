@@ -1,0 +1,140 @@
+---
+title: Privacy policy
+description: What data this website and the desktop app use, who receives it, and which rights you have.
+---
+
+This policy explains what happens to your data when you visit this website and when you use the desktop app Kloster AI Studio. The two are very different, so they have separate parts.
+
+## In short
+
+- The website has no accounts, no forms, and no visitor statistics.
+{{#ads}}
+- Guide pages in English and Russian show ads from Google. Google and its partners use cookies for them. You can switch off personalized ads.
+{{/ads}}
+{{#no-ads}}
+- The website shows no ads and sets no cookies.
+{{/no-ads}}
+- The app has no ads and sends nothing to us.
+
+## Who is responsible
+
+Responsible for this website and for the data described here: {{operator}}. You can write to {{email}}.
+
+## What we collect on the website
+
+### Technical data
+
+When your browser asks for a page, it sends your IP address, the type of browser and system, the address of the page, the page you came from, and the time. The server needs this to answer. An IP address can count as personal data.
+
+The pages are delivered by {{host}}. It may keep this data for a short time to run the service and to stop attacks. We do not use it to find out who you are.
+
+A small script on the page looks at the type of your browser and system to offer the installer that fits. It does this on your device and sends the result to nobody.
+
+### Downloads
+
+The installers are on GitHub. When you choose a download, GitHub receives your IP address and the name of the file. The [privacy statement of GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies. We see only how often a file was downloaded.
+
+### Messages that you send us
+
+If you write to us, we get your email address, your name if you give it, and the content of your message. We use them to answer you. We delete the message at the latest twelve months after the matter is closed, unless the law requires us to keep it longer.
+
+### What we do not collect
+
+We do not use Google Analytics or another statistics service. We have no newsletter, and we do not build profiles of visitors.
+
+{{#no-ads}}
+## Cookies
+
+A cookie is a small file that a website stores in your browser. Our pages set none and store nothing else in your browser.
+
+{{/no-ads}}
+{{#ads}}
+## Cookies and web beacons
+
+A cookie is a small file that a website stores in your browser. A web beacon is a tiny image or a piece of code that reports that a page was opened. Browsers can also keep similar data in local storage.
+
+Our own pages set no cookies. The ads from Google on the guide pages use cookies, web beacons, IP addresses, and other identifiers, as described next. You can delete and block cookies in the settings of your browser. The site works without them.
+
+## Ads from Google AdSense
+
+We use Google AdSense to show ads and to pay for this site. This means the following:
+
+- Third-party vendors, including Google, use cookies to serve ads based on your earlier visits to this website or other websites.
+- Google's use of advertising cookies enables it and its partners to serve ads to you based on your visit to this site and other sites on the internet.
+- When ads are shown, third parties may place and read cookies in your browser, or use web beacons and IP addresses to collect information.
+- Ads that are not personalized also use cookies, for example to limit how often you see the same ad, to count views, and to stop fraud.
+
+Google explains [how it uses information from sites that use its services](https://policies.google.com/technologies/partner-sites) and publishes a [list of the ad technology providers](https://support.google.com/adsense/answer/9012903) that it works with.
+
+### How to switch off personalized ads
+
+- For Google: [My Ad Center](https://myadcenter.google.com/) or [Google Ads Settings](https://www.google.com/settings/ads)
+- For other companies: [aboutads.info](https://www.aboutads.info/choices/) in the United States and [youronlinechoices.eu](https://www.youronlinechoices.eu/) in Europe
+
+You will still see ads, but they are not chosen from your earlier visits.
+
+### Your consent in the EEA, the United Kingdom, and Switzerland
+
+If you are in one of these places, a message from Google's consent tool asks for your choice before ads use cookies for personalized advertising. You can say no. To change your choice later, use the link "Privacy and cookie settings" at the bottom of a page with ads.
+
+{{/ads}}
+## Why we may use this data
+
+{{#ads}}
+- **Your consent:** cookies and personal data for personalized ads, where the law asks for consent. You can withdraw it at any time.
+{{/ads}}
+- **Our legitimate interest:** delivering the pages, keeping them safe, and answering your messages.
+- **The law:** when we have to keep or hand over data.
+
+## Who receives data
+
+{{#ads}}
+The hosting provider, our email provider, GitHub, Google, and the advertising partners of Google receive data as described above.
+{{/ads}}
+{{#no-ads}}
+The hosting provider, our email provider, and GitHub receive data as described above.
+{{/no-ads}}
+We give data to authorities if the law requires it. We do not sell your data for money.
+
+Some of these companies work in other countries, including the United States. Data protection there can differ from the rules in your country. Their privacy policies describe the safeguards that they use for such transfers.
+
+## Your rights
+
+Wherever you live, you can ask us:
+
+- which data we have about you, and to give you a copy
+- to correct data that is wrong
+- to delete your data
+- to limit how we use it, or to stop using it
+- to give it to you in a form that another service can read
+
+Write to {{email}}. We answer within one month and do not charge for it. We may ask for a detail that proves that the data is yours. You can also complain to the data protection authority of your country. For data that GitHub or Google holds, use the settings of your account there, because we have no access to it.
+
+{{#ads}}
+### California and other US states
+
+Some US laws, such as the CCPA in California, treat the use of cookies for personalized ads as "selling" or "sharing" personal information, even when no money is paid for the data. You have the right to say no to this. Use the choice that is offered with the ads or the links in the part "How to switch off personalized ads", or write to us. You also have the right to know, correct, and delete your data. We never treat you worse because you use these rights.
+
+{{/ads}}
+## Children
+
+This site is for adults and young people who write software. It is not made for children under 16, and we do not knowingly collect their data. If a child has sent us personal data, tell us and we will delete it.
+
+## The desktop app
+
+Kloster AI Studio works without an account. It shows no ads and uses no advertising cookies. It sends no usage statistics or crash reports to us.
+
+- **On your computer:** chats, proposed changes, and command output are in a local database that is not encrypted. While a run is open, the database also holds the working notes that the provider expects back; they are deleted when the run ends. Your provider keys are in the credential store of your system.
+- **To your AI provider:** when you send a task, the app sends your message and the parts of your project that it needs directly to the provider that you connected. The privacy policy of that provider applies.
+- **To GitHub:** an app from our installer asks GitHub for the newest version when it opens and every 12 hours. GitHub receives your IP address with this request, and nothing about your projects, your version, or your system. You can turn this off in the settings of the app. If you choose to update, the app downloads the new version from GitHub. The privacy statement of GitHub applies.
+- **To us:** nothing. We cannot see your projects, chats, or keys, so we also cannot delete them for you.
+
+The guide [See what leaves your computer](/guides/what-leaves-your-computer/) lists everything and shows how to delete it.
+
+## Links to other websites
+
+We link to other sites, for example GitHub. When you follow a link, the privacy policy of that site applies.
+
+## Changes to this policy
+
+We change this page when the site, the app, or the law changes. The date at the top shows when we did it last. If a change is important for your rights, we say so at the top of the page.

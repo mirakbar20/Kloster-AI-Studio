@@ -772,11 +772,15 @@ The following review findings remain tracked and are **not implemented** in Phas
 
 ## Public website (December 2026)
 
-A static site in `apps/site` explains the app, publishes nine guides, and has the pages that Google
-AdSense asks for ([ADR-0013](adr/0013-public-website-and-ads.md)).
+A static site in `apps/site` explains the app in English, Russian, and Uzbek, offers the installer for
+the visitor's system, publishes nine guides, and has the pages that Google AdSense asks for
+([ADR-0013](adr/0013-public-website-and-ads.md),
+[ADR-0017](adr/0017-website-languages-and-downloads.md)).
 
-- Done: start page, guides, privacy policy, terms, contact, `ads.txt` and account tag from one
-  configuration file, checks that keep ads on guide articles, and a launch command that fails while
-  owner details are missing.
-- Open: domain, operator name, contact email, hosting, AdSense account, the owner's review of the
-  texts, and publication. Google decides about the AdSense application.
+- Done: start page with three steps and pictures of the app, a download button for Windows, macOS,
+  Linux, and phones, all versions on one page, guides, privacy policy, terms, contact, `ads.txt` and
+  account tag from one configuration file, checks that keep ads on guide articles, and a launch
+  command that fails while owner details are missing.
+- Open: the first published release (until then the site offers no file), domain, operator name,
+  contact email, hosting, the owner's review of the texts in three languages, and publication. An
+  AdSense account is optional, and Google decides about the application.

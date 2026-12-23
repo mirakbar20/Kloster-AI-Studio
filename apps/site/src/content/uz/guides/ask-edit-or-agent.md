@@ -1,0 +1,60 @@
+---
+title: Savol, Tahrir yoki Topshiriq usulini tanlash
+description: Har bir usulda model nimani koʻradi va taklif qila oladi hamda vazifangizga qaysi biri mos.
+---
+
+Kloster AI Studioda model bilan uch xil usulda ishlash mumkin. Ular model nimani koʻrishi va nimani taklif qila olishi bilan farq qiladi. Uchalasida ham siz boshqacha qaror qilmaguningizcha fayllar oʻzgarmaydi.
+
+## Savol: kodni tushunish
+
+Bu suhbat. Model xabarlaringizni va siz qoʻshgan fayllarni koʻradi hamda matn bilan javob beradi. U loyihadan qidira olmaydi, fayl oʻzgartira olmaydi va buyruq taklif qila olmaydi.
+
+Bu usul quyidagilar uchun qulay:
+
+- funksiya yoki xato xabarini tushunish
+- masalani yechishning ikki yoʻlini solishtirish
+- oʻzingiz yozgan kod haqida yana bir fikr eshitish
+
+Loyihadan toʻrttagacha matnli fayl qoʻshish mumkin, har biri 32 KB gacha. Model faylning siz qoʻshgan paytdagi nusxasini oladi. Keyin faylni oʻzgartirsangiz, uni qaytadan qoʻshing. Tahrir va Topshiriq usullarida qoʻshilgan fayl koʻrsatkich vazifasini bajaradi: model faqat nomini oladi va faylni oʻzi oʻqiydi.
+
+## Tahrir: bitta aniq oʻzgarish
+
+Bu usulda model atrofga ham qaray oladi: loyiha papkasi ichida fayllar roʻyxatini oladi, qidiradi va fayl qismlarini oʻqiydi. Keyin oʻzgarishlarni taklif qiladi. Buyruq ham taklif qilishi mumkin, masalan testlarni ishga tushirishni.
+
+Bu yerda ish qisqa: modelga koʻpi bilan oʻn marta murojaat qilinadi va fayllar bilan 40 tagacha amal bajariladi. Bitta gap bilan aytsa boʻladigan ish uchun shu yetadi:
+
+- «Buyurtmalar sahifasiga yuklanish belgisini qoʻsh.»
+- «Bu parametr nomini oʻzgartir va u ishlatilgan hamma joyni yangila.»
+
+## Topshiriq: bir necha qadamli ish
+
+Imkoniyatlar oʻsha, joy koʻproq: 25 tagacha murojaat va 100 tagacha amal. Model avval qisqa reja tuzadi. Uni suhbatdagi **Batafsil** tugmasi ostida oʻqish mumkin.
+
+Ishni boshlashdan oldin model biror narsani aniqlashi kerak boʻlsa, shu usulni tanlang:
+
+- «Bu test nega Windowsda oʻtmayotganini top va tuzat.»
+- «Sana bilan ishlaydigan funksiyalarni bitta faylga yigʻ, importlar buzilmasin.»
+
+## Qaysi birini tanlash kerak
+
+| Nima qilmoqchisiz                                            | Usul      |
+| ------------------------------------------------------------ | --------- |
+| Biror narsani tushunmoqchiman                                | Savol     |
+| Oʻzgartirmoqchiman va joyini bilaman                         | Tahrir    |
+| Oʻzgartirmoqchiman, lekin model avval qidirib koʻrishi kerak | Topshiriq |
+
+Ishonchingiz komil boʻlmasa, Savoldan boshlang. U eng kam token sarflaydi va javobi koʻpincha vazifani qolgan ikki usul uchun qanday yozishni ham aytib beradi.
+
+## Yuborganingizdan keyin nima boʻladi
+
+Savol usulida javob soʻzma-soʻz chiqadi va uni istalgan payt toʻxtatish mumkin. Toʻxtatilgan yoki xato bilan tugagan javob ostida **Qayta urinish** tugmasi turadi. Javob uzunlik chegarasiga yetgan boʻlsa, dastur buni aytadi va **Javobni davom ettirish** tugmasini koʻrsatadi.
+
+Tahrir va Topshiriq usullarida ish suhbatning oʻzida koʻrinadi. Qaroringiz kerak boʻlganda taklif qilingan barcha fayl va buyruqlar roʻyxati chiqadi. Har biri ikki qadamdan oʻtadi: avval tasdiqlaysiz, keyin **Faylga yozish** yoki **Buyruqni ishga tushirish** tugmasi uni bajaradi. Hal qiladigan narsa qolmagach, **Davom etish** tugmasi natijalarni modelga qaytaradi.
+
+Murojaatlar yoki amallar tugasa, ish toʻxtab turadi. **Davom etish** yana nechtasini berishini dastur aytadi, davom ettirishga arziydimi, siz hal qilasiz.
+
+Ish kutib turganda dasturni yopsangiz boʻladi. Keyingi safar ochganingizda vazifa bosh sahifadagi **Sizni kutmoqda** roʻyxatida turadi.
+
+## Narxi qancha
+
+0.1.0 versiyasida Kloster hisobi ham, Klosterga toʻlov ham yoʻq. Oʻz kalitingizni ulaysiz va model egasi tokenlar uchun oʻz narxi boʻyicha pul oladi. Koʻp fayl oʻqilsa, koʻp token ketadi, shuning uchun aniq yozilgan vazifa arzonroq tushadi.

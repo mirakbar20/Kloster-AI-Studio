@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Layout } from "./components/layout";
-import { notFoundPage, pages, type Page } from "./pages";
+import { LANGUAGES, localPath } from "./languages";
+import { notFoundPages, pages, type Page } from "./pages";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
 
 export { missingBeforeLaunch } from "./site";
@@ -16,6 +17,15 @@ interface OutputFile {
   content: string;
 }
 
+/** Tells search engines where the same page is in the other languages. */
+const alternates = (path: string, origin: string) =>
+  [...LANGUAGES.map(({ id }) => ({ language: id, folder: id })), DEFAULT_VERSION].map(
+    ({ language, folder }) => ({ language, href: new URL(localPath(folder, path), origin).href }),
+  );
+
+const OPEN_GRAPH_LOCALES = { en: "en_US", ru: "ru_RU", uz: "uz_UZ" };
+const DEFAULT_VERSION = { language: "x-default", folder: "en" } as const;
+
 function Document({
   site,
   page,
@@ -27,12 +37,12 @@ function Document({
   assets: Assets;
   children: ReactNode;
 }) {
-  const indexed = page !== notFoundPage && missingBeforeLaunch(site).length === 0;
-  const address = site.url ? new URL(page.path, site.url).href : null;
+  const indexed = !notFoundPages.includes(page) && missingBeforeLaunch(site).length === 0;
+  const address = site.url ? new URL(localPath(page.language, page.path), site.url).href : null;
   const publisher = site.adsensePublisherId ? `ca-${site.adsensePublisherId}` : null;
 
   return (
-    <html lang="en" className="dark">
+    <html lang={page.language} className="dark">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -40,8 +50,14 @@ function Document({
         <meta name="description" content={page.description} />
         {indexed ? null : <meta name="robots" content="noindex" />}
         {address ? <link rel="canonical" href={address} /> : null}
+        {indexed
+          ? alternates(page.path, site.url!).map(({ language, href }) => (
+              <link key={language} rel="alternate" hrefLang={language} href={href} />
+            ))
+          : null}
         <link rel="icon" type="image/svg+xml" href="/kloster-mark.svg" />
         <meta name="theme-color" content="#090b10" />
+        <meta property="og:locale" content={OPEN_GRAPH_LOCALES[page.language]} />
         <meta property="og:type" content={page.article ? "article" : "website"} />
         <meta property="og:site_name" content="Kloster AI Studio" />
         <meta property="og:title" content={page.title} />
@@ -74,7 +90,7 @@ function Document({
 function renderPage(page: Page, assets: Assets, site: SiteConfig): string {
   return `<!doctype html>${renderToStaticMarkup(
     <Document site={site} page={page} assets={assets}>
-      <Layout site={site} path={page.path}>
+      <Layout site={site} language={page.language} path={page.path}>
         {page.render(site)}
       </Layout>
     </Document>,
@@ -82,9 +98,9 @@ function renderPage(page: Page, assets: Assets, site: SiteConfig): string {
 }
 
 function sitemap(site: SiteConfig, origin: string): string {
-  const urls = pages.map(({ path, updated }) => {
+  const urls = pages.map(({ language, path, updated }) => {
     const lastModified = updated?.(site);
-    return `<url><loc>${new URL(path, origin).href}</loc>${
+    return `<url><loc>${new URL(localPath(language, path), origin).href}</loc>${
       lastModified ? `<lastmod>${lastModified}</lastmod>` : ""
     }</url>`;
   });
@@ -94,11 +110,17 @@ function sitemap(site: SiteConfig, origin: string): string {
 
 export function renderSite(assets: Assets, site: SiteConfig = siteConfig): OutputFile[] {
   const files = pages.map((page) => ({
-    path: `${page.path.slice(1)}index.html`,
+    path: `${localPath(page.language, page.path).slice(1)}index.html`,
     content: renderPage(page, assets, site),
   }));
 
-  files.push({ path: "404.html", content: renderPage(notFoundPage, assets, site) });
+  for (const page of notFoundPages) {
+    files.push({
+      path: localPath(page.language, page.path).slice(1),
+      content: renderPage(page, assets, site),
+    });
+  }
+
   files.push({
     path: "robots.txt",
     content: `User-agent: *\nAllow: /\n${site.url ? `\nSitemap: ${site.url}/sitemap.xml\n` : ""}`,
@@ -132,7 +154,8 @@ export function renderPath(pathname: string, assets: Assets) {
     files.find(
       (candidate) => candidate.path === (/(^|\/)$/.test(path) ? `${path}index.html` : path),
     ) ?? null;
-  const shown = file ?? files.find((candidate) => candidate.path === "404.html")!;
+  const folder = /^(ru|uz)\//.exec(path)?.[0] ?? "";
+  const shown = file ?? files.find((candidate) => candidate.path === `${folder}404.html`)!;
 
   return {
     found: file !== null,
