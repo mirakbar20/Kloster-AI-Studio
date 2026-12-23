@@ -134,9 +134,8 @@ persisted chat and agent history, read-only context tools, staged create/edit ch
 conflict detection, and approved terminal command execution with output/timeout/cancel are live. The
 interface speaks English, Russian, and Uzbek and starts with a three-step setup. A workflow
 builds the installers for Windows, macOS, and Linux, tries them on fresh machines, and lets an old
-version update itself (ADR-0016). The macOS package for Apple silicon is built, but no such Mac was
-free to try it yet. The installers are unsigned, and updates stay off until the owner adds the update
-key.
+version update itself (ADR-0016). The installers are unsigned, and updates stay off until the owner
+adds the update key.
 Browser Playwright/axe checks pass, and the installed app loads key views under the production CSP
 with no console/page errors or WCAG 2.2 A/AA violations. Live streaming, native-tool Agent/Edit
 staging, diff approval, and approved git-command execution against the configured OpenAI-compatible

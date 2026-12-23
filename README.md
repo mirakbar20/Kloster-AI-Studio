@@ -41,7 +41,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Staged diff review, accept/reject/accept-all, conflict detection, retention     | Implemented (create/edit/delete/unified patch)                   |
 | Git: read-only branch/status/diff panel plus approved terminal commands         | Implemented; live-validated on Windows                           |
 | Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
-| Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built in CI; tried there except on Apple silicon; unsigned       |
+| Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built and tried in CI on fresh machines; unsigned, not published |
 | Updates from GitHub Releases, installed only on request                         | Tested in CI on three systems; off until the owner adds a key    |
 | Public website (`apps/site`): start page, guides, privacy policy, ad settings    | Built and tested; not published, owner details missing           |
 | Managed FastAPI backend                                                         | Not yet — later backend milestone (desktop stays standalone)     |
@@ -202,10 +202,9 @@ Empty framework packages and the cloud backend are deliberately deferred until t
   older. See `docs/assets/ui/`. Official provider QA requires the user's own API keys;
   no real keys are stored in the repository or tests.
 - The [Installers](.github/workflows/installers.yml) workflow installs, starts, installs again, and
-  removes the packages on Windows Server 2022 and 2025, macOS 15 (Intel), and Ubuntu 24.04 and
-  26.04. It also lets an old version update itself with real clicks, on macOS only with an Intel chip.
+  removes the packages on Windows Server 2022 and 2025, macOS 15 (both chips), and Ubuntu
+  24.04 and 26.04. It also lets an old version update itself with real clicks, on macOS only with an Intel chip.
   Windows 10/11 themselves, SmartScreen, and Gatekeeper for a downloaded file were not tried yet.
-  The macOS package for Apple silicon is built, but no such Mac was free to try it yet.
 
 ## Known limitations
 

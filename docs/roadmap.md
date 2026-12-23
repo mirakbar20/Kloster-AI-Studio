@@ -301,8 +301,8 @@ Remaining:
 ## Phase 8 — Stabilization and release
 
 **Status:** the installers for Windows, macOS, and Linux are **ready for internal testing**; they are
-**unsigned** and **not published**. Packaging and updates are verified in CI on all three systems. The
-macOS package for Apple silicon is built, but no such Mac was free to try it yet. Installed security smoke, browser E2E/axe checks, packaged CSP/console checks, frontend code-splitting,
+**unsigned** and **not published**. Packaging and updates are verified in CI on all three systems.
+Installed security smoke, browser E2E/axe checks, packaged CSP/console checks, frontend code-splitting,
 targeted approval-boundary tests, and native command/staged-change QA are verified on Windows. Code
 signing, the update key, and official-provider live QA remain open.
 
@@ -345,8 +345,7 @@ Acceptance criteria:
 - [x] Targeted security-boundary tests for path and approval boundaries.
 - [x] Native Windows approved-command and staged-change QA.
 - [ ] Code signing and SmartScreen/release distribution.
-- [x] macOS (Intel) and Linux packaging and validation on fresh machines.
-- [ ] The macOS package on a fresh Mac with Apple silicon.
+- [x] macOS/Linux packaging and validation on fresh machines.
 - [x] Updates with signed packages, tested on all three systems.
 - [ ] Update key of the owner, without which updates stay off.
 - [ ] Official provider live QA; OpenAI-compatible chat/Agent/staged-edit/git-command QA passed.
