@@ -726,3 +726,14 @@ The following review findings remain tracked and are **not implemented** in Phas
 - **P2-5:** Native-tool fallback on first-turn errors — fixed in Agent 0.2.3.2.2; fallback is
   restricted to explicit `provider_tools_unsupported` errors and timeout/cancel/unknown/other
   provider errors never trigger a second request.
+
+## Public website (December 2026)
+
+A static site in `apps/site` explains the app, publishes nine guides, and has the pages that Google
+AdSense asks for ([ADR-0013](adr/0013-public-website-and-ads.md)).
+
+- Done: start page, guides, privacy policy, terms, contact, `ads.txt` and account tag from one
+  configuration file, checks that keep ads on guide articles, and a launch command that fails while
+  owner details are missing.
+- Open: domain, operator name, contact email, hosting, AdSense account, the owner's review of the
+  texts, and publication. Google decides about the AdSense application.

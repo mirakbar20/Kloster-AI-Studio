@@ -1,0 +1,62 @@
+# Kloster website
+
+The public pages for Kloster AI Studio: a start page, guides, and the pages that Google AdSense asks
+for. It is a static site, so any host for static files can serve it. The reasons behind it are in
+[ADR-0013](../../docs/adr/0013-public-website-and-ads.md).
+
+```bash
+pnpm dev:site                            # http://localhost:4321
+pnpm --filter @kloster/site test         # checks of the generated pages
+pnpm --filter @kloster/site test:e2e     # browser and accessibility checks in Edge
+pnpm --filter @kloster/site build        # writes apps/site/dist
+pnpm --filter @kloster/site launch       # the same, but fails while a value is missing
+```
+
+## Before the site goes public
+
+Fill in `site.config.json`. The build lists what is missing. Until then, every page tells search
+engines not to index it.
+
+| Value                | What to enter                                                              |
+| -------------------- | -------------------------------------------------------------------------- |
+| `url`                | Your own domain, such as `https://example.com`, without a slash at the end |
+| `operatorName`       | The person or company that runs the site. It is shown publicly             |
+| `contactEmail`       | A mailbox that somebody reads. It is shown publicly                        |
+| `hosting`            | `{ "name": "…", "privacyUrl": "https://…" }` of the hosting company        |
+| `adsensePublisherId` | The ID from your AdSense account, such as `pub-0000000000000000`           |
+| `installerUrl`       | Leave it `null` until a signed installer is published                      |
+
+Then read the privacy policy, the terms, and all guides yourself. They promise things in your name,
+for example an answer to a data request within one month and the deletion of messages after twelve
+months. If a promise is not right for you, change the text. When you change the policy or the terms,
+also change `privacyUpdated` or `termsUpdated`. This text is not legal advice.
+
+## Hosting
+
+- Build command: `pnpm --filter @kloster/site launch`
+- Output folder: `apps/site/dist`
+- Node.js 24
+
+The site needs its own domain, because AdSense looks for `ads.txt` at the root of the domain. Check
+that the host's plan allows commercial use, since ads count as commercial use on some free plans.
+`public/_headers` works on Cloudflare Pages and Netlify. Other hosts need the same headers in their
+own settings.
+
+## AdSense, step by step
+
+1. Create an AdSense account and copy the publisher ID into `site.config.json`.
+2. Publish the site and open `/privacy/`, `/contact/`, and `/ads.txt` on your domain.
+3. In AdSense, add the site and confirm it with the meta tag or `ads.txt`. Both are already there.
+4. Under **Privacy & messaging**, publish the message for European regulations and the one for US
+   states. Without the European message, visitors there do not see personalized ads.
+5. Ask for the review. It usually takes a few days and can take several weeks.
+6. After approval, switch on Auto ads. The ad code is only on the guide articles, so no other page
+   can show an ad. Do not click on your own ads.
+
+The desktop app must stay without AdSense code. Google does not allow it in desktop software.
+
+## Keep it true
+
+The guides describe version 0.1.0. When the app changes, update the text and the date in
+`src/guides.ts`. `src/site.test.ts` checks links, titles, the required statements in the privacy
+policy, and that ads stay on guide pages.

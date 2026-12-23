@@ -9,12 +9,14 @@
   },
   "scripts": {
     "dev": "pnpm --filter @kloster/desktop dev",
+    "dev:site": "pnpm --filter @kloster/site dev",
     "tauri": "pnpm --filter @kloster/desktop tauri",
-    "build": "pnpm --filter @kloster/desktop build",
-    "test": "pnpm --filter @kloster/desktop test",
+    "build": "pnpm --filter @kloster/desktop --filter @kloster/site build",
+    "test": "pnpm --filter @kloster/desktop --filter @kloster/site test",
     "test:e2e": "pnpm --filter @kloster/desktop test:e2e",
-    "lint": "pnpm --filter @kloster/desktop lint",
-    "typecheck": "pnpm --filter @kloster/desktop typecheck",
+    "test:e2e:site": "pnpm --filter @kloster/site test:e2e",
+    "lint": "pnpm --filter @kloster/desktop --filter @kloster/site lint",
+    "typecheck": "pnpm --filter @kloster/desktop --filter @kloster/site typecheck",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

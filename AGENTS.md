@@ -48,6 +48,7 @@ Run from the repository root:
 pnpm install
 pnpm dev                          # Vite preview (browser)
 pnpm tauri dev                    # native Tauri shell (Desktop C++ workload required)
+pnpm dev:site                     # public website (apps/site)
 pnpm check                        # lint + typecheck + tests
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml   # Rust host tests
 pnpm --filter @kloster/desktop build
@@ -83,6 +84,9 @@ pnpm --filter @kloster/desktop tauri info
   or a new sidecar without an ADR.
 - `packages/ai-protocol/` — provider/model/request/event types shared by UI and future agent code.
   Do not hardcode model availability or invent capabilities; catalogs are provider-reported.
+- `apps/site/` — static public website with guides, legal pages, and optional AdSense on guide
+  articles (ADR-0013). Ads, analytics, and tracking never go into the desktop app. When modes, limits,
+  storage, or network behavior change, update the guides and the privacy policy there too.
 - Future agent engine — provider-independent, UI-independent, with step/time/tool/context budgets,
   cancellation, approvals, and persisted run state.
 

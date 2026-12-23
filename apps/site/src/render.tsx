@@ -1,0 +1,142 @@
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Layout } from "./components/layout";
+import { notFoundPage, pages, type Page } from "./pages";
+import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
+
+export { missingBeforeLaunch } from "./site";
+
+interface Assets {
+  script: string;
+  styles: string[];
+}
+
+interface OutputFile {
+  path: string;
+  content: string;
+}
+
+function Document({
+  site,
+  page,
+  assets,
+  children,
+}: {
+  site: SiteConfig;
+  page: Page;
+  assets: Assets;
+  children: ReactNode;
+}) {
+  const indexed = page !== notFoundPage && missingBeforeLaunch(site).length === 0;
+  const address = site.url ? new URL(page.path, site.url).href : null;
+  const publisher = site.adsensePublisherId ? `ca-${site.adsensePublisherId}` : null;
+
+  return (
+    <html lang="en" className="dark">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{page.title}</title>
+        <meta name="description" content={page.description} />
+        {indexed ? null : <meta name="robots" content="noindex" />}
+        {address ? <link rel="canonical" href={address} /> : null}
+        <link rel="icon" type="image/svg+xml" href="/kloster-mark.svg" />
+        <meta name="theme-color" content="#090b10" />
+        <meta property="og:type" content={page.article ? "article" : "website"} />
+        <meta property="og:site_name" content="Kloster AI Studio" />
+        <meta property="og:title" content={page.title} />
+        <meta property="og:description" content={page.description} />
+        {address ? <meta property="og:url" content={address} /> : null}
+        {site.url ? (
+          <>
+            <meta property="og:image" content={new URL("/images/share.png", site.url).href} />
+            <meta name="twitter:card" content="summary_large_image" />
+          </>
+        ) : null}
+        {publisher ? <meta name="google-adsense-account" content={publisher} /> : null}
+        {assets.styles.map((href) => (
+          <link key={href} rel="stylesheet" href={href} />
+        ))}
+        <script type="module" src={assets.script} />
+        {publisher && page.ads ? (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisher}`}
+            crossOrigin="anonymous"
+          />
+        ) : null}
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
+
+function renderPage(page: Page, assets: Assets, site: SiteConfig): string {
+  return `<!doctype html>${renderToStaticMarkup(
+    <Document site={site} page={page} assets={assets}>
+      <Layout site={site} path={page.path}>
+        {page.render(site)}
+      </Layout>
+    </Document>,
+  )}`;
+}
+
+function sitemap(site: SiteConfig, origin: string): string {
+  const urls = pages.map(({ path, updated }) => {
+    const lastModified = updated?.(site);
+    return `<url><loc>${new URL(path, origin).href}</loc>${
+      lastModified ? `<lastmod>${lastModified}</lastmod>` : ""
+    }</url>`;
+  });
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>\n`;
+}
+
+export function renderSite(assets: Assets, site: SiteConfig = siteConfig): OutputFile[] {
+  const files = pages.map((page) => ({
+    path: `${page.path.slice(1)}index.html`,
+    content: renderPage(page, assets, site),
+  }));
+
+  files.push({ path: "404.html", content: renderPage(notFoundPage, assets, site) });
+  files.push({
+    path: "robots.txt",
+    content: `User-agent: *\nAllow: /\n${site.url ? `\nSitemap: ${site.url}/sitemap.xml\n` : ""}`,
+  });
+
+  if (site.url) {
+    files.push({ path: "sitemap.xml", content: sitemap(site, site.url) });
+  }
+
+  if (site.adsensePublisherId) {
+    files.push({
+      path: "ads.txt",
+      content: `google.com, ${site.adsensePublisherId}, DIRECT, f08c47fec0942fa0\n`,
+    });
+  }
+
+  return files;
+}
+
+const CONTENT_TYPES: Record<string, string> = {
+  html: "text/html; charset=utf-8",
+  txt: "text/plain; charset=utf-8",
+  xml: "application/xml; charset=utf-8",
+};
+
+/** One file of the site for the development server. */
+export function renderPath(pathname: string, assets: Assets) {
+  const files = renderSite(assets);
+  const path = pathname.slice(1);
+  const file =
+    files.find(
+      (candidate) => candidate.path === (/(^|\/)$/.test(path) ? `${path}index.html` : path),
+    ) ?? null;
+  const shown = file ?? files.find((candidate) => candidate.path === "404.html")!;
+
+  return {
+    found: file !== null,
+    content: shown.content,
+    contentType: CONTENT_TYPES[shown.path.split(".").at(-1) ?? "html"],
+  };
+}

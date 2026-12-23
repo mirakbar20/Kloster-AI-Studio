@@ -19,8 +19,8 @@ Goals:
 - Persistent project, chat, and agent history backed by SQLite.
 - Cross-platform Tauri packaging for Windows, macOS, and Linux.
 
-Non-goals for 0.1: VS Code replacement, extensions, multi-agent orchestration, cloud sync, ads,
-payments, or managed cloud models.
+Non-goals for 0.1: VS Code replacement, extensions, multi-agent orchestration, cloud sync, ads in
+the app (the separate website may show them, ADR-0013), payments, or managed cloud models.
 
 ## System at a glance
 
@@ -737,6 +737,9 @@ src-tauri/src/           Dialog grants, path validation, messages, search, SQLit
 src-tauri/                Tauri host, window config, CSP, capability allowlist
 ```
 
+The public website in `apps/site` is a separate static build. It shares only the color tokens and the
+Tailwind theme with the desktop app and has no connection to it (ADR-0013).
+
 Deliberately absent: the managed FastAPI backend and cloud sync; the desktop app remains standalone and
 local-first.
 
@@ -790,3 +793,5 @@ local-first.
 - [ADR-0011](adr/0011-read-only-git-inspection.md) — fixed read-only Git status and diff panel.
 - [ADR-0012](adr/0012-security-hardening-after-audit.md) — native approval dialogs, hardened Git
   inspection, endpoint and transport rules, and the remaining known gaps.
+- [ADR-0013](adr/0013-public-website-and-ads.md) — static public website, ads only on guide articles,
+  and an app without ads.

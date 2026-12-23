@@ -1,0 +1,45 @@
+Kloster AI Studio runs on your computer and stores its data there. Some data has to leave, because the model runs somewhere else. This page lists both sides, so that you can decide which projects to use it for.
+
+## What stays on your computer
+
+- **Your project files.** The app reads them from the folder you chose. It does not upload or copy the project.
+- **Chats, runs, and command output.** They are kept in one database file, `kloster.db`, in your user profile.
+- **Your provider keys.** They are in the credential store of your operating system.
+- **Your settings,** such as the size of the sidebar.
+
+There is no Kloster account. Version 0.1.0 sends no usage statistics and no crash reports, and it does not look for updates.
+
+## What goes to your provider
+
+When you send a message, the app sends this to the provider you chose:
+
+- in Ask mode, your message, the earlier messages of the chat, and copies of the files that you attached
+- in Edit and Agent mode, your message, the names of the files that you attached, the project's name, a list of its top-level files, and every part of a file that the model asked to read
+- the results of your decisions: which changes were applied, and the output of commands that you ran
+
+The app opens a connection only to the address in your provider settings. What happens to the data after that is up to the provider. Read its terms for two things: how long prompts are stored, and whether they are used for training. The rules for API use are often different from the rules for the chat website of the same company.
+
+## What is held back
+
+Files that usually hold secrets are not shown to the model and cannot be attached. Known token formats are removed from command output. Both are safety nets with holes. [Keep passwords and keys out of AI prompts](/guides/keep-secrets-out-of-prompts/) explains what they miss.
+
+## Where the database is
+
+| System  | Folder                                            |
+| ------- | ------------------------------------------------- |
+| Windows | `%APPDATA%\ai.kloster.studio`                     |
+| macOS   | `~/Library/Application Support/ai.kloster.studio` |
+| Linux   | `~/.local/share/ai.kloster.studio`                |
+
+**The database is not encrypted.** Anyone who can read your user profile can read your chats. On macOS and Linux only your own user account may open the file. Disk encryption, such as BitLocker or FileVault, protects it when a laptop is lost. We recommend that you switch it on.
+
+## Delete your data
+
+- To delete one chat, open it and choose the bin next to its title.
+- To delete everything, close the app and delete the folder above. Then remove the entries that start with `ai.kloster.studio` from your system's credential store.
+
+Deleting local data does not delete what a provider has stored. Use the provider's own tools for that.
+
+## Before you use it for work
+
+Ask who owns the code and whether you may send parts of it to the provider that you want to use. Many companies have a list of allowed providers. If yours allows none, a model on your own computer is an option: with a local server, prompts do not leave the machine.

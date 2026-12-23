@@ -1,0 +1,131 @@
+@import "../../desktop/src/styles/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-padding-top: 1.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: hsl(var(--info) / 0.3);
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring) / 0.7);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .prose {
+    @apply max-w-[42rem] text-[1.0625rem] leading-[1.75] text-ink-muted;
+  }
+
+  .prose > * + * {
+    margin-top: 1.25rem;
+  }
+
+  .prose h2 {
+    @apply text-balance text-2xl font-semibold leading-snug tracking-tight text-foreground;
+    margin-top: 3rem;
+  }
+
+  .prose h3 {
+    @apply text-lg font-semibold text-foreground;
+    margin-top: 2rem;
+  }
+
+  .prose h2 + *,
+  .prose h3 + * {
+    margin-top: 0.875rem;
+  }
+
+  .prose strong,
+  .prose th {
+    @apply font-semibold text-foreground;
+  }
+
+  .prose a {
+    @apply text-foreground underline underline-offset-4;
+    text-decoration-color: hsl(var(--subtle-foreground));
+  }
+
+  .prose a:hover {
+    text-decoration-color: currentcolor;
+  }
+
+  .prose ul,
+  .prose ol {
+    @apply space-y-2 pl-6;
+  }
+
+  .prose ul {
+    list-style: disc;
+  }
+
+  .prose ol {
+    list-style: decimal;
+  }
+
+  .prose li::marker {
+    color: hsl(var(--subtle-foreground));
+  }
+
+  .prose blockquote {
+    @apply rounded-lg bg-surface-raised px-5 py-4 text-foreground;
+  }
+
+  .prose code {
+    @apply rounded bg-elevated px-1.5 py-0.5 font-mono text-[0.875em] text-foreground;
+    overflow-wrap: anywhere;
+  }
+
+  .prose td code {
+    @apply px-1 text-[0.8em];
+  }
+
+  .prose pre {
+    @apply scrollbar-thin overflow-x-auto rounded-lg border border-line bg-surface px-5 py-4 text-sm leading-6;
+  }
+
+  .prose pre code {
+    @apply bg-transparent p-0;
+    overflow-wrap: normal;
+  }
+
+  .prose table {
+    @apply w-full border-collapse text-left text-base;
+  }
+
+  .prose th,
+  .prose td {
+    @apply border-b border-line-strong py-3 pr-4 align-top;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border-strong)) transparent;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

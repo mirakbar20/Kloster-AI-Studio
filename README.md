@@ -40,6 +40,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Git: read-only branch/status/diff panel plus approved terminal commands         | Implemented; live-validated on Windows                           |
 | Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
 | Windows NSIS installer                                                          | Built; install/launch/uninstall smoke-tested; unsigned           |
+| Public website (`apps/site`): start page, guides, privacy policy, ad settings    | Built and tested; not published, owner details missing           |
 | Managed FastAPI backend                                                         | Not yet — later backend milestone (desktop stays standalone)     |
 
 ### Verified toolchain
@@ -74,6 +75,7 @@ prerequisites for your OS.
 pnpm install
 pnpm dev            # browser preview at http://localhost:1420
 pnpm tauri dev      # native desktop shell (requires MSVC C++ build tools)
+pnpm dev:site       # public website at http://localhost:4321
 pnpm check          # lint + typecheck + unit tests
 pnpm build          # typecheck + production frontend bundle
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
@@ -112,6 +114,7 @@ apps/desktop/                 Tauri + React desktop application
     types/                    Shared workspace types
   src-tauri/ai/               BYOK vault, model catalog, HTTP/SSE provider transport
   src-tauri/                  Rust host, SQLite, window config, capabilities
+apps/site/                    Public website: static pages, guides, privacy policy
 docs/                         Architecture, ADRs, roadmap, UI captures
 packages/ai-protocol/         Shared TypeScript AI request/event/capability contracts
 ```
@@ -131,6 +134,9 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 - `pnpm --filter @kloster/desktop test:e2e` — 41 Playwright tests against installed Edge: desktop
   navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
   including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
+- `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, titles, required
+  privacy statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every
+  page.
 - `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 332 active Rust tests (plus 1
   ignored credential-vault test): migrations (including v1→v9 upgrades), canonical path grants,
   traversal/symlink rejection, command cwd escape and approval-state checks, durable file/command
