@@ -91,7 +91,7 @@ If something is wrong after publishing, do not replace the files. Fix it and pub
 
 Pictures of each window are attached to the run for 14 days.
 
-GitHub has few Macs with Apple silicon. If it finds none within 15 minutes, the job ends as "cancelled".
+GitHub has few free Macs. If it finds none within 15 minutes, the job ends as "cancelled".
 Open the run then and choose "Re-run failed jobs".
 
 It does not check Windows 10 and 11 themselves (the machines are Windows Server), SmartScreen, or how

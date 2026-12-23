@@ -1,0 +1,87 @@
+# Lets an old version of the app update itself on one system. installers.yml runs it for each of them.
+name: Update test
+
+on:
+  workflow_call:
+    inputs:
+      target: { required: true, type: string }
+      bundles: { required: true, type: string }
+      run-on: { required: true, type: string }
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    name: Try
+    runs-on: ${{ inputs.run-on }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev xdg-utils file \
+            xvfb xdotool imagemagick dbus-x11 at-spi2-core python3-gi gir1.2-atspi-2.0
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Build this version and a next one, with a key made for this run
+        id: versions
+        env:
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: only-for-this-run
+        run: |
+          key="$PWD/update-test.key"
+          pnpm --filter @kloster/desktop tauri signer generate --ci --write-keys "$key" \
+            --password "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" > /dev/null
+          node scripts/release/update-test/prepare.mjs "$key.pub" update-test >> "$GITHUB_OUTPUT"
+          bundle=apps/desktop/src-tauri/target/debug/bundle
+
+          for version in old new; do
+            if [ "$version" = new ]; then
+              TAURI_SIGNING_PRIVATE_KEY=$(cat "$key")
+              export TAURI_SIGNING_PRIVATE_KEY
+            fi
+            rm -rf "$bundle"
+            pnpm --filter @kloster/desktop tauri build --ci --debug --bundles ${{ inputs.bundles }} \
+              --config "$PWD/update-test/$version.json" -- --locked
+            node scripts/release/cli.mjs collect --target ${{ inputs.target }} --bundle "$bundle" \
+              --out "$version"
+          done
+      - name: Update (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/release/update-test/windows.ps1 -Old old -New new -Version ${{ steps.versions.outputs.new }} -Pictures pictures
+      - name: Update (macOS)
+        if: runner.os == 'macOS'
+        run: ./scripts/release/update-test/macos.sh old new ${{ steps.versions.outputs.new }} pictures
+      - name: Update (Linux)
+        if: runner.os == 'Linux'
+        run: ./scripts/release/update-test/linux.sh old new ${{ steps.versions.outputs.new }} pictures
+      - name: TEMPORARY pictures in the log
+        if: always()
+        shell: bash
+        run: |
+          for file in pictures/*.png; do
+            small="$RUNNER_TEMP/$(basename "$file" .png).jpg"
+            case "$RUNNER_OS" in
+              macOS) sips -Z 1100 -s format jpeg -s formatOptions 60 "$file" --out "$small" >/dev/null ;;
+              Windows) magick "$file" -resize 1100x -quality 60 "$small" || cp "$file" "$small" ;;
+              *) convert "$file" -resize 1100x -quality 60 "$small" ;;
+            esac
+            echo "PICTURE $(basename "$small") $(base64 < "$small" | tr -d '\r\n')"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-update-${{ inputs.target }}
+          path: pictures/
+          retention-days: 14
