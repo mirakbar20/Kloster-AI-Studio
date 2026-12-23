@@ -22,8 +22,10 @@ computer that has Kloster.
   no version, so that a link to the newest installer never changes. `SHA256SUMS` is part of it.
 - A build for a branch never sees a signing secret. Releases use them when they are set up, and are
   built without them, with a warning, when they are not.
-- The Windows installer speaks English, Russian, and Uzbek. NSIS has Uzbek texts; the ones that Tauri
-  adds are in `apps/desktop/src-tauri/installer/Uzbek.nsh`.
+- The Windows installer speaks English, Russian, and Uzbek. `apps/desktop/src-tauri/installer/Uzbek.nsh`
+  holds the Uzbek texts that Tauri needs, and replaces the ones of NSIS that people see, because those
+  have broken letters and Russian words. makensis warns that these texts are set twice; that is
+  expected.
 
 **Updates**
 

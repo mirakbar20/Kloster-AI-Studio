@@ -95,6 +95,10 @@ The interface speaks English, Russian, and Uzbek. It starts in the language of t
 **Settings → Language** changes it. See
 [ADR-0015](docs/adr/0015-interface-languages-and-first-start.md).
 
+A copy from our installer asks GitHub for a new version when it opens and every 12 hours, and installs
+it only after a click. **Settings → Updates** turns this off. Copies built from source never ask. See
+[ADR-0016](docs/adr/0016-installers-and-updates.md).
+
 To chat: open a project, create or select a chat, choose a connected model, keep **Ask** mode active,
 and send. Responses stream into the thread and are persisted locally; **Stop the answer** cancels,
 failed or stopped answers offer **Try again**, and an answer that reached its length limit offers
@@ -137,20 +141,20 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Testing and verification
 
-- `pnpm --filter @kloster/desktop test` — 51 Vitest files, 536 tests: UI store behavior and
+- `pnpm --filter @kloster/desktop test` — 53 Vitest files, 546 tests: UI store behavior and
   persistence, texts in all three languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
   shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows
   including lease heartbeat, cancellation, recovery, snapshot refresh, critical-state compaction,
   uncertain IPC reconciliation, terminal-run polling/detail merge, command cancellation semantics,
   chat streaming and message persistence, provider settings, and desktop command payloads.
-- `pnpm --filter @kloster/desktop test:e2e` — 52 Playwright tests against installed Edge: first start,
-  language change, work without the internet, desktop navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
+- `pnpm --filter @kloster/desktop test:e2e` — 54 Playwright tests against installed Edge: first start,
+  language change, a new version of the app, work without the internet, desktop navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
   including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
 - `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, titles, required
   privacy statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every
   page.
-- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 401 active Rust tests (plus 1
+- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 408 active Rust tests (plus 1
   ignored credential-vault test): migrations (including v1→v11 upgrades), canonical path grants,
   traversal/symlink rejection, command cwd escape and approval-state checks, durable file/command
   lifecycles, read-only observation tools, deterministic E1/E6/E7 and context-envelope/snapshot/
@@ -273,6 +277,7 @@ Detailed acceptance criteria and next tasks: [docs/roadmap.md](docs/roadmap.md).
 
 - [Architecture](docs/architecture.md)
 - [Roadmap](docs/roadmap.md)
+- [How to release a version](docs/releases/how-to-release.md)
 - [0.1.0 release notes](docs/releases/0.1.0.md)
 - [Agent conventions](AGENTS.md)
 - [ADR index](docs/adr/)

@@ -166,6 +166,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/release/smoke/windows.ps1 -Packages packages -Pictures pictures
+      - name: Install and remove through the windows of the installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/release/smoke/windows-wizard.ps1 -Packages packages -Pictures pictures
       - name: Install, start, install again, and remove (macOS)
         if: runner.os == 'macOS'
         run: ./scripts/release/smoke/macos.sh packages pictures
