@@ -67,8 +67,8 @@ jobs:
             echo "::warning::No update key is set up. Copies of this release will not update themselves."
           fi
 
-          pnpm --filter @kloster/desktop tauri build --ci --target ${{ inputs.triple }} \
-            --bundles ${{ inputs.bundles }} --config "$options" -- --locked
+          ./scripts/release/build.sh --target ${{ inputs.triple }} --bundles ${{ inputs.bundles }} \
+            --config "$options"
       - name: Collect the packages
         run: |
           node scripts/release/cli.mjs collect --target ${{ inputs.target }} --out packages \

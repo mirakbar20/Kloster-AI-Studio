@@ -51,8 +51,8 @@ jobs:
               export TAURI_SIGNING_PRIVATE_KEY
             fi
             rm -rf "$bundle"
-            pnpm --filter @kloster/desktop tauri build --ci --debug --bundles ${{ inputs.bundles }} \
-              --config "$PWD/update-test/$version.json" -- --locked
+            ./scripts/release/build.sh --debug --bundles ${{ inputs.bundles }} \
+              --config "$PWD/update-test/$version.json"
             node scripts/release/cli.mjs collect --target ${{ inputs.target }} --bundle "$bundle" \
               --out "$version"
           done
