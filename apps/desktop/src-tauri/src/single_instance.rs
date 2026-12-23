@@ -7,7 +7,10 @@ const LOCK_FILE_NAME: &str = "kloster-ai-studio.instance.lock";
 const LOCK_PATH_ENV: &str = "KLOSTER_INSTANCE_LOCK_PATH";
 #[cfg(windows)]
 const WINDOW_TITLE: &str = "Kloster AI Studio";
-const ALREADY_RUNNING_MESSAGE: &str = "Kloster AI Studio is already running. Close the existing window before starting another instance.";
+// The chosen language is not known yet at this point, so the message has all three.
+const ALREADY_RUNNING_MESSAGE: &str = "Kloster allaqachon ochiq. Uning oynasiga oʻting.\n\n\
+Kloster уже открыт. Перейдите в его окно.\n\n\
+Kloster is already open. Go to its window.";
 
 pub(crate) struct InstanceLock {
     _file: File,

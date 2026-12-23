@@ -1,4 +1,5 @@
 import {
+  Download,
   FolderClosed,
   Home,
   KeyRound,
@@ -14,6 +15,7 @@ import { SidebarTasks } from "@/components/layout/sidebar-tasks";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAiProviders } from "@/hooks/use-ai";
 import { useActiveProject } from "@/hooks/use-projects";
+import { useAvailableUpdate } from "@/hooks/use-updates";
 import { useT, type Messages } from "@/i18n";
 import { cn, shortcutLabel } from "@/lib/utils";
 import { isDesktopRuntime } from "@/services/tauri";
@@ -59,6 +61,8 @@ export function Sidebar() {
   const startNewTask = useUIStore((state) => state.startNewTask);
   const { project } = useActiveProject();
   const modelStatus = useModelStatus(t);
+  const update = useAvailableUpdate();
+  const openUpdateSettings = useUIStore((state) => state.openUpdateSettings);
   const collapseLabel = collapsed ? t.shell.expandSidebar : t.shell.collapseSidebar;
 
   return (
@@ -179,6 +183,14 @@ export function Sidebar() {
       </div>
 
       <div className="mt-auto shrink-0 space-y-0.5 px-3 pb-3 pt-4">
+        {update.data ? (
+          <SidebarRow
+            icon={Download}
+            label={t.updates.sidebar(update.data.version)}
+            collapsed={collapsed}
+            onClick={openUpdateSettings}
+          />
+        ) : null}
         <SidebarRow
           icon={KeyRound}
           label={modelStatus.label}

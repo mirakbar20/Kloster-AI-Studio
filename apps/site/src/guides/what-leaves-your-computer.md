@@ -7,7 +7,7 @@ Kloster AI Studio runs on your computer and stores its data there. Some data has
 - **Your provider keys.** They are in the credential store of your operating system.
 - **Your settings,** such as the language of the app.
 
-There is no Kloster account. Version 0.1.0 sends no usage statistics and no crash reports, and it does not look for updates.
+There is no Kloster account. The app sends no usage statistics and no crash reports.
 
 ## What goes to your provider
 
@@ -18,7 +18,13 @@ When you send a message, the app sends this to the provider you chose:
 - the results of your decisions: which changes were applied, and the output of commands that you ran
 - in Edit and Agent mode, notes that the model made for itself in earlier rounds of the same run. Most providers send them in a form that only they can read, and they expect them back. The app keeps them in its database until the run ends and then deletes them.
 
-The app opens a connection only to the address in your provider settings. What happens to the data after that is up to the provider. Read its terms for two things: how long prompts are stored, and whether they are used for training. The rules for API use are often different from the rules for the chat website of the same company.
+This data goes only to the address in your provider settings. What happens to it after that is up to the provider. Read its terms for two things: how long prompts are stored, and whether they are used for training. The rules for API use are often different from the rules for the chat website of the same company.
+
+## What GitHub sees
+
+An app from our installer asks GitHub whether there is a new version: when it opens, and every 12 hours. The request does not contain your version, your system, or anything about you. Like any web server, GitHub sees your IP address. If you press "Update and restart", the app downloads the new version from GitHub. It installs nothing on its own.
+
+You can turn the search off in Settings, under Updates. A copy that you built from the source code never searches.
 
 ## What is held back
 

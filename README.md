@@ -200,8 +200,8 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Known limitations
 
-- The Russian and Uzbek texts were not yet reviewed by a native speaker. The message that Kloster is
-  already running and the Windows installer are in English only.
+- The Russian and Uzbek texts, also those of the Windows installer, were not yet reviewed by a native
+  speaker.
 - Ask chat, Edit mode, and Agent mode are available. Edit/Agent changes are staged and require an
   explicit diff approval before they touch disk.
 - Attachments are text files from a granted project only, capped at 4 files / 32 KiB each. External

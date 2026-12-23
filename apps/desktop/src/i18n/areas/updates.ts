@@ -1,0 +1,70 @@
+import { translations } from "@/i18n/translate";
+
+export const updates = translations({
+  en: {
+    title: "Updates",
+    detail:
+      "Kloster asks GitHub whether there is a new version. Your code, tasks and keys are not sent.",
+    look: "Look for new versions",
+    lookDetail: "When Kloster opens and twice a day. It installs nothing without you.",
+    off: "This copy cannot look for new versions. When one comes out, install it over this one.",
+    checking: "Looking for a new version…",
+    newest: "You have the newest version.",
+    current: (version: string) => `You have version ${version}.`,
+    notChecked: "Not checked yet.",
+    checkNow: "Check now",
+    available: (version: string) => `Version ${version} is out`,
+    whatsNew: "What is new",
+    installDetail: "Kloster closes and opens again. Your tasks and settings stay.",
+    install: "Update and restart",
+    downloading: (percent: number | null) =>
+      percent === null ? "Downloading…" : `Downloading… ${percent}%`,
+    installing: "Installing…",
+    byHand: "Download the .deb file at this address and install it over this version:",
+    sidebar: (version: string) => `Update to ${version}`,
+  },
+  ru: {
+    title: "Обновления",
+    detail:
+      "Kloster спрашивает у GitHub, есть ли новая версия. Ваш код, задачи и ключи не отправляются.",
+    look: "Искать новые версии",
+    lookDetail: "При запуске и два раза в день. Без вас ничего не устанавливается.",
+    off: "Эта копия не умеет искать новые версии. Когда новая выйдет, установите её поверх этой.",
+    checking: "Ищем новую версию…",
+    newest: "У вас последняя версия.",
+    current: (version: string) => `У вас версия ${version}.`,
+    notChecked: "Ещё не проверяли.",
+    checkNow: "Проверить",
+    available: (version: string) => `Вышла версия ${version}`,
+    whatsNew: "Что нового",
+    installDetail: "Kloster закроется и откроется снова. Задачи и настройки останутся.",
+    install: "Обновить и перезапустить",
+    downloading: (percent: number | null) =>
+      percent === null ? "Скачиваем…" : `Скачиваем… ${percent}%`,
+    installing: "Устанавливаем…",
+    byHand: "Скачайте файл .deb по этому адресу и установите его поверх этой версии:",
+    sidebar: (version: string) => `Обновить до ${version}`,
+  },
+  uz: {
+    title: "Yangilanishlar",
+    detail:
+      "Kloster yangi versiya bor-yoʻqligini GitHubdan soʻraydi. Kodingiz, vazifalaringiz va kalitlaringiz yuborilmaydi.",
+    look: "Yangi versiyalarni qidirish",
+    lookDetail: "Dastur ochilganda va kuniga ikki marta. Sizsiz hech narsa oʻrnatilmaydi.",
+    off: "Bu nusxa yangi versiyalarni qidira olmaydi. Yangisi chiqsa, uni shuning ustiga oʻrnating.",
+    checking: "Yangi versiya qidirilmoqda…",
+    newest: "Sizda eng yangi versiya.",
+    current: (version: string) => `Sizda ${version} versiyasi.`,
+    notChecked: "Hali tekshirilmagan.",
+    checkNow: "Tekshirish",
+    available: (version: string) => `${version} versiyasi chiqdi`,
+    whatsNew: "Nima yangi",
+    installDetail: "Kloster yopilib, qayta ochiladi. Vazifalar va sozlamalar joyida qoladi.",
+    install: "Yangilash va qayta ochish",
+    downloading: (percent: number | null) =>
+      percent === null ? "Yuklab olinmoqda…" : `Yuklab olinmoqda… ${percent}%`,
+    installing: "Oʻrnatilmoqda…",
+    byHand: "Shu manzildan .deb faylini yuklab oling va shu versiyaning ustiga oʻrnating:",
+    sidebar: (version: string) => `${version} ga yangilash`,
+  },
+});

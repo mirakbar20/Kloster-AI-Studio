@@ -37,7 +37,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15]
+        # macOS machines are scarce, so its tests run with the installers.
+        os: [ubuntu-24.04, windows-2025]
     steps:
       - uses: actions/checkout@v6
         with:

@@ -51,8 +51,8 @@ provider, orchestration. A new person had to know that a project, a key, and a m
   It still could not hide or change the command.
 - Every new text needs three versions. Tests check that all are filled in and that Uzbek stays in one
   script. Whether the words are right needs a person who speaks the language.
-- The message "Kloster is already running", which appears before the window exists, and the Windows
-  installer stay in English for now.
+- The message that Kloster is already open appears before the chosen language is known, so it is in all
+  three languages at once.
 
 ## Alternatives considered
 

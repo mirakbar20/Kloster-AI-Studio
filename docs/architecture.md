@@ -132,8 +132,19 @@ flowchart LR
   truncates and redacts provider errors, and never logs request URLs or headers.
 - Controlled process execution with argument-array invocation (no shell interpolation), timeouts,
   cancellation, output capture, and approvals arrives in Phase 7.
+- `updates.rs` asks GitHub Releases for a new version and installs it after a click. The renderer has
+  no permission for the updater plugin and cannot name an address or a file. Every package needs a
+  signature of our update key for exactly the offered version. A copy without that key never asks, and
+  a `.deb` only announces the version (ADR-0016).
 - Tauri capabilities stay minimal: `core:default` plus `dialog:allow-open`. Application commands are
   typed and validated server-side; new plugin permissions require an explicit capability change.
+
+### Release pipeline — `.github/workflows/installers.yml`, `scripts/release`
+
+Builds the installers, tries them on fresh machines, lets an old version update itself, and prepares a
+draft release for a tag. `scripts/release` holds the names of the packages, the checks of the version,
+and `latest.json`, which the app reads. [How to release](releases/how-to-release.md) is the guide for
+the owner.
 
 ### Backend — later
 
@@ -166,7 +177,7 @@ renders under the configured dev CSP, and the installed NSIS app loads Home, Pro
 with no console/page errors under the production CSP; axe reports zero WCAG 2.2 A/AA violations on
 those views. Provider keys travel only in request headers, redirects are refused, response sizes are
 capped, and provider error bodies are redacted (ADR-0012).
-macOS/Linux vault stores are wired through `keyring` but only the Windows round-trip has been verified.
+CI saves, reads, and deletes a key in the vault of Windows, macOS, and Linux (GNOME Keyring).
 
 Release hardening still requires code signing, macOS/Linux packaging validation, and OS-level command
 isolation. The Windows installer is unsigned; commands are approved but run with the user's OS

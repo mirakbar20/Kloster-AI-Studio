@@ -46,7 +46,7 @@ jobs:
         run: |
           version=$(node scripts/release/cli.mjs version ${TAG:+--tag "$TAG"})
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ -n "$TAG" ]; then test -s "docs/releases/$version.md"; fi
+          if [ -n "$TAG" ]; then test -s "docs/releases/notes/$version.md"; fi
 
   build:
     name: Build (${{ matrix.target }})
@@ -175,6 +175,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb xdotool imagemagick dbus-x11
           ./scripts/release/smoke/linux.sh packages pictures
+      - name: TEMPORARY pictures in the log
+        if: always()
+        shell: bash
+        run: |
+          for file in pictures/*.png; do
+            small="$RUNNER_TEMP/$(basename "$file" .png).jpg"
+            case "$RUNNER_OS" in
+              macOS) sips -Z 1100 -s format jpeg -s formatOptions 60 "$file" --out "$small" >/dev/null ;;
+              Windows) magick "$file" -resize 1100x -quality 60 "$small" || cp "$file" "$small" ;;
+              *) convert "$file" -resize 1100x -quality 60 "$small" ;;
+            esac
+            echo "PICTURE $(basename "$small") $(base64 < "$small" | tr -d '\r\n')"
+          done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -182,10 +195,107 @@ jobs:
           path: pictures/
           retention-days: 14
 
+  macos-tests:
+    name: Rust tests (macOS)
+    needs: version
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      TEST: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: $TEST
+      - name: Save, read, and delete a key in the password vault of the system
+        run: $TEST --lib -- --ignored os_credential_vault_round_trip
+
+  update:
+    name: Update itself (${{ matrix.target }})
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: windows-x64, os: windows-2025, bundles: nsis }
+          - { target: macos-arm64, os: macos-15, bundles: "app,dmg" }
+          - { target: linux-x64, os: ubuntu-24.04, bundles: "appimage,deb" }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev xdg-utils file \
+            xvfb xdotool imagemagick dbus-x11 at-spi2-core python3-gi gir1.2-atspi-2.0
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Build this version and a next one, with a key made for this run
+        id: versions
+        env:
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: only-for-this-run
+        run: |
+          key="$PWD/update-test.key"
+          pnpm --filter @kloster/desktop tauri signer generate --ci --write-keys "$key" \
+            --password "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" > /dev/null
+          node scripts/release/update-test/prepare.mjs "$key.pub" update-test >> "$GITHUB_OUTPUT"
+          bundle=apps/desktop/src-tauri/target/debug/bundle
+
+          for version in old new; do
+            if [ "$version" = new ]; then
+              TAURI_SIGNING_PRIVATE_KEY=$(cat "$key")
+              export TAURI_SIGNING_PRIVATE_KEY
+            fi
+            rm -rf "$bundle"
+            pnpm --filter @kloster/desktop tauri build --ci --debug --bundles ${{ matrix.bundles }} \
+              --config "$PWD/update-test/$version.json" -- --locked
+            node scripts/release/cli.mjs collect --target ${{ matrix.target }} --bundle "$bundle" \
+              --out "$version"
+          done
+      - name: Update (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/release/update-test/windows.ps1 -Old old -New new -Version ${{ steps.versions.outputs.new }} -Pictures pictures
+      - name: Update (macOS)
+        if: runner.os == 'macOS'
+        run: ./scripts/release/update-test/macos.sh old new ${{ steps.versions.outputs.new }} pictures
+      - name: Update (Linux)
+        if: runner.os == 'Linux'
+        run: ./scripts/release/update-test/linux.sh old new ${{ steps.versions.outputs.new }} pictures
+      - name: TEMPORARY pictures in the log
+        if: always()
+        shell: bash
+        run: |
+          for file in pictures/*.png; do
+            small="$RUNNER_TEMP/$(basename "$file" .png).jpg"
+            case "$RUNNER_OS" in
+              macOS) sips -Z 1100 -s format jpeg -s formatOptions 60 "$file" --out "$small" >/dev/null ;;
+              Windows) magick "$file" -resize 1100x -quality 60 "$small" || cp "$file" "$small" ;;
+              *) convert "$file" -resize 1100x -quality 60 "$small" ;;
+            esac
+            echo "PICTURE $(basename "$small") $(base64 < "$small" | tr -d '\r\n')"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-update-${{ matrix.target }}
+          path: pictures/
+          retention-days: 14
+
   release:
     name: Draft release
     if: github.ref_type == 'tag'
-    needs: [version, build, try]
+    needs: [version, build, try, update, macos-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -208,7 +318,7 @@ jobs:
           TAG: ${{ github.ref_name }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          notes="docs/releases/$VERSION.md"
+          notes="docs/releases/notes/$VERSION.md"
           node scripts/release/cli.mjs finish --dir packages --repository "$GITHUB_REPOSITORY" \
             --notes "$notes" > files.txt
           cat files.txt

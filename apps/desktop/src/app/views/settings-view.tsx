@@ -1,26 +1,45 @@
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { LanguagePicker } from "@/components/settings/language-picker";
 import { ProviderSettings } from "@/components/settings/provider-settings";
+import { SettingRow } from "@/components/settings/setting-row";
+import { UpdateSettings } from "@/components/settings/update-settings";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAppInfo } from "@/hooks/use-app-info";
 import { useT } from "@/i18n";
+import { isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
 
 function SettingsSection({
   title,
   description,
+  opened = false,
   children,
 }: {
   title: string;
   description?: string;
+  /** The person came here for this section. */
+  opened?: boolean;
   children: ReactNode;
 }) {
   const headingId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (opened) {
+      heading.current?.scrollIntoView({ block: "start" });
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [opened]);
 
   return (
     <section aria-labelledby={headingId} className="border-t border-line py-8">
-      <h2 id={headingId} className="text-[0.9375rem] font-semibold leading-6 text-foreground">
+      <h2
+        ref={heading}
+        id={headingId}
+        tabIndex={opened ? -1 : undefined}
+        className="scroll-mt-8 text-[0.9375rem] font-semibold leading-6 text-foreground outline-none"
+      >
         {title}
       </h2>
       {description ? (
@@ -31,32 +50,13 @@ function SettingsSection({
   );
 }
 
-function SettingRow({
-  title,
-  detail,
-  children,
-}: {
-  title: string;
-  detail: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-6 py-3">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-foreground">{title}</p>
-        <p className="text-[0.8125rem] leading-5 text-ink-muted">{detail}</p>
-      </div>
-      {children}
-    </div>
-  );
-}
-
 export function SettingsView() {
-  const t = useT().settings;
+  const { settings: t, updates } = useT();
   const appInfo = useAppInfo();
   const reduceMotion = useUIStore((state) => state.reduceMotion);
   const setReduceMotion = useUIStore((state) => state.setReduceMotion);
   const resetUiPreferences = useUIStore((state) => state.resetUiPreferences);
+  const openedSection = useUIStore((state) => state.settingsSection);
 
   const facts = [
     [t.version, appInfo.data?.version ?? __APP_VERSION__],
@@ -112,6 +112,16 @@ export function SettingsView() {
             </SettingRow>
           </div>
         </SettingsSection>
+
+        {isDesktopRuntime() ? (
+          <SettingsSection
+            title={updates.title}
+            description={updates.detail}
+            opened={openedSection === "updates"}
+          >
+            <UpdateSettings />
+          </SettingsSection>
+        ) : null}
 
         <SettingsSection title={t.aboutTitle} description={t.early}>
           <dl className="space-y-2 text-sm leading-6">

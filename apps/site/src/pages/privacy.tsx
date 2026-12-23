@@ -187,20 +187,30 @@ export function PrivacyPage({ site }: { site: SiteConfig }) {
       <h2>The desktop app</h2>
       <p>
         Kloster AI Studio works without an account. It shows no ads and uses no advertising cookies.
-        Version 0.1.0 sends no usage statistics or crash reports to us.
+        It sends no usage statistics or crash reports to us.
       </p>
       <ul>
         <li>
           <strong>On your computer:</strong> chats, proposed changes, and command output are in a
           local database that is not encrypted. While a run is open, the database also holds the
           working notes that the provider expects back; they are deleted when the run ends. Your
-          provider keys are in the credential store of
-          your system.
+          provider keys are in the credential store of your system.
         </li>
         <li>
           <strong>To your AI provider:</strong> when you send a task, the app sends your message and
           the parts of your project that it needs directly to the provider that you connected. The
           privacy policy of that provider applies.
+        </li>
+        <li>
+          <strong>To GitHub:</strong> an app from our installer asks GitHub for the newest version
+          when it opens and every 12 hours. GitHub receives your IP address with this request, and
+          nothing about your projects, your version, or your system. You can turn this off in the
+          settings of the app. If you choose to update, the app downloads the new version from
+          GitHub. The{" "}
+          <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+            privacy statement of GitHub
+          </a>{" "}
+          applies.
         </li>
         <li>
           <strong>To us:</strong> nothing. We cannot see your projects, chats, or keys, so we also

@@ -11,6 +11,7 @@ import { projects } from "@/i18n/areas/projects";
 import { run } from "@/i18n/areas/run";
 import { settings } from "@/i18n/areas/settings";
 import { shell } from "@/i18n/areas/shell";
+import { updates } from "@/i18n/areas/updates";
 import { workflow } from "@/i18n/areas/workflow";
 import { LANGUAGES, type Language } from "@/i18n/language";
 import { useUIStore } from "@/stores/ui-store";
@@ -29,6 +30,7 @@ const AREAS = {
   run,
   settings,
   shell,
+  updates,
   workflow,
 };
 

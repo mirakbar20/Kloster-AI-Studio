@@ -22,6 +22,10 @@ export interface UIState {
   /** False until the first project and model are in place, or the person skips the setup. */
   setupDone: boolean;
   reduceMotion: boolean;
+  /** Ask at start and twice a day whether there is a new version of the app. */
+  lookForUpdates: boolean;
+  /** The part of the settings that the person asked for. It lives in memory only. */
+  settingsSection: "updates" | null;
   activeProjectId: string | null;
   activeChatId: string | null;
   selectedModel: SelectedModel | null;
@@ -30,6 +34,7 @@ export interface UIState {
 
 interface UIActions {
   setView: (view: WorkspaceView) => void;
+  openUpdateSettings: () => void;
   toggleSidebar: () => void;
   setMobileSidebarOpen: (open: boolean) => void;
   toggleRightPanel: () => void;
@@ -39,6 +44,7 @@ interface UIActions {
   setLanguage: (language: Language) => void;
   finishSetup: () => void;
   setReduceMotion: (enabled: boolean) => void;
+  setLookForUpdates: (enabled: boolean) => void;
   setActiveProjectId: (projectId: string | null) => void;
   setActiveChatId: (chatId: string | null) => void;
   startNewTask: () => void;
@@ -60,6 +66,8 @@ export const initialUIState: UIState = {
   language: detectLanguage(),
   setupDone: false,
   reduceMotion: false,
+  lookForUpdates: true,
+  settingsSection: null,
   activeProjectId: null,
   activeChatId: null,
   selectedModel: null,
@@ -70,7 +78,9 @@ export const useUIStore = create<UIStore>()(
   persist(
     (set) => ({
       ...initialUIState,
-      setView: (view) => set({ view, mobileSidebarOpen: false }),
+      setView: (view) => set({ view, settingsSection: null, mobileSidebarOpen: false }),
+      openUpdateSettings: () =>
+        set({ view: "settings", settingsSection: "updates", mobileSidebarOpen: false }),
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setMobileSidebarOpen: (mobileSidebarOpen) => set({ mobileSidebarOpen }),
       toggleRightPanel: () => set((state) => ({ rightPanelOpen: !state.rightPanelOpen })),
@@ -80,6 +90,7 @@ export const useUIStore = create<UIStore>()(
       setLanguage: (language) => set({ language }),
       finishSetup: () => set({ setupDone: true }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
+      setLookForUpdates: (lookForUpdates) => set({ lookForUpdates }),
       setActiveProjectId: (activeProjectId) =>
         set((state) => ({
           activeProjectId,
@@ -110,6 +121,7 @@ export const useUIStore = create<UIStore>()(
         language: state.language,
         setupDone: state.setupDone,
         reduceMotion: state.reduceMotion,
+        lookForUpdates: state.lookForUpdates,
         activeProjectId: state.activeProjectId,
         activeChatId: state.activeChatId,
         selectedModel: state.selectedModel,

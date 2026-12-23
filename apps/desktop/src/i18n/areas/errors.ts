@@ -78,6 +78,16 @@ export const errors = translations({
       operation_outcome_unknown: "It is not known whether the file changed. Check the file.",
       workspace_mutation_busy: "Another change is being made in this project. Wait for it to end.",
       database_locked: "Kloster's database is busy. Try again.",
+      update_check_failed: "Could not look for a new version. Check your internet and try again.",
+      update_download_failed: "The update did not download. Check your internet and try again.",
+      update_not_trusted:
+        "The downloaded file is not signed by Kloster, so it was not installed. Your version still works.",
+      update_install_failed: "The update could not be installed. Your version still works.",
+      update_busy:
+        "A model is answering or a command is running. Let it finish or stop it, then update.",
+      update_changed: "There is an even newer version. Check again before you update.",
+      update_already_running: "The update is already being installed.",
+      update_not_supported: "This copy cannot update itself.",
     },
   },
   ru: {
@@ -118,7 +128,8 @@ export const errors = translations({
       path_outside_project: "Это за пределами папки проекта.",
       project_exists: "Эта папка уже есть в ваших проектах.",
       project_not_found: "Этого проекта больше нет.",
-      project_root_unavailable: "Не удалось открыть папку проекта. Может, её переместили или удалили?",
+      project_root_unavailable:
+        "Не удалось открыть папку проекта. Может, её переместили или удалили?",
       chat_not_found: "Этой задачи больше нет.",
       approval_declined: "На вопрос системы ответили отказом. Ничего не запущено.",
       dialog_already_open: "Сначала ответьте на открытый вопрос системы.",
@@ -157,11 +168,23 @@ export const errors = translations({
       operation_outcome_unknown: "Неизвестно, изменился ли файл. Проверьте файл.",
       workspace_mutation_busy: "В этом проекте уже вносится другое изменение. Дождитесь его конца.",
       database_locked: "База данных Kloster занята. Попробуйте снова.",
+      update_check_failed:
+        "Не удалось узнать о новой версии. Проверьте интернет и попробуйте ещё раз.",
+      update_download_failed: "Обновление не скачалось. Проверьте интернет и попробуйте ещё раз.",
+      update_not_trusted:
+        "Скачанный файл не подписан Kloster, поэтому он не установлен. Ваша версия работает.",
+      update_install_failed: "Не удалось установить обновление. Ваша версия работает.",
+      update_busy:
+        "Модель отвечает или выполняется команда. Дождитесь конца или остановите, затем обновите.",
+      update_changed: "Вышла ещё более новая версия. Проверьте ещё раз перед обновлением.",
+      update_already_running: "Обновление уже устанавливается.",
+      update_not_supported: "Эта копия не умеет обновляться сама.",
     },
   },
   uz: {
     known: {
-      provider_auth_failed: "Xizmat kalitni qabul qilmadi. Kalitni tekshirib, qayta urinib koʻring.",
+      provider_auth_failed:
+        "Xizmat kalitni qabul qilmadi. Kalitni tekshirib, qayta urinib koʻring.",
       provider_rate_limited: "Xizmatga soʻrov juda koʻp boʻldi. Biroz kutib, qayta urinib koʻring.",
       provider_no_credit:
         "Bu xizmatdagi hisobingizda pul qolmagan. Hisobni toʻldirib, qayta urinib koʻring.",
@@ -239,6 +262,18 @@ export const errors = translations({
       operation_outcome_unknown: "Fayl oʻzgargan-oʻzgarmagani nomaʼlum. Faylni tekshiring.",
       workspace_mutation_busy: "Bu loyihada boshqa oʻzgarish qilinyapti. U tugashini kuting.",
       database_locked: "Klosterning bazasi band. Qayta urinib koʻring.",
+      update_check_failed:
+        "Yangi versiyani bilib boʻlmadi. Internetni tekshirib, qayta urinib koʻring.",
+      update_download_failed:
+        "Yangilanish yuklab olinmadi. Internetni tekshirib, qayta urinib koʻring.",
+      update_not_trusted:
+        "Yuklab olingan faylda Kloster imzosi yoʻq, shuning uchun u oʻrnatilmadi. Sizdagi versiya ishlayveradi.",
+      update_install_failed: "Yangilanishni oʻrnatib boʻlmadi. Sizdagi versiya ishlayveradi.",
+      update_busy:
+        "Model javob beryapti yoki buyruq ishlayapti. Tugashini kuting yoki toʻxtating, keyin yangilang.",
+      update_changed: "Yana ham yangi versiya chiqdi. Yangilashdan oldin qayta tekshiring.",
+      update_already_running: "Yangilanish allaqachon oʻrnatilmoqda.",
+      update_not_supported: "Bu nusxa oʻzini oʻzi yangilay olmaydi.",
     },
   },
 });

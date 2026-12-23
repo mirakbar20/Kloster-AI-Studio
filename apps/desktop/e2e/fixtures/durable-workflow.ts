@@ -953,6 +953,7 @@ export class DurableMockBackend {
   messages: ChatMessageRecord[];
   readonly calls: MockCall[] = [];
   dialogLanguage: string | null = null;
+  availableUpdate: { version: string; notes: string | null } | null = null;
   commandExecuteOutcome: "succeeded" | "timed_out";
   resumeSummary: string;
   verificationFingerprint: string;
@@ -1090,6 +1091,10 @@ export class DurableMockBackend {
     switch (cmd) {
       case "plugin:app|version":
         return "0.1.0";
+      case "get_update_info":
+        return { mode: "install", currentVersion: "0.1.0" };
+      case "check_for_update":
+        return this.availableUpdate;
       case "set_interface_language":
         this.dialogLanguage = args.language as string;
         return null;
