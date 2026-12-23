@@ -30,13 +30,58 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis",
+      "app",
+      "dmg",
+      "appimage",
+      "deb"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "Kloster AI Studio",
+    "category": "DeveloperTool",
+    "shortDescription": "Work on your code with the AI model you choose",
+    "longDescription": "Kloster AI Studio opens a project folder and works on it with the AI model you connect. It writes a file or runs a command only after you approve it.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": true,
+        "languages": [
+          "English",
+          "Russian",
+          "Uzbek"
+        ],
+        "customLanguageFiles": {
+          "Uzbek": "installer/Uzbek.nsh"
+        }
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "13.3",
+      "signingIdentity": "-"
+    },
+    "linux": {
+      "deb": {
+        "section": "devel",
+        "recommends": [
+          "gnome-keyring | kwalletmanager | keepassxc"
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "requireSignedVersion": true,
+      "endpoints": [
+        "https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

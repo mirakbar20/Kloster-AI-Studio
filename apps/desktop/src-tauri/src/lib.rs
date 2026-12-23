@@ -22,6 +22,7 @@ mod process;
 mod projects;
 mod single_instance;
 mod staged_changes;
+mod updates;
 mod verification;
 
 #[cfg(test)]
@@ -43,8 +44,10 @@ pub struct AppState {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let _instance_lock = match single_instance::acquire_application_lock() {
-        Ok(single_instance::InstanceLockOutcome::Acquired(lock)) => lock,
+    match single_instance::acquire_application_lock() {
+        Ok(single_instance::InstanceLockOutcome::Acquired(lock)) => {
+            single_instance::hold_application_lock(lock)
+        }
         Ok(single_instance::InstanceLockOutcome::AlreadyRunning) => {
             single_instance::report_already_running();
             return;
@@ -53,10 +56,16 @@ pub fn run() {
             single_instance::report_lock_error(&error);
             std::process::exit(1);
         }
-    };
+    }
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
+    let context = tauri::generate_context!();
+    let mut builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    if updates::has_update_key(context.config()) {
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+
+    builder
+        .manage(updates::UpdateState::default())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             let database = Arc::new(Database::open(&data_dir.join("kloster.db"))?);
@@ -162,7 +171,10 @@ pub fn run() {
             process::reject_terminal_command,
             process::list_terminal_commands,
             process::get_terminal_command,
+            updates::get_update_info,
+            updates::check_for_update,
+            updates::install_update,
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running Kloster AI Studio");
 }

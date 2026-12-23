@@ -102,6 +102,12 @@ impl AiRuntime {
         }
     }
 
+    pub fn is_streaming(&self) -> bool {
+        self.cancellations
+            .lock()
+            .is_ok_and(|cancellations| !cancellations.is_empty())
+    }
+
     pub fn cancel_stream(&self, request_id: &str) -> bool {
         let Ok(cancellations) = self.cancellations.lock() else {
             return false;

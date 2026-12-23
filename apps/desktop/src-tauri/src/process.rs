@@ -462,6 +462,10 @@ impl CommandRuntime {
         }
     }
 
+    pub fn is_running(&self) -> bool {
+        self.running.lock().is_ok_and(|running| !running.is_empty())
+    }
+
     pub fn cancel(&self, id: &str) -> bool {
         let process = {
             let Ok(running) = self.running.lock() else {

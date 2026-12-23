@@ -1,0 +1,216 @@
+# Builds the installers and tries them on clean computers. A tag vX.Y.Z also prepares a draft release,
+# which the owner publishes by hand. See docs/releases/how-to-release.md.
+name: Installers
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    # Not used for tags: a tag always builds.
+    paths:
+      - .github/workflows/installers.yml
+      - scripts/release/**
+      - apps/desktop/src-tauri/tauri.conf.json
+      - apps/desktop/src-tauri/Cargo.toml
+      - apps/desktop/src-tauri/Cargo.lock
+      - apps/desktop/src-tauri/icons/**
+      - apps/desktop/src-tauri/installer/**
+      - apps/desktop/src-tauri/src/updates.rs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installers-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node --test scripts/release/*.test.mjs
+      - id: version
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          version=$(node scripts/release/cli.mjs version ${TAG:+--tag "$TAG"})
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -n "$TAG" ]; then test -s "docs/releases/$version.md"; fi
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows-x64
+            os: windows-2025
+            triple: x86_64-pc-windows-msvc
+            bundles: nsis
+          - target: macos-arm64
+            os: macos-15
+            triple: aarch64-apple-darwin
+            bundles: app,dmg
+          - target: macos-x64
+            os: macos-15-intel
+            triple: x86_64-apple-darwin
+            bundles: app,dmg
+          # The oldest supported Ubuntu: a program built on a newer one does not start there.
+          - target: linux-x64
+            os: ubuntu-22.04
+            triple: x86_64-unknown-linux-gnu
+            bundles: appimage,deb
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev xdg-utils file
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: rustup target add ${{ matrix.triple }}
+      - name: Build
+        env:
+          # Only releases are signed. Without a secret, the build is made without that signature.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.ref_type == 'tag' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.ref_type == 'tag' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+          APPLE_CERTIFICATE: ${{ github.ref_type == 'tag' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ github.ref_type == 'tag' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ github.ref_type == 'tag' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ github.ref_type == 'tag' && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+            APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID TAURI_SIGNING_PRIVATE_KEY; do
+            [ -n "${!name}" ] || unset "$name"
+          done
+
+          options="$RUNNER_TEMP/build-options.json"
+          echo '{}' > "$options"
+          key=$(node -p 'require("./apps/desktop/src-tauri/tauri.conf.json").plugins.updater.pubkey')
+
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ] && [ -n "$key" ]; then
+            echo '{"bundle":{"createUpdaterArtifacts":true}}' > "$options"
+          elif [ -n "$key" ] && [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::error::The app expects signed updates, but the secret TAURI_SIGNING_PRIVATE_KEY is missing."
+            exit 1
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::warning::No update key is set up. Copies of this release will not update themselves."
+          fi
+
+          pnpm --filter @kloster/desktop tauri build --ci --target ${{ matrix.triple }} \
+            --bundles ${{ matrix.bundles }} --config "$options" -- --locked
+      - name: Collect the packages
+        run: |
+          node scripts/release/cli.mjs collect --target ${{ matrix.target }} --out packages \
+            --bundle apps/desktop/src-tauri/target/${{ matrix.triple }}/release/bundle
+          ls -l packages
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.target }}
+          path: packages/
+          retention-days: 14
+          if-no-files-found: error
+
+  try:
+    name: Try (${{ matrix.target }} on ${{ matrix.os }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: windows-x64, os: windows-2025 }
+          - { target: windows-x64, os: windows-2022 }
+          - { target: macos-arm64, os: macos-15 }
+          - { target: macos-x64, os: macos-15-intel }
+          - { target: linux-x64, os: ubuntu-24.04 }
+          - { target: linux-x64, os: ubuntu-26.04 }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: installers-${{ matrix.target }}
+          path: packages
+      - name: Install, start, install again, and remove (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/release/smoke/windows.ps1 -Packages packages -Pictures pictures
+      - name: Install, start, install again, and remove (macOS)
+        if: runner.os == 'macOS'
+        run: ./scripts/release/smoke/macos.sh packages pictures
+      - name: Install, start, install again, and remove (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool imagemagick dbus-x11
+          ./scripts/release/smoke/linux.sh packages pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.target }}-${{ matrix.os }}
+          path: pictures/
+          retention-days: 14
+
+  release:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: [version, build, try]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          path: packages
+          merge-multiple: true
+      - name: Prepare a draft that only the owner can publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          notes="docs/releases/$VERSION.md"
+          node scripts/release/cli.mjs finish --dir packages --repository "$GITHUB_REPOSITORY" \
+            --notes "$notes" > files.txt
+          cat files.txt
+          sed 's|^|packages/|' files.txt | xargs gh release create "$TAG" --draft --verify-tag \
+            --title "Kloster AI Studio $VERSION" --notes-file "$notes"

@@ -26,6 +26,7 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: pnpm test:release
       - run: pnpm build
       - run: pnpm audit --audit-level high
 
@@ -36,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025]
+        os: [ubuntu-24.04, windows-2025, macos-15]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -45,11 +46,23 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev gnome-keyring
       - name: Check formatting
         if: runner.os == 'Linux'
         run: cargo fmt --check --manifest-path apps/desktop/src-tauri/Cargo.toml
       - run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Save, read, and delete a key in the password vault of the system
+        shell: bash
+        env:
+          MANIFEST: apps/desktop/src-tauri/Cargo.toml
+        run: |
+          check='cargo test --locked --manifest-path "$MANIFEST" --lib -- --ignored os_credential_vault_round_trip'
+          if [ "$RUNNER_OS" = Linux ]; then
+            dbus-run-session -- bash -c \
+              "echo -n test | gnome-keyring-daemon --unlock --components=secrets >/dev/null && $check"
+          else
+            bash -c "$check"
+          fi
       - name: Check dependencies for known vulnerabilities
         if: runner.os == 'Linux'
         run: |

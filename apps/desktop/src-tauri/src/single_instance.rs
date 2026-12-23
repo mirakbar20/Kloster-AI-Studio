@@ -1,9 +1,11 @@
 use crate::error::{CommandError, CommandResult};
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 const LOCK_FILE_NAME: &str = "kloster-ai-studio.instance.lock";
 const LOCK_PATH_ENV: &str = "KLOSTER_INSTANCE_LOCK_PATH";
+#[cfg(windows)]
 const WINDOW_TITLE: &str = "Kloster AI Studio";
 const ALREADY_RUNNING_MESSAGE: &str = "Kloster AI Studio is already running. Close the existing window before starting another instance.";
 
@@ -17,6 +19,23 @@ impl InstanceLock {
     pub(crate) fn path(&self) -> &Path {
         &self.path
     }
+}
+
+static HELD_LOCK: Mutex<Option<InstanceLock>> = Mutex::new(None);
+
+/// Keeps the lock until the process ends or `release_application_lock` is called.
+pub(crate) fn hold_application_lock(lock: InstanceLock) {
+    *HELD_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(lock);
+}
+
+/// Lets the next process start. Only for a restart that is already on its way.
+pub(crate) fn release_application_lock() {
+    HELD_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .take();
 }
 
 pub(crate) enum InstanceLockOutcome {
@@ -131,7 +150,6 @@ mod tests {
     use std::ffi::OsStr;
     use std::io::{BufRead, BufReader, Write};
     use std::process::{Command, Stdio};
-    use std::sync::Mutex;
     use tempfile::tempdir;
 
     static ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -179,6 +197,21 @@ mod tests {
             InstanceLockOutcome::Acquired(lock) => lock,
             InstanceLockOutcome::AlreadyRunning => panic!("expected lock to be acquired"),
         }
+    }
+
+    #[test]
+    fn a_released_lock_lets_the_next_process_start() {
+        let (_dir, path) = temp_lock_path();
+        hold_application_lock(acquire_or_panic(&path));
+        assert!(matches!(
+            acquire_lock_at(&path),
+            Ok(InstanceLockOutcome::AlreadyRunning)
+        ));
+        release_application_lock();
+        assert!(matches!(
+            acquire_lock_at(&path),
+            Ok(InstanceLockOutcome::Acquired(_))
+        ));
     }
 
     #[test]

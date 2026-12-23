@@ -13,6 +13,7 @@
     "tauri": "pnpm --filter @kloster/desktop tauri",
     "build": "pnpm --filter @kloster/desktop --filter @kloster/site build",
     "test": "pnpm --filter @kloster/desktop --filter @kloster/site test",
+    "test:release": "node --test scripts/release/*.test.mjs",
     "test:e2e": "pnpm --filter @kloster/desktop test:e2e",
     "test:e2e:site": "pnpm --filter @kloster/site test:e2e",
     "lint": "pnpm --filter @kloster/desktop --filter @kloster/site lint",

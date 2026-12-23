@@ -129,6 +129,14 @@ impl DurableCommandRuntime {
         }
     }
 
+    pub fn is_running(&self) -> bool {
+        !self
+            .processes
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .is_empty()
+    }
+
     pub fn request_cancel(&self, command_id: &str, attempt_id: &str) -> bool {
         let process = {
             let processes = self

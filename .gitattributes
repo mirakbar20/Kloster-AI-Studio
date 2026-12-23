@@ -9,3 +9,7 @@
 *.ico binary
 *.icns binary
 *.woff2 binary
+*.mjs text eol=lf
+*.sh text eol=lf
+*.nsh text eol=lf
+*.yml text eol=lf
