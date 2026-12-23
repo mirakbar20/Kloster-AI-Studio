@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { ModeCards, ModeTabs } from "@/components/chat/mode-choice";
 import { ModelSelector } from "@/components/chat/model-selector";
 import { Button } from "@/components/ui/button";
+import { FilePath } from "@/components/ui/file-path";
 import { useAutoResizeTextarea } from "@/hooks/use-auto-resize-textarea";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
@@ -193,9 +194,7 @@ export function Composer({
                 className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-white/[0.04] py-1 pl-2.5 pr-1 text-[0.8125rem] text-ink-muted"
               >
                 <FileText className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-                <span className="truncate" title={attachment.relativePath}>
-                  {attachment.relativePath}
-                </span>
+                <FilePath path={attachment.relativePath} />
                 {attachment.truncated ? (
                   <span className="shrink-0 text-warning">{t.composer.partOfFile}</span>
                 ) : null}

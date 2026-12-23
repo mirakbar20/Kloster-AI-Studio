@@ -5,7 +5,7 @@ Kloster AI Studio runs on your computer and stores its data there. Some data has
 - **Your project files.** The app reads them from the folder you chose. It does not upload or copy the project.
 - **Chats, runs, and command output.** They are kept in one database file, `kloster.db`, in your user profile.
 - **Your provider keys.** They are in the credential store of your operating system.
-- **Your settings,** such as the size of the sidebar.
+- **Your settings,** such as the language of the app.
 
 There is no Kloster account. Version 0.1.0 sends no usage statistics and no crash reports, and it does not look for updates.
 
@@ -13,7 +13,7 @@ There is no Kloster account. Version 0.1.0 sends no usage statistics and no cras
 
 When you send a message, the app sends this to the provider you chose:
 
-- in Ask mode, your message, the earlier messages of the chat, and copies of the files that you attached
+- in Ask mode, your message, the earlier messages of the conversation, and copies of the files that you attached
 - in Edit and Agent mode, your message, the names of the files that you attached, the project's name, a list of its top-level files, and every part of a file that the model asked to read
 - the results of your decisions: which changes were applied, and the output of commands that you ran
 - in Edit and Agent mode, notes that the model made for itself in earlier rounds of the same run. Most providers send them in a form that only they can read, and they expect them back. The app keeps them in its database until the run ends and then deletes them.
@@ -36,7 +36,7 @@ Files that usually hold secrets are not shown to the model and cannot be attache
 
 ## Delete your data
 
-- To delete one chat, open it and choose the bin next to its title.
+- To delete one task with its messages, open it and choose the bin next to its title.
 - To delete everything, close the app and delete the folder above. Then remove the entries that start with `ai.kloster.studio` from your system's credential store.
 
 Deleting local data does not delete what a provider has stored. Use the provider's own tools for that.

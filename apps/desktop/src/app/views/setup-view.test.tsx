@@ -14,6 +14,11 @@ const mocks = vi.hoisted(() => ({
   saveProviderBaseUrl: vi.fn(),
   testProvider: vi.fn(),
   listProviderModels: vi.fn(),
+  setSystemDialogLanguage: vi.fn(),
+}));
+
+vi.mock("@/services/system-dialogs", () => ({
+  setSystemDialogLanguage: mocks.setSystemDialogLanguage,
 }));
 
 vi.mock("@/services/tauri", async (importOriginal) => ({
@@ -175,6 +180,7 @@ describe("first run", () => {
       screen.getByRole("heading", { name: "Подготовим Kloster к работе с вашим кодом" }),
     ).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("ru");
+    expect(mocks.setSystemDialogLanguage).toHaveBeenLastCalledWith("ru");
 
     await user.click(screen.getByRole("button", { name: "Пропустить пока" }));
     expect(screen.getByRole("complementary", { name: "Основное меню" })).toBeInTheDocument();

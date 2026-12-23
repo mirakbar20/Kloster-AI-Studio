@@ -16,6 +16,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { TopBar } from "@/components/layout/top-bar";
 import { useAppShortcuts } from "@/hooks/use-app-shortcuts";
 import { useT } from "@/i18n";
+import { setSystemDialogLanguage } from "@/services/system-dialogs";
 import { isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
 
@@ -37,6 +38,10 @@ export function AppShell() {
 
   useEffect(() => {
     document.documentElement.lang = language;
+
+    if (isDesktopRuntime()) {
+      void setSystemDialogLanguage(language);
+    }
   }, [language]);
 
   useEffect(() => {

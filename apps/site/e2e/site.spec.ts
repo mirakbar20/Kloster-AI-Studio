@@ -44,7 +44,7 @@ test("the example changes the file only after both steps", async ({ page }) => {
   await expect(disk.getByRole("status")).toContainText("Still not changed");
   await expect(added).toBeHidden();
 
-  await change.getByRole("button", { name: "Apply change" }).click();
+  await change.getByRole("button", { name: "Write to file" }).click();
   await expect(added).toBeVisible();
   await expect(change.getByRole("button", { name: "Start again" })).toBeFocused();
   await expectAccessible(page);

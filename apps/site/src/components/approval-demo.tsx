@@ -41,7 +41,7 @@ const codeBlock =
 
 /**
  * The rule of the product, made tangible: approving leaves the file on the right alone, and only
- * applying changes it. `client.ts` moves `data-step` between pending, approved, applied, rejected.
+ * writing changes it. `client.ts` moves `data-step` between pending, approved, applied, rejected.
  */
 export function ApprovalDemo() {
   return (

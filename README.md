@@ -3,7 +3,7 @@
 An AI-first desktop coding workspace. Open a local project, ask questions, propose focused edits, or
 hand a multi-step task to an agent — and review every change before it reaches disk.
 
-![Kloster AI Studio running as a native Tauri window](docs/assets/ui/08-native-window.png)
+![A task that waits for a decision: the conversation on the left, the proposed change on the right](docs/assets/ui/14-chat-approval.png)
 
 > **Status: Phases 0–7 are implemented; Phase 8 release hardening is in progress.** The workspace UI,
 > local projects, SQLite persistence, BYOK providers, persisted streaming chat, search, attachments,
@@ -21,9 +21,11 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Tauri 2 + React 19 + TypeScript 6 + Vite 8 application                          | Configured, compiled, and launched natively                      |
 | Desktop shell: window config, strict CSP, minimal `core:default` capability set | Verified in dev and packaged app                                 |
 | Responsive workspace UI: sidebar, top bar, home, projects, chat shell, settings | Implemented                                                      |
-| Optional Context / Changes panel                                                | Implemented; Context, staged diffs, commands                     |
+| English, Russian, and Uzbek interface, also in the host's system dialogs        | Implemented; wording still needs a review by native speakers     |
+| First start in three steps: project folder, model, first task                   | Implemented; tested against a mock host, native check pending    |
+| Optional side panel: Project, Changes, Commands, Task, Git                      | Implemented                                                      |
 | Design system: dark graphite tokens, ember for decisions, Inter + JetBrains Mono       | Implemented                                                      |
-| UI preferences (sidebar, panel, mode, reduced motion)                           | Persisted to `localStorage`                                      |
+| UI preferences (language, sidebar, panel, mode, reduced motion)                 | Persisted to `localStorage`                                      |
 | Keyboard shortcuts `Ctrl+B`, `Ctrl+Shift+B`, `Ctrl+N`, `Ctrl+,`                 | Implemented                                                      |
 | Composer with Ask / Edit / Agent selector                                       | Ask chat; Edit/Agent stage changes for review                    |
 | Local folder grants with canonical path validation and symlink-escape rejection | Implemented (read-only)                                          |
@@ -84,20 +86,26 @@ pnpm format         # Prettier
 
 ### Provider setup
 
-Open **Settings → AI providers** in the native app, paste a provider key, choose **Save & test**, then
-use **Models & test** to run a real streaming request against a provider-reported model. Keys are
-written to the OS credential vault and are never returned to the UI, SQLite, or logs.
+The first start asks for a project folder, then for a key, and suggests a model from the list that the
+provider reports. Later, open **Settings → Models and keys**, paste a key, and choose **Connect**.
+**Models** below it sends a real test question to one model. Keys are written to the OS credential
+vault and are never returned to the UI, SQLite, or logs.
+
+The interface speaks English, Russian, and Uzbek. It starts in the language of the system, and
+**Settings → Language** changes it. See
+[ADR-0015](docs/adr/0015-interface-languages-and-first-start.md).
 
 To chat: open a project, create or select a chat, choose a connected model, keep **Ask** mode active,
-and send. Responses stream into the thread and are persisted locally; Stop cancels, failed or
-cancelled responses offer Retry, and an answer that reached its length limit offers **Continue the
-answer**. Use the paperclip to attach text files from the granted project
-(max 4 files, 32 KiB each); files outside the project are rejected. A task sent from Home opens a new
-chat and starts there. Chat history lives in the sidebar.
+and send. Responses stream into the thread and are persisted locally; **Stop the answer** cancels,
+failed or stopped answers offer **Try again**, and an answer that reached its length limit offers
+**Continue the answer**. **Add file** attaches text files from the granted project (max 4 files,
+32 KiB each); files outside the project are rejected. A task sent from Home opens a new conversation
+and starts there. Recent tasks are in the sidebar.
 
-In Edit and Agent mode, each proposed file change and command appears in the conversation with its
-diff or full command. **Approve** and **Apply** (or **Run**) are separate steps, and nothing touches
-the disk before both. The ember color marks only what needs your decision.
+In Edit and Agent mode, each proposed file change and command is listed in the conversation. The open
+one stands beside the conversation in a wide window and below its row in a narrow one. **Approve** and
+**Write to file** (or **Run command**) are separate steps, and nothing touches the disk before both.
+The ember color marks only what needs your decision.
 
 An Edit task may use 10 steps and 40 tool calls, an Agent task 25 steps and 100 tool calls. At a limit
 the task pauses. **Continue** shows how much more it allows and picks up from there.
@@ -109,6 +117,7 @@ apps/desktop/                 Tauri + React desktop application
   src/
     app/                      App shell, views, error boundary
     components/               UI primitives, layout, chat, project, and settings components
+    i18n/                     Interface texts in English, Russian, and Uzbek
     hooks/                    App info, shortcuts, projects, files, chats, AI providers
     lib/                      Utilities and workspace configuration
     services/                 Async application services and typed invoke wrappers
@@ -128,20 +137,20 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Testing and verification
 
-- `pnpm --filter @kloster/desktop test` — 46 Vitest files, 506 tests: UI store behavior and
-  persistence, composer gating/attachments/model selection, sensitive-file handling, view
+- `pnpm --filter @kloster/desktop test` — 51 Vitest files, 532 tests: UI store behavior and
+  persistence, texts in all three languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
   shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows
   including lease heartbeat, cancellation, recovery, snapshot refresh, critical-state compaction,
   uncertain IPC reconciliation, terminal-run polling/detail merge, command cancellation semantics,
   chat streaming and message persistence, provider settings, and desktop command payloads.
-- `pnpm --filter @kloster/desktop test:e2e` — 48 Playwright tests against installed Edge: desktop
-  navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
+- `pnpm --filter @kloster/desktop test:e2e` — 51 Playwright tests against installed Edge: first start,
+  language change, desktop navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
   including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
 - `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, titles, required
   privacy statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every
   page.
-- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 397 active Rust tests (plus 1
+- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 400 active Rust tests (plus 1
   ignored credential-vault test): migrations (including v1→v10 upgrades), canonical path grants,
   traversal/symlink rejection, command cwd escape and approval-state checks, durable file/command
   lifecycles, read-only observation tools, deterministic E1/E6/E7 and context-envelope/snapshot/
@@ -178,18 +187,21 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 - Native Windows QA verified an approved `git diff` command completes in history without a reload,
   and an accepted staged change writes only after explicit approval.
 - `pnpm --filter @kloster/desktop lint`, `typecheck`, and `build` all pass.
-- The production frontend lazy-loads Projects, Settings, and Chat: the main JS bundle is 479.35 KB
-  (148.74 KB gzip) and the Chat chunk is 301.72 KB (91.66 KB gzip).
+- The production frontend lazy-loads Projects, Settings, and Chat: the main JS bundle is 695 KB
+  (211 KB gzip), which includes the texts of three languages, and the Chat chunk is 295 KB (89 KB
+  gzip). The app loads both from the disk.
 - `pnpm --filter @kloster/desktop tauri build --bundles nsis` produced a 4.30 MiB Windows installer.
   A silent install to a temporary directory, launch (native window titled Kloster AI Studio), and
   silent uninstall all passed. The installer is unsigned.
-- Rendered Phase 1 UI was captured at 1440×900 and 390×844 in headless Edge, plus the native Tauri
-  window (1584×972). See `docs/assets/ui/`. Official provider QA requires the user's own API keys;
+- The current UI was captured at 1440×900 and 390×844 in Chromium. The native captures `08`–`12` are
+  older. See `docs/assets/ui/`. Official provider QA requires the user's own API keys;
   no real keys are stored in the repository or tests.
 - Native dev build and launch are verified; macOS/Linux packaging and signed installers remain open.
 
 ## Known limitations
 
+- The Russian and Uzbek texts were not yet reviewed by a native speaker. The message that Kloster is
+  already running and the Windows installer are in English only.
 - Ask chat, Edit mode, and Agent mode are available. Edit/Agent changes are staged and require an
   explicit diff approval before they touch disk.
 - Attachments are text files from a granted project only, capped at 4 files / 32 KiB each. External

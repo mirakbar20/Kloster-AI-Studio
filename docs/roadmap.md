@@ -725,6 +725,22 @@ First stage of the plan for the first public release; the decisions are in
 - Open: the same set of tasks in Ask, Edit, and Agent mode with real OpenAI, Anthropic, and Gemini
   keys. The stage counts as complete only after that.
 
+## Plain interface in three languages (December 2026)
+
+Second stage of the plan for the first public release; the decisions are in
+[ADR-0015](adr/0015-interface-languages-and-first-start.md).
+
+- Done: English, Russian, and Uzbek texts, also in the system dialogs of the host; plain names for
+  tasks, limits, results, and errors; one line of explanation for Ask, Edit, and Agent; a first start
+  in three steps; the open change or command beside the conversation in a wide window; no robot or
+  spark icons and no slogan.
+- Fixed on the way: a rejected change or command, and a result that the user had recorded, were shown
+  as an error.
+- Checked in Chromium against the mock host at 1440×900 and 390×844 in all three languages, with axe
+  WCAG 2.2 A/AA scans.
+- Open: a review of the Russian and Uzbek words by the owner, and the goal of the stage: a new person
+  opens a project and gets a first answer without help, in the native app with a real key.
+
 ## Agent 0.2 follow-up backlog (deferred)
 
 The following review findings remain tracked and are **not implemented** in Phase 0.2.1 / 0.2.1.6:

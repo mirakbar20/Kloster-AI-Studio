@@ -74,6 +74,9 @@ pnpm --filter @kloster/desktop tauri info
 - `src/stores/` — Zustand stores for UI state only. Do not put secrets or durable domain data here.
 - `src/services/` — async boundaries for data access. Tauri `invoke` wrappers belong here later.
 - `src/hooks/` — cross-cutting UI behavior.
+- `src/i18n/` — every interface text, in English, Russian, and Uzbek (ADR-0015). Never write a visible
+  text or accessible name into a component; add it to all three languages. Prompts, tool results, and
+  stored records stay in English. Use plain words: task, change, model, not run, staged, provider.
 - `src/types/` and `packages/ai-protocol/` — shared contracts. The Rust host mirrors AI payloads at
   the IPC boundary.
 - Rust (`src-tauri/`) — filesystem grants, path validation, OS credential vault, provider HTTP/SSE
@@ -125,7 +128,8 @@ conservative decision, document it in an ADR, and keep the app honest in the UI.
 Current status: Phases 0–7 are implemented; Phase 8 release hardening is in progress. The workspace
 UI, local projects, SQLite persistence, BYOK OS-vault keys, model catalogs, Rust HTTP/SSE streaming,
 persisted chat and agent history, read-only context tools, staged create/edit changes, diff approval,
-conflict detection, and approved terminal command execution with output/timeout/cancel are live. A
+conflict detection, and approved terminal command execution with output/timeout/cancel are live. The
+interface speaks English, Russian, and Uzbek and starts with a three-step setup. A
 Windows NSIS 0.1.0 installer builds and passes an install/launch/uninstall smoke test; it is unsigned.
 Browser Playwright/axe checks pass, and the installed app loads key views under the production CSP
 with no console/page errors or WCAG 2.2 A/AA violations. Live streaming, native-tool Agent/Edit

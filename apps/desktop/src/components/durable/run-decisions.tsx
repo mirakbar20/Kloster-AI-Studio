@@ -20,6 +20,7 @@ import {
   operationBlockKind,
 } from "@/components/durable/workflow-state";
 import { Button } from "@/components/ui/button";
+import { FilePath } from "@/components/ui/file-path";
 import { useCommandActions, useFileOperationActions } from "@/hooks/use-durable-decisions";
 import { useDurableOperationDetail } from "@/hooks/use-durable-workflow";
 import { useT } from "@/i18n";
@@ -35,6 +36,7 @@ import type {
 interface DecisionRowProps {
   icon: ReactNode;
   title: string;
+  titleIsPath?: boolean;
   state: ItemState;
   /** Heading of the side pane. */
   heading: string;
@@ -50,6 +52,7 @@ interface DecisionRowProps {
 function DecisionRow({
   icon,
   title,
+  titleIsPath = false,
   state,
   heading,
   summary,
@@ -84,9 +87,13 @@ function DecisionRow({
         )}
       >
         {icon}
-        <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground" title={title}>
-          {title}
-        </span>
+        {titleIsPath ? (
+          <FilePath path={title} className="flex-1 font-mono text-xs text-foreground" />
+        ) : (
+          <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground" title={title}>
+            {title}
+          </span>
+        )}
         <span
           className={cn(
             "flex shrink-0 items-center gap-1.5 text-[0.8125rem]",
@@ -235,6 +242,7 @@ function FileDecision({
       <DecisionRow
         icon={<FileText className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />}
         title={operation.relativePath}
+        titleIsPath
         state={fileState(operation, t)}
         heading={t.reviewChange}
         summary={counts ? t.linesChanged(counts.added, counts.removed) : null}

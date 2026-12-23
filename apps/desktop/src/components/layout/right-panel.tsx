@@ -10,6 +10,7 @@ import {
 import { GitPanel } from "@/components/git/git-panel";
 import { Button } from "@/components/ui/button";
 import { EmptyNote } from "@/components/ui/empty-note";
+import { FilePath } from "@/components/ui/file-path";
 import { useActiveDurableRun } from "@/hooks/use-active-durable-run";
 import { invalidateDurableWorkflow } from "@/hooks/use-durable-workflow";
 import { messageKeys } from "@/hooks/use-messages";
@@ -452,9 +453,10 @@ export function RightPanel() {
                             : "hover:bg-white/[0.03]",
                         )}
                       >
-                        <span className="min-w-0 truncate font-mono text-xs text-foreground">
-                          {change.relativePath}
-                        </span>
+                        <FilePath
+                          path={change.relativePath}
+                          className="min-w-0 font-mono text-xs text-foreground"
+                        />
                         <span className="shrink-0 text-xs text-ink-subtle">
                           {labelFor(t.diff.badges, change.changeKind)}
                         </span>

@@ -13,6 +13,7 @@ mod durable_read_tools;
 mod error;
 mod files;
 mod git;
+mod interface_language;
 mod messages;
 mod native_dialog;
 mod output_redaction;
@@ -79,6 +80,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            interface_language::set_interface_language,
             projects::add_project,
             projects::list_projects,
             projects::mark_project_opened,

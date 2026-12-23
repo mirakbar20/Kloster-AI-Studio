@@ -28,18 +28,18 @@ Look twice at removed checks, removed error handling, and removed tests. A test 
 
 ## Let a machine check what a machine can check
 
-Run the type checker and the tests after you apply a change, and read the last lines of the output yourself. "All tests pass" in a chat message is a sentence, not a result. If the assistant added a test, break the new code on purpose once and make sure that the test fails.
+Run the type checker and the tests after a change is written, and read the last lines of the output yourself. "All tests pass" in a chat message is a sentence, not a result. If the assistant added a test, break the new code on purpose once and make sure that the test fails.
 
 ## How this works in Kloster
 
-In Edit and Agent mode, each changed file appears as a row in the conversation. Open the row to see the diff with line numbers. Long unchanged parts are folded, and the fold tells you how many lines it hides.
+In Edit and Agent mode, each changed file appears as a row in the conversation. Open the row to see the diff with line numbers. In a wide window, the diff stands next to the conversation. Long unchanged parts are folded, and the fold tells you how many lines it hides.
 
 Two separate steps follow:
 
 1. **Approve change** records your decision. The file on disk is still the old one.
-2. **Apply change** writes the file.
+2. **Write to file** changes the file.
 
-The second step exists so that you can approve several files, think again, and still stop. Before it writes, the app compares the file with the version that the diff was made from. If you or another program edited the file in between, it refuses to apply, so your own edit is not overwritten.
+The second step exists so that you can approve several files, think again, and still stop. Before it writes, the app compares the file with the version that the diff was made from. If you or another program edited the file in between, it refuses to write, so your own edit is not overwritten.
 
 If you reject a change, say why when you ask again. A new run in Edit or Agent mode starts from your new message only, so repeat the task and add the reason: "The email check belongs in `validate.ts`, we already have one there."
 

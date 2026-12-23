@@ -76,7 +76,7 @@ const questions: { question: string; answer: ReactNode }[] = [
   {
     question: "Can it change a file while I am not looking?",
     answer:
-      "Not through the app's file tools. They write only after you approve and then apply a change. A command is different: once you approve and run it, it can do whatever that program does.",
+      "Not through the app's file tools. They write only after you approve a change and then choose “Write to file”. A command is different: once you approve and run it, it can do whatever that program does.",
   },
   {
     question: "What if I edit the file while a change is waiting?",
@@ -176,9 +176,9 @@ export function HomePage() {
               You decide inside the conversation
             </h2>
             <p className="max-w-xl leading-7 text-ink-muted">
-              Every file and command of a task sits in one card. Open a row to read the change with
-              line numbers, then approve or reject it. Unchanged lines are folded, and you can open
-              them.
+              Every file and command of a task is listed in the conversation. Open one to read it in
+              full, then approve or reject it. In a wide window it stands next to the conversation.
+              Unchanged lines are folded, and you can open them.
             </p>
           </div>
           <figure className="mt-10">
@@ -187,14 +187,14 @@ export function HomePage() {
                 media="(max-width: 639px)"
                 srcSet="/images/chat-approval-phone.webp"
                 width="780"
-                height="1640"
+                height="1760"
               />
               <img
                 src="/images/chat-approval.webp"
-                width="2360"
-                height="1480"
+                width="2560"
+                height="1520"
                 loading="lazy"
-                alt="The app window with the chat “Check the login form”. A card shows the proposed change to login-form.ts with one removed line and seven added lines, and the buttons Approve change and Reject. A test command, pnpm test, waits for a decision underneath."
+                alt="The app window with the task “Check the login form”. The proposed change to login-form.ts has one removed line and seven added lines, and below it are the buttons Approve change and Reject."
                 className="h-auto w-full rounded-xl border border-line-strong"
               />
             </picture>

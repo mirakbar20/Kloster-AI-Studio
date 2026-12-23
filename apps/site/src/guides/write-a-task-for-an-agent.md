@@ -35,7 +35,7 @@ The agent does not know that the staging server is slow, that `utils-old.ts` is 
 
 ## Continue or start over
 
-In a long conversation, old messages take up space in what the model can read, and they pull it back towards the earlier task. Start a new chat when the subject changes.
+In a long conversation, old messages take up space in what the model can read, and they pull it back towards the earlier task. Choose **New task** when the subject changes.
 
 If a run goes wrong, do not argue with it for long. Reject the changes, add the missing fact to the first message, and send it again.
 
@@ -43,6 +43,6 @@ If a run goes wrong, do not argue with it for long. Reject the changes, add the 
 
 Agent mode has a limit for each run: up to 25 rounds with the model and up to 100 tool calls, such as reading or searching a file. Edit mode is smaller, with ten rounds and 40 tool calls. At the limit, the run pauses and you can let it continue. When a run needs you, it stops and waits. The changes and commands stay in the conversation, also after you close the app, and **Continue** picks up from there.
 
-Each run starts from the message that you send with it and does not read the earlier chat. So write every task so that it stands alone, also the second one in the same chat.
+Each run starts from the message that you send with it and does not read the earlier conversation. So write every task so that it stands alone, also the second one in the same conversation.
 
 The limits are on purpose. Every round costs tokens, and a task that does not fit is often a task that should have been two.

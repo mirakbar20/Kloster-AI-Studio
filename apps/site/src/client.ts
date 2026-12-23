@@ -29,12 +29,12 @@ function setUpDemo(demo: HTMLElement): void {
     status.textContent = STATUS[step];
     before.hidden = step === "applied";
     after.hidden = step !== "applied";
-    next.textContent = step === "approved" ? "Apply change" : "Approve change";
-    reject.textContent = step === "approved" ? "Do not apply" : "Reject";
+    next.textContent = step === "approved" ? "Write to file" : "Approve change";
+    reject.textContent = step === "approved" ? "Do not write" : "Reject";
   };
 
   next.addEventListener("click", (event) => {
-    // The second click of a double click must not approve and apply in one go.
+    // The second click of a double click must not approve and write in one go.
     if (event.detail > 1) {
       return;
     }

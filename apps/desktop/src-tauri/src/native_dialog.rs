@@ -2,6 +2,7 @@
 //! ask for these dialogs, but only the operating system's own window can answer them.
 
 use crate::error::{CommandError, CommandResult};
+use crate::interface_language::{Language, current_language};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::WebviewWindow;
@@ -119,19 +120,23 @@ fn push_wrapped(lines: &mut Vec<String>, entry: &str) {
     lines.push(line);
 }
 
-fn approval_text(approval: &CommandApproval<'_>) -> String {
+fn approval_text(approval: &CommandApproval<'_>, language: Language) -> String {
+    let texts = language.dialog_texts();
     let mut lines = Vec::new();
     push_wrapped(
         &mut lines,
-        &format!("Program: {}", visible_text(approval.program)),
+        &format!("{}: {}", texts.program, visible_text(approval.program)),
     );
     for (index, argument) in approval.arguments.iter().enumerate() {
         let value = if argument.is_empty() {
-            "(empty)".to_string()
+            texts.empty.to_string()
         } else {
             visible_text(argument)
         };
-        push_wrapped(&mut lines, &format!("Argument {}: {value}", index + 1));
+        push_wrapped(
+            &mut lines,
+            &format!("{}: {value}", language.argument(index + 1)),
+        );
     }
 
     if lines.len() > MAX_COMMAND_LINES {
@@ -140,8 +145,8 @@ fn approval_text(approval: &CommandApproval<'_>) -> String {
             HEAD_LINES..HEAD_LINES + hidden,
             [
                 String::new(),
-                format!("[!] {hidden} lines are NOT shown here."),
-                "[!] Read the full command in the app before you allow it.".to_string(),
+                format!("[!] {}", language.lines_not_shown(hidden)),
+                format!("[!] {}", texts.read_in_app),
                 String::new(),
             ],
         );
@@ -151,17 +156,19 @@ fn approval_text(approval: &CommandApproval<'_>) -> String {
     push_wrapped(
         &mut folder,
         &if approval.cwd_relative.is_empty() {
-            "Folder: project root".to_string()
+            format!("{}: {}", texts.folder, texts.project_folder)
         } else {
-            format!("Folder: {}", visible_text(approval.cwd_relative))
+            format!("{}: {}", texts.folder, visible_text(approval.cwd_relative))
         },
     );
 
     format!(
-        "This command has your full user rights and is not sandboxed.\n\n{}\n\n{}\nRisk: {}",
+        "{}\n\n{}\n\n{}\n{}: {}",
+        texts.rights,
         lines.join("\n"),
         folder.join("\n"),
-        approval.risk_level
+        texts.risk,
+        language.risk_level(approval.risk_level)
     )
 }
 
@@ -178,15 +185,17 @@ pub(crate) async fn confirm_command(
 ) -> CommandResult<()> {
     let _slot = DialogSlot::claim()?;
     let (sender, receiver) = oneshot::channel();
+    let language = current_language();
+    let texts = language.dialog_texts();
 
     window
         .dialog()
-        .message(approval_text(&approval))
-        .title("Allow this command?")
+        .message(approval_text(&approval, language))
+        .title(texts.allow_question)
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
-            "Allow".to_string(),
-            "Cancel".to_string(),
+            texts.allow.to_string(),
+            texts.cancel.to_string(),
         ))
         .parent(window)
         .show(move |allowed| {
@@ -210,7 +219,7 @@ pub(crate) async fn pick_project_folder(window: &WebviewWindow) -> CommandResult
     window
         .dialog()
         .file()
-        .set_title("Open project folder")
+        .set_title(current_language().dialog_texts().choose_folder)
         .set_parent(window)
         .pick_folder(move |folder| {
             let _ = sender.send(folder);
@@ -231,14 +240,23 @@ pub(crate) async fn pick_project_folder(window: &WebviewWindow) -> CommandResult
 mod tests {
     use super::*;
 
-    fn text(program: &str, arguments: &[&str]) -> String {
+    const LANGUAGES: [Language; 3] = [Language::En, Language::Ru, Language::Uz];
+
+    fn text_in(language: Language, program: &str, arguments: &[&str]) -> String {
         let arguments: Vec<String> = arguments.iter().map(|value| value.to_string()).collect();
-        approval_text(&CommandApproval {
-            program,
-            arguments: &arguments,
-            cwd_relative: "",
-            risk_level: "high",
-        })
+        approval_text(
+            &CommandApproval {
+                program,
+                arguments: &arguments,
+                cwd_relative: "",
+                risk_level: "high",
+            },
+            language,
+        )
+    }
+
+    fn text(program: &str, arguments: &[&str]) -> String {
+        text_in(Language::En, program, arguments)
     }
 
     #[test]
@@ -272,15 +290,40 @@ mod tests {
     #[test]
     fn long_commands_fit_the_screen_and_say_what_is_missing() {
         let many: Vec<&str> = vec!["--flag"; 200];
-        for shown in [
-            text("python3", &["-c", &"-".repeat(9_000), "final-payload"]),
-            text("tool", &[many.as_slice(), &["final-payload"]].concat()),
-        ] {
-            assert!(shown.lines().count() <= 34, "{shown}");
-            assert!(shown.lines().all(|line| line.chars().count() <= LINE_CHARS));
-            assert!(shown.contains("lines are NOT shown here"));
-            assert!(shown.contains("final-payload"));
+        for language in LANGUAGES {
+            for shown in [
+                text_in(
+                    language,
+                    "python3",
+                    &["-c", &"-".repeat(9_000), "final-payload"],
+                ),
+                text_in(
+                    language,
+                    "tool",
+                    &[many.as_slice(), &["final-payload"]].concat(),
+                ),
+            ] {
+                assert!(shown.lines().count() <= 34, "{shown}");
+                assert!(
+                    shown.lines().all(|line| line.chars().count() <= LINE_CHARS),
+                    "{shown}"
+                );
+                assert_eq!(shown.matches("\n[!] ").count(), 2);
+                assert!(shown.contains("final-payload"));
+            }
         }
+        assert!(text("tool", &many).contains("lines are NOT shown here"));
+    }
+
+    #[test]
+    fn speaks_the_chosen_language_and_leaves_the_command_as_it_is() {
+        let russian = text_in(Language::Ru, "pnpm", &["test", ""]);
+        assert!(russian.contains("Программа: pnpm\nАргумент 1: test\nАргумент 2: (пусто)"));
+        assert!(russian.ends_with("Папка: сама папка проекта\nРиск: высокий"));
+
+        let uzbek = text_in(Language::Uz, "pnpm", &["test", ""]);
+        assert!(uzbek.contains("Dastur: pnpm\n1-argument: test\n2-argument: (boʻsh)"));
+        assert!(uzbek.ends_with("Papka: loyiha papkasining oʻzi\nXavf: yuqori"));
     }
 
     #[test]

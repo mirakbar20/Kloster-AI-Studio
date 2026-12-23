@@ -114,12 +114,15 @@ for (const viewport of [
 }
 
 test("the language can be changed in settings", async ({ page }) => {
-  await openDurableWorkspace(page, new DurableMockBackend(), { activeChatId: null });
+  const backend = new DurableMockBackend();
+  await openDurableWorkspace(page, backend, { activeChatId: null });
+  await expect.poll(() => backend.dialogLanguage).toBe("en");
 
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Русский" }).click();
   await expect(page.getByRole("heading", { name: "Настройки", level: 1 })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Основное меню" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  await expect.poll(() => backend.dialogLanguage).toBe("ru");
   await expectNoWcagViolations(page);
 });

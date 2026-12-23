@@ -14,6 +14,7 @@ import {
   removeProject,
   renameProject,
 } from "@/services/projects";
+import { setSystemDialogLanguage } from "@/services/system-dialogs";
 import { DesktopOnlyError } from "@/services/tauri";
 
 const mocks = vi.hoisted(() => ({
@@ -162,5 +163,16 @@ describe("desktop services", () => {
       projectId: "project-1",
       query: "login",
     });
+  });
+
+  it("tells the host the language of its dialogs and goes on when that fails", async () => {
+    await setSystemDialogLanguage("uz");
+    expect(mocks.invoke).toHaveBeenLastCalledWith("set_interface_language", { language: "uz" });
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    mocks.invoke.mockRejectedValueOnce(new Error("unknown command"));
+    await expect(setSystemDialogLanguage("ru")).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });

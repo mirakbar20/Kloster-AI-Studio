@@ -73,8 +73,11 @@ flowchart LR
 ### Renderer — `apps/desktop/src`
 
 - Views compose layout and present state; they do not perform privileged operations.
-- Zustand stores only local UI state: sidebar, panel, mode, motion, active project/chat, and the
-  selected provider model. Non-sensitive preferences persist in `localStorage` (ADR-0002); the
+- `src/i18n/` holds every interface text in English, Russian, and Uzbek. Prompts, tool results, and
+  stored records stay in English; the renderer translates known codes and history lines when it shows
+  them (ADR-0015).
+- Zustand stores only local UI state: language, setup state, sidebar, panel, mode, motion, active
+  project/chat, and the selected provider model. Non-sensitive preferences persist in `localStorage` (ADR-0002); the
   durable project registry, chat shells, and messages live in SQLite.
 - TanStack Query owns async service data: project registry, directory listings, file previews, chat
   shells, messages, provider status, and model catalogs. Queries stay disabled in the browser preview;
@@ -362,7 +365,7 @@ duplicate/concurrent resume cannot create a second request. Known provider failu
 model call use `suspend_agent_model_request` (recoverable `interrupted` state with a failed attempt) and
 can be explicitly resumed with a new attempt identity (`retry_of_attempt_id`); unknown provider
 outcomes are not auto-retried. The production ChatView now routes agent tasks through
-`runDurableProjectAgent`; the right panel adds an Agent tab for durable approval/execution, command
+`runDurableProjectAgent`; the side panel has a Task tab for durable approval/execution, command
 preview/disclosure, unknown acknowledgment/verification, file-unknown reconciliation, and explicit
 resume. The legacy runner remains for legacy runs; durable runs never fall back to legacy mutation IPC.
 
@@ -442,10 +445,10 @@ also be cancelled individually via `cancel_durable_operation`; claimed or applyi
 on their execution/recovery path. No schema migration was required; existing run statuses, lease,
 attempt, operation, event, and `cancel_requested_at` fields support these transitions.
 
-The Agent Panel states cancellation scope explicitly: Cancel run cancels the agent run and unstarted
-approved file operations but does not stop an already-running command; command-specific Cancel
-execution (with a separate description) is the control for a running command. Chat labels its stop
-control Cancel run during durable agent runs and Stop generation during ordinary chat streaming.
+The Task tab states cancellation scope explicitly: "Stop the task" cancels the agent run and unstarted
+approved file operations but does not stop an already-running command; "Stop command" is the control
+for a running command. The conversation offers "Stop the task" during durable agent runs and "Stop the
+answer" during ordinary chat streaming.
 Polling for operation/command lists continues while any row is still claimed/starting/applying/
 running even if the parent run is terminal, and fresh detail responses merge into cached list rows
 by version so stale badges and cancel controls disappear. Terminal runs keep approve/execute
@@ -553,14 +556,15 @@ serialize active mutations per project across chats (`workspace_mutation_busy`) 
 React Query hooks (`useDurableAttention`, `useDurableRunTimeline`, `useActiveDurableRun`,
 `mergeDurableRunIntoCache`) treat native state as authoritative, poll only while active/unresolved,
 merge run versions safely, and invalidate after workflow actions. Chat places the run in the
-conversation, between the message that started it and the answer that followed: one status line, one
-card with every proposed change and command, and a closed Details section (informational recorded
+conversation, between the message that started it and the answer that followed: one status line, the
+steps taken so far, one list with every proposed change and command, and a closed Details section (informational recorded
 plan, step/tool/context budgets, bounded timeline, model-reported summary). It hydrates from
-persisted state on reload even with the Agent panel closed. Decisions are taken in the card through
-the same native commands as the Agent panel (`useFileOperationActions`, `useCommandActions`):
+persisted state on reload even with the side panel closed. The open change or command stands beside
+the conversation from 1280 px on, and below its row in a narrower window. Decisions use the same
+native commands as the Task tab (`useFileOperationActions`, `useCommandActions`):
 approval and execution stay two calls, and the second click of a double click is ignored so it cannot
-do both. Unknown command outcomes are recorded in the Agent panel. Home lists chats that wait for the
-user from `list_durable_attention`; Agent-tab/Changes/Commands badges and durable-aware
+do both. Unknown command outcomes are recorded in the Task tab. Home lists tasks that wait for the
+user from `list_durable_attention`; Task/Changes/Commands badges and durable-aware
 Changes/Commands notices remain. Resumed runs join shared active state, disable sending, and expose Cancel. Durable file ops
 reuse line-diff `DiffPreview` with raw-patch fallback; durable commands reuse `parseTestSummary`.
 Home hands its draft to Chat in memory (`taskDraft`, never persisted), where it is sent once in a new
@@ -632,7 +636,7 @@ Chat renders explicit labels (`Run completed · Unverified`, `Execution confirme
 `Partially verified`, `Verification passed` with scoped check count) and separates the
 model-reported summary from observed evidence; a compact verification summary shows check status,
 observed-vs-attested wording, failure tail, truncation, stale/re-verification reasons, and a review
-CTA. The Agent panel adds a single-column Verification section with latest receipt, timeout/exit/
+CTA. The Task tab adds a single-column Checks section with latest receipt, timeout/exit/
 termination details, parser confidence, head/tail output, attestation and stale labels, completion
 assessment, and collapsed bounded history. Partial/unresolved outcomes render as “Verification
 still required — run remains blocked” rather than attested completion. Receipt-less raw output may
@@ -740,12 +744,16 @@ Implemented provider paths:
 src/app/                 App composition, shell, views, error boundary
 src/components/ui/       Buttons, inputs, badges, tooltip, menu, switch, segmented control
 src/components/layout/   Sidebar (project + recent chats), top bar, context/changes panel
-src/components/chat/     Composer, model selector, message list, agent activity, markdown, code
+src/components/chat/     Composer, mode choice, model selector, message list, markdown, code
 src/components/changes/  Diff viewer with explicit accept/reject actions
 src/components/commands/  Terminal command proposal, approval, output, and history panel
-src/components/settings/ Provider connect/test/model UI
+src/components/durable/  Task progress, decisions, side review, results, task panel
+src/components/home/     First-start steps and task lists
+src/components/models/   Connecting a model, shared by first start and Settings
+src/components/settings/ Language, model connections, and preferences
 src/components/projects/ Project registry, file tree, read-only preview pane
 src/hooks/               Shortcuts, app info, projects, files, chats, messages, AI, agent, changes, commands
+src/i18n/                Interface texts in three languages, dates, number forms, error texts
 src/stores/              Persisted UI preferences, active project/chat, selected model
 src/services/            Typed invoke wrappers: projects, files, chats, messages, AI, agent, changes, commands
 src/styles/              Design tokens and base layers
@@ -755,6 +763,7 @@ src-tauri/src/ai/        BYOK vault, model catalogs, HTTP/SSE provider transport
 src-tauri/src/agent.rs   Agent run/step persistence commands
 src-tauri/src/staged_changes.rs  Staged writes, hash conflicts, approval, atomic apply
 src-tauri/src/process.rs  Command proposals, approval, execution, output, timeout/cancel, history
+src-tauri/src/native_dialog.rs  System dialogs for commands and folders, in three languages
 src-tauri/src/           Dialog grants, path validation, messages, search, SQLite, attachments
 src-tauri/                Tauri host, window config, CSP, capability allowlist
 ```
@@ -817,3 +826,7 @@ local-first.
   inspection, endpoint and transport rules, and the remaining known gaps.
 - [ADR-0013](adr/0013-public-website-and-ads.md) — static public website, ads only on guide articles,
   and an app without ads.
+- [ADR-0014](adr/0014-provider-requests-and-task-limits.md) — provider requests, cut-off answers, and
+  tasks that pause at their limit.
+- [ADR-0015](adr/0015-interface-languages-and-first-start.md) — interface in English, Russian, and
+  Uzbek, plain words, and the first start.

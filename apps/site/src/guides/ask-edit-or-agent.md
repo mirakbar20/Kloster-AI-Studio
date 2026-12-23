@@ -42,13 +42,13 @@ If you are not sure, start with Ask. It uses the fewest tokens, and the answer o
 
 ## What happens when you send
 
-In Ask mode, the answer appears word by word and you can stop it at any time. A stopped or failed answer has a **Retry** button. An answer that reached its length limit says so and has a **Continue the answer** button.
+In Ask mode, the answer appears word by word and you can stop it at any time. A stopped or failed answer has a **Try again** button. An answer that reached its length limit says so and has a **Continue the answer** button.
 
-In Edit and Agent mode, the run appears in the conversation. When it needs a decision, you see a card with every proposed file and command. **Approve** and **Apply** are separate for files, and **Approve** and **Run** are separate for commands. When nothing is left to decide, **Continue** hands the results back to the model.
+In Edit and Agent mode, the run appears in the conversation. When it needs a decision, you see a list with every proposed file and command. Each one takes two steps: you approve it, and then **Write to file** or **Run command** does the work. When nothing is left to decide, **Continue** hands the results back to the model.
 
 A run that uses up its rounds or tool calls pauses. The app tells you how many more **Continue** allows, and you decide whether the work so far is worth it.
 
-You can close the app while a run is waiting. The next time you open it, Home lists the chat under **Waiting for you**.
+You can close the app while a run is waiting. The next time you open it, Home lists the task under **Waiting for you**.
 
 ## What it costs
 

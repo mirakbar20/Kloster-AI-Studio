@@ -3,6 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyNote } from "@/components/ui/empty-note";
+import { FilePath } from "@/components/ui/file-path";
 import { TextPreview } from "@/components/ui/text-preview";
 import { useGitDiff, useGitStatus } from "@/hooks/use-git";
 import { useT } from "@/i18n";
@@ -153,9 +154,7 @@ export function GitPanel({ projectId }: { projectId: string }) {
                 )}
               >
                 <span className="min-w-0 flex-1 font-mono text-xs leading-5">
-                  <span className="block truncate text-foreground" title={entry.path}>
-                    {entry.path}
-                  </span>
+                  <FilePath path={entry.path} className="text-foreground" />
                   {entry.originalPath ? (
                     <span className="block truncate text-ink-subtle">
                       {t.renamedFrom(entry.originalPath)}

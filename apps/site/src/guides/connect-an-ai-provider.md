@@ -11,11 +11,12 @@ An API key is not the same as a subscription to a chat website. You create it in
 
 ## Add the key
 
-1. Open **Settings** and find **AI providers**.
-2. Paste the key for your provider.
-3. Choose **Save & test**. The app asks the provider for its list of models. If that works, the key works.
-4. Open **Models & test** to send a short test message to one model.
-5. Choose the model in the message box on Home or in a chat.
+The first time you start the app, it asks for a project folder and then for the key. Later, you do the same in the settings:
+
+1. Open **Settings** and find **Models and keys**.
+2. Paste the key for your provider and choose **Connect**. The app asks the provider for its list of models. If that works, the key works.
+3. Open **Models** below it to send a short test question to one model.
+4. Choose the model in the message box, on Home or in a task.
 
 The model list comes from the provider, so new models appear without an update of the app. A model on the list can still refuse a feature. If a model does not accept tools, Edit and Agent mode fall back to a simpler format.
 
