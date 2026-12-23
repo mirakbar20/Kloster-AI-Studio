@@ -86,10 +86,13 @@ If something is wrong after publishing, do not replace the files. Fix it and pub
 | Job           | On                                                                           | What it does                                                                                                                                          |
 | ------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Try           | Windows Server 2022 and 2025, macOS 15 on both chips, Ubuntu 24.04 and 26.04 | Installs, starts, installs again over the open app, removes. The person's tasks stay. On Windows also through the windows of the installer, in Uzbek. |
-| Update itself | Windows, macOS, Linux                                                        | An old version finds a new one, installs it after a click, and opens again with the same data.                                                        |
+| Update itself | Windows, macOS (Intel), Linux                                                | An old version finds a new one, installs it after a click, and opens again with the same data.                                                        |
 | Rust tests    | macOS here, Windows and Linux in the workflow CI                             | Saves, reads, and deletes a key in the password vault of the system.                                                                                  |
 
 Pictures of each window are attached to the run for 14 days.
+
+GitHub has few Macs with Apple silicon. If it finds none within 15 minutes, the job ends as "cancelled".
+Open the run then and choose "Re-run failed jobs".
 
 It does not check Windows 10 and 11 themselves (the machines are Windows Server), SmartScreen, or how
 macOS treats a downloaded app. Try these by hand before the first public version.

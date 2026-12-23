@@ -140,7 +140,7 @@ flowchart LR
 - Tauri capabilities stay minimal: `core:default` plus `dialog:allow-open`. Application commands are
   typed and validated server-side; new plugin permissions require an explicit capability change.
 
-### Release pipeline — `.github/workflows/installers.yml`, `scripts/release`
+### Release pipeline — `.github/workflows/installers.yml` and `installer.yml`, `scripts/release`
 
 Builds the installers, tries them on fresh machines, lets an old version update itself, and prepares a
 draft release for a tag. `scripts/release` holds the names of the packages, the checks of the version,

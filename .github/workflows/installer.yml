@@ -1,0 +1,139 @@
+# One installer: builds it and tries it on clean computers. installers.yml calls this for each system, so
+# that no system waits for another.
+name: Installer
+
+on:
+  workflow_call:
+    inputs:
+      target: { type: string, required: true }
+      triple: { type: string, required: true }
+      bundles: { type: string, required: true }
+      build-on: { type: string, required: true }
+      try-on: { type: string, required: true, description: JSON list of machines }
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ${{ inputs.build-on }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev xdg-utils file
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: rustup target add ${{ inputs.triple }}
+      - name: Build
+        env:
+          # Only releases are signed. Without a secret, the build is made without that signature.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.ref_type == 'tag' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.ref_type == 'tag' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+          APPLE_CERTIFICATE: ${{ github.ref_type == 'tag' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ github.ref_type == 'tag' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ github.ref_type == 'tag' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ github.ref_type == 'tag' && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+            APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID TAURI_SIGNING_PRIVATE_KEY; do
+            [ -n "${!name}" ] || unset "$name"
+          done
+
+          options="$RUNNER_TEMP/build-options.json"
+          echo '{}' > "$options"
+          key=$(node -p 'require("./apps/desktop/src-tauri/tauri.conf.json").plugins.updater.pubkey')
+
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ] && [ -n "$key" ]; then
+            echo '{"bundle":{"createUpdaterArtifacts":true}}' > "$options"
+          elif [ -n "$key" ] && [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::error::The app expects signed updates, but the secret TAURI_SIGNING_PRIVATE_KEY is missing."
+            exit 1
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::warning::No update key is set up. Copies of this release will not update themselves."
+          fi
+
+          pnpm --filter @kloster/desktop tauri build --ci --target ${{ inputs.triple }} \
+            --bundles ${{ inputs.bundles }} --config "$options" -- --locked
+      - name: Collect the packages
+        run: |
+          node scripts/release/cli.mjs collect --target ${{ inputs.target }} --out packages \
+            --bundle apps/desktop/src-tauri/target/${{ inputs.triple }}/release/bundle
+          ls -l packages
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ inputs.target }}
+          path: packages/
+          retention-days: 14
+          if-no-files-found: error
+
+  try:
+    name: Try on ${{ matrix.os }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.try-on) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: installers-${{ inputs.target }}
+          path: packages
+      - name: Install, start, install again, and remove (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/release/smoke/windows.ps1 -Packages packages -Pictures pictures
+      - name: Install and remove through the windows of the installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/release/smoke/windows-wizard.ps1 -Packages packages -Pictures pictures
+      - name: Install, start, install again, and remove (macOS)
+        if: runner.os == 'macOS'
+        run: ./scripts/release/smoke/macos.sh packages pictures
+      - name: Install, start, install again, and remove (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool imagemagick dbus-x11
+          ./scripts/release/smoke/linux.sh packages pictures
+      - name: TEMPORARY pictures in the log
+        if: always()
+        shell: bash
+        run: |
+          for file in pictures/*.png; do
+            small="$RUNNER_TEMP/$(basename "$file" .png).jpg"
+            case "$RUNNER_OS" in
+              macOS) sips -Z 1100 -s format jpeg -s formatOptions 60 "$file" --out "$small" >/dev/null ;;
+              Windows) magick "$file" -resize 1100x -quality 60 "$small" || cp "$file" "$small" ;;
+              *) convert "$file" -resize 1100x -quality 60 "$small" ;;
+            esac
+            echo "PICTURE $(basename "$small") $(base64 < "$small" | tr -d '\r\n')"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ inputs.target }}-${{ matrix.os }}
+          path: pictures/
+          retention-days: 14
