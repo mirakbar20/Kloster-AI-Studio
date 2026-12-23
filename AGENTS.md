@@ -85,6 +85,9 @@ pnpm --filter @kloster/desktop tauri info
 - `src-tauri/src/ai/` — BYOK vault, official provider adapters, model catalogs, streaming events,
   cancellation, and redaction. Keep provider credentials in Rust; never move them into the renderer
   or a new sidecar without an ADR.
+- `.github/workflows/installers.yml`, `scripts/release/` — installers, their tests on fresh machines, the
+  update test, and the draft release for a tag. The owner's steps are in
+  `docs/releases/how-to-release.md`. Never push a tag or publish a release without the owner's ask.
 - `packages/ai-protocol/` — provider/model/request/event types shared by UI and future agent code.
   Do not hardcode model availability or invent capabilities; catalogs are provider-reported.
 - `apps/site/` — static public website with guides, legal pages, and optional AdSense on guide
@@ -129,13 +132,15 @@ Current status: Phases 0–7 are implemented; Phase 8 release hardening is in pr
 UI, local projects, SQLite persistence, BYOK OS-vault keys, model catalogs, Rust HTTP/SSE streaming,
 persisted chat and agent history, read-only context tools, staged create/edit changes, diff approval,
 conflict detection, and approved terminal command execution with output/timeout/cancel are live. The
-interface speaks English, Russian, and Uzbek and starts with a three-step setup. A
-Windows NSIS 0.1.0 installer builds and passes an install/launch/uninstall smoke test; it is unsigned.
+interface speaks English, Russian, and Uzbek and starts with a three-step setup. A workflow
+builds the installers for Windows, macOS, and Linux, tries them on fresh machines, and lets an old
+version update itself (ADR-0016). It has not passed as a whole yet. The installers are unsigned, and
+updates stay off until the owner adds the update key.
 Browser Playwright/axe checks pass, and the installed app loads key views under the production CSP
 with no console/page errors or WCAG 2.2 A/AA violations. Live streaming, native-tool Agent/Edit
 staging, diff approval, and approved git-command execution against the configured OpenAI-compatible
-endpoint pass; official OpenAI/Anthropic/Gemini live QA, macOS/Linux vault and command checks,
-macOS/Linux packaging, signing follow-ups remain open.
+endpoint pass; official OpenAI/Anthropic/Gemini live QA, approved commands on macOS/Linux, and signing
+remain open.
 
 ## Definition of done for a change
 

@@ -10,11 +10,10 @@ $registry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Kloster A
 New-Item -ItemType Directory -Force $Pictures | Out-Null
 
 function Start-App([string] $name) {
-  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port"
   $script:app = Start-Process $program -PassThru
   Wait-Until { $app.Refresh(); $app.MainWindowTitle -eq "Kloster AI Studio" } 60 "${name}: no window appeared"
   Wait-Until { Test-Path $database } 20 "${name}: the app did not create its database"
-  Use-Window text "Kloster"
+  Wait-Text "Kloster"
   Save-Picture $name
   Assert (-not $app.HasExited) "${name}: the app ended by itself"
 }

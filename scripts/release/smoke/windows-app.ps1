@@ -1,9 +1,11 @@
-# What both tests on Windows need: install the app, start it, look into its window, take a picture.
+# What the tests on Windows need: install the app, look into its window as a screen reader does, press a
+# button, take a picture.
 $ErrorActionPreference = "Stop"
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $folder = Join-Path $env:LOCALAPPDATA "Kloster AI Studio"
 $program = Join-Path $folder "kloster-ai-studio.exe"
 $database = Join-Path $env:APPDATA "ai.kloster.studio\kloster.db"
-$port = 9333
+$shown = @()
 
 function Assert([bool] $condition, [string] $message) {
   if (-not $condition) { Write-Output "::error::$message"; exit 1 }
@@ -34,8 +36,41 @@ function Save-Picture([string] $name) {
   $graphics.Dispose(); $picture.Dispose()
 }
 
-function Use-Window([string] $action, [string] $name) {
-  node (Join-Path $PSScriptRoot "../smoke/webview2.mjs") $port $action $name
-  if ($LASTEXITCODE -ne 0) { Save-Picture "failed" }
-  Assert ($LASTEXITCODE -eq 0) "$action '$name' failed"
+# Looks for a control in the window of the app and in the windows of its installer.
+function Find-Control([string] $kind, [scriptblock] $fits) {
+  $element = [System.Windows.Automation.AutomationElement]
+  $all = [System.Windows.Automation.Condition]::TrueCondition
+  $script:shown = @()
+  foreach ($window in $element::RootElement.FindAll("Children", $all)) {
+    if ($window.Current.ClassName -ne "#32770" -and $window.Current.Name -ne "Kloster AI Studio") { continue }
+    foreach ($control in $window.FindAll("Descendants", $all)) {
+      try { $current = $control.Current } catch { continue }
+      $script:shown += "$($current.ControlType.ProgrammaticName -replace '^ControlType.', '') '$($current.Name)'"
+      if ($current.ControlType.ProgrammaticName -eq "ControlType.$kind" -and $current.IsEnabled -and (& $fits $current.Name)) {
+        return $control
+      }
+    }
+  }
+}
+
+function Wait-Control([string] $kind, [scriptblock] $fits, [string] $message) {
+  for ($i = 0; $i -lt 60; $i++) {
+    $control = Find-Control $kind $fits
+    if ($control) { return $control }
+    Start-Sleep -Milliseconds 700
+  }
+  Save-Picture "failed"
+  Write-Host "The windows show: $($shown -join ', ')"
+  throw $message
+}
+
+function Press([string] $name) {
+  $button = Wait-Control "Button" { $args[0] -eq $name } "There is no button '$name'"
+  $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  Write-Host "Pressed: $name"
+}
+
+function Wait-Text([string] $text) {
+  Wait-Control "Text" { $args[0].Contains($text) } "The window does not show '$text'" | Out-Null
+  Write-Host "The window shows: $text"
 }

@@ -8,11 +8,11 @@ hand a multi-step task to an agent — and review every change before it reaches
 > **Status: Phases 0–7 are implemented; Phase 8 release hardening is in progress.** The workspace UI,
 > local projects, SQLite persistence, BYOK providers, persisted streaming chat, search, attachments,
 > Agent/Edit modes, staged file changes, diff approval, controlled terminal command proposals,
-> execution approval, streaming output, and command history are real. A Windows NSIS 0.1.0 installer
-> builds, installs, launches, and uninstalls in a local smoke test; the build is **internal testing
-> ready**, unsigned, and not approved for public distribution. macOS/Linux packaging is not yet
-> verified; official-provider live-key QA and deeper release checks remain open. No provider
-> responses, tool actions, file writes, or commands run without explicit approval.
+> execution approval, streaming output, and command history are real. A workflow builds
+> the installers for Windows, macOS, and Linux and tries them on fresh machines; it is new and **has not
+> passed as a whole yet**. The installers are unsigned and not published, and live QA with the official
+> providers' keys remains open. No provider responses, tool actions, file writes, or commands run
+> without explicit approval.
 
 ## What is real in this build
 
@@ -33,7 +33,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Read-only file tree and text previews scoped to granted roots                   | Implemented                                                      |
 | Chat shells and messages persisted in SQLite                                    | Implemented; restores across restarts                            |
 | BYOK provider gateway: OpenAI, Anthropic, Gemini, OpenAI-compatible             | Implemented; official APIs, text streaming in the Rust host      |
-| Provider keys in the OS credential vault                                        | Implemented; Windows round-trip verified, macOS/Linux QA pending |
+| Provider keys in the OS credential vault                                        | Implemented; verified in CI on Windows and Linux, macOS pending  |
 | Provider model catalogs fetched from provider APIs and cached                   | Implemented; refreshable, no hardcoded availability              |
 | Streaming chat, cancellation, retry, rename, project-file attachments, search   | Implemented (Ask mode); external files project-only              |
 | Agent/Edit mode: context, native tools, staged edits/commands, history          | Implemented; compatible live QA passed, official pending         |
@@ -41,7 +41,8 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Staged diff review, accept/reject/accept-all, conflict detection, retention     | Implemented (create/edit/delete/unified patch)                   |
 | Git: read-only branch/status/diff panel plus approved terminal commands         | Implemented; live-validated on Windows                           |
 | Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
-| Windows NSIS installer                                                          | Built; install/launch/uninstall smoke-tested; unsigned           |
+| Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Windows and Linux build in CI; tests there are not finished      |
+| Updates from GitHub Releases, installed only on request                         | Implemented; rehearsed on Linux; off until the owner adds a key  |
 | Public website (`apps/site`): start page, guides, privacy policy, ad settings    | Built and tested; not published, owner details missing           |
 | Managed FastAPI backend                                                         | Not yet — later backend milestone (desktop stays standalone)     |
 
@@ -200,7 +201,11 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 - The current UI was captured at 1440×900 and 390×844 in Chromium. The native captures `08`–`12` are
   older. See `docs/assets/ui/`. Official provider QA requires the user's own API keys;
   no real keys are stored in the repository or tests.
-- Native dev build and launch are verified; macOS/Linux packaging and signed installers remain open.
+- The [Installers](.github/workflows/installers.yml) workflow is meant to install, start, install over
+  the open app, and remove the packages on Windows Server 2022 and 2025, macOS 15 (both chips), and
+  Ubuntu 24.04 and 26.04, and to let an old version update itself with real clicks. It has not passed as
+  a whole yet. Windows 10/11 themselves, SmartScreen, and Gatekeeper for a downloaded file were not
+  tried either.
 
 ## Known limitations
 
@@ -223,10 +228,12 @@ Empty framework packages and the cloud backend are deliberately deferred until t
   shims. The Git tab performs only fixed read-only status/diff inspection at a repository root;
   mutating/arbitrary Git commands still require terminal approval, and staged-only diffs are not
   shown in the Git tab.
-- Windows NSIS packaging is smoke-tested; the installer is unsigned and macOS/Linux packaging is not
-  yet verified. OpenAI-compatible streaming and restart persistence are live-verified; official
-  OpenAI/Anthropic/Gemini QA still requires the user's keys, and macOS/Linux vault/command checks
-  remain open verification items.
+- The installers are not signed, so Windows and macOS warn before the first start. On Linux, the app
+  needs a running password service, such as GNOME Keyring, to keep a key. The `.deb` cannot update
+  itself; the app only says that a new version is out.
+- OpenAI-compatible streaming and restart persistence are live-verified; official
+  OpenAI/Anthropic/Gemini QA still requires the user's keys, and approved commands were tried by hand
+  only on Windows.
 
 ## Security posture
 
@@ -248,7 +255,7 @@ headers, redirects are refused, a key is never sent over plain http to another c
 the endpoint server removes the stored key. The Git tab disables every program that a repository can
 configure. See [ADR-0012](docs/adr/0012-security-hardening-after-audit.md).
 
-Known gaps: the installer is unsigned; the local database is not encrypted (on Linux and macOS it is
+Known gaps: the installers are unsigned; the local database is not encrypted (on Linux and macOS it is
 readable only by the current user); file-change approvals are confirmed in the app window, not in a
 system dialog; approved `git` commands still run with the repository's own Git configuration.
 

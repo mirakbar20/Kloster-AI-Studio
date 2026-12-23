@@ -48,6 +48,8 @@ pnpm --filter @kloster/desktop tauri build --bundles nsis
 
 You find it in `apps/desktop/src-tauri/target/release/bundle/nsis/`. Windows shows a SmartScreen warning when you run it, because the file is not signed. That is expected for a file that you built yourself. Do not click past the same warning for a file that somebody else sent you.
 
+A copy that you built does not look for new versions. To update it, get the new source code and build again.
+
 ## First start
 
 1. **Choose a project folder.** Pick one project, not your whole user folder. The file tools can reach everything inside it and nothing outside it.

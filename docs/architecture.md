@@ -3,10 +3,11 @@
 Status: Phases 0–7 are implemented; Phase 8 release hardening is in progress. Local projects, canonical
 grants, SQLite persistence, BYOK credentials, model catalogs, persisted streaming chat, attachments,
 search, Agent/Edit modes, staged file changes, diff approval, controlled approved terminal commands,
-output capture, and command history are live. A Windows NSIS installer builds and passes an
-install/launch/uninstall smoke test. Browser Playwright/axe checks pass, and the installed app loads
-Home, Projects, and Settings under the production CSP with no console/page errors or WCAG 2.2 A/AA
-violations; the installer is unsigned. See [roadmap.md](roadmap.md) for sequence.
+output capture, and command history are live. A workflow builds unsigned installers for Windows, macOS,
+and Linux and tries them on fresh machines; it has not passed as a whole yet. Browser
+Playwright/axe checks pass, and the installed app loads Home, Projects, and Settings under the
+production CSP with no console/page errors or WCAG 2.2 A/AA violations. See [roadmap.md](roadmap.md)
+for sequence.
 
 ## Goals and non-goals
 
@@ -177,10 +178,11 @@ renders under the configured dev CSP, and the installed NSIS app loads Home, Pro
 with no console/page errors under the production CSP; axe reports zero WCAG 2.2 A/AA violations on
 those views. Provider keys travel only in request headers, redirects are refused, response sizes are
 capped, and provider error bodies are redacted (ADR-0012).
-CI saves, reads, and deletes a key in the vault of Windows, macOS, and Linux (GNOME Keyring).
+CI saves, reads, and deletes a key in the vault of Windows and Linux (GNOME Keyring); the same check for
+macOS runs with the installers and has not passed yet.
 
-Release hardening still requires code signing, macOS/Linux packaging validation, and OS-level command
-isolation. The Windows installer is unsigned; commands are approved but run with the user's OS
+Release hardening still requires code signing and OS-level command isolation. The installers are
+unsigned; commands are approved but run with the user's OS
 privileges; no sandboxing is claimed until implemented and tested.
 
 **Approval boundary:** Agent tools are staging-only and cannot apply changes or execute commands.

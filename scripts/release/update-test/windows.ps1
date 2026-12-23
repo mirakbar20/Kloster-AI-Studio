@@ -18,13 +18,12 @@ try {
   Install-App (Get-ChildItem $Old -Filter "*-setup.exe").FullName
   Write-Output "Installed: $(Get-InstalledVersion)"
   Assert ((Get-InstalledVersion) -ne $Version) "The old installer holds the new version"
-  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port"
   $app = Start-Process $program -PassThru
-  Use-Window press "Skip for now"
-  Use-Window press "Update to $Version"
+  Press "Skip for now"
+  Press "Update to $Version"
   Save-Picture "before"
   $created = (Get-Item $database).CreationTimeUtc
-  Use-Window press "Update and restart"
+  Press "Update and restart"
 
   Wait-Until { $app.HasExited } 60 "The old version did not close"
   Wait-Until { (Get-InstalledVersion) -eq $Version } 60 "The new version was not installed"
@@ -35,9 +34,9 @@ try {
   Start-Sleep 2
 
   $app = Start-Process $program -PassThru
-  Use-Window press "Settings"
-  Use-Window text "You have the newest version."
-  Use-Window text $Version
+  Press "Settings"
+  Wait-Text "You have the newest version."
+  Wait-Text $Version
   Assert ((Get-Item $database).CreationTimeUtc -eq $created) "The database was replaced"
   Stop-Process $app
   Write-Output "Everything passed."

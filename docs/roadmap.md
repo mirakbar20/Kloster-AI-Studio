@@ -300,12 +300,11 @@ Remaining:
 
 ## Phase 8 — Stabilization and release
 
-**Status:** Windows 0.1.0 baseline is **internal testing ready**; the installer is **unsigned** and
-**not approved for public distribution**; macOS/Linux are **not yet verified**. Windows NSIS
-packaging, installed security smoke, browser E2E/axe checks, packaged CSP/console checks, frontend
-code-splitting, targeted approval-boundary tests, and native command/staged-change QA are verified.
-Code signing, official-provider live QA, macOS/Linux packaging, and deeper cross-platform checks
-remain open.
+**Status:** the installers are **unsigned** and **not published**. The workflow that builds and tries
+them on Windows, macOS, and Linux is written and **has not passed as a whole yet**. Installed security
+smoke, browser E2E/axe checks, packaged CSP/console checks, frontend code-splitting, targeted
+approval-boundary tests, and native command/staged-change QA are verified on Windows. Code signing, the
+update key, and official-provider live QA remain open.
 
 Delivered:
 
@@ -329,6 +328,12 @@ Delivered:
 - `pnpm check` passes: 21 Vitest files / 66 tests, lint, and typecheck. 92 active Rust tests pass
   (plus one ignored Windows-vault round-trip test).
 - A production dependency audit reports no high-severity advisories.
+- A workflow for NSIS, `.dmg` for both Mac chips, AppImage, and `.deb`, with tests on fresh machines and
+  a draft release for a tag (ADR-0016).
+- The app finds a new version on GitHub and installs it on request. In a rehearsal on Linux, the old
+  version replaced itself, opened again, and kept the data. Packages with a foreign signature, without
+  a version in the signature, or for another version were refused.
+- The Windows installer speaks English, Russian, and Uzbek.
 
 Acceptance criteria:
 
@@ -340,15 +345,20 @@ Acceptance criteria:
 - [x] Targeted security-boundary tests for path and approval boundaries.
 - [x] Native Windows approved-command and staged-change QA.
 - [ ] Code signing and SmartScreen/release distribution.
-- [ ] macOS/Linux packaging and validation.
+- [ ] macOS/Linux packaging and validation on fresh machines.
+- [ ] Updates with signed packages, tested on all three systems.
+- [ ] Update key of the owner, without which updates stay off.
 - [ ] Official provider live QA; OpenAI-compatible chat/Agent/staged-edit/git-command QA passed.
-- [ ] macOS/Linux vault and command validation.
+- [x] Vault round-trip on Linux.
+- [ ] Vault round-trip on macOS.
+- [ ] Approved commands on macOS and Linux with a real project.
 
 Remaining:
 
-1. Sign the Windows installer and publish release notes/checksum for the signed artifact.
-2. Build and smoke-test macOS/Linux packages on their native hosts.
-3. Run official-provider live QA and finish cross-platform vault/command checks.
+1. The owner makes the update key and buys the certificates
+   ([how to release](releases/how-to-release.md)); then add the signing step for Windows.
+2. Try the installers by hand on Windows 10/11 and on a Mac, downloaded with a browser.
+3. Run official-provider live QA and finish the command checks on macOS and Linux.
 4. Keep the Playwright/axe suite green as UI and agent surfaces evolve.
 
 ## Backend — later
