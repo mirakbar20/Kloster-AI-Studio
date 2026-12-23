@@ -15,6 +15,9 @@ function Next-Page([string] $button, [string] $picture) {
   Press $button
 }
 
+# The installer remembers the language after the app is gone, and then does not ask for it.
+Remove-Item "HKCU:\Software\Kloster AI Studio" -Recurse -ErrorAction Ignore
+
 Write-Output "== Install"
 Start-Process (Get-ChildItem $Packages -Filter "*-setup.exe").FullName
 $languages = Wait-Control "ComboBox" { $true } "The installer does not ask for the language"

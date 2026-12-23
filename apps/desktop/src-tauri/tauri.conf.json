@@ -59,7 +59,8 @@
         ],
         "customLanguageFiles": {
           "Uzbek": "installer/Uzbek.nsh"
-        }
+        },
+        "installerHooks": "installer/hooks.nsh"
       }
     },
     "macOS": {
