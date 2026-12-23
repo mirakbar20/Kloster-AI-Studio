@@ -2,6 +2,12 @@
 # button, take a picture.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -Namespace Win32 -Name Window -MemberDefinition @'
+[DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr window);
+[DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr control);
+[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr window, uint message, IntPtr first, IntPtr second);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageW(IntPtr window, uint message, IntPtr first, string text);
+'@
 $folder = Join-Path $env:LOCALAPPDATA "Kloster AI Studio"
 $program = Join-Path $folder "kloster-ai-studio.exe"
 $database = Join-Path $env:APPDATA "ai.kloster.studio\kloster.db"
@@ -36,19 +42,22 @@ function Save-Picture([string] $name) {
   $graphics.Dispose(); $picture.Dispose()
 }
 
-# Looks for a control in the window of the app and in the windows of its installer.
+# Looks for a control in the window of the app and in the windows of its installer. UI Automation knows the
+# kind of a control in the app. A control of the installer has it as the name of its class.
 function Find-Control([string] $kind, [scriptblock] $fits) {
   $element = [System.Windows.Automation.AutomationElement]
   $all = [System.Windows.Automation.Condition]::TrueCondition
   $script:shown = @()
   foreach ($window in $element::RootElement.FindAll("Children", $all)) {
-    if ($window.Current.ClassName -ne "#32770" -and $window.Current.Name -ne "Kloster AI Studio") { continue }
+    $title = $window.Current.Name
+    $installer = $window.Current.ClassName -eq "#32770" -and $title -match "Kloster|Installer Language"
+    if (-not $installer -and $title -ne "Kloster AI Studio") { continue }
     foreach ($control in $window.FindAll("Descendants", $all)) {
       try { $current = $control.Current } catch { continue }
-      $script:shown += "$($current.ControlType.ProgrammaticName -replace '^ControlType.', '') '$($current.Name)'"
-      if ($current.ControlType.ProgrammaticName -eq "ControlType.$kind" -and $current.IsEnabled -and (& $fits $current.Name)) {
-        return $control
-      }
+      $type = $installer ? $current.ClassName : ($current.ControlType.ProgrammaticName -replace "^ControlType.", "")
+      $name = $installer ? ($current.Name -replace "&", "") : $current.Name
+      $script:shown += "$type '$name'$($current.IsEnabled ? '' : ' (off)')"
+      if ($type -eq $kind -and $current.IsEnabled -and (& $fits $name)) { return $control }
     }
   }
 }
@@ -64,10 +73,19 @@ function Wait-Control([string] $kind, [scriptblock] $fits, [string] $message) {
   throw $message
 }
 
-function Press([string] $name) {
-  $button = Wait-Control "Button" { $args[0] -eq $name } "There is no button '$name'"
-  $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-  Write-Host "Pressed: $name"
+function Press([string] $wanted) {
+  $button = Wait-Control "Button" { $args[0] -eq $wanted } "There is no button '$wanted'"
+  $invoke = $null
+  if ($button.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref] $invoke)) {
+    $invoke.Invoke()
+  }
+  else {
+    $command = 0x0111
+    $window = [IntPtr] $button.Current.NativeWindowHandle
+    $id = [IntPtr] [Win32.Window]::GetDlgCtrlID($window)
+    [Win32.Window]::PostMessageW([Win32.Window]::GetParent($window), $command, $id, $window) | Out-Null
+  }
+  Write-Host "Pressed: $wanted"
 }
 
 function Wait-Text([string] $text) {

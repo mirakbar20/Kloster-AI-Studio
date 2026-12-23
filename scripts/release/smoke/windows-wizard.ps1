@@ -5,7 +5,6 @@ param(
   [Parameter(Mandatory)] [string] $Pictures
 )
 . (Join-Path $PSScriptRoot "windows-app.ps1")
-Add-Type -Namespace Win32 -Name Combo -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageW(IntPtr window, uint message, IntPtr start, string text);'
 New-Item -ItemType Directory -Force $Pictures | Out-Null
 
 function Next-Page([string] $button, [string] $picture) {
@@ -22,7 +21,7 @@ Write-Output "== Install"
 Start-Process (Get-ChildItem $Packages -Filter "*-setup.exe").FullName
 $languages = Wait-Control "ComboBox" { $true } "The installer does not ask for the language"
 $selectString = 0x014D
-[Win32.Combo]::SendMessageW([IntPtr] $languages.Current.NativeWindowHandle, $selectString, [IntPtr] -1, "O") | Out-Null
+[Win32.Window]::SendMessageW([IntPtr] $languages.Current.NativeWindowHandle, $selectString, [IntPtr] -1, "O") | Out-Null
 Next-Page "OK" "setup-1-language"
 Next-Page "Keyingi >" "setup-2-welcome"
 Next-Page "Oʻrnatish" "setup-3-folder"
