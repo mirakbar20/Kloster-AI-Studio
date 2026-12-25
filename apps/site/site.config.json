@@ -4,7 +4,7 @@
   "contactEmail": null,
   "hosting": null,
   "adsensePublisherId": null,
-  "installers": [],
+  "installers": ["windows", "macos", "linux"],
   "signed": [],
   "repositoryUrl": "https://github.com/mirakbar20/Kloster-AI-Studio",
   "privacyUpdated": "2026-12-23",
