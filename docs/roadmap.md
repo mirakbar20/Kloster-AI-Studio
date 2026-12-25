@@ -769,7 +769,8 @@ Fourth stage of the plan for the first public release; the decisions are in
   the design guides for AI agents are no longer in the repository.
 - Checked in the native window on Linux: the message for a damaged database and for one from a newer
   version. On Windows and macOS this message was not seen yet.
-- Open: the owner chooses a license, 10–20 people test the app, and every mistake that loses data or
+- Done: the owner chose a license that lets everyone use the app free of charge and keeps the code closed.
+- Open: 10–20 people test the app, and every mistake that loses data or
   stops a task is fixed. The stage counts as complete only after that.
 
 ## Agent 0.2 follow-up backlog (deferred)
@@ -802,7 +803,7 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
 
 ## First-release preparation (December 2026)
 
-- Done: proprietary `LICENSE` (all rights reserved, Copyright 2026 mirakbar20) and website terms in
+- Done: proprietary `LICENSE` (free to use, all other rights reserved, Copyright 2026 mirakbar20) and website terms in
   the three site languages; updater signing key generated outside the repository, public key placed
   in `tauri.conf.json`, and the private key and password stored in GitHub Actions secrets.
 - Done: Spanish, Turkish, and Simplified Chinese added to the desktop interface and host system

@@ -1,5 +1,39 @@
+Kloster AI Studio License
+
 Copyright (c) 2026 mirakbar20. All rights reserved.
 
-Kloster AI Studio and its source code, documentation, assets, and associated files (the "Software") are proprietary. No part of the Software may be used, copied, modified, merged, published, distributed, sublicensed, or sold without the prior written permission of the copyright holder, except as expressly permitted by applicable law or a separate written agreement.
+"Software" means Kloster AI Studio: the app, its source code, documentation,
+and assets.
 
-The Software is provided "as is", without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement. In no event shall the copyright holder be liable for any claim, damages, or other liability, whether in an action of contract, tort, or otherwise, arising from, out of, or in connection with the Software or the use or other dealings in the Software.
+1. What you may do
+You may, free of charge, for personal, educational, and commercial work:
+- download, install, and run the Software on any number of your devices;
+- read the source code, and build it for your own use;
+- make backup copies.
+
+2. What needs written permission
+Without prior written permission of the copyright holder, you may not:
+- publish, distribute, sell, rent, or sublicense the Software or changed
+  versions of it;
+- change the Software, except as needed to build it for your own use;
+- use the Software's source code or assets in another product;
+- use the name or logo of Kloster AI Studio for another product.
+Rights that the law or the terms of GitHub give you stay in place.
+
+3. Your work
+Your projects, and what you make with the Software, stay yours. This license
+gives the copyright holder no rights to them.
+
+4. Other components
+Parts made by others are under their own licenses. AI providers and other
+services that you connect have their own terms.
+
+5. Ending
+This license ends if you break it. A later version of the Software may have
+another license, but the license of a version you already have stays the same.
+
+6. No warranty
+The Software is provided "as is", without warranty of any kind, express or
+implied, including merchantability, fitness for a particular purpose, and
+noninfringement. As far as the law allows, the copyright holder is not liable
+for any claim, damages, or other liability arising from the Software or its use.

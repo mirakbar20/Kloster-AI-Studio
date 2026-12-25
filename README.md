@@ -292,9 +292,11 @@ and run with the user's OS privileges.
 
 ## License
 
-Kloster AI Studio is proprietary software. Copyright (c) 2026 mirakbar20. All rights reserved. See
-[LICENSE](LICENSE) for the full terms; no reuse, redistribution, or modified publication is allowed
-without prior written permission, except as applicable law permits.
+Kloster AI Studio is free to use, also for commercial work, but it is proprietary software: Copyright (c)
+2026 mirakbar20, all rights reserved. You may install and run it, read the code, and build it for your own
+use. Distributing, selling, or changing it, or using its code in another product, needs prior written
+permission. See [LICENSE](LICENSE) for the full terms. They also apply to version 0.1.0, which was
+released with an older license text.
 
 ## Roadmap
 

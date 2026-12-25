@@ -15,7 +15,7 @@ Yonida boshqacha yozilmagan boʻlsa, matnlar, rasmlar va Kloster AI Studio nomi 
 
 ## Dastur
 
-Dastur alohida narsa. Uning kodini GitHubda oʻqish mumkin, lekin u xususiy dasturiy taʼminotdir: Copyright (c) 2026 mirakbar20, barcha huquqlar himoyalangan. Qonun ruxsat bergan holatlar bundan mustasno, uni oldindan yozma ruxsatsiz koʻchirish, oʻzgartirish, tarqatish yoki sotish mumkin emas. Toʻliq shartlar repozitoriyning LICENSE faylida.
+Dastur alohida narsa. Undan bepul foydalanish mumkin, tijorat ishlarida ham: uni istalgancha oʻz qurilmangizga oʻrnating, kodini GitHubda oʻqing va oʻzingiz uchun yigʻing. U bilan qilgan ishingiz sizniki boʻlib qoladi. Shu bilan birga, u xususiy dasturiy taʼminotdir: Copyright (c) 2026 mirakbar20, barcha huquqlar himoyalangan. Qonun ruxsat bergan holatlar bundan mustasno, uni oldindan yozma ruxsatsiz tarqatish, sotish, oʻzgartirish yoki kodini boshqa mahsulotda ishlatish mumkin emas. Toʻliq shartlar repozitoriyning LICENSE faylida.
 
 ## Kafolat yoʻq
 
