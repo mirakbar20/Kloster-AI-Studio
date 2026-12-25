@@ -243,7 +243,9 @@ export function CommandPanel({ projectId }: { projectId: string }) {
               {describeError(summary.error)}
             </p>
           ) : null}
-          {tests ? <CommandTestSummary summary={tests} /> : null}
+          {tests ? (
+            <CommandTestSummary summary={tests} truncated={summary.outputTruncated} />
+          ) : null}
           {stdout ? <TextPreview label={t.output} content={stdout} /> : null}
           {stderr ? <TextPreview label={t.errorOutput} content={stderr} tone="danger" /> : null}
           {summary.outputTruncated ? <p className="text-warning">{t.truncated}</p> : null}

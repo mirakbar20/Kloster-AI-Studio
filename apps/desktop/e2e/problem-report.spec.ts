@@ -34,7 +34,10 @@ for (const viewport of [
     await section.getByLabel("What happened?").fill("The list stayed empty.");
     await section.getByRole("button", { name: "Copy the report" }).click();
     await expect(section.getByRole("status")).toContainText("Copied.");
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(
+      /\r\n?/g,
+      "\n",
+    );
     expect(copied).toMatch(/^The list stayed empty\.\n\nKloster 0\.1\.0/);
 
     const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();

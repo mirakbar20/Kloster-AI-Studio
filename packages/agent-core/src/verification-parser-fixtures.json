@@ -305,6 +305,70 @@
     }
   },
   {
+    "id": "node_spec_success",
+    "input": "\n> gemini-smoke-project@1.0.0 test\n> node --test\n\n✔ add returns the sum of two numbers (0.6437ms)\n✔ multiply returns the product of two numbers (0.1429ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 80.6741\n",
+    "truncated": false,
+    "expected": {
+      "framework": "node",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "node_spec_failure",
+    "input": "✖ failing tests:\n\n✖ multiplies numbers (1.5ms)\nℹ tests 2\nℹ suites 0\nℹ pass 1\nℹ fail 1\nℹ cancelled 1\nℹ skipped 1\nℹ todo 1\nℹ duration_ms 12.3\n",
+    "truncated": false,
+    "expected": {
+      "framework": "node",
+      "passed": 1,
+      "failed": 1,
+      "ignored": 0,
+      "skipped": 3,
+      "failureNames": ["multiplies numbers"],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "node_tap_success",
+    "input": "TAP version 13\nok 1 - adds\nok 2 - multiplies\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 9.1\n",
+    "truncated": false,
+    "expected": {
+      "framework": "node",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
+    "id": "node_zero_tests",
+    "input": "ℹ tests 0\nℹ suites 0\nℹ pass 0\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1.2\n",
+    "truncated": false,
+    "expected": {
+      "framework": "node",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "failureNames": [],
+      "confidence": "high",
+      "parserVersion": "verification-parser-v1",
+      "truncatedInput": false
+    }
+  },
+  {
     "id": "mixed_summary_lines",
     "input": "Tests  2 passed (2)\nTests  1 failed (1)\n",
     "truncated": false,

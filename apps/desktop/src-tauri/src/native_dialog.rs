@@ -240,7 +240,14 @@ pub(crate) async fn pick_project_folder(window: &WebviewWindow) -> CommandResult
 mod tests {
     use super::*;
 
-    const LANGUAGES: [Language; 3] = [Language::En, Language::Ru, Language::Uz];
+    const LANGUAGES: [Language; 6] = [
+        Language::En,
+        Language::Ru,
+        Language::Uz,
+        Language::Es,
+        Language::Tr,
+        Language::Zh,
+    ];
 
     fn text_in(language: Language, program: &str, arguments: &[&str]) -> String {
         let arguments: Vec<String> = arguments.iter().map(|value| value.to_string()).collect();
@@ -324,6 +331,18 @@ mod tests {
         let uzbek = text_in(Language::Uz, "pnpm", &["test", ""]);
         assert!(uzbek.contains("Dastur: pnpm\n1-argument: test\n2-argument: (boʻsh)"));
         assert!(uzbek.ends_with("Papka: loyiha papkasining oʻzi\nXavf: yuqori"));
+
+        let spanish = text_in(Language::Es, "pnpm", &["test", ""]);
+        assert!(spanish.contains("Programa: pnpm\nArgumento 1: test\nArgumento 2: (vacío)"));
+        assert!(spanish.ends_with("Carpeta: la propia carpeta del proyecto\nRiesgo: alto"));
+
+        let turkish = text_in(Language::Tr, "pnpm", &["test", ""]);
+        assert!(turkish.contains("Program: pnpm\nArgüman 1: test\nArgüman 2: (boş)"));
+        assert!(turkish.ends_with("Klasör: proje klasörünün kendisi\nRisk: yüksek"));
+
+        let chinese = text_in(Language::Zh, "pnpm", &["test", ""]);
+        assert!(chinese.contains("程序: pnpm\n参数 1: test\n参数 2: （空）"));
+        assert!(chinese.ends_with("文件夹: 项目文件夹本身\n风险: 高"));
     }
 
     #[test]

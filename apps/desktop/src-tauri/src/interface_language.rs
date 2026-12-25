@@ -11,6 +11,9 @@ pub enum Language {
     En,
     Ru,
     Uz,
+    Es,
+    Tr,
+    Zh,
 }
 
 static CURRENT: RwLock<Language> = RwLock::new(Language::En);
@@ -82,12 +85,57 @@ const UZ: DialogTexts = DialogTexts {
     choose_folder: "Loyiha papkasini tanlang",
 };
 
+const ES: DialogTexts = DialogTexts {
+    allow_question: "¿Permitir este comando?",
+    allow: "Permitir",
+    cancel: "Cancelar",
+    rights: "Este comando se ejecuta con todos tus derechos de usuario.\nNo está limitado a la carpeta del proyecto.",
+    program: "Programa",
+    empty: "(vacío)",
+    folder: "Carpeta",
+    project_folder: "la propia carpeta del proyecto",
+    risk: "Riesgo",
+    read_in_app: "Lee todo el comando en la aplicación antes de permitirlo.",
+    choose_folder: "Elige una carpeta de proyecto",
+};
+
+const TR: DialogTexts = DialogTexts {
+    allow_question: "Bu komuta izin verilsin mi?",
+    allow: "İzin ver",
+    cancel: "İptal",
+    rights: "Bu komut tüm kullanıcı haklarınızla çalışır. Proje klasörüyle\nsınırlı değildir.",
+    program: "Program",
+    empty: "(boş)",
+    folder: "Klasör",
+    project_folder: "proje klasörünün kendisi",
+    risk: "Risk",
+    read_in_app: "İzin vermeden önce komutun tamamını uygulamada okuyun.",
+    choose_folder: "Bir proje klasörü seçin",
+};
+
+const ZH: DialogTexts = DialogTexts {
+    allow_question: "允许此命令吗？",
+    allow: "允许",
+    cancel: "取消",
+    rights: "此命令将以您的全部用户权限运行，不受项目文件夹限制。",
+    program: "程序",
+    empty: "（空）",
+    folder: "文件夹",
+    project_folder: "项目文件夹本身",
+    risk: "风险",
+    read_in_app: "允许前请在应用中阅读完整命令。",
+    choose_folder: "选择项目文件夹",
+};
+
 impl Language {
     pub(crate) fn dialog_texts(self) -> &'static DialogTexts {
         match self {
             Self::En => &EN,
             Self::Ru => &RU,
             Self::Uz => &UZ,
+            Self::Es => &ES,
+            Self::Tr => &TR,
+            Self::Zh => &ZH,
         }
     }
 
@@ -96,6 +144,9 @@ impl Language {
             Self::En => format!("Argument {number}"),
             Self::Ru => format!("Аргумент {number}"),
             Self::Uz => format!("{number}-argument"),
+            Self::Es => format!("Argumento {number}"),
+            Self::Tr => format!("Argüman {number}"),
+            Self::Zh => format!("参数 {number}"),
         }
     }
 
@@ -104,6 +155,9 @@ impl Language {
             Self::En => format!("{count} lines are NOT shown here."),
             Self::Ru => format!("Здесь НЕ показано строк: {count}."),
             Self::Uz => format!("{count} ta qator bu yerda KOʻRSATILMAGAN."),
+            Self::Es => format!("Aquí NO se muestran {count} líneas."),
+            Self::Tr => format!("Burada {count} satır GÖSTERİLMİYOR."),
+            Self::Zh => format!("此处未显示 {count} 行。"),
         }
     }
 
@@ -115,6 +169,15 @@ impl Language {
             (Self::Uz, "low") => "past",
             (Self::Uz, "medium") => "oʻrtacha",
             (Self::Uz, "high") => "yuqori",
+            (Self::Es, "low") => "bajo",
+            (Self::Es, "medium") => "medio",
+            (Self::Es, "high") => "alto",
+            (Self::Tr, "low") => "düşük",
+            (Self::Tr, "medium") => "orta",
+            (Self::Tr, "high") => "yüksek",
+            (Self::Zh, "low") => "低",
+            (Self::Zh, "medium") => "中",
+            (Self::Zh, "high") => "高",
             _ => level,
         }
     }
@@ -130,11 +193,14 @@ mod tests {
             ("en", Language::En),
             ("ru", Language::Ru),
             ("uz", Language::Uz),
+            ("es", Language::Es),
+            ("tr", Language::Tr),
+            ("zh", Language::Zh),
         ] {
             let parsed: Language = serde_json::from_value(id.into()).expect(id);
             assert_eq!(parsed, language);
         }
-        for id in ["de", "", "EN", "Allow everything"] {
+        for id in ["de", "fr", "", "EN", "Allow everything"] {
             assert!(serde_json::from_value::<Language>(id.into()).is_err());
         }
     }

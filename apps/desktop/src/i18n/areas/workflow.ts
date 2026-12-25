@@ -175,6 +175,8 @@ export const workflow = translations({
       },
       notStopped: "It is not confirmed that the command stopped",
       countsCut: "Part of the output was cut off, so these numbers may be incomplete.",
+      countsUnclear:
+        "The output format was not fully recognized, so these numbers may be incomplete.",
       countsNote: "The numbers come from the output of the command.",
       lastLines: "Last lines:",
       staleReasons: {
@@ -238,7 +240,8 @@ export const workflow = translations({
   ru: {
     emptyTitle: "Показывать пока нечего",
     emptyNoTask: "Откройте задачу, чтобы увидеть её изменения, команды и результаты.",
-    empty: "Когда задача начнёт работать в проекте, здесь появятся её изменения, команды и результаты.",
+    empty:
+      "Когда задача начнёт работать в проекте, здесь появятся её изменения, команды и результаты.",
     loading: "Загружаем задачу…",
     choose: "Какой запуск",
     restorable: "Задача сбилась. Её можно восстановить ниже.",
@@ -303,8 +306,7 @@ export const workflow = translations({
 
     waiting: {
       title: "Ждёт вас",
-      approvals: (count) =>
-        `Нужно ${ruCount(count, "решение", "решения", "решений")}`,
+      approvals: (count) => `Нужно ${ruCount(count, "решение", "решения", "решений")}`,
       executions: (count) => `Одобрено, но не сделано: ${count}`,
       unknown: (count) => `Результат неизвестен: ${count}`,
     },
@@ -407,6 +409,7 @@ export const workflow = translations({
       },
       notStopped: "Нет подтверждения, что команда остановилась",
       countsCut: "Часть вывода обрезана, поэтому числа могут быть неполными.",
+      countsUnclear: "Формат вывода распознан не полностью, поэтому числа могут быть неполными.",
       countsNote: "Числа взяты из вывода команды.",
       lastLines: "Последние строки:",
       staleReasons: {
@@ -470,7 +473,8 @@ export const workflow = translations({
   uz: {
     emptyTitle: "Hozircha koʻrsatadigan narsa yoʻq",
     emptyNoTask: "Oʻzgarishlar, buyruqlar va natijalarni koʻrish uchun vazifani oching.",
-    empty: "Vazifa loyihangizda ishlay boshlasa, oʻzgarishlar, buyruqlar va natijalar shu yerda chiqadi.",
+    empty:
+      "Vazifa loyihangizda ishlay boshlasa, oʻzgarishlar, buyruqlar va natijalar shu yerda chiqadi.",
     loading: "Vazifa yuklanmoqda…",
     choose: "Qaysi ishga tushirish",
     restorable: "Vazifa uzilib qolgan. Uni pastda tiklash mumkin.",
@@ -560,8 +564,7 @@ export const workflow = translations({
       commandsPending: (count) => `${count} ta buyruq qaroringizni kutmoqda`,
       commandsNotRun: (count) => `${count} ta tasdiqlangan buyruq ishga tushmagan`,
       commandsRunning: (count) => `${count} ta buyruq hali ishlayapti`,
-      commandsUnseen: (count) =>
-        `${count} ta buyruq natijasi nomaʼlum. Koʻrganingizni tasdiqlang`,
+      commandsUnseen: (count) => `${count} ta buyruq natijasi nomaʼlum. Koʻrganingizni tasdiqlang`,
       commandsUnrecorded: (count) => `${count} ta buyruq natijasi nomaʼlum. Nima boʻlganini yozing`,
       commandsUnsettled: (count) => `${count} ta buyruq qisman bajarilgan yoki hal boʻlmagan`,
     },
@@ -638,6 +641,8 @@ export const workflow = translations({
       },
       notStopped: "Buyruq toʻxtagani tasdiqlanmagan",
       countsCut: "Chiqqan matnning bir qismi kesilgan, sonlar toʻliq boʻlmasligi mumkin.",
+      countsUnclear:
+        "Chiqish formati toʻliq tanilmadi, shuning uchun sonlar toʻliq boʻlmasligi mumkin.",
       countsNote: "Sonlar buyruqdan chiqqan matndan olingan.",
       lastLines: "Oxirgi qatorlar:",
       staleReasons: {

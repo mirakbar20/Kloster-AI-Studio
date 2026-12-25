@@ -1,8 +1,9 @@
 # Yopiq sinov: loyiha egasi uchun
 
 > For the owner: how to give the app to 10–20 people and learn where they get stuck. In Uzbek, because
-> the owner runs it. The page for testers is in [Uzbek](testers.uz.md), [Russian](testers.ru.md), and
-> [English](testers.en.md).
+> the owner runs it. Tester pages: [Uzbek](testers.uz.md), [Russian](testers.ru.md),
+> [English](testers.en.md), [Spanish](testers.es.md), [Turkish](testers.tr.md),
+> [Chinese](testers.zh.md).
 
 Maqsad bitta: odamlar qayerda toʻxtab qolishini bilish. Sinov tugadi deyish uchun ikki shart bor:
 
@@ -14,11 +15,13 @@ Maqsad bitta: odamlar qayerda toʻxtab qolishini bilish. Sinov tugadi deyish uch
 Dasturni oʻz kompyuteringizga oʻrnating va haqiqiy kalit bilan bitta savol, bitta tahrir va bitta
 topshiriq bering. Oʻzingizda ishlamagan narsani boshqaga bermang.
 
-## 2. Yangilanish kalitini yarating
+## 2. Yangilanish kaliti
 
-[How to release](../releases/how-to-release.md) sahifasidagi «Once: the update key» boʻlimini bajaring.
-Kalitsiz yigʻilgan dastur oʻzini hech qachon yangilay olmaydi. Unda har bir tuzatishdan keyin hammaga
-faylni qayta yuborasiz.
+Yangilanish kaliti allaqachon yaratilgan: ochiq kalit `tauri.conf.json` ichida, maxfiy kalit va parol
+esa loyiha egasida va GitHub Actions sirlarida saqlanadi. Maxfiy kalit va parolni ikki xavfsiz joyda
+saqlang, ularni hech kimga bermang yoki repozitoriyga qoʻymang. Kalitni faqat almashtirish kerak
+boʻlganda qaytadan yarating — eski kalit bilan imzolangan nusxalar yangi kalitli versiyaga oʻta
+olmaydi.
 
 ## 3. Faylni bering
 
@@ -44,9 +47,11 @@ yozilgan.
 
 - 10–20 kishi. Yarmi har kuni kod yozadiganlar, yarmi endi oʻrganayotganlar.
 - Kamida uchtasi Windows 10 yoki 11 da boʻlsin. macOS va Linuxda ham kamida bittadan.
-- Kamida uchtasi dasturni rus tilida ishlatsin.
+- Kamida uchtasi dasturni rus tilida ishlatsin; yangi tillar uchun ham kamida bittadan sinovchi
+  topishga harakat qiling (ispan, turk, xitoy).
 - Har biriga oʻz tilidagi sahifani yuboring: [oʻzbekcha](testers.uz.md), [ruscha](testers.ru.md),
-  [inglizcha](testers.en.md).
+  [inglizcha](testers.en.md), [ispancha](testers.es.md), [turkcha](testers.tr.md),
+  [xitoycha](testers.zh.md). Tayyor taklif matnlari: [recruitment.md](recruitment.md).
 
 Har kimga oʻz kaliti kerak, model uchun oʻzi toʻlaydi. Buni oldindan ayting. Kalitingizni hech kimga
 bermang.
@@ -75,3 +80,12 @@ Sinovchi **Sozlamalar → Muammo haqida xabar berish** boʻlimidan matn nusxalab
 narsa yubormaydi. Matnni jadvalga qoʻying yoki shu loyihada ishlayotgan Claudega bering: unda qaysi buyruq
 yoki ekran qanday kod bilan toʻxtagani yozilgan. Kimdir adashib kalitini yuborsa, darhol ayting: uni model
 egasining saytida oʻchirib, yangisini yaratsin.
+
+## 7. Qoʻshimcha fayllar
+
+- [recruitment.md](recruitment.md) — 10–20 sinovchini qanday topish va olti tilda tayyor taklif
+  matnlari.
+- [test-plan.md](test-plan.md) — sinov ssenariylari, xatolar ogʻirligi va qabul shartlari.
+- [roster.csv](roster.csv) — sinovchilar roʻyxati shabloni; toʻldirilganini bu yerga qoʻymang.
+- [../i18n/native-review.md](../i18n/native-review.md) — olti til, oʻrnatgich va beta-sahifalarini
+  ona tilida tekshirish uchun roʻyxat va imzo jadvali.

@@ -21,7 +21,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Tauri 2 + React 19 + TypeScript 6 + Vite 8 application                          | Configured, compiled, and launched natively                      |
 | Desktop shell: window config, strict CSP, minimal `core:default` capability set | Verified in dev and packaged app                                 |
 | Responsive workspace UI: sidebar, top bar, home, projects, chat shell, settings | Implemented                                                      |
-| English, Russian, and Uzbek interface, also in the host's system dialogs        | Implemented; wording still needs a review by native speakers     |
+| Six interface languages: English, Russian, Uzbek, Spanish, Turkish, Chinese  | Implemented; wording needs a review by native speakers            |
 | First start in three steps: project folder, model, first task                   | Implemented; tested against a mock host, native check pending    |
 | Optional side panel: Project, Changes, Commands, Task, Git                      | Implemented                                                      |
 | Design system: dark graphite tokens, ember for decisions, Inter + JetBrains Mono       | Implemented                                                      |
@@ -42,7 +42,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Git: read-only branch/status/diff panel plus approved terminal commands         | Implemented; live-validated on Windows                           |
 | Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
 | Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built and tried in CI on fresh machines; unsigned, not published |
-| Updates from GitHub Releases, installed only on request                         | Tested in CI on three systems; off until the owner adds a key    |
+| Updates from GitHub Releases, installed only on request                         | Signing key in GitHub secrets, public key in config; build after push |
 | Problem report that the person copies and sends; nothing is sent by the app      | Implemented; tested against a mock host, native check on Linux   |
 | Public website (`apps/site`) in three languages: downloads, guides, legal pages | Built and tested; not published, owner details missing           |
 | Managed FastAPI backend                                                         | Not yet — later backend milestone (desktop stays standalone)     |
@@ -93,9 +93,10 @@ provider reports. Later, open **Settings → Models and keys**, paste a key, and
 **Models** below it sends a real test question to one model. Keys are written to the OS credential
 vault and are never returned to the UI, SQLite, or logs.
 
-The interface speaks English, Russian, and Uzbek. It starts in the language of the system, and
-**Settings → Language** changes it. See
-[ADR-0015](docs/adr/0015-interface-languages-and-first-start.md).
+The interface speaks English, Russian, Uzbek, Spanish, Turkish, and Simplified Chinese, also in the
+host's system dialogs. It starts in the language of the system, and **Settings → Language** changes
+it. See [ADR-0015](docs/adr/0015-interface-languages-and-first-start.md) and
+[ADR-0019](docs/adr/0019-more-interface-languages.md).
 
 A copy from our installer asks GitHub for a new version when it opens and every 12 hours, and installs
 it only after a click. **Settings → Updates** turns this off. Copies built from source never ask. See
@@ -130,7 +131,7 @@ apps/desktop/                 Tauri + React desktop application
   src/
     app/                      App shell, views, error boundary
     components/               UI primitives, layout, chat, project, and settings components
-    i18n/                     Interface texts in English, Russian, and Uzbek
+    i18n/                     Interface texts in six languages: en, ru, uz, es, tr, zh
     hooks/                    App info, shortcuts, projects, files, chats, AI providers
     lib/                      Utilities and workspace configuration
     services/                 Async application services and typed invoke wrappers
@@ -150,8 +151,8 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Testing and verification
 
-- `pnpm --filter @kloster/desktop test` — 55 Vitest files, 559 tests: UI store behavior and
-  persistence, texts in all three languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
+- `pnpm --filter @kloster/desktop test` — 55 Vitest files, 560 tests: UI store behavior and
+  persistence, texts in all six languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
   shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows
   including lease heartbeat, cancellation, recovery, snapshot refresh, critical-state compaction,
@@ -163,7 +164,7 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 - `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, the same
   content in three languages, download addresses, the button for each system, required privacy
   statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every page.
-- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 418 active Rust tests (plus 1
+- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 417 active Rust tests (plus 1
   ignored credential-vault test): migrations (including v1→v11 upgrades), canonical path grants,
   traversal/symlink rejection, command cwd escape and approval-state checks, durable file/command
   lifecycles, read-only observation tools, deterministic E1/E6/E7 and context-envelope/snapshot/
@@ -200,9 +201,8 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 - Native Windows QA verified an approved `git diff` command completes in history without a reload,
   and an accepted staged change writes only after explicit approval.
 - `pnpm --filter @kloster/desktop lint`, `typecheck`, and `build` all pass.
-- The production frontend lazy-loads Projects, Settings, and Chat: the main JS bundle is 720 KB
-  (219 KB gzip), which includes the texts of three languages, and the Chat chunk is 293 KB (89 KB
-  gzip). The app loads both from the disk.
+- The production frontend lazy-loads Projects, Settings, and Chat: the main JS bundle includes the
+  texts of six languages, and the Chat chunk is loaded separately. The app loads both from disk.
 - `pnpm --filter @kloster/desktop tauri build --bundles nsis` produced a 4.30 MiB Windows installer.
   A silent install to a temporary directory, launch (native window titled Kloster AI Studio), and
   silent uninstall all passed. The installer is unsigned.
@@ -217,8 +217,8 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Known limitations
 
-- The Russian and Uzbek texts, also those of the Windows installer, were not yet reviewed by a native
-  speaker.
+- The Russian, Uzbek, Spanish, Turkish, and Chinese texts, also those of the Windows installer, were
+  not yet reviewed by native speakers.
 - Ask chat, Edit mode, and Agent mode are available. Edit/Agent changes are staged and require an
   explicit diff approval before they touch disk.
 - Attachments are text files from a granted project only, capped at 4 files / 32 KiB each. External
@@ -270,6 +270,12 @@ system dialog; approved `git` commands still run with the repository's own Git c
 Planned invariants (documented in [architecture](docs/architecture.md)): OS-level command isolation
 and hardened packaging. No sandboxing is claimed; commands are approved but run with the user's OS
 privileges.
+
+## License
+
+Kloster AI Studio is proprietary software. Copyright (c) 2026 mirakbar20. All rights reserved. See
+[LICENSE](LICENSE) for the full terms; no reuse, redistribution, or modified publication is allowed
+without prior written permission, except as applicable law permits.
 
 ## Roadmap
 

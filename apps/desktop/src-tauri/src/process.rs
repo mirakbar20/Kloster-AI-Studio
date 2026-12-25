@@ -490,16 +490,32 @@ pub(crate) enum ResolvedProgram {
     Shim(PathBuf),
 }
 
-pub(crate) fn resolve_program(program: &str) -> CommandResult<ResolvedProgram> {
-    let path = env::var_os("PATH").unwrap_or_default();
-    let path_ext = env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string());
+fn has_pathext_extension(path: &Path, path_ext: &str) -> bool {
+    let Some(extension) = path.extension().and_then(|value| value.to_str()) else {
+        return false;
+    };
+    !extension.is_empty()
+        && path_ext
+            .split(';')
+            .filter(|value| !value.is_empty())
+            .any(|value| {
+                value
+                    .trim_start_matches('.')
+                    .eq_ignore_ascii_case(extension)
+            })
+}
 
-    for directory in env::split_paths(&path) {
+fn resolve_in_path(
+    program: &str,
+    path: &std::ffi::OsStr,
+    path_ext: &str,
+) -> CommandResult<Option<PathBuf>> {
+    for directory in env::split_paths(path) {
         let direct = directory.join(program);
 
-        if direct.is_file() {
+        if direct.is_file() && (!cfg!(windows) || has_pathext_extension(&direct, path_ext)) {
             ensure_resolved_program_allowed(&direct)?;
-            return Ok(resolved_program(direct));
+            return Ok(Some(direct));
         }
 
         for extension in path_ext
@@ -510,15 +526,26 @@ pub(crate) fn resolve_program(program: &str) -> CommandResult<ResolvedProgram> {
 
             if candidate.is_file() {
                 ensure_resolved_program_allowed(&candidate)?;
-                return Ok(resolved_program(candidate));
+                return Ok(Some(candidate));
             }
         }
     }
 
-    Err(CommandError::new(
-        "program_not_found",
-        format!("Program '{program}' was not found on PATH."),
-    ))
+    Ok(None)
+}
+
+pub(crate) fn resolve_program(program: &str) -> CommandResult<ResolvedProgram> {
+    let path = env::var_os("PATH").unwrap_or_default();
+    let path_ext = env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string());
+
+    resolve_in_path(program, &path, &path_ext)?
+        .map(resolved_program)
+        .ok_or_else(|| {
+            CommandError::new(
+                "program_not_found",
+                format!("Program '{program}' was not found on PATH."),
+            )
+        })
 }
 
 fn ensure_resolved_program_allowed(path: &Path) -> CommandResult<()> {
@@ -610,36 +637,48 @@ pub(crate) fn build_process(
             command
         }
         ResolvedProgram::Shim(path) => {
-            if cfg!(not(windows)) {
+            #[cfg(not(windows))]
+            {
+                let _ = path;
                 return Err(CommandError::new(
                     "unsupported_program",
                     "Shell shim execution is only supported on Windows.",
                 ));
             }
 
-            for argument in arguments {
-                if argument.chars().any(|character| {
-                    matches!(
-                        character,
-                        '"' | '%' | '&' | '|' | '<' | '>' | '^' | '(' | ')' | '\r' | '\n'
-                    )
-                }) {
-                    return Err(CommandError::new(
-                        "unsafe_argument",
-                        "Arguments for shell shims contain unsupported characters.",
-                    ));
-                }
-            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
 
-            let mut parts = vec![format!("\"{}\"", path.to_string_lossy())];
-            parts.extend(arguments.iter().map(|argument| format!("\"{argument}\"")));
-            let command_line = parts.join(" ");
-            let comspec = env::var_os("ComSpec")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| PathBuf::from("cmd.exe"));
-            let mut command = Command::new(comspec);
-            command.args(["/D", "/S", "/C", &command_line]);
-            command
+                for argument in arguments {
+                    if argument.chars().any(|character| {
+                        matches!(
+                            character,
+                            '"' | '%' | '&' | '|' | '<' | '>' | '^' | '(' | ')' | '\r' | '\n'
+                        )
+                    }) {
+                        return Err(CommandError::new(
+                            "unsafe_argument",
+                            "Arguments for shell shims contain unsupported characters.",
+                        ));
+                    }
+                }
+
+                let mut command_line = format!("\"{}\"", path.to_string_lossy());
+                for argument in arguments {
+                    command_line.push_str(&format!(" \"{argument}\""));
+                }
+                let comspec = env::var_os("ComSpec")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| PathBuf::from("cmd.exe"));
+                let mut command = Command::new(comspec);
+                command
+                    .raw_arg("/D")
+                    .raw_arg("/S")
+                    .raw_arg("/C")
+                    .raw_arg(format!("\"{command_line}\""));
+                command
+            }
         }
     };
 
@@ -1395,6 +1434,57 @@ mod tests {
                 Ok(())
             })
             .expect("command repository");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn prefers_pathext_shim_over_extensionless_script_on_windows() {
+        let directory = tempdir().expect("temp dir");
+        std::fs::write(directory.path().join("npm"), "#!/bin/sh\necho shim\n")
+            .expect("extensionless script");
+        std::fs::write(directory.path().join("npm.cmd"), "@echo off\r\n").expect("cmd shim");
+        let path = directory.path().as_os_str().to_os_string();
+
+        let resolved = resolve_in_path("npm", &path, ".COM;.EXE;.BAT;.CMD")
+            .expect("resolve")
+            .expect("program found");
+        let resolved_name = resolved
+            .file_name()
+            .and_then(|value| value.to_str())
+            .map(str::to_ascii_lowercase);
+        assert_eq!(resolved_name.as_deref(), Some("npm.cmd"));
+        assert!(matches!(
+            resolved_program(resolved),
+            ResolvedProgram::Shim(_)
+        ));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn runs_cmd_shim_with_spaces_in_program_and_argument() {
+        let directory = tempdir().expect("temp dir");
+        let spaced = directory.path().join("space dir");
+        std::fs::create_dir_all(&spaced).expect("space dir");
+        let shim = spaced.join("say.cmd");
+        std::fs::write(&shim, "@echo off\r\necho SHIM_OK %~1\r\n").expect("shim");
+        let (mut process, _) = build_process(
+            shim.to_str().expect("shim path"),
+            &["hello world".to_string()],
+            directory.path(),
+            30,
+        )
+        .expect("build process");
+        let output = process.output().expect("run shim");
+        assert!(
+            output.status.success(),
+            "stderr: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            stdout.contains("SHIM_OK hello world"),
+            "stdout was {stdout:?}"
+        );
     }
 
     #[test]

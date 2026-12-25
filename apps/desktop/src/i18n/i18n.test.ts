@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getMessages, messagesIn } from "@/i18n";
 import { describeError, describeRecordedError } from "@/i18n/errors";
 import { labelFor } from "@/i18n/label";
-import { detectLanguage, LANGUAGES } from "@/i18n/language";
+import { detectLanguage, type Language, LANGUAGES } from "@/i18n/language";
 import { enCount, ruCount, ruForm } from "@/i18n/translate";
 import { INVALID_ANSWER, REFUSED_ANSWER } from "@/lib/answer-end";
 import { DesktopOnlyError } from "@/services/tauri";
@@ -30,7 +30,7 @@ function collectTexts(value: unknown, path: string, texts: Map<string, string>):
   }
 }
 
-function textsIn(language: "en" | "ru" | "uz"): Map<string, string> {
+function textsIn(language: Language): Map<string, string> {
   const texts = new Map<string, string>();
   collectTexts(messagesIn(language), language, texts);
   return new Map([...texts].map(([path, text]) => [path.slice(language.length + 1), text]));
@@ -44,6 +44,9 @@ describe("interface languages", () => {
     expect(detectLanguage(["uz-Cyrl-UZ", "ru-RU"])).toBe("uz");
     expect(detectLanguage(["de-DE", "ru", "en"])).toBe("ru");
     expect(detectLanguage(["de-DE", "fr"])).toBe("en");
+    expect(detectLanguage(["es-MX", "en"])).toBe("es");
+    expect(detectLanguage(["tr-TR"])).toBe("tr");
+    expect(detectLanguage(["zh-Hans-CN"])).toBe("zh");
     expect(detectLanguage([])).toBe("en");
   });
 
@@ -71,17 +74,9 @@ describe("interface languages", () => {
   });
 
   it("uses the right word form for a number", () => {
-    expect([1, 2, 5, 11, 12, 21, 22, 25, 111].map((n) => ruForm(n, "один", "два", "пять"))).toEqual([
-      "один",
-      "два",
-      "пять",
-      "пять",
-      "пять",
-      "один",
-      "два",
-      "пять",
-      "пять",
-    ]);
+    expect([1, 2, 5, 11, 12, 21, 22, 25, 111].map((n) => ruForm(n, "один", "два", "пять"))).toEqual(
+      ["один", "два", "пять", "пять", "пять", "один", "два", "пять", "пять"],
+    );
     expect(ruCount(3, "файл", "файла", "файлов")).toBe("3 файла");
     expect(enCount(1, "file")).toBe("1 file");
     expect(enCount(2, "file")).toBe("2 files");

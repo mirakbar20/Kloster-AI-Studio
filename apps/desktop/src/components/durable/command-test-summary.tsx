@@ -7,7 +7,9 @@ const MAX_FAILURES = 8;
 
 interface CommandTestSummaryProps {
   summary: TestSummary;
-  /** The output was cut, or its format was not recognised for sure. */
+  /** The output was cut off, so the counts may be incomplete. */
+  truncated?: boolean;
+  /** The output format was not recognised for sure. */
   uncertain?: boolean;
   /** Green is only for results that Kloster saw itself and that are still up to date. */
   evidenceSafe?: boolean;
@@ -16,12 +18,19 @@ interface CommandTestSummaryProps {
 
 export function CommandTestSummary({
   summary,
+  truncated = false,
   uncertain = false,
   evidenceSafe = true,
   className,
 }: CommandTestSummaryProps) {
   const { commands: t, workflow } = useT();
-  const good = evidenceSafe && !uncertain && summary.passed > 0 && summary.failed === 0;
+  const good =
+    evidenceSafe && !truncated && !uncertain && summary.passed > 0 && summary.failed === 0;
+  const note = truncated
+    ? workflow.checks.countsCut
+    : uncertain
+      ? workflow.checks.countsUnclear
+      : workflow.checks.countsNote;
 
   return (
     <div role="group" aria-label={t.testSummary} className={cn("space-y-1.5", className)}>
@@ -32,8 +41,13 @@ export function CommandTestSummary({
         {summary.ignored > 0 ? <Badge variant="neutral">{t.ignored(summary.ignored)}</Badge> : null}
         {summary.skipped > 0 ? <Badge variant="warning">{t.skipped(summary.skipped)}</Badge> : null}
       </div>
-      <p className={cn("text-xs leading-5", uncertain ? "text-warning" : "text-ink-subtle")}>
-        {uncertain ? workflow.checks.countsCut : workflow.checks.countsNote}
+      <p
+        className={cn(
+          "text-xs leading-5",
+          truncated || uncertain ? "text-warning" : "text-ink-subtle",
+        )}
+      >
+        {note}
       </p>
       {summary.failures.length > 0 ? (
         <div>

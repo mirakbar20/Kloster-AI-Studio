@@ -37,9 +37,11 @@ const CARGO_SUMMARY_PATTERN =
   /test result:\s+\w+\.\s+(\d+)\s+passed;\s+(\d+)\s+failed;\s+(\d+)\s+ignored;/g;
 const CARGO_FAILURE_PATTERN = /^----\s+(.+?)\s+stdout\s+----$/;
 const PYTEST_FAILURE_PATTERN = /^(?:FAILED|ERROR)\s+(.+?)(?:\s+-\s+.*)?$/;
-const RUNNER_FAILURE_PATTERN = /^\s*(?:FAIL|×|✕|✗|●)\s+(.+)$/;
-const DURATION_SUFFIX_PATTERN = /\s+\d+(?:\.\d+)?\s*m?s\s*$/i;
+const RUNNER_FAILURE_PATTERN = /^\s*(?:FAIL|×|✕|✗|✖|●)\s+(.+)$/;
+const DURATION_SUFFIX_PATTERN = /\s+\(?\d+(?:\.\d+)?\s*m?s\)?\s*$/i;
 const PYTEST_TIME_SUFFIX_PATTERN = /\bin\s+\d+(?:\.\d+)?\s*s\b/i;
+const NODE_SUMMARY_LINE_PATTERN =
+  /^\s*(?:ℹ|#)\s*(tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\s+(\d+(?:\.\d+)?)\s*$/;
 const MAX_FAILURE_NAMES = 12;
 const MAX_FAILURE_NAME_CHARS = 240;
 
@@ -118,7 +120,7 @@ function collectFailureNames(lines: string[]): string[] {
     }
 
     const runner = line.match(RUNNER_FAILURE_PATTERN);
-    if (runner) {
+    if (runner && !/^failing tests:?$/i.test(runner[1].trim())) {
       addFailureName(names, runner[1]);
     }
   }
@@ -218,16 +220,14 @@ function parsePytest(lines: string[]): ParsedTestSummary | null {
     return buildSummary("pytest", counts, collectFailureNames(lines), confidence);
   }
 
-  const unframedLine = [...lines]
-    .reverse()
-    .find((line) => {
-      const trimmed = line.trim();
-      return (
-        !/^\s*Tests\b/.test(line) &&
-        PYTEST_TIME_SUFFIX_PATTERN.test(trimmed) &&
-        hasTokenCount(trimmed)
-      );
-    });
+  const unframedLine = [...lines].reverse().find((line) => {
+    const trimmed = line.trim();
+    return (
+      !/^\s*Tests\b/.test(line) &&
+      PYTEST_TIME_SUFFIX_PATTERN.test(trimmed) &&
+      hasTokenCount(trimmed)
+    );
+  });
 
   if (!unframedLine) {
     return null;
@@ -240,6 +240,46 @@ function parsePytest(lines: string[]): ParsedTestSummary | null {
   }
   const confidence: TestSummaryConfidence = counts.xfailSeen ? "low" : "medium";
   return buildSummary("pytest", counts, collectFailureNames(lines), confidence);
+}
+
+function parseNodeRunner(lines: string[]): ParsedTestSummary | null {
+  const counts = emptyCounts();
+  let hasTestsTotal = false;
+  let sawPass = false;
+  let sawFail = false;
+  let summaryLines = 0;
+
+  for (const line of lines) {
+    const match = line.match(NODE_SUMMARY_LINE_PATTERN);
+    if (!match) {
+      continue;
+    }
+    const label = match[1];
+    const value = Number.parseInt(match[2], 10);
+    if (!Number.isFinite(value)) {
+      continue;
+    }
+    if (label === "tests") {
+      hasTestsTotal = true;
+    } else if (label === "pass") {
+      counts.passed += value;
+      sawPass = true;
+      summaryLines += 1;
+    } else if (label === "fail") {
+      counts.failed += value;
+      sawFail = true;
+      summaryLines += 1;
+    } else if (label === "cancelled" || label === "skipped" || label === "todo") {
+      counts.skipped += value;
+    }
+  }
+
+  if (!hasTestsTotal || !sawPass || !sawFail) {
+    return null;
+  }
+
+  const confidence: TestSummaryConfidence = summaryLines > 2 ? "low" : "high";
+  return buildSummary("node", counts, collectFailureNames(lines), confidence);
 }
 
 function parseGeneric(lines: string[]): ParsedTestSummary | null {
@@ -283,6 +323,7 @@ export function parseTestSummaryDetailed(
     parseCargo(lines, cleaned) ??
     parseJsRunner(lines) ??
     parsePytest(lines) ??
+    parseNodeRunner(lines) ??
     parseGeneric(lines) ??
     (NO_TESTS_PATTERN.test(cleaned)
       ? buildSummary("generic", emptyCounts(), collectFailureNames(lines), "low")

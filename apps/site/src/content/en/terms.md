@@ -15,7 +15,7 @@ The text, the pictures, and the name Kloster AI Studio belong to us, if nothing 
 
 ## The app
 
-The app is a separate thing. Its source code can be read on GitHub. No license for reuse has been published for it so far, so ask us before you publish a changed version.
+The app is a separate thing. Its source code can be read on GitHub, but it is proprietary software: Copyright (c) 2026 mirakbar20, all rights reserved. No part of it may be copied, modified, distributed, or sold without prior written permission, except as the law allows. The repository's LICENSE file has the full terms.
 
 ## No guarantee
 

@@ -660,7 +660,7 @@ Implemented without schema changes:
 - Native `VerificationReceipt` metadata (identity, sanitized command display, kind/confidence,
   execution/termination/exit/timeout/cancel, output/parser/fingerprint/freshness/evidenceKind),
   conservative classifier rejects metadata/no-run/watch/mutating flags including `=value` forms
-  and no-test filters, advisory parser parity for Cargo/Vitest/Jest/pytest/generic via shared golden
+  and no-test filters, advisory parser parity for Cargo/Vitest/Jest/pytest/Node test runner/generic via shared golden
   fixtures (12 failure names × 240 chars max, production `characters`/legacy `bytes` omitted-marker
   detection, multi-target Cargo aggregation at high confidence, explicit no-tests summaries incl.
   `[no test files]`/`0 passing`/`0 examples`, `parser_no_tests` rejection), and proposal,
@@ -799,3 +799,17 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
 - Open: the first published release (until then the site offers no file), domain, operator name,
   contact email, hosting, the owner's review of the texts in three languages, and publication. An
   AdSense account is optional, and Google decides about the application.
+
+## First-release preparation (December 2026)
+
+- Done: proprietary `LICENSE` (all rights reserved, Copyright 2026 mirakbar20) and website terms in
+  the three site languages; updater signing key generated outside the repository, public key placed
+  in `tauri.conf.json`, and the private key and password stored in GitHub Actions secrets.
+- Done: Spanish, Turkish, and Simplified Chinese added to the desktop interface and host system
+  dialogs, and to the Windows installer language list
+  ([ADR-0019](adr/0019-more-interface-languages.md)); 829 interface texts in each language, with
+  type checks and language-detection tests.
+- Open: native-speaker review of all six interface languages and the Windows installer, review of
+  the three new machine-assisted translations, website translations beyond English/Russian/Uzbek,
+  live official provider checks, the owner's site details and domain, beta testers, and the first
+  published release.

@@ -177,21 +177,23 @@ export function DurableChatVerificationSummary({
             >
               {result.label}
             </span>
-            {receipt.evidenceKind === "observed_exit" ? null : `. ${labelFor(t.evidence, receipt.evidenceKind)}`}
+            {receipt.evidenceKind === "observed_exit"
+              ? null
+              : `. ${labelFor(t.evidence, receipt.evidenceKind)}`}
             {receipt.terminationConfirmed ? null : `. ${t.notStopped}`}
           </p>
           {receipt.parser ? (
             <CommandTestSummary
               summary={parserTestSummary(receipt.parser)}
-              uncertain={receipt.parser.truncatedInput || receipt.parser.confidence === "low"}
+              truncated={cut || receipt.parser.truncatedInput}
+              uncertain={receipt.parser.confidence === "low"}
               evidenceSafe={safelyPassed}
             />
           ) : null}
           {cut ? <p className="text-warning">{workflow.commands.cut}</p> : null}
           {tail ? (
             <p className="text-ink-muted">
-              {t.lastLines}{" "}
-              <span className="break-all font-mono text-xs text-danger">{tail}</span>
+              {t.lastLines} <span className="break-all font-mono text-xs text-danger">{tail}</span>
             </p>
           ) : null}
         </div>

@@ -26,6 +26,11 @@ itself.
 From then on a tag without the secret stops with an error, so a release cannot go out without
 updates by mistake.
 
+The first key for this repository is already generated: its public key is in `tauri.conf.json`, and
+the private key and password are stored by the owner and in the two GitHub Actions secrets. Generate
+a new key only when rotating it; installed copies signed with the old key cannot update to a build
+signed with a new key.
+
 ## Once: a signature for macOS
 
 Needs the Apple Developer Program (99 $ a year). Without it, macOS says that it cannot check the app,

@@ -246,7 +246,13 @@ export function DurableVerificationSection({
                 {receipt.parser ? (
                   <CommandTestSummary
                     summary={parserTestSummary(receipt.parser)}
-                    uncertain={receipt.parser.truncatedInput || receipt.parser.confidence === "low"}
+                    truncated={
+                      receipt.parser.truncatedInput ||
+                      receipt.stdoutTruncated ||
+                      receipt.stderrTruncated ||
+                      receipt.omittedOutput
+                    }
+                    uncertain={receipt.parser.confidence === "low"}
                     evidenceSafe={receiptHasGreenEligibleEvidence(receipt)}
                   />
                 ) : null}

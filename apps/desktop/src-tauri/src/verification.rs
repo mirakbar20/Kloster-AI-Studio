@@ -435,6 +435,10 @@ fn matches_duration_suffix(candidate: &str) -> bool {
     if trimmed.len() == candidate.len() {
         return false;
     }
+    let (trimmed, parenthesized) = match trimmed.strip_prefix('(') {
+        Some(rest) => (rest, true),
+        None => (trimmed, false),
+    };
     let bytes = trimmed.as_bytes();
     let mut index = 0usize;
     while index < bytes.len() && bytes[index].is_ascii_digit() {
@@ -453,8 +457,7 @@ fn matches_duration_suffix(candidate: &str) -> bool {
             return false;
         }
     }
-    let mut rest = &trimmed[index..];
-    rest = rest.trim_start_matches(char::is_whitespace);
+    let mut rest = trimmed[index..].trim_start_matches(char::is_whitespace);
     if let Some(stripped) = rest.strip_prefix(['m', 'M']) {
         rest = stripped;
     }
@@ -462,6 +465,12 @@ fn matches_duration_suffix(candidate: &str) -> bool {
         rest = stripped;
     } else {
         return false;
+    }
+    if parenthesized {
+        let Some(closing) = rest.strip_prefix(')') else {
+            return false;
+        };
+        rest = closing;
     }
     rest.chars().all(char::is_whitespace)
 }
@@ -534,7 +543,9 @@ fn pytest_failure_name(line: &str) -> Option<&str> {
 
 fn runner_failure_name(line: &str) -> Option<&str> {
     let trimmed = line.trim_start();
-    for marker in ["FAIL", "\u{00d7}", "\u{2715}", "\u{2717}", "\u{25cf}"] {
+    for marker in [
+        "FAIL", "\u{00d7}", "\u{2715}", "\u{2717}", "\u{2716}", "\u{25cf}",
+    ] {
         if let Some(rest) = trimmed.strip_prefix(marker)
             && rest.starts_with(char::is_whitespace)
         {
@@ -555,7 +566,12 @@ fn collect_failure_names(cleaned: &str) -> Vec<String> {
         } else if let Some(name) = pytest_failure_name(line) {
             add_failure_name(&mut names, name);
         } else if let Some(name) = runner_failure_name(line) {
-            add_failure_name(&mut names, name);
+            let trimmed = name.trim();
+            if !trimmed.eq_ignore_ascii_case("failing tests:")
+                && !trimmed.eq_ignore_ascii_case("failing tests")
+            {
+                add_failure_name(&mut names, name);
+            }
         }
     }
     names
@@ -611,6 +627,29 @@ fn has_omitted_output_marker(input: &str) -> bool {
     false
 }
 
+fn parse_node_summary_line(line: &str) -> Option<(&str, u64)> {
+    let trimmed = line.trim();
+    let rest = trimmed
+        .strip_prefix('\u{2139}')
+        .or_else(|| trimmed.strip_prefix('#'))?;
+    if !rest.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let mut parts = rest.split_whitespace();
+    let label = parts.next()?;
+    if !matches!(
+        label,
+        "tests" | "suites" | "pass" | "fail" | "cancelled" | "skipped" | "todo" | "duration_ms"
+    ) {
+        return None;
+    }
+    let value = parts.next()?.parse::<u64>().ok()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((label, value))
+}
+
 pub(crate) fn parse_test_summary(output: &str, truncated: bool) -> Option<ParsedTestSummary> {
     if output.trim().is_empty() {
         return None;
@@ -630,6 +669,11 @@ pub(crate) fn parse_test_summary(output: &str, truncated: bool) -> Option<Parsed
     let mut vitest_line_seen = false;
     let mut xfail_seen = false;
     let mut summary_line_count = 0usize;
+    let mut node_has_tests = false;
+    let mut node_saw_pass = false;
+    let mut node_saw_fail = false;
+    let mut node_summary_lines = 0usize;
+    let mut node_counts = (0i64, 0i64, 0i64);
 
     for line in cleaned.lines() {
         let trimmed = line.trim();
@@ -638,6 +682,27 @@ pub(crate) fn parse_test_summary(output: &str, truncated: bool) -> Option<Parsed
         }
         if trimmed.starts_with("Test Suites:") {
             has_test_suites = true;
+            continue;
+        }
+        if let Some((label, value)) = parse_node_summary_line(line) {
+            let count = i64::try_from(value).unwrap_or(i64::MAX);
+            match label {
+                "tests" => node_has_tests = true,
+                "pass" => {
+                    node_saw_pass = true;
+                    node_summary_lines += 1;
+                    node_counts.0 = node_counts.0.saturating_add(count);
+                }
+                "fail" => {
+                    node_saw_fail = true;
+                    node_summary_lines += 1;
+                    node_counts.1 = node_counts.1.saturating_add(count);
+                }
+                "cancelled" | "skipped" | "todo" => {
+                    node_counts.2 = node_counts.2.saturating_add(count);
+                }
+                _ => {}
+            }
             continue;
         }
         if let Some(counts) = parse_cargo_summary_line(line) {
@@ -710,6 +775,8 @@ pub(crate) fn parse_test_summary(output: &str, truncated: bool) -> Option<Parsed
             pytest_counts.2,
             pytest_counts.3,
         )
+    } else if node_has_tests && node_saw_pass && node_saw_fail {
+        ("node", node_counts.0, node_counts.1, 0, node_counts.2)
     } else if tests_line_count > 0 {
         let framework = if has_test_suites || jest_line_seen || !vitest_line_seen {
             "jest"
@@ -770,7 +837,8 @@ pub(crate) fn parse_test_summary(output: &str, truncated: bool) -> Option<Parsed
     let confidence = if truncated_input
         || xfail_seen
         || framework == "generic"
-        || (framework != "cargo" && summary_line_count > 1)
+        || (framework == "node" && node_summary_lines > 2)
+        || (framework != "cargo" && framework != "node" && summary_line_count > 1)
     {
         "low"
     } else if framework == "pytest" && !pytest_framed_found {
@@ -1309,6 +1377,8 @@ pub(crate) fn classify_command_kind(
                 .any(|argument| matches!(argument.as_str(), "-e" | "--eval" | "-p" | "--print"))
             {
                 ("unknown", "high")
+            } else if lower_args.iter().any(|argument| argument == "--test") {
+                ("test", "high")
             } else {
                 ("unknown", "low")
             }
@@ -2834,6 +2904,14 @@ mod tests {
             classify_command_kind("go", &args(&["test", "-run", "^TestAuth"])),
             ("test", "high")
         );
+        assert_eq!(
+            classify_command_kind("node", &args(&["--test"])),
+            ("test", "high")
+        );
+        assert_eq!(
+            classify_command_kind("node", &args(&["-e", "console.log(1)"])),
+            ("unknown", "high")
+        );
     }
 
     #[test]
@@ -3258,6 +3336,44 @@ mod tests {
             )],
         ));
         assert_eq!(multi_assessment.kind, "verification_confirmed");
+    }
+
+    #[test]
+    fn node_test_runner_summary_verifies_and_zero_node_summary_does_not() {
+        let output = "\n> gemini-smoke-project@1.0.0 test\n> node --test\n\n✔ add returns the sum of two numbers (0.6437ms)\n✔ multiply returns the product of two numbers (0.1429ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 80.6741\n";
+        let parsed = parse_test_summary(output, false).expect("node summary");
+        assert_eq!(parsed.framework, "node");
+        assert_eq!((parsed.passed, parsed.failed, parsed.skipped), (2, 0, 0));
+        assert_eq!(parsed.confidence, "high");
+        let mut receipt = fresh_test_receipt("c-node", 150);
+        receipt.parser = Some(parsed);
+        assert_eq!(
+            compute_verification_freshness(&receipt, &[], Some("fp-current")).0,
+            "fresh"
+        );
+        let assessment = assess_completion(&completion_input(
+            vec![],
+            vec![command(
+                "c-node",
+                "approved",
+                "succeeded",
+                Some(refreshed(receipt)),
+            )],
+        ));
+        assert_eq!(assessment.kind, "verification_confirmed");
+
+        let zero = parse_test_summary(
+            "ℹ tests 0\nℹ suites 0\nℹ pass 0\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\n",
+            false,
+        )
+        .expect("zero node summary");
+        assert_eq!(zero.framework, "node");
+        assert_eq!((zero.passed, zero.failed), (0, 0));
+        let mut zero_receipt = fresh_test_receipt("c-node-zero", 150);
+        zero_receipt.parser = Some(zero);
+        let zero_freshness = compute_verification_freshness(&zero_receipt, &[], Some("fp-current"));
+        assert_eq!(zero_freshness.0, "unknown");
+        assert!(zero_freshness.1.contains(&"parser_no_tests".to_string()));
     }
 
     #[test]

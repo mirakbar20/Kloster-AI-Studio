@@ -74,9 +74,10 @@ flowchart LR
 ### Renderer — `apps/desktop/src`
 
 - Views compose layout and present state; they do not perform privileged operations.
-- `src/i18n/` holds every interface text in English, Russian, and Uzbek. Prompts, tool results, and
-  stored records stay in English; the renderer translates known codes and history lines when it shows
-  them (ADR-0015).
+- `src/i18n/` holds every interface text in English, Russian, Uzbek, Spanish, Turkish, and Simplified
+  Chinese. The first three live in typed area dictionaries; the additional three are full typed
+  `Messages` modules under `locales/`. Prompts, tool results, and stored records stay in English; the
+  renderer translates known codes and history lines when it shows them (ADR-0015, ADR-0019).
 - Zustand stores only local UI state: language, setup state, sidebar, panel, mode, motion, active
   project/chat, and the selected provider model. Non-sensitive preferences persist in `localStorage` (ADR-0002); the
   durable project registry, chat shells, and messages live in SQLite.
@@ -612,7 +613,7 @@ confidence; formatting, arbitrary unrelated commands, and metadata/no-run/watch/
 invocations—including `=value` long-flag forms and no-test filters such as `--passWithNoTests` or
 `go test -run '^$'`—do not establish verification pass), execution state, exit code, termination
 confirmation, timeout/cancel flags/timestamps, output counts/truncation, advisory parsed test
-summary (Cargo/Vitest/Jest/pytest/generic; framework, counts, shared-parser extraction, aggregated
+summary (Cargo/Vitest/Jest/pytest/Node test runner/generic; framework, counts, shared-parser extraction, aggregated
 multi-target Cargo summaries at high confidence, bounded failure names capped at 12 × 240 chars,
 confidence, parser version, truncated-input flag; explicit no-tests output such as `no tests to
 run/found/ran`, `[no test files]`, `0 passing`, `0 examples`, or `executed 0 tests` yields a
@@ -772,7 +773,7 @@ src/components/models/   Connecting a model, shared by first start and Settings
 src/components/settings/ Language, model connections, and preferences
 src/components/projects/ Project registry, file tree, read-only preview pane
 src/hooks/               Shortcuts, app info, projects, files, chats, messages, AI, agent, changes, commands
-src/i18n/                Interface texts in three languages, dates, number forms, error texts
+src/i18n/                Interface texts in six languages, dates, number forms, error texts
 src/stores/              Persisted UI preferences, active project/chat, selected model
 src/services/            Typed invoke wrappers: projects, files, chats, messages, AI, agent, changes, commands
 src/styles/              Design tokens and base layers
@@ -782,14 +783,14 @@ src-tauri/src/ai/        BYOK vault, model catalogs, HTTP/SSE provider transport
 src-tauri/src/agent.rs   Agent run/step persistence commands
 src-tauri/src/staged_changes.rs  Staged writes, hash conflicts, approval, atomic apply
 src-tauri/src/process.rs  Command proposals, approval, execution, output, timeout/cancel, history
-src-tauri/src/native_dialog.rs  System dialogs for commands and folders, in three languages
+src-tauri/src/native_dialog.rs  System dialogs for commands and folders, in six languages
 src-tauri/src/           Dialog grants, path validation, messages, search, SQLite, attachments
 src-tauri/                Tauri host, window config, CSP, capability allowlist
 ```
 
 The public website in `apps/site` is a separate static build. It shares only the color tokens and the
-Tailwind theme with the desktop app and has no connection to it (ADR-0013). Its three languages and its
-download buttons, which lead to GitHub Releases, are described in ADR-0017.
+Tailwind theme with the desktop app and has no connection to it (ADR-0013). Its three reviewed
+languages and its download buttons, which lead to GitHub Releases, are described in ADR-0017.
 
 Deliberately absent: the managed FastAPI backend and cloud sync; the desktop app remains standalone and
 local-first.
@@ -856,3 +857,5 @@ local-first.
   buttons, and ads only in languages that AdSense supports.
 - [ADR-0018](adr/0018-work-that-goes-on-and-problem-reports.md) — work that goes on when the view
   changes, a copy of the database before an update, and problem reports that only the person sends.
+- [ADR-0019](adr/0019-more-interface-languages.md) — Spanish, Turkish, and Simplified Chinese added
+  to the desktop interface and installer; the website keeps its three reviewed languages.

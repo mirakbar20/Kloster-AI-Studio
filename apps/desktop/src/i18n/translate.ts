@@ -1,11 +1,11 @@
-import type { Language } from "@/i18n/language";
+import type { BaseLanguage } from "@/i18n/language";
 
-/** One area of the interface in every language. A missing or extra text is a compile error. */
+/** One area of the interface in the three base languages. A missing or extra text is a compile error. */
 export function translations<T>(texts: {
   en: T;
   ru: NoInfer<T>;
   uz: NoInfer<T>;
-}): Record<Language, T> {
+}): Record<BaseLanguage, T> {
   return texts;
 }
 

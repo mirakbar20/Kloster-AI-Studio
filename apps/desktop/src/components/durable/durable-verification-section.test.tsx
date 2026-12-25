@@ -188,9 +188,7 @@ describe("DurableVerificationSection", () => {
     const current = currentGroup();
     expect(within(current).getByText("Kloster saw the result")).toBeInTheDocument();
     expect(within(current).getByText("up to date")).toBeInTheDocument();
-    expect(within(current).getByLabelText("Start of the output")).toHaveTextContent(
-      "head output",
-    );
+    expect(within(current).getByLabelText("Start of the output")).toHaveTextContent("head output");
     expect(within(current).getByText("2 passed").className).toContain("text-success");
   });
 
@@ -203,7 +201,9 @@ describe("DurableVerificationSection", () => {
     );
 
     expect(screen.queryByText("Task finished, checks passed")).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Checks" }).querySelector(".text-success")).toBeNull();
+    expect(
+      screen.getByRole("region", { name: "Checks" }).querySelector(".text-success"),
+    ).toBeNull();
   });
 
   it("never styles non-qualifying receipt kinds as green verification", () => {
@@ -224,9 +224,38 @@ describe("DurableVerificationSection", () => {
     );
 
     expect(screen.queryByText("Task finished, checks passed")).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Checks" }).querySelector(".text-success")).toBeNull();
+    expect(
+      screen.getByRole("region", { name: "Checks" }).querySelector(".text-success"),
+    ).toBeNull();
     const current = currentGroup();
     expect(within(current).getByText("2 passed").className).not.toContain("text-success");
+  });
+
+  it("distinguishes an unfamiliar output format from cut-off output", () => {
+    const receipt = makeReceipt({
+      parser: makeParser({ confidence: "low", passed: 5, failed: 0 }),
+    });
+    render(
+      <DurableVerificationSection
+        verification={makeVerification({
+          status: "passed",
+          receipts: [receipt],
+          currentReceipt: receipt,
+        })}
+      />,
+    );
+
+    const current = currentGroup();
+    expect(
+      within(current).getByText(
+        "The output format was not fully recognized, so these numbers may be incomplete.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(current).queryByText(
+        "Part of the output was cut off, so these numbers may be incomplete.",
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it("never styles zero-test parser evidence as green verification", () => {
@@ -245,7 +274,9 @@ describe("DurableVerificationSection", () => {
     );
 
     expect(screen.queryByText("Task finished, checks passed")).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Checks" }).querySelector(".text-success")).toBeNull();
+    expect(
+      screen.getByRole("region", { name: "Checks" }).querySelector(".text-success"),
+    ).toBeNull();
     const current = currentGroup();
     expect(within(current).getByText("0 passed").className).not.toContain("text-success");
     expect(screen.queryByText("Passed")).not.toBeInTheDocument();
@@ -303,9 +334,7 @@ describe("DurableVerificationSection", () => {
     const region = screen.getByRole("region", { name: "Checks" });
     expect(region.querySelector(".text-success")).toBeNull();
     const current = currentGroup();
-    expect(
-      within(current).getByText("The result was recorded by you"),
-    ).toBeInTheDocument();
+    expect(within(current).getByText("The result was recorded by you")).toBeInTheDocument();
     expect(within(current).getByText("Result unknown")).toBeInTheDocument();
     expect(within(current).queryByText(/code \d/)).not.toBeInTheDocument();
     expect(
@@ -506,12 +535,7 @@ describe("DurableVerificationSection", () => {
   });
 
   it("says plainly when nothing was checked", () => {
-    render(
-      <DurableVerificationSection
-        completion={null}
-        verification={null}
-      />,
-    );
+    render(<DurableVerificationSection completion={null} verification={null} />);
 
     expect(screen.getByText("Not checked")).toBeInTheDocument();
     expect(within(currentGroup()).getByText("No check has been run yet.")).toBeInTheDocument();
@@ -533,7 +557,9 @@ describe("DurableVerificationSection", () => {
 
     render(<DurableVerificationSection timeline={timeline} />);
 
-    expect(within(completionGroup()).getByText("Task finished, checked in part")).toBeInTheDocument();
+    expect(
+      within(completionGroup()).getByText("Task finished, checked in part"),
+    ).toBeInTheDocument();
     const current = currentGroup();
     expect(within(current).getByText("pnpm test --timeline <redacted>")).toBeInTheDocument();
     expect(within(current).getByText("Workspace changed")).toBeInTheDocument();
@@ -570,14 +596,14 @@ describe("DurableVerificationSection", () => {
       />,
     );
 
-    expect(within(completionGroup()).getByText("Task finished, checked in part")).toBeInTheDocument();
+    expect(
+      within(completionGroup()).getByText("Task finished, checked in part"),
+    ).toBeInTheDocument();
     expect(within(completionGroup()).getByText("Updated summary.")).toBeInTheDocument();
     expect(
       within(currentGroup()).getByText("pnpm test --filter <redacted-later>"),
     ).toBeInTheDocument();
-    expect(
-      within(currentGroup()).getByText("Workspace changed later"),
-    ).toBeInTheDocument();
+    expect(within(currentGroup()).getByText("Workspace changed later")).toBeInTheDocument();
   });
 
   it("shows what is missing, what really happened, and a link to the commands", () => {

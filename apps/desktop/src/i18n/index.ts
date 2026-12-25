@@ -14,7 +14,10 @@ import { settings } from "@/i18n/areas/settings";
 import { shell } from "@/i18n/areas/shell";
 import { updates } from "@/i18n/areas/updates";
 import { workflow } from "@/i18n/areas/workflow";
-import { LANGUAGES, type Language } from "@/i18n/language";
+import { type BaseLanguage, type Language } from "@/i18n/language";
+import { es } from "@/i18n/locales/es";
+import { tr } from "@/i18n/locales/tr";
+import { zh } from "@/i18n/locales/zh";
 import { useUIStore } from "@/stores/ui-store";
 
 const AREAS = {
@@ -38,12 +41,19 @@ const AREAS = {
 
 export type Messages = { [Area in keyof typeof AREAS]: (typeof AREAS)[Area]["en"] };
 
-const MESSAGES = Object.fromEntries(
-  LANGUAGES.map(({ id }) => [
+const BASE_LANGUAGES: BaseLanguage[] = ["en", "ru", "uz"];
+const BASE_MESSAGES = Object.fromEntries(
+  BASE_LANGUAGES.map((id) => [
     id,
     Object.fromEntries(Object.entries(AREAS).map(([area, texts]) => [area, texts[id]])),
   ]),
-) as unknown as Record<Language, Messages>;
+) as unknown as Record<BaseLanguage, Messages>;
+const MESSAGES: Record<Language, Messages> = {
+  ...BASE_MESSAGES,
+  es,
+  tr,
+  zh,
+};
 
 export function messagesIn(language: Language): Messages {
   return MESSAGES[language] ?? MESSAGES.en;

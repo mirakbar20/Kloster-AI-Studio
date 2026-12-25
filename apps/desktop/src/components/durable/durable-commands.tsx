@@ -144,7 +144,9 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
       return parser ? parserTestSummary(parser) : null;
     }
 
-    return running ? null : (parseTestSummary(stdout) ?? (result ? parseTestSummary(result) : null));
+    return running
+      ? null
+      : (parseTestSummary(stdout) ?? (result ? parseTestSummary(result) : null));
   }, [parser, receipt, result, running, stdout]);
 
   return (
@@ -163,9 +165,7 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
           runText.stopsAfter(command.timeoutSeconds),
         ].join(", ")}
       </p>
-      <p className="break-words">
-        {reason ? runText.reason(reason) : t.noReason}
-      </p>
+      <p className="break-words">{reason ? runText.reason(reason) : t.noReason}</p>
       {receipt ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <ReceiptEvidence receipt={receipt} extraStaleReasons={staleReasons} />
@@ -248,7 +248,8 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
       {tests ? (
         <CommandTestSummary
           summary={tests}
-          uncertain={parser !== null && (parser.truncatedInput || parser.confidence === "low")}
+          truncated={Boolean(outputCut) || Boolean(parser?.truncatedInput)}
+          uncertain={parser?.confidence === "low"}
           evidenceSafe={receiptHasGreenEligibleEvidence(receipt)}
         />
       ) : null}

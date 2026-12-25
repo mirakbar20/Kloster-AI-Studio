@@ -9,7 +9,11 @@ export function LanguagePicker({ className }: { className?: string }) {
   const setLanguage = useUIStore((state) => state.setLanguage);
 
   return (
-    <div role="group" aria-label={t.settings.language} className={cn("flex gap-1", className)}>
+    <div
+      role="group"
+      aria-label={t.settings.language}
+      className={cn("flex flex-wrap gap-1", className)}
+    >
       {LANGUAGES.map(({ id, name }) => (
         <button
           key={id}
