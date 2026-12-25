@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { ChevronDown, Loader2, ShieldAlert } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { ActionButton } from "@/components/durable/action-button";
 import { DurableChatVerificationSummary } from "@/components/durable/durable-chat-verification-summary";
@@ -15,17 +15,14 @@ import {
 } from "@/components/durable/workflow-state";
 import { Button } from "@/components/ui/button";
 import { mergeDurableRunIntoCache } from "@/hooks/use-active-durable-run";
+import { useAutoPilot } from "@/hooks/use-auto-pilot";
 import { invalidateDurableWorkflow, useDurableRunWorkflow } from "@/hooks/use-durable-workflow";
 import { useT, type Messages } from "@/i18n";
 import { describeError, describeRecordedError } from "@/i18n/errors";
 import { cn } from "@/lib/utils";
 import { cancelAgentRun } from "@/services/durable-agent";
 import { stoppedAtLimit } from "@/services/run-limits";
-import type {
-  DurableAgentRun,
-  DurableRunStatus,
-  DurableRunTimeline,
-} from "@/types/durable-agent";
+import type { DurableAgentRun, DurableRunStatus, DurableRunTimeline } from "@/types/durable-agent";
 
 export interface DurableRunActivityProps {
   run: DurableAgentRun | null;
@@ -74,10 +71,7 @@ function progressText(run: DurableAgentRun, t: Messages["run"]): string | null {
     : `${done}.`;
 }
 
-function cancellationOutcomeNotice(
-  status: DurableRunStatus,
-  t: Messages["run"],
-): string | null {
+function cancellationOutcomeNotice(status: DurableRunStatus, t: Messages["run"]): string | null {
   switch (status) {
     case "cancelled":
       return null;
@@ -101,7 +95,7 @@ export function DurableRunActivity({
   onAfterCancel,
   reviewPane = null,
 }: DurableRunActivityProps) {
-  const { run: t, workflow } = useT();
+  const { run: t, workflow, composer } = useT();
   const queryClient = useQueryClient();
   const detailsId = useId();
   const [confirmedRun, setConfirmedRun] = useState<DurableAgentRun | null>(null);
@@ -123,6 +117,16 @@ export function DurableRunActivity({
     setNotice(null);
     setActionError(null);
   }, [sourceRunId]);
+
+  const autoPilot = useAutoPilot({
+    run: propRun,
+    operations: operationsQuery.data ?? [],
+    commands: commandsQuery.data ?? [],
+    loading: operationsQuery.isPending || commandsQuery.isPending,
+    workError: operationsQuery.error ?? commandsQuery.error,
+    continuing,
+    onContinue,
+  });
 
   if (!propRun) {
     return null;
@@ -191,11 +195,7 @@ export function DurableRunActivity({
   };
 
   return (
-    <section
-      aria-label={t.progress}
-      aria-busy={isLoading ? true : undefined}
-      className="space-y-4"
-    >
+    <section aria-label={t.progress} aria-busy={isLoading ? true : undefined} className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         {headline.mark === "working" ? (
           <Loader2 className="size-4 shrink-0 animate-spin text-ink-subtle" aria-hidden="true" />
@@ -225,6 +225,25 @@ export function DurableRunActivity({
       </div>
 
       {activeTimeline ? <RunSteps activity={activeTimeline.activity} /> : null}
+
+      {autoPilot.active ? (
+        <p
+          role="status"
+          className="flex items-start gap-1.5 text-[0.8125rem] leading-5 text-warning"
+        >
+          <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {autoPilot.busy ? composer.autoPilotBusy : composer.autoPilotStatus}
+        </p>
+      ) : null}
+
+      {autoPilot.error ? (
+        <p
+          className="whitespace-pre-wrap break-words text-[0.8125rem] leading-5 text-danger"
+          role="alert"
+        >
+          {composer.autoPilotStopped}: {autoPilot.error}
+        </p>
+      ) : null}
 
       {actionError ? (
         <p
@@ -311,9 +330,7 @@ export function DurableRunActivity({
               aria-busy={cancelling ? true : undefined}
               onClick={() => void handleCancel()}
             >
-              {cancelling ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : null}
+              {cancelling ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
               {t.stopTask}
             </Button>
           )}

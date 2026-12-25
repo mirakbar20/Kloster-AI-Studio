@@ -2861,9 +2861,10 @@ pub async fn approve_durable_command(
     state: tauri::State<'_, crate::AppState>,
     command_id: String,
     expected_run_version: i64,
+    auto_pilot: Option<bool>,
 ) -> CommandResult<DurableCommandDetail> {
     let command = get_operation(&state.db, &command_id)?.summary;
-    if command.decision_state == "pending" {
+    if command.decision_state == "pending" && auto_pilot != Some(true) {
         confirm_command(
             &window,
             CommandApproval {

@@ -50,6 +50,18 @@ export const composer = translations({
     noModels: "No models available",
     modelsNote: "The list comes from the service itself. Not every model in it can do tasks.",
     manageModels: "Models and keys…",
+    autoPilotLabel: "Autopilot",
+    autoPilotOn: "Autopilot is on",
+    autoPilotStatus: "Autopilot approves and runs actions without asking.",
+    autoPilotBusy: "Autopilot is carrying out the action…",
+    autoPilotStopped: "Autopilot stopped",
+    autoPilotDialogTitle: "Turn on Autopilot?",
+    autoPilotDialogRisk:
+      "Autopilot will automatically approve file changes and run commands that the AI proposes, without asking you first. Such commands can change or delete files, access the internet, or affect things outside this project. You use Autopilot entirely at your own risk. Kloster AI Studio and its authors are not responsible for any data loss, damage, costs, or other consequences.",
+    autoPilotDialogAccept:
+      "I understand the risk and accept full responsibility. I will not hold Kloster AI Studio or its authors liable.",
+    autoPilotDialogEnable: "Turn on Autopilot",
+    autoPilotSession: "Autopilot turns off when the app closes.",
   },
   ru: {
     form: "Новая задача",
@@ -100,6 +112,18 @@ export const composer = translations({
     noModels: "Нет доступных моделей",
     modelsNote: "Список присылает сам сервис. Не каждая модель из него умеет выполнять задачи.",
     manageModels: "Модели и ключи…",
+    autoPilotLabel: "Автопилот",
+    autoPilotOn: "Автопилот включён",
+    autoPilotStatus: "Автопилот сам подтверждает и выполняет действия.",
+    autoPilotBusy: "Автопилот выполняет действие…",
+    autoPilotStopped: "Автопилот остановлен",
+    autoPilotDialogTitle: "Включить автопилот?",
+    autoPilotDialogRisk:
+      "Автопилот будет сам подтверждать изменения файлов и запускать команды, предложенные ИИ, не спрашивая вас. Такие команды могут менять или удалять файлы, выходить в интернет и влиять на то, что находится вне проекта. Вы используете автопилот на свой страх и риск. Kloster AI Studio и его авторы не несут ответственности за потерю данных, ущерб, расходы и другие последствия.",
+    autoPilotDialogAccept:
+      "Я понимаю риск и беру полную ответственность на себя. Я не буду предъявлять претензии Kloster AI Studio и его авторам.",
+    autoPilotDialogEnable: "Включить автопилот",
+    autoPilotSession: "Автопилот выключится после закрытия приложения.",
   },
   uz: {
     form: "Yangi vazifa",
@@ -150,5 +174,17 @@ export const composer = translations({
     noModels: "Model yoʻq",
     modelsNote: "Roʻyxatni xizmatning oʻzi beradi. Undagi har bir model vazifa bajara olmaydi.",
     manageModels: "Modellar va kalitlar…",
+    autoPilotLabel: "Avtopilot",
+    autoPilotOn: "Avtopilot yoqilgan",
+    autoPilotStatus: "Avtopilot amallarni soʻramasdan tasdiqlaydi va bajaradi.",
+    autoPilotBusy: "Avtopilot amalni bajarayapti…",
+    autoPilotStopped: "Avtopilot toʻxtatildi",
+    autoPilotDialogTitle: "Avtopilot yoqilsinmi?",
+    autoPilotDialogRisk:
+      "Avtopilot sunʼiy intellekt taklif qilgan fayl oʻzgarishlarini avtomatik tasdiqlaydi va buyruqlarni sizdan soʻramasdan ishga tushiradi. Bunday buyruqlar fayllarni oʻzgartirishi yoki oʻchirishi, internetga chiqishi va loyihadan tashqariga taʼsir qilishi mumkin. Avtopilotdan oʻz xavfingiz ostida foydalanasiz. Kloster AI Studio va uning mualliflari maʼlumot yoʻqolishi, zarar, xarajat yoki boshqa oqibatlar uchun javobgar emas.",
+    autoPilotDialogAccept:
+      "Men xavfni tushunaman va toʻliq javobgarlikni oʻz zimmamga olaman. Kloster AI Studio va uning mualliflariga daʼvo qilmayman.",
+    autoPilotDialogEnable: "Avtopilotni yoqish",
+    autoPilotSession: "Ilova yopilganda avtopilot oʻchadi.",
   },
 });

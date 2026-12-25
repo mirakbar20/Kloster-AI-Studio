@@ -39,10 +39,12 @@ export function ProblemReport() {
   }
 
   const facts = report ? formatReport(report) : t.loading;
+  const composed = [story.trim(), facts].filter(Boolean).join("\n\n");
+  const mailtoHref = `mailto:${REPORT_ADDRESS}?subject=${encodeURIComponent("Kloster AI Studio problem report")}&body=${encodeURIComponent(composed)}`;
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText([story.trim(), facts].filter(Boolean).join("\n\n"));
+      await navigator.clipboard.writeText(composed);
       setNotice("copied");
     } catch {
       setNotice("copyFailed");
@@ -67,6 +69,16 @@ export function ProblemReport() {
       <p id={`${id}-hint`} className="text-[0.8125rem] leading-5 text-ink-muted">
         {t.whatHappenedHint}
       </p>
+      <p className="mt-2 text-sm leading-6 text-ink-muted">
+        {t.contact}{" "}
+        <a
+          href={`mailto:${REPORT_ADDRESS}`}
+          className="select-all break-words text-foreground underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-foreground"
+        >
+          {REPORT_ADDRESS}
+        </a>
+        .
+      </p>
       <textarea
         id={`${id}-story`}
         aria-describedby={`${id}-hint`}
@@ -76,8 +88,33 @@ export function ProblemReport() {
           setStory(event.target.value);
           setNotice(null);
         }}
-        className="scrollbar-thin mt-2 block w-full resize-y rounded-lg border border-line-strong bg-white/[0.03] px-3 py-2 text-sm leading-6 text-foreground"
+        className="scrollbar-thin mt-3 block w-full resize-y rounded-lg border border-line-strong bg-white/[0.03] px-3 py-2 text-sm leading-6 text-foreground"
       />
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button onClick={() => void copy()} disabled={!report}>
+          {t.copy}
+        </Button>
+        {report ? (
+          <Button asChild variant="secondary">
+            <a href={mailtoHref}>{t.emailAction}</a>
+          </Button>
+        ) : null}
+        {report && report.problems.length > 0 ? (
+          <Button variant="ghost" onClick={() => void clear()}>
+            {t.clear}
+          </Button>
+        ) : null}
+      </div>
+      <p role="status" className="mt-3 text-sm leading-6 text-ink-muted empty:hidden">
+        {notice ? t[notice] : null}
+        {notice === "copied" ? (
+          <>
+            {" "}
+            <span className="select-all break-words text-foreground">{REPORT_ADDRESS}</span>.
+          </>
+        ) : null}
+      </p>
 
       <p id={`${id}-facts`} className="mt-5 text-sm font-medium text-foreground">
         {t.contents}
@@ -91,27 +128,6 @@ export function ProblemReport() {
       >
         {facts}
       </pre>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button onClick={() => void copy()} disabled={!report}>
-          {t.copy}
-        </Button>
-        {report && report.problems.length > 0 ? (
-          <Button variant="ghost" onClick={() => void clear()}>
-            {t.clear}
-          </Button>
-        ) : null}
-      </div>
-      <p role="status" className="mt-3 text-sm leading-6 text-ink-muted empty:hidden">
-        {notice ? t[notice] : null}
-        {notice === "copied" ? (
-          <>
-            {" "}
-            <span className="select-all break-words text-foreground">{REPORT_ADDRESS}</span>.{" "}
-            {t.public}
-          </>
-        ) : null}
-      </p>
     </div>
   );
 }

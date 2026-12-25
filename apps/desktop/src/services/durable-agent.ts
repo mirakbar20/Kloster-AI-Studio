@@ -266,10 +266,12 @@ export async function getDurableCommand(commandId: string): Promise<DurableComma
 export async function approveDurableCommand(
   commandId: string,
   expectedRunVersion: number,
+  autoPilot = false,
 ): Promise<DurableCommandDetail> {
   return invokeDesktop<DurableCommandDetail>("approve_durable_command", {
     commandId,
     expectedRunVersion,
+    ...(autoPilot ? { autoPilot: true } : {}),
   });
 }
 

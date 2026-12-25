@@ -187,6 +187,18 @@ export const es: Messages = {
     modelsNote:
       "La lista proviene del servicio en s\u00ED. No todos los modelos que contiene pueden realizar tareas.",
     manageModels: "Modelos y claves\u2026",
+    autoPilotLabel: "Piloto autom\u00E1tico",
+    autoPilotOn: "Piloto autom\u00E1tico activado",
+    autoPilotStatus: "El piloto autom\u00E1tico aprueba y ejecuta acciones sin preguntar.",
+    autoPilotBusy: "El piloto autom\u00E1tico est\u00E1 realizando la acci\u00F3n\u2026",
+    autoPilotStopped: "Piloto autom\u00E1tico detenido",
+    autoPilotDialogTitle: "\u00BFActivar el piloto autom\u00E1tico?",
+    autoPilotDialogRisk:
+      "El piloto autom\u00E1tico aprobar\u00E1 autom\u00E1ticamente los cambios de archivos y ejecutar\u00E1 las \u00F3rdenes que proponga la IA sin preguntarte. Esas \u00F3rdenes pueden modificar o borrar archivos, acceder a internet o afectar a elementos fuera del proyecto. Usas el piloto autom\u00E1tico bajo tu propia responsabilidad. Kloster AI Studio y sus autores no responden de p\u00E9rdidas de datos, da\u00F1os, costes ni otras consecuencias.",
+    autoPilotDialogAccept:
+      "Entiendo el riesgo y asumo toda la responsabilidad. No responsabilizar\u00E9 a Kloster AI Studio ni a sus autores.",
+    autoPilotDialogEnable: "Activar el piloto autom\u00E1tico",
+    autoPilotSession: "El piloto autom\u00E1tico se desactiva al cerrar la aplicaci\u00F3n.",
   },
   errors: {
     known: {
@@ -551,12 +563,14 @@ export const es: Messages = {
     contents: "Esto se copia junto con tu texto",
     loading: "Leyendo la lista\u2026",
     copy: "Copiar el informe",
-    copied: "Copiado. P\u00E9galo en un mensaje a quien te dio Kloster o publ\u00EDcalo aqu\u00ED:",
+    copied: "Copiado. P\u00E9galo en un correo a",
     public: "Todos pueden leer lo que publiques all\u00ED.",
     copyFailed:
       "La copia no funcion\u00F3. Selecciona el texto de arriba y c\u00F3pialo t\u00FA mismo.",
     clear: "Limpiar la lista",
     cleared: "La lista est\u00E1 vac\u00EDa ahora.",
+    contact: "Para informar de un problema, escribe a",
+    emailAction: "Escribir un correo",
   },
   run: {
     progress: "Progreso de la tarea",

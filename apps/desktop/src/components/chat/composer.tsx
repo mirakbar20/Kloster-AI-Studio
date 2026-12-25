@@ -2,6 +2,7 @@ import { FileText, Loader2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ModeCards, ModeTabs } from "@/components/chat/mode-choice";
 import { ModelSelector } from "@/components/chat/model-selector";
+import { AutoPilotControl } from "@/components/chat/auto-pilot-control";
 import { Button } from "@/components/ui/button";
 import { FilePath } from "@/components/ui/file-path";
 import { useAutoResizeTextarea } from "@/hooks/use-auto-resize-textarea";
@@ -272,6 +273,7 @@ export function Composer({
               {t.composer.addFile}
             </Button>
             <ModelSelector variant={variant === "hero" ? "secondary" : "ghost"} />
+            <AutoPilotControl />
             {isGenerating ? (
               <Button type="button" className="ml-auto" onClick={onStop}>
                 {stopLabel ?? t.composer.stopAnswer}

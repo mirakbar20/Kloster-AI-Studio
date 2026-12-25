@@ -9,7 +9,7 @@ Write to {{email}}. Use this address for everything about privacy, for mistakes 
 
 ## A bug or an idea for the app
 
-[Open an issue on GitHub]({{repository}}/issues). Issues are public, so leave out keys, names, and private code. Tell us your system, what you did, what you expected, and what happened instead.
+Write to {{email}} with your system, what you did, what you expected, and what happened instead. You can also [open an issue on GitHub]({{repository}}/issues); issues are public, so leave out keys, names, and private code.
 
 ## A security problem
 

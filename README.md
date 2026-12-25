@@ -12,7 +12,8 @@ hand a multi-step task to an agent — and review every change before it reaches
 > installers for Windows, macOS, and Linux, tries them on fresh machines, and lets an old version update
 > itself. They are **ready for internal testing**, unsigned, and not published; live QA with the official
 > providers' keys remains open. No provider responses, tool actions, file writes, or commands run
-> without explicit approval.
+> without explicit approval unless the person turns on session-only Autopilot after accepting the
+> full risk.
 
 ## What is real in this build
 
@@ -43,7 +44,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
 | Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built and tried in CI on fresh machines; unsigned, not published |
 | Updates from GitHub Releases, installed only on request                         | Signing key in GitHub secrets, public key in config; build after push |
-| Problem report that the person copies and sends; nothing is sent by the app      | Implemented; tested against a mock host, native check on Linux   |
+| Problem report copied or emailed to `klosteraistudio@gmail.com`; app sends nothing | Implemented; tested against a mock host, native check on Linux   |
 | Public website (`apps/site`) in three languages: downloads, guides, legal pages | Built and tested; not published, owner details missing           |
 | Managed FastAPI backend                                                         | Not yet — later backend milestone (desktop stays standalone)     |
 
@@ -113,13 +114,20 @@ Work goes on while you look at Settings or another task, and unsent text stays i
 task works at a time; the sidebar marks it.
 
 If something fails, **Settings → Report a problem** shows a list of error codes from this computer that
-you can copy and send. The app sends nothing itself. People who test the app start with
-[docs/beta](docs/beta/README.md).
+you can copy and email to `klosteraistudio@gmail.com` or send through your mail app. The app sends
+nothing itself. People who test the app start with [docs/beta](docs/beta/README.md).
 
 In Edit and Agent mode, each proposed file change and command is listed in the conversation. The open
 one stands beside the conversation in a wide window and below its row in a narrow one. **Approve** and
 **Write to file** (or **Run command**) are separate steps, and nothing touches the disk before both.
 The ember color marks only what needs your decision.
+
+**Autopilot** in the chat toolbar (and Settings → Approvals) is an explicit, session-only exception:
+turning it on opens a risk dialog that must be accepted by checkbox. While on, pending file changes
+and commands are approved and run without asking, and the run resumes by itself. Unknown outcomes,
+interrupted runs, and errors always stop for the person; closing the app turns Autopilot off. The
+dialog states that Kloster AI Studio and its authors are not responsible for data loss, damage, costs,
+or other consequences. See [ADR-0020](docs/adr/0020-session-only-autopilot.md).
 
 An Edit task may use 10 steps and 40 tool calls, an Agent task 25 steps and 100 tool calls. At a limit
 the task pauses. **Continue** shows how much more it allows and picks up from there.
@@ -151,7 +159,7 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Testing and verification
 
-- `pnpm --filter @kloster/desktop test` — 55 Vitest files, 560 tests: UI store behavior and
+- `pnpm --filter @kloster/desktop test` — 57 Vitest files, 569 tests: UI store behavior and
   persistence, texts in all six languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
   shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows
@@ -231,9 +239,10 @@ Empty framework packages and the cloud backend are deliberately deferred until t
   Binary and sensitive files are blocked from staging. Sensitive filenames are also hidden from the
   project tree and rejected by previews, manual attachments, Git status/diff, and message persistence;
   historical sensitive attachment snapshots are redacted when messages are read.
-- Commands run only after explicit approval, are not sandboxed, stream stdout/stderr live through a
-  Tauri Channel while capping each stream at 256 KiB, and use restricted arguments for Windows `.cmd`
-  shims. The Git tab performs only fixed read-only status/diff inspection at a repository root;
+- Commands normally run only after explicit approval; session-only Autopilot, after a checked risk
+  acceptance, approves and runs them without asking. Commands are not sandboxed, stream stdout/stderr
+  live through a Tauri Channel while capping each stream at 256 KiB, and use restricted arguments for
+  Windows `.cmd` shims. The Git tab performs only fixed read-only status/diff inspection at a repository root;
   mutating/arbitrary Git commands still require terminal approval, and staged-only diffs are not
   shown in the Git tab.
 - The installers are not signed, so Windows and macOS warn before the first start. On Linux, the app
@@ -250,8 +259,9 @@ returned to the renderer; provider HTTP/SSE transport and error redaction run in
 `core:default` plus `dialog:allow-open` for the attachment picker only; adding a project and approving
 a command each need an answer in a system dialog opened by Rust; project roots are
 canonicalized and every file command revalidates relative paths; file access is read-only outside the staged-change flow;
-SQLite is reached only through typed Rust commands; staged writes and terminal commands require
-explicit user approval; command cwd is validated, environment is sanitized, output is capped, and
+SQLite is reached only through typed Rust commands; staged writes and terminal commands normally
+require explicit user approval, while session-only Autopilot bypasses that gate only after the
+checked risk acceptance (ADR-0020); command cwd is validated, environment is sanitized, output is capped, and
 no shell is used directly (Windows `.cmd` shims get restricted arguments); staged writes fail closed
 if the file changed after staging; model catalogs and provider base URLs are non-secret data. Project-file attachments are explicitly selected, canonicalized inside the grant,
 capped, and stored as snapshots only after the user picks them; the provider system prompt labels
@@ -266,10 +276,12 @@ configure. See [ADR-0012](docs/adr/0012-security-hardening-after-audit.md).
 Known gaps: the installers are unsigned; the local database is not encrypted (on Linux and macOS it is
 readable only by the current user); file-change approvals are confirmed in the app window, not in a
 system dialog; approved `git` commands still run with the repository's own Git configuration.
+Autopilot deliberately bypasses per-step approvals after a risk acceptance; it is not persisted and
+turns off when the app closes.
 
 Planned invariants (documented in [architecture](docs/architecture.md)): OS-level command isolation
-and hardened packaging. No sandboxing is claimed; commands are approved but run with the user's OS
-privileges.
+and hardened packaging. No sandboxing is claimed; commands are approved (or accepted under Autopilot)
+and run with the user's OS privileges.
 
 ## License
 

@@ -18,7 +18,7 @@ export interface ProblemReport {
   problems: Problem[];
 }
 
-export const REPORT_ADDRESS = "github.com/mirakbar20/Kloster-AI-Studio/issues";
+export const REPORT_ADDRESS = "klosteraistudio@gmail.com";
 
 export function noteScreenProblem(error: unknown): void {
   const name = error instanceof Error && /^[A-Za-z]{1,40}$/.test(error.name) ? error.name : "Error";

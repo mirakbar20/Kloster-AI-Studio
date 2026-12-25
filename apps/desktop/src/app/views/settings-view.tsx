@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { LanguagePicker } from "@/components/settings/language-picker";
+import { AutoPilotControl } from "@/components/chat/auto-pilot-control";
 import { ProblemReport } from "@/components/settings/problem-report";
 import { ProviderSettings } from "@/components/settings/provider-settings";
 import { SettingRow } from "@/components/settings/setting-row";
@@ -97,6 +98,7 @@ export function SettingsView() {
               </div>
             ))}
           </dl>
+          <AutoPilotControl className="-ml-3 mt-4" />
         </SettingsSection>
 
         <SettingsSection title={t.viewTitle}>

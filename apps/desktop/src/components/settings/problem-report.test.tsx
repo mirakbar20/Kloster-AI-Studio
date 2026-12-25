@@ -45,7 +45,14 @@ describe("ProblemReport", () => {
 
     await user.click(screen.getByRole("button", { name: "Copy the report" }));
     expect(write).toHaveBeenCalledExactlyOnceWith(`It froze.\n\n${facts.textContent}`);
-    expect(await screen.findByRole("status")).toHaveTextContent(/Everyone can read/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/klosteraistudio@gmail\.com/);
+    expect(screen.getByRole("link", { name: "klosteraistudio@gmail.com" })).toHaveAttribute(
+      "href",
+      "mailto:klosteraistudio@gmail.com",
+    );
+    expect(screen.getByRole("link", { name: "Write an email" }).getAttribute("href")).toContain(
+      "mailto:klosteraistudio@gmail.com?subject=",
+    );
   });
 
   it("says how to go on when copying fails", async () => {

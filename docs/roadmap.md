@@ -809,7 +809,13 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
   dialogs, and to the Windows installer language list
   ([ADR-0019](adr/0019-more-interface-languages.md)); 829 interface texts in each language, with
   type checks and language-detection tests.
+- Done: session-only Autopilot with a checked risk disclaimer that approves and runs proposed files
+  and commands and autoresumes settled runs, while leaving unknown outcomes and errors to the person
+  ([ADR-0020](adr/0020-session-only-autopilot.md)); problem reports and the website contact page use
+  `klosteraistudio@gmail.com`.
+- Done: `v0.1.0` installer release published, and the website lists Windows, macOS, and Linux
+  installers (still unsigned; website not deployed yet).
 - Open: native-speaker review of all six interface languages and the Windows installer, review of
   the three new machine-assisted translations, website translations beyond English/Russian/Uzbek,
-  live official provider checks, the owner's site details and domain, beta testers, and the first
-  published release.
+  live official provider checks, the owner's site domain/operator/hosting details, beta testers, and
+  website deployment.

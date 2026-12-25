@@ -190,6 +190,19 @@ export const tr: Messages = {
     noModels: "Kullan\u0131labilir model yok",
     modelsNote: "Bu liste, servis taraf\u0131ndan gelir. Listede her model i\u015F yapamaz.",
     manageModels: "Modeller ve anahtarlar\u2026",
+    autoPilotLabel: "Otomatik pilot",
+    autoPilotOn: "Otomatik pilot a\u00E7\u0131k",
+    autoPilotStatus:
+      "Otomatik pilot eylemleri sormadan onaylar ve \u00E7al\u0131\u015Ft\u0131r\u0131r.",
+    autoPilotBusy: "Otomatik pilot i\u015Flemi yap\u0131yor\u2026",
+    autoPilotStopped: "Otomatik pilot durdu",
+    autoPilotDialogTitle: "Otomatik pilot a\u00E7\u0131ls\u0131n m\u0131?",
+    autoPilotDialogRisk:
+      "Otomatik pilot, yapay zek\u00E2n\u0131n \u00F6nerdi\u011Fi dosya de\u011Fi\u015Fikliklerini otomatik olarak onaylar ve komutlar\u0131 size sormadan \u00E7al\u0131\u015Ft\u0131r\u0131r. Bu komutlar dosyalar\u0131 de\u011Fi\u015Ftirebilir veya silebilir, internete eri\u015Febilir ya da proje d\u0131\u015F\u0131ndaki \u015Feyleri etkileyebilir. Otomatik pilotu tamamen kendi riskinizle kullan\u0131rs\u0131n\u0131z. Kloster AI Studio ve yazarlar\u0131 veri kayb\u0131, hasar, masraf veya di\u011Fer sonu\u00E7lardan sorumlu de\u011Fildir.",
+    autoPilotDialogAccept:
+      "Riski anl\u0131yorum ve t\u00FCm sorumlulu\u011Fu kabul ediyorum. Kloster AI Studio ve yazarlar\u0131n\u0131 sorumlu tutmayaca\u011F\u0131m.",
+    autoPilotDialogEnable: "Otomatik pilotu a\u00E7",
+    autoPilotSession: "Uygulama kapat\u0131ld\u0131\u011F\u0131nda otomatik pilot kapan\u0131r.",
   },
   errors: {
     known: {
@@ -570,13 +583,14 @@ export const tr: Messages = {
     contents: "Metninizle birlikte kopyalan\u0131r",
     loading: "Liste okunuyor\u2026",
     copy: "Raporu kopyala",
-    copied:
-      "Kopyaland\u0131. Kloster'i size veren ki\u015Fiye mesaj olarak yap\u0131\u015Ft\u0131r\u0131n veya burada payla\u015F\u0131n:",
+    copied: "Kopyaland\u0131. \u015Eu adrese bir e-postaya yap\u0131\u015Ft\u0131r\u0131n:",
     public: "Burada payla\u015Ft\u0131klar\u0131n\u0131z\u0131 herkes okuyabilir.",
     copyFailed:
       "Kopyalama ba\u015Far\u0131s\u0131z oldu. Yukar\u0131daki metni se\u00E7ip kendiniz kopyalay\u0131n.",
     clear: "Listeyi temizle",
     cleared: "\u015Eimdi liste bo\u015F.",
+    contact: "Sorun bildirmek i\u00E7in \u015Fu adrese yaz\u0131n:",
+    emailAction: "E-posta yaz",
   },
   run: {
     progress: "\u0130\u015F ilerlemesi",

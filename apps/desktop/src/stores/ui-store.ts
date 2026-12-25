@@ -24,6 +24,8 @@ export interface UIState {
   reduceMotion: boolean;
   /** Ask at start and twice a day whether there is a new version of the app. */
   lookForUpdates: boolean;
+  /** Runs without asking after an explicit risk acceptance; turns off when the app closes. */
+  autoPilot: boolean;
   /** The part of the settings that the person asked for. It lives in memory only. */
   settingsSection: "updates" | null;
   activeProjectId: string | null;
@@ -47,6 +49,8 @@ interface UIActions {
   finishSetup: () => void;
   setReduceMotion: (enabled: boolean) => void;
   setLookForUpdates: (enabled: boolean) => void;
+  enableAutoPilot: () => void;
+  disableAutoPilot: () => void;
   setActiveProjectId: (projectId: string | null) => void;
   setActiveChatId: (chatId: string | null) => void;
   startNewTask: () => void;
@@ -71,6 +75,7 @@ export const initialUIState: UIState = {
   setupDone: false,
   reduceMotion: false,
   lookForUpdates: true,
+  autoPilot: false,
   settingsSection: null,
   activeProjectId: null,
   activeChatId: null,
@@ -96,6 +101,8 @@ export const useUIStore = create<UIStore>()(
       finishSetup: () => set({ setupDone: true }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
       setLookForUpdates: (lookForUpdates) => set({ lookForUpdates }),
+      enableAutoPilot: () => set({ autoPilot: true }),
+      disableAutoPilot: () => set({ autoPilot: false }),
       setActiveProjectId: (activeProjectId) =>
         set((state) => ({
           activeProjectId,
@@ -120,6 +127,7 @@ export const useUIStore = create<UIStore>()(
           rightPanelTab: initialUIState.rightPanelTab,
           composerMode: initialUIState.composerMode,
           reduceMotion: initialUIState.reduceMotion,
+          autoPilot: initialUIState.autoPilot,
         }),
     }),
     {
@@ -133,6 +141,7 @@ export const useUIStore = create<UIStore>()(
         setupDone: state.setupDone,
         reduceMotion: state.reduceMotion,
         lookForUpdates: state.lookForUpdates,
+        // autoPilot is deliberately session-only and never persisted.
         activeProjectId: state.activeProjectId,
         activeChatId: state.activeChatId,
         selectedModel: state.selectedModel,

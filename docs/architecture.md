@@ -139,7 +139,9 @@ flowchart LR
   signature of our update key for exactly the offered version. A copy without that key never asks, and
   a `.deb` only announces the version (ADR-0016).
 - `problems.rs` keeps a short list of failures as names and codes from our own code, never error texts,
-  and `startup.rs` explains in a system dialog why the app cannot open its data (ADR-0018).
+  and `startup.rs` explains in a system dialog why the app cannot open its data (ADR-0018). The person
+  can copy the report or open a prefilled email to `klosteraistudio@gmail.com`; the app sends nothing
+  itself.
 - Tauri capabilities stay minimal: `core:default` plus `dialog:allow-open`. Application commands are
   typed and validated server-side; new plugin permissions require an explicit capability change.
 
@@ -194,6 +196,15 @@ compromised renderer cannot approve a command or add a project alone (ADR-0012).
 (`apply_staged_change`, `approve_durable_operation`) still rely on the renderer:
 a compromised renderer with IPC access could apply a staged file change inside a granted project.
 Path, sensitive-file, and base-hash checks apply to it, but it does not prove that a person clicked.
+
+**Autopilot exception:** The Composer toolbar and Settings → Approvals expose a session-only
+Autopilot switch. Turning it on requires ticking a risk disclaimer in a dialog; the switch is never
+persisted and turns off on close. While active, `useAutoPilot` approves and executes pending file
+operations and commands, passes `auto_pilot: true` to `approve_durable_command` so the native
+confirmation dialog is skipped, and resumes a settled `awaiting_operation_results` run once. Unknown
+outcomes, unacknowledged outcomes, interrupted runs, stale versions, and errors stop for the person;
+an automatic failure turns Autopilot off. This is the deliberate exception to the approval boundary
+and is recorded in ADR-0020.
 
 ## Persistence schema (implemented in Phases 2–7)
 
@@ -859,3 +870,5 @@ local-first.
   changes, a copy of the database before an update, and problem reports that only the person sends.
 - [ADR-0019](adr/0019-more-interface-languages.md) — Spanish, Turkish, and Simplified Chinese added
   to the desktop interface and installer; the website keeps its three reviewed languages.
+- [ADR-0020](adr/0020-session-only-autopilot.md) — session-only Autopilot after a checked risk
+  acceptance; automatic file/command approval with unknown outcomes and errors left to the person.

@@ -28,6 +28,19 @@ describe("ui store", () => {
     expect(stored.state).not.toHaveProperty("view");
   });
 
+  it("enables Autopilot for this session only", () => {
+    useUIStore.getState().enableAutoPilot();
+    expect(useUIStore.getState().autoPilot).toBe(true);
+
+    const stored = JSON.parse(localStorage.getItem("kloster.ui.v1") ?? "{}") as {
+      state?: Record<string, unknown>;
+    };
+    expect(stored.state).not.toHaveProperty("autoPilot");
+
+    useUIStore.getState().disableAutoPilot();
+    expect(useUIStore.getState().autoPilot).toBe(false);
+  });
+
   it("navigates and closes the mobile sidebar", () => {
     useUIStore.getState().setMobileSidebarOpen(true);
     useUIStore.getState().setView("projects");

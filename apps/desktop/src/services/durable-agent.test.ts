@@ -140,11 +140,15 @@ describe("durable agent services", () => {
       settings: { maxTokens: 1024 },
     } as StreamRequest;
 
-    const handle = startDurableCompletionStream(request, {
-      runId: "run-1",
-      attemptId: "attempt-1",
-      token,
-    }, (event) => events.push(event));
+    const handle = startDurableCompletionStream(
+      request,
+      {
+        runId: "run-1",
+        attemptId: "attempt-1",
+        token,
+      },
+      (event) => events.push(event),
+    );
 
     expect(handle.requestId).toEqual(expect.any(String));
     expect(mocks.channels).toHaveLength(1);
@@ -333,6 +337,13 @@ describe("durable agent services", () => {
       expectedRunVersion: 5,
     });
 
+    await approveDurableCommand("command-1", 5, true);
+    expect(mocks.invoke).toHaveBeenLastCalledWith("approve_durable_command", {
+      commandId: "command-1",
+      expectedRunVersion: 5,
+      autoPilot: true,
+    });
+
     await rejectDurableCommand("command-1", 5);
     expect(mocks.invoke).toHaveBeenLastCalledWith("reject_durable_command", {
       commandId: "command-1",
@@ -430,9 +441,9 @@ describe("durable agent services", () => {
     expect(readChatRunActiveError({ code: "chat_run_active", runId: "", runStatus: 4 })).toEqual(
       {},
     );
-    expect(
-      readChatRunActiveError('{"code":"chat_run_active","runId":"run-2"}'),
-    ).toEqual({ runId: "run-2" });
+    expect(readChatRunActiveError('{"code":"chat_run_active","runId":"run-2"}')).toEqual({
+      runId: "run-2",
+    });
     expect(readChatRunActiveError({ code: "other_error", runId: "run-1" })).toBeNull();
     expect(readChatRunActiveError("chat_run_active")).toBeNull();
     expect(readChatRunActiveError(new Error("boom"))).toBeNull();

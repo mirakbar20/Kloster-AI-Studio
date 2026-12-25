@@ -9,7 +9,7 @@ description: Savol berish, xato yoki zaiflik haqida xabar berish va oʻz maʼlum
 
 ## Dasturdagi xato yoki taklif
 
-[GitHubda murojaat qoldiring]({{repository}}/issues). Murojaatlar hammaga koʻrinadi, shuning uchun ularga kalit, ism va yopiq kod yozmang. Tizimingizni, nima qilganingizni, nimani kutganingizni va nima boʻlganini yozing.
+{{email}} manziliga tizimingizni, nima qilganingizni, nimani kutganingizni va nima boʻlganini yozing. [GitHubda ham murojaat qoldirishingiz]({{repository}}/issues) mumkin; murojaatlar hammaga koʻrinadi, shuning uchun ularga kalit, ism va yopiq kod yozmang.
 
 ## Zaiflik
 
