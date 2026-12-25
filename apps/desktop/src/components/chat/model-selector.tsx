@@ -28,7 +28,7 @@ export function ModelSelector({
   const providers = useAiProviders();
   const selectedModel = useUIStore((state) => state.selectedModel);
   const setSelectedModel = useUIStore((state) => state.setSelectedModel);
-  const setView = useUIStore((state) => state.setView);
+  const openSettings = useUIStore((state) => state.openSettings);
   const [open, setOpen] = useState(false);
   const [expandedProvider, setExpandedProvider] = useState<ProviderId | null>(null);
   const models = useProviderModels(expandedProvider, open && expandedProvider !== null);
@@ -109,7 +109,11 @@ export function ModelSelector({
               </DropdownMenuItem>
 
               {expanded ? (
-                <div className="pb-1" role="group" aria-label={t.composer.modelsOf(t.models.providers[provider.id].name)}>
+                <div
+                  className="pb-1"
+                  role="group"
+                  aria-label={t.composer.modelsOf(t.models.providers[provider.id].name)}
+                >
                   {models.isPending ? (
                     <DropdownMenuItem disabled className="pl-6">
                       {t.composer.loadingModels}
@@ -125,7 +129,7 @@ export function ModelSelector({
                         className="pl-6"
                         onSelect={() => {
                           setOpen(false);
-                          setView("settings");
+                          openSettings("models");
                         }}
                       >
                         {t.composer.openSettings}
@@ -179,7 +183,7 @@ export function ModelSelector({
         <DropdownMenuItem
           onSelect={() => {
             setOpen(false);
-            setView("settings");
+            openSettings("models");
           }}
         >
           {t.composer.manageModels}

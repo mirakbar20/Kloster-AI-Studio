@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useUIStore } from "@/stores/ui-store";
 
 export function useAppShortcuts(): void {
-  const setView = useUIStore((state) => state.setView);
+  const openSettings = useUIStore((state) => state.openSettings);
   const startNewTask = useUIStore((state) => state.startNewTask);
   const toggleSidebar = useUIStore((state) => state.toggleSidebar);
   const toggleRightPanel = useUIStore((state) => state.toggleRightPanel);
@@ -35,7 +35,7 @@ export function useAppShortcuts(): void {
 
       if (key === ",") {
         event.preventDefault();
-        setView("settings");
+        openSettings("general");
       }
     };
 
@@ -44,5 +44,5 @@ export function useAppShortcuts(): void {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [setView, startNewTask, toggleRightPanel, toggleSidebar]);
+  }, [openSettings, startNewTask, toggleRightPanel, toggleSidebar]);
 }

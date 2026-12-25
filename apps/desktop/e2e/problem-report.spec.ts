@@ -26,6 +26,7 @@ for (const viewport of [
       await page.getByRole("button", { name: "Open navigation" }).click();
     }
     await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Help", exact: true }).click();
     const section = page.getByRole("region", { name: "Report a problem" });
     await section.scrollIntoViewIfNeeded();
     await expect(section).toContainText("command  list_chats  database_error");

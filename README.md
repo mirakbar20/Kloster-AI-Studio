@@ -129,6 +129,13 @@ interrupted runs, and errors always stop for the person; closing the app turns A
 dialog states that Kloster AI Studio and its authors are not responsible for data loss, damage, costs,
 or other consequences. See [ADR-0020](docs/adr/0020-session-only-autopilot.md).
 
+Settings is split into **General**, **Models and keys**, **Safety**, **Updates**, **Help**, and
+**About**. General holds language, the mode for new tasks, reduced motion, the real keyboard
+shortcuts, and resetting the interface. Provider keys live only in Models and keys, where they are
+stored in the OS credential vault and never shown again. Safety explains the approval rules, task
+limits, and Autopilot's session-only behavior; the Autopilot switch itself stays in the task toolbar
+behind its risk dialog.
+
 An Edit task may use 10 steps and 40 tool calls, an Agent task 25 steps and 100 tool calls. At a limit
 the task pauses. **Continue** shows how much more it allows and picks up from there.
 
@@ -159,7 +166,7 @@ Empty framework packages and the cloud backend are deliberately deferred until t
 
 ## Testing and verification
 
-- `pnpm --filter @kloster/desktop test` — 57 Vitest files, 569 tests: UI store behavior and
+- `pnpm --filter @kloster/desktop test` — 57 Vitest files, 570 tests: UI store behavior and
   persistence, texts in all six languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
   shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows

@@ -66,7 +66,7 @@ export function Composer({
   const textareaRef = useAutoResizeTextarea(value);
   const mode = useUIStore((state) => state.composerMode);
   const setMode = useUIStore((state) => state.setComposerMode);
-  const setView = useUIStore((state) => state.setView);
+  const openSettings = useUIStore((state) => state.openSettings);
   const selectedModel = useUIStore((state) => state.selectedModel);
 
   const canAttach = Boolean(projectId && onSubmit) && !isGenerating && !disabled;
@@ -301,7 +301,7 @@ export function Composer({
             {" "}
             <button
               type="button"
-              onClick={() => setView("settings")}
+              onClick={() => openSettings("models")}
               className="rounded-sm text-foreground underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-foreground"
             >
               {t.composer.openSettings}

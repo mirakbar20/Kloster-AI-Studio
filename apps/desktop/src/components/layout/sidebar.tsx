@@ -62,7 +62,7 @@ export function Sidebar() {
   const { project } = useActiveProject();
   const modelStatus = useModelStatus(t);
   const update = useAvailableUpdate();
-  const openUpdateSettings = useUIStore((state) => state.openUpdateSettings);
+  const openSettings = useUIStore((state) => state.openSettings);
   const collapseLabel = collapsed ? t.shell.expandSidebar : t.shell.collapseSidebar;
 
   return (
@@ -188,7 +188,7 @@ export function Sidebar() {
             icon={Download}
             label={t.updates.sidebar(update.data.version)}
             collapsed={collapsed}
-            onClick={openUpdateSettings}
+            onClick={() => openSettings("updates")}
           />
         ) : null}
         <SidebarRow
@@ -196,14 +196,14 @@ export function Sidebar() {
           label={modelStatus.label}
           title={modelStatus.title}
           collapsed={collapsed}
-          onClick={() => setView("settings")}
+          onClick={() => openSettings("models")}
         />
         <SidebarRow
           icon={Settings2}
           label={t.shell.settings}
           active={view === "settings"}
           collapsed={collapsed}
-          onClick={() => setView("settings")}
+          onClick={() => openSettings("general")}
         />
       </div>
     </aside>

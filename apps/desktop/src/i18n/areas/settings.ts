@@ -3,12 +3,39 @@ import { translations } from "@/i18n/translate";
 export const settings = translations({
   en: {
     title: "Settings",
+    tabsLabel: "Settings sections",
+    tabGeneral: "General",
+    tabSafety: "Safety",
+    tabHelp: "Help",
+    defaultMode: "Mode for new tasks",
+    defaultModeDetail: "Ask, Edit, or Agent is selected when you start a new task.",
+    shortcutsTitle: "Keyboard shortcuts",
+    shortcutNewTask: "New task",
+    shortcutSettings: "Settings",
+    shortcutSidebar: "Show or hide the menu",
+    shortcutSidePanel: "Show or hide the side panel",
+    currentModel: "Current model",
+    currentModelDetail: "Used for new tasks. You can change it in any task.",
+    safetyAutopilotNote:
+      "Autopilot is off by default. Turn it on only in a task toolbar, where you must accept the risk. It turns off when the app closes and stops at errors or unknown outcomes.",
+    safetyAutopilotOn: "Autopilot is on for this session. Turn it off in the task toolbar.",
+    limitsTitle: "Task limits",
+    limitsEdit: "Edit: 10 steps and 40 tool actions.",
+    limitsAgent: "Agent: 25 steps and 100 tool actions. Continue shows how much more it allows.",
+    supportTitle: "Support",
+    supportDetail: "Questions, bugs, and ideas: write to us.",
+    privacyTitle: "Privacy and network",
+    privacyLocal: "Tasks, projects, and settings stay in the local database on this computer.",
+    privacyNoTracking:
+      "No account, analytics, or telemetry. A problem report leaves only when you copy or email it.",
+    privacyNetwork:
+      "Only your connected model provider and GitHub for update checks receive network requests. Nothing is sent to Kloster.",
     language: "Language",
     languageDetail: "The model still answers in the language you write in.",
     modelsTitle: "Models and keys",
     modelsDetail:
       "Connect a model with your own key. Keys stay in your computer's password vault. Kloster never shows them again and never writes them to its database or logs.",
-    approvalsTitle: "What always needs your approval",
+    approvalsTitle: "What normally needs your approval",
     approvals: [
       {
         title: "Changes to files",
@@ -28,7 +55,8 @@ export const settings = translations({
     reduceMotion: "Reduce motion",
     reduceMotionDetail: "Turns off most animations.",
     reset: "Reset the view",
-    resetDetail: "Puts the menu, the side panel and the way of working back as they were at first.",
+    resetDetail:
+      "Resets the menu, side panel, mode for new tasks, reduced motion, and Autopilot. Language, model, and tasks stay as they are.",
     resetAction: "Reset",
     aboutTitle: "About Kloster",
     version: "Version",
@@ -43,12 +71,42 @@ export const settings = translations({
   },
   ru: {
     title: "Настройки",
+    tabsLabel: "Разделы настроек",
+    tabGeneral: "Общие",
+    tabSafety: "Безопасность",
+    tabHelp: "Помощь",
+    defaultMode: "Режим для новых задач",
+    defaultModeDetail:
+      "Какой режим — Вопрос, Правка или Задание — выбирать при создании новой задачи.",
+    shortcutsTitle: "Горячие клавиши",
+    shortcutNewTask: "Новая задача",
+    shortcutSettings: "Настройки",
+    shortcutSidebar: "Показать или скрыть меню",
+    shortcutSidePanel: "Показать или скрыть боковую панель",
+    currentModel: "Текущая модель",
+    currentModelDetail: "Используется для новых задач. Её можно сменить в любой задаче.",
+    safetyAutopilotNote:
+      "Автопилот по умолчанию выключен. Включайте его только на панели задачи, где нужно принять риск. Он выключается при закрытии приложения и останавливается при ошибках и неизвестных исходах.",
+    safetyAutopilotOn: "Автопилот включён в этой сессии. Выключите его на панели задачи.",
+    limitsTitle: "Лимиты задач",
+    limitsEdit: "Правка: 10 шагов и 40 действий с инструментами.",
+    limitsAgent:
+      "Задание: 25 шагов и 100 действий с инструментами. «Продолжить» показывает, сколько ещё доступно.",
+    supportTitle: "Поддержка",
+    supportDetail: "Вопросы, ошибки и идеи: напишите нам.",
+    privacyTitle: "Конфиденциальность и сеть",
+    privacyLocal:
+      "Задачи, проекты и настройки хранятся в локальной базе данных на этом компьютере.",
+    privacyNoTracking:
+      "Без аккаунта, аналитики и телеметрии. Отчёт о проблеме уходит только тогда, когда вы скопируете или отправите его сами.",
+    privacyNetwork:
+      "Сетевые запросы получают только подключённый провайдер модели и GitHub для проверки обновлений. В Kloster ничего не отправляется.",
     language: "Язык",
     languageDetail: "Модель по-прежнему отвечает на том языке, на котором вы пишете.",
     modelsTitle: "Модели и ключи",
     modelsDetail:
       "Подключите модель своим ключом. Ключи хранятся в хранилище паролей вашего компьютера. Kloster больше не показывает их и не записывает в свою базу и журналы.",
-    approvalsTitle: "На что всегда нужно ваше согласие",
+    approvalsTitle: "Что обычно требует вашего подтверждения",
     approvals: [
       {
         title: "Изменения в файлах",
@@ -68,7 +126,8 @@ export const settings = translations({
     reduceMotion: "Меньше движения",
     reduceMotionDetail: "Отключает большую часть анимаций.",
     reset: "Сбросить вид",
-    resetDetail: "Возвращает меню, боковую панель и способ работы к начальным настройкам.",
+    resetDetail:
+      "Сбрасывает меню, боковую панель, режим новых задач, меньше движения и автопилот. Язык, модель и задачи остаются как есть.",
     resetAction: "Сбросить",
     aboutTitle: "О Kloster",
     version: "Версия",
@@ -83,12 +142,42 @@ export const settings = translations({
   },
   uz: {
     title: "Sozlamalar",
+    tabsLabel: "Sozlamalar boʻlimlari",
+    tabGeneral: "Umumiy",
+    tabSafety: "Xavfsizlik",
+    tabHelp: "Yordam",
+    defaultMode: "Yangi vazifalar uchun ish turi",
+    defaultModeDetail: "Yangi vazifa boshlanganda Savol, Tahrir yoki Topshiriq tanlanadi.",
+    shortcutsTitle: "Klaviatura tugmalari",
+    shortcutNewTask: "Yangi vazifa",
+    shortcutSettings: "Sozlamalar",
+    shortcutSidebar: "Menyuni koʻrsatish yoki yashirish",
+    shortcutSidePanel: "Yon panelni koʻrsatish yoki yashirish",
+    currentModel: "Joriy model",
+    currentModelDetail:
+      "Yangi vazifalar uchun ishlatiladi. Uni har qanday vazifada oʻzgartirish mumkin.",
+    safetyAutopilotNote:
+      "Avtopilot sukut boʻyicha oʻchirilgan. Uni faqat vazifa panelida yoqing — u yerda xavfni qabul qilish kerak. Ilova yopilganda u oʻchadi, xato yoki nomaʼlum natijalarda toʻxtaydi.",
+    safetyAutopilotOn: "Avtopilot shu sessiyada yoqilgan. Uni vazifa panelida oʻchiring.",
+    limitsTitle: "Vazifa chegaralari",
+    limitsEdit: "Tahrir: 10 qadam va 40 ta vosita amali.",
+    limitsAgent:
+      "Topshiriq: 25 qadam va 100 ta vosita amali. «Davom etish» yana qancha qolganini koʻrsatadi.",
+    supportTitle: "Qoʻllab-quvvatlash",
+    supportDetail: "Savollar, xatolar va takliflar: bizga yozing.",
+    privacyTitle: "Maxfiylik va tarmoq",
+    privacyLocal:
+      "Vazifalar, loyihalar va sozlamalar shu kompyuterdagi mahalliy maʼlumotlar bazasida saqlanadi.",
+    privacyNoTracking:
+      "Hisob, analitika va telemetriya yoʻq. Muammo hisoboti faqat siz uni nusxalab yoki oʻzingiz yuborganda chiqadi.",
+    privacyNetwork:
+      "Tarmoq soʻrovlarini faqat ulangan model provayderi va yangilanishlarni tekshirish uchun GitHub oladi. Klosterga hech narsa yuborilmaydi.",
     language: "Til",
     languageDetail: "Model baribir siz yozgan tilda javob beradi.",
     modelsTitle: "Modellar va kalitlar",
     modelsDetail:
       "Modelni oʻz kalitingiz bilan ulang. Kalitlar kompyuteringizning parollar omborida turadi. Kloster ularni qayta koʻrsatmaydi, bazasiga va jurnallariga yozmaydi.",
-    approvalsTitle: "Nimaga doim sizning ruxsatingiz kerak",
+    approvalsTitle: "Odatda sizning tasdigʻingiz kerak boʻlgan narsalar",
     approvals: [
       {
         title: "Fayllardagi oʻzgarishlar",
@@ -109,7 +198,8 @@ export const settings = translations({
     reduceMotion: "Harakatni kamaytirish",
     reduceMotionDetail: "Animatsiyalarning koʻpini oʻchiradi.",
     reset: "Koʻrinishni tiklash",
-    resetDetail: "Menyu, yon panel va ish turini boshlangʻich holatiga qaytaradi.",
+    resetDetail:
+      "Menyu, yon panel, yangi vazifa ish turi, kam harakat va avtopilotni tiklaydi. Til, model va vazifalar oʻzgarishsiz qoladi.",
     resetAction: "Tiklash",
     aboutTitle: "Kloster haqida",
     version: "Versiya",

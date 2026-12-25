@@ -83,6 +83,7 @@ describe("updates", () => {
 
     await user.click(screen.getByRole("button", { name: "Home" }));
     await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(await screen.findByRole("button", { name: "Updates" }));
     expect(await screen.findByText("Downloading… 42%")).toBeVisible();
     expect(screen.getByRole("button", { name: "Update and restart" })).toBeDisabled();
 
@@ -97,7 +98,7 @@ describe("updates", () => {
   });
 
   it("asks nobody when the person turned the search off, except on request", async () => {
-    useUIStore.setState({ lookForUpdates: false, view: "settings" });
+    useUIStore.setState({ lookForUpdates: false, view: "settings", settingsSection: "updates" });
     mocks.checkForUpdate.mockResolvedValue(null);
     const user = open();
     const updates = await section();
@@ -111,7 +112,7 @@ describe("updates", () => {
   });
 
   it("remembers the switch", async () => {
-    useUIStore.setState({ view: "settings" });
+    useUIStore.setState({ view: "settings", settingsSection: "updates" });
     const user = open();
 
     await user.click(await screen.findByRole("switch", { name: "Look for new versions" }));
@@ -121,7 +122,7 @@ describe("updates", () => {
   });
 
   it("only tells about a system package", async () => {
-    useUIStore.setState({ view: "settings" });
+    useUIStore.setState({ view: "settings", settingsSection: "updates" });
     open("announce");
     const updates = await section();
 
@@ -132,7 +133,7 @@ describe("updates", () => {
   });
 
   it("says so when this copy cannot look, and does not try", async () => {
-    useUIStore.setState({ view: "settings" });
+    useUIStore.setState({ view: "settings", settingsSection: "updates" });
     open("off");
 
     expect(await screen.findByText(/This copy cannot look for new versions/)).toBeVisible();
@@ -147,6 +148,7 @@ describe("updates", () => {
     expect(screen.queryByRole("button", { name: /Update to/ })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(await screen.findByRole("button", { name: "Updates" }));
 
     expect(
       await within(await section()).findByText(/Could not look for a new version/),

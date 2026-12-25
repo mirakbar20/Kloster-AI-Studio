@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { detectLanguage, type Language } from "@/i18n/language";
 import type { MessageAttachment } from "@/types/message";
-import type { RightPanelTab, WorkspaceMode, WorkspaceView } from "@/types/workspace";
+import type { RightPanelTab, SettingsTab, WorkspaceMode, WorkspaceView } from "@/types/workspace";
 
 /** A task written on Home, on its way to Chat. It lives in memory only and is never persisted. */
 export interface TaskDraft {
@@ -26,8 +26,8 @@ export interface UIState {
   lookForUpdates: boolean;
   /** Runs without asking after an explicit risk acceptance; turns off when the app closes. */
   autoPilot: boolean;
-  /** The part of the settings that the person asked for. It lives in memory only. */
-  settingsSection: "updates" | null;
+  /** The settings tab to open next; it lives in memory only. */
+  settingsSection: SettingsTab | null;
   activeProjectId: string | null;
   activeChatId: string | null;
   selectedModel: SelectedModel | null;
@@ -38,7 +38,7 @@ export interface UIState {
 
 interface UIActions {
   setView: (view: WorkspaceView) => void;
-  openUpdateSettings: () => void;
+  openSettings: (tab?: SettingsTab) => void;
   toggleSidebar: () => void;
   setMobileSidebarOpen: (open: boolean) => void;
   toggleRightPanel: () => void;
@@ -89,8 +89,8 @@ export const useUIStore = create<UIStore>()(
     (set) => ({
       ...initialUIState,
       setView: (view) => set({ view, settingsSection: null, mobileSidebarOpen: false }),
-      openUpdateSettings: () =>
-        set({ view: "settings", settingsSection: "updates", mobileSidebarOpen: false }),
+      openSettings: (tab = "general") =>
+        set({ view: "settings", settingsSection: tab, mobileSidebarOpen: false }),
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setMobileSidebarOpen: (mobileSidebarOpen) => set({ mobileSidebarOpen }),
       toggleRightPanel: () => set((state) => ({ rightPanelOpen: !state.rightPanelOpen })),

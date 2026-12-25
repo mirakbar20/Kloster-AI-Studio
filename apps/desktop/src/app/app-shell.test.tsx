@@ -24,6 +24,8 @@ describe("AppShell", () => {
 
     await user.click(screen.getByRole("button", { name: "Settings" }));
     expect(await screen.findByRole("heading", { name: "Settings", level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "General" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "About Kloster" }));
     expect(await screen.findByText("Browser preview")).toBeInTheDocument();
   });
 });

@@ -815,6 +815,11 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
   `klosteraistudio@gmail.com`.
 - Done: `v0.1.0` installer release published, and the website lists Windows, macOS, and Linux
   installers (still unsigned; website not deployed yet).
+- Done: settings redesigned into General, Models and keys, Safety, Updates, Help, and About tabs,
+  with real controls for language, default task mode, reduced motion, shortcuts, current model,
+  approvals/limits, update checks, support/report, privacy facts, and About; the Autopilot switch
+  moved out of Settings to the task toolbar. In-app sponsor placement is proposed above the Composer
+  in [design note](design/in-app-sponsor-slot.md), pending an ad policy decision.
 - Open: native-speaker review of all six interface languages and the Windows installer, review of
   the three new machine-assisted translations, website translations beyond English/Russian/Uzbek,
   live official provider checks, the owner's site domain/operator/hosting details, beta testers, and

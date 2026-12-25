@@ -793,7 +793,7 @@ export const es: Messages = {
     modelsTitle: "Modelos y claves",
     modelsDetail:
       "Conecta un modelo con tu propia clave. Las claves se guardan en el almac\u00E9n de contrase\u00F1as de tu equipo. Kloster nunca las vuelve a mostrar ni las escribe en su base de datos o registros.",
-    approvalsTitle: "Lo que siempre requiere tu aprobaci\u00F3n",
+    approvalsTitle: "Lo que normalmente necesita tu aprobaci\u00F3n",
     approvals: [
       {
         title: "Cambios en los archivos",
@@ -814,7 +814,8 @@ export const es: Messages = {
     reduceMotion: "Reducir movimiento",
     reduceMotionDetail: "Apaga la mayor\u00EDa de las animaciones.",
     reset: "Reiniciar vista",
-    resetDetail: "Vuelve el men\u00FA, la barra lateral y el modo de trabajo a su estado original.",
+    resetDetail:
+      "Restablece el men\u00FA, el panel lateral, el modo de tareas nuevas, reducir movimiento y el piloto autom\u00E1tico. El idioma, el modelo y las tareas no cambian.",
     resetAction: "Reiniciar",
     aboutTitle: "Acerca de Kloster",
     version: "Versi\u00F3n",
@@ -827,6 +828,37 @@ export const es: Messages = {
     dataDetail:
       "Las tareas y las preferencias se mantienen en este equipo. No es necesario crear una cuenta.",
     early: "Esta es una versi\u00F3n temprana. Algunas cosas a\u00FAn pueden cambiar o fallar.",
+    tabsLabel: "Secciones de configuraci\u00F3n",
+    tabGeneral: "General",
+    tabSafety: "Seguridad",
+    tabHelp: "Ayuda",
+    defaultMode: "Modo para tareas nuevas",
+    defaultModeDetail:
+      "Qu\u00E9 modo \u2014Preguntar, Editar o Agente\u2014 se elige al empezar una tarea nueva.",
+    shortcutsTitle: "Atajos de teclado",
+    shortcutNewTask: "Tarea nueva",
+    shortcutSettings: "Configuraci\u00F3n",
+    shortcutSidebar: "Mostrar u ocultar el men\u00FA",
+    shortcutSidePanel: "Mostrar u ocultar el panel lateral",
+    currentModel: "Modelo actual",
+    currentModelDetail: "Se usa para las tareas nuevas. Puedes cambiarlo en cualquier tarea.",
+    safetyAutopilotNote:
+      "El piloto autom\u00E1tico est\u00E1 desactivado por defecto. Act\u00EDvalo solo en la barra de una tarea, donde debes aceptar el riesgo. Se apaga al cerrar la aplicaci\u00F3n y se detiene ante errores o resultados desconocidos.",
+    safetyAutopilotOn:
+      "El piloto autom\u00E1tico est\u00E1 activo en esta sesi\u00F3n. Desact\u00EDvalo en la barra de la tarea.",
+    limitsTitle: "L\u00EDmites de las tareas",
+    limitsEdit: "Editar: 10 pasos y 40 acciones de herramientas.",
+    limitsAgent:
+      "Agente: 25 pasos y 100 acciones de herramientas. Continuar muestra cu\u00E1nto m\u00E1s permite.",
+    supportTitle: "Soporte",
+    supportDetail: "Preguntas, errores e ideas: escr\u00EDbenos.",
+    privacyTitle: "Privacidad y red",
+    privacyLocal:
+      "Las tareas, los proyectos y la configuraci\u00F3n quedan en la base de datos local de este equipo.",
+    privacyNoTracking:
+      "Sin cuenta, anal\u00EDtica ni telemetr\u00EDa. El informe de problema solo sale cuando t\u00FA lo copias o lo env\u00EDas por correo.",
+    privacyNetwork:
+      "Solo el proveedor de modelo conectado y GitHub para comprobar actualizaciones reciben peticiones de red. No se env\u00EDa nada a Kloster.",
   },
   shell: {
     skipToContent: "Saltar al contenido",

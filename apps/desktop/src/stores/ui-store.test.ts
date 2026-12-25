@@ -49,6 +49,25 @@ describe("ui store", () => {
     expect(useUIStore.getState().mobileSidebarOpen).toBe(false);
   });
 
+  it("opens settings on the requested tab and keeps the tab in memory", () => {
+    useUIStore.getState().setMobileSidebarOpen(true);
+    useUIStore.getState().openSettings("models");
+
+    expect(useUIStore.getState().view).toBe("settings");
+    expect(useUIStore.getState().settingsSection).toBe("models");
+    expect(useUIStore.getState().mobileSidebarOpen).toBe(false);
+    const stored = JSON.parse(localStorage.getItem("kloster.ui.v1") ?? "{}") as {
+      state?: Record<string, unknown>;
+    };
+    expect(stored.state).not.toHaveProperty("settingsSection");
+
+    useUIStore.getState().openSettings();
+    expect(useUIStore.getState().settingsSection).toBe("general");
+
+    useUIStore.getState().setView("projects");
+    expect(useUIStore.getState().settingsSection).toBeNull();
+  });
+
   it("clears the active chat when the active project changes", () => {
     useUIStore.getState().setActiveProjectId("project-1");
     useUIStore.getState().setActiveChatId("chat-1");

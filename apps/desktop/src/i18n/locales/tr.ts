@@ -816,7 +816,7 @@ export const tr: Messages = {
     modelsTitle: "Model ve anahtarlar",
     modelsDetail:
       "\u00D6zel anahtar\u0131n\u0131zla bir model ba\u011Flay\u0131n. Anahtarlar bilgisayar\u0131n\u0131z\u0131n parola kasas\u0131nda saklan\u0131r. Kloster bunlar\u0131 bir daha g\u00F6stermez; veritaban\u0131na veya g\u00FCnl\u00FCklere yazmaz.",
-    approvalsTitle: "Her zaman onay gerektirenler",
+    approvalsTitle: "Normalde onay\u0131n\u0131z gerekenler",
     approvals: [
       {
         title: "Dosya de\u011Fi\u015Fiklikleri",
@@ -839,7 +839,7 @@ export const tr: Messages = {
     reduceMotionDetail: "\u00C7o\u011Fu animasyonu kapat\u0131r.",
     reset: "G\u00F6r\u00FCn\u00FCm\u00FC s\u0131f\u0131rla",
     resetDetail:
-      "Men\u00FCy\u00FC, yan paneli ve \u00E7al\u0131\u015Fma \u015Feklini ilk haline geri getirir.",
+      "Men\u00FCy\u00FC, yan paneli, yeni g\u00F6rev modunu, azalt\u0131lm\u0131\u015F hareketi ve otomatik pilotu s\u0131f\u0131rlar. Dil, model ve g\u00F6revler de\u011Fi\u015Fmez.",
     resetAction: "S\u0131f\u0131rla",
     aboutTitle: "Kloster Hakk\u0131nda",
     version: "Versiyon",
@@ -852,6 +852,38 @@ export const tr: Messages = {
     dataDetail: "G\u00F6revler ve ayarlar bu bilgisayarda kal\u0131r. Hesap gerekli de\u011Fildir.",
     early:
       "Bu erken bir s\u00FCr\u00FCmd\u00FCr. Baz\u0131 \u015Feyler h\u00E2l\u00E2 de\u011Fi\u015Febilir ya da sorun \u00E7\u0131karabilir.",
+    tabsLabel: "Ayarlar b\u00F6l\u00FCmleri",
+    tabGeneral: "Genel",
+    tabSafety: "G\u00FCvenlik",
+    tabHelp: "Yard\u0131m",
+    defaultMode: "Yeni g\u00F6revler i\u00E7in mod",
+    defaultModeDetail:
+      "Yeni bir g\u00F6rev ba\u015Flarken Soru, D\u00FCzenle veya Ajan modlar\u0131ndan hangisinin se\u00E7ilece\u011Fi.",
+    shortcutsTitle: "Klavye k\u0131sayollar\u0131",
+    shortcutNewTask: "Yeni g\u00F6rev",
+    shortcutSettings: "Ayarlar",
+    shortcutSidebar: "Men\u00FCy\u00FC g\u00F6ster veya gizle",
+    shortcutSidePanel: "Yan paneli g\u00F6ster veya gizle",
+    currentModel: "Ge\u00E7erli model",
+    currentModelDetail:
+      "Yeni g\u00F6revlerde kullan\u0131l\u0131r. Her g\u00F6revde de\u011Fi\u015Ftirebilirsiniz.",
+    safetyAutopilotNote:
+      "Otomatik pilot varsay\u0131lan olarak kapal\u0131d\u0131r. Yaln\u0131zca bir g\u00F6revin ara\u00E7 \u00E7ubu\u011Fundan a\u00E7\u0131n; orada riski kabul etmeniz gerekir. Uygulama kapan\u0131nca kapan\u0131r, hatalarda ve bilinmeyen sonu\u00E7larda durur.",
+    safetyAutopilotOn:
+      "Otomatik pilot bu oturumda a\u00E7\u0131k. G\u00F6rev ara\u00E7 \u00E7ubu\u011Fundan kapat\u0131n.",
+    limitsTitle: "G\u00F6rev s\u0131n\u0131rlar\u0131",
+    limitsEdit: "D\u00FCzenle: 10 ad\u0131m ve 40 ara\u00E7 i\u015Flemi.",
+    limitsAgent:
+      "Ajan: 25 ad\u0131m ve 100 ara\u00E7 i\u015Flemi. Devam et, daha ne kadar izin verildi\u011Fini g\u00F6sterir.",
+    supportTitle: "Destek",
+    supportDetail: "Sorular, hatalar ve fikirler: bize yaz\u0131n.",
+    privacyTitle: "Gizlilik ve a\u011F",
+    privacyLocal:
+      "G\u00F6revler, projeler ve ayarlar bu bilgisayardaki yerel veritaban\u0131nda kal\u0131r.",
+    privacyNoTracking:
+      "Hesap, analiz veya telemetri yok. Sorun raporu yaln\u0131zca siz kopyalay\u0131p e-postayla g\u00F6nderdi\u011Finizde \u00E7\u0131kar.",
+    privacyNetwork:
+      "A\u011F isteklerini yaln\u0131zca ba\u011Flad\u0131\u011F\u0131n\u0131z model sa\u011Flay\u0131c\u0131s\u0131 ve g\u00FCncellemeleri denetlemek i\u00E7in GitHub al\u0131r. Kloster'e hi\u00E7bir \u015Fey g\u00F6nderilmez.",
   },
   shell: {
     skipToContent: "\u0130\u00E7eri\u011Fe git",
