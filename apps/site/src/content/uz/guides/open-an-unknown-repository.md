@@ -48,6 +48,6 @@ Nimaga eʼtibor berish kerak:
 
 Git boʻlimi shoxni, holatni va oʻzgarishlarni koʻrsatadi. Har bir murojaatdan oldin dastur Git uchun huklarni, fsmonitorni, filtrlarni va tarmoqqa chiqishni oʻchirib qoʻyadi. Oʻchirib boʻlmaydigan filtr topilsa, davom etmaydi, toʻxtab sizga aytadi.
 
-Yordamchi faqat siz tizim oynasida tanlagan papkani oʻqiy oladi. Papkadan tashqariga olib chiqadigan havolalar ochilmaydi, odatda maxfiy maʼlumot turadigan fayllar esa unga koʻrinmaydi. U oʻzgarish va buyruq taklif qila oladi, har biri sizni kutadi.
+Yordamchi faqat siz tizim oynasida tanlagan papkani oʻqiy oladi. Papkadan tashqariga olib chiqadigan havolalar ochilmaydi, odatda maxfiy maʼlumot turadigan fayllar esa unga koʻrinmaydi. U oʻzgarish va buyruq taklif qila oladi, har biri sizni kutadi. Bunday loyihada avtopilotni yoqmang: u ularni soʻramasdan tasdiqlaydi.
 
 Bu yerda bitta cheklov muhim: suhbatda `git` buyrugʻini tasdiqlasangiz, u terminaldagi kabi repozitoriyning oʻz sozlamalari bilan ishlaydi. Ishonmaydigan loyihada koʻrish uchun Git boʻlimidan foydalaning, Git buyruqlarini esa rad eting.

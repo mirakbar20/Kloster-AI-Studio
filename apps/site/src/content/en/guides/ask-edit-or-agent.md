@@ -3,7 +3,7 @@ title: Choose between Ask, Edit, and Agent
 description: What the model can see and propose in each mode, and which one fits your task.
 ---
 
-Kloster AI Studio has three ways to work with a model. They differ in what the model can see and what it can propose. In all three, your files stay as they are until you decide otherwise.
+Kloster AI Studio has three ways to work with a model. They differ in what the model can see and what it can propose. In all three, your files stay as they are until you decide otherwise, unless you turn on Autopilot.
 
 ## Ask: questions about code
 
@@ -35,6 +35,13 @@ Use it when the model has to find something out before it can start:
 - "Find out why this test fails on Windows and fix it."
 - "Move the date helpers into one file and keep all imports working."
 
+## MCP servers and skills
+
+In Edit and Agent mode you can give the model more to work with. Both are in **Settings** and empty at first.
+
+- An **MCP server** offers extra tools, for example for a browser, a database, or GitHub. Each action waits for your approval like a command. Kloster cannot undo what a server did.
+- A **skill** is an instruction for one kind of work, such as reviewing code. The model reads it when it fits the task. You can write one or add a folder with a `SKILL.md`.
+
 ## Which one to choose
 
 | You want to                                     | Mode  |
@@ -55,6 +62,14 @@ A run that uses up its rounds or tool calls pauses. The app tells you how many m
 
 You can close the app while a run is waiting. The next time you open it, Home lists the task under **Waiting for you**.
 
+## Autopilot: without asking at every step
+
+Autopilot is a switch below the message box. It is off until you turn it on and accept the risk. While it is on, the app approves and carries out every proposed file change, command, and action of an MCP server by itself, without the second dialog of your system, and hands the results back to the model.
+
+It works only in the task that you turned it on for, and only while that task is open on the screen. It turns off when a change or a command fails, when you stop a command, when a result is unknown, and when you close the app. When the rounds or tool calls are used up, it waits for you.
+
+Commands are not limited to the project folder. Use Autopilot only in a project that you trust, with your work saved in Git or in another copy.
+
 ## What it costs
 
-There is no Kloster account and no Kloster fee in version 0.1.0. You connect your own key, and your provider charges you for tokens at its own prices. Reading many files uses many tokens, so a precise task is also a cheaper one.
+There is no Kloster account and no Kloster fee in version 0.2.0. You connect your own key, and your provider charges you for tokens at its own prices. Reading many files uses many tokens, so a precise task is also a cheaper one.

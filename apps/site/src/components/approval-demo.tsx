@@ -19,14 +19,19 @@ function Line({
   sign = "",
   children,
   className = "",
+  delay,
 }: {
   number: number;
   sign?: string;
   children: string;
   className?: string;
+  delay?: number;
 }) {
   return (
-    <span className={`flex min-w-max pr-4 ${className}`}>
+    <span
+      className={`flex min-w-max pr-4 ${className}`}
+      style={delay === undefined ? undefined : { animationDelay: `${delay}ms` }}
+    >
       <span
         aria-hidden="true"
         className="w-10 shrink-0 select-none pr-3 text-right text-ink-subtle"
@@ -40,22 +45,20 @@ function Line({
 }
 
 const codeBlock =
-  "scrollbar-thin overflow-x-auto py-3 font-mono text-[0.8125rem] leading-6 text-ink-muted";
+  "scrollbar-thin overflow-x-auto py-4 font-mono text-[0.8125rem] leading-7 lg:text-sm lg:leading-7 text-ink-muted";
 
 /**
  * The rule of the product, made tangible: approving leaves the file on the right alone, and only
- * writing changes it. `client/demo.ts` moves `data-step` between pending, approved, applied, rejected.
+ * writing changes it. The line between them is orange for as long as a decision is open.
+ * `client/demo.ts` moves `data-step` between pending, approved, applied, rejected.
  */
 export function ApprovalDemo({ language }: { language: Language }) {
   const t = demo[language];
 
   return (
     <figure data-demo data-step="pending" className="group/demo">
-      <div className="grid overflow-hidden rounded-xl border border-line-strong bg-surface md:grid-cols-2">
-        <section
-          aria-label={t.change}
-          className="flex min-w-0 flex-col border-b border-line-strong md:border-b-0 md:border-r"
-        >
+      <div className="app-window grid overflow-hidden rounded-xl bg-surface text-foreground md:grid-cols-[minmax(0,1fr)_3px_minmax(0,1fr)]">
+        <section aria-label={t.change} className="flex min-w-0 flex-col">
           <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-line px-4 py-2 text-sm">
             <h3 className="font-medium">{t.change}</h3>
             <span className="font-mono text-xs text-ink-muted">login-form.ts</span>
@@ -99,7 +102,11 @@ export function ApprovalDemo({ language }: { language: Language }) {
             </button>
           </div>
         </section>
-        <section aria-label={t.disk} className="flex min-w-0 flex-col bg-background/60">
+        <div
+          aria-hidden="true"
+          className="h-[3px] bg-accent transition-opacity duration-200 group-data-[step=applied]/demo:bg-success group-data-[step=rejected]/demo:bg-line-strong group-data-[step=approved]/demo:opacity-50 md:h-auto"
+        />
+        <section aria-label={t.disk} className="flex min-w-0 flex-col bg-background">
           <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-line px-4 py-2 text-sm">
             <h3 className="font-medium">{t.disk}</h3>
             <span className="font-mono text-xs text-ink-muted">login-form.ts</span>
@@ -117,7 +124,10 @@ export function ApprovalDemo({ language }: { language: Language }) {
                 <Line
                   key={line}
                   number={index + 1}
-                  className={added.includes(line) ? "bg-white/[0.06] text-foreground" : ""}
+                  className={
+                    added.includes(line) ? "animate-land bg-white/[0.06] text-foreground" : ""
+                  }
+                  delay={added.includes(line) ? added.indexOf(line) * 50 : undefined}
                 >
                   {line}
                 </Line>

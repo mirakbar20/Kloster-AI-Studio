@@ -42,7 +42,7 @@ The assistant can only propose a command. The app then does the following:
 - It shows the program and every argument in full, one per line. Nothing is shortened. Hidden characters appear as visible marks such as `[U+200B]` or `[40 spaces]`.
 - It gives a low, medium, or high risk label. Low is a short list of read-only commands. The label is advice, not protection.
 - It refuses shells such as `bash` and `cmd` as direct programs, also when they are started through `env` or `xargs`.
-- When you approve, your operating system shows a second dialog with the same command. The page inside the app cannot press that button for you.
+- When you approve, your operating system shows a second dialog with the same command. The page inside the app cannot press that button for you. Only [Autopilot](/guides/ask-edit-or-agent/) skips this dialog and your approval, after you turn it on for a task and accept the risk.
 - After approval, nothing has run yet. **Run command** starts it, and it stops after two minutes at the latest.
 
 ## What approval does not give you

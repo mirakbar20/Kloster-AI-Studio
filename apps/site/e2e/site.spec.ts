@@ -58,11 +58,11 @@ test("the language links lead to the same page", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "uz");
 });
 
-test("before the first version, the site says so instead of offering a file", async ({ page }) => {
+test("the site offers the files of the published version", async ({ page }) => {
   for (const path of ["/", "/download/"]) {
     await page.goto(path);
-    await expect(page.getByText("The first version is not out yet.").first()).toBeVisible();
-    await expect(page.locator('a[href*="/releases/latest/download/"]')).toHaveCount(0);
+    await expect(page.getByText("The first version is not out yet.")).toHaveCount(0);
+    await expect(page.locator('a[href*="/releases/latest/download/"]').first()).toBeAttached();
   }
 });
 

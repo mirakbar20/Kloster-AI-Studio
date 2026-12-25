@@ -39,7 +39,7 @@ Oʻzgarish yozilgach, tiplarni tekshirish va testlarni ishga tushiring hamda chi
 
 Tahrir va Topshiriq usullarida har bir oʻzgargan fayl suhbatda alohida qator boʻlib chiqadi. Qatorni ochsangiz, oʻzgarishlar qator raqamlari bilan koʻrinadi. Keng oynada ular suhbat yonida turadi. Uzun oʻzgarmagan qismlar yigʻilgan boʻladi va nechta qator yashiringani koʻrinadi.
 
-Keyin ikkita alohida qadam bor:
+Vazifa uchun avtopilotni yoqmagan boʻlsangiz, keyin ikkita alohida qadam bor:
 
 1. **Oʻzgarishni tasdiqlash** qaroringizni yozib qoʻyadi. Diskdagi fayl hali eskicha.
 2. **Faylga yozish** faylning oʻzini oʻzgartiradi.

@@ -3,7 +3,7 @@
 The public pages for Kloster AI Studio in English, Russian, and Uzbek: a start page, downloads, guides,
 and the pages that Google AdSense asks for. It is a static site, so any host for static files can serve
 it. The reasons behind it are in [ADR-0013](../../docs/adr/0013-public-website-and-ads.md) and
-[ADR-0017](../../docs/adr/0017-website-languages-and-downloads.md).
+[ADR-0017](../../docs/adr/0017-website-languages-and-downloads.md), and its look in [DESIGN.md](DESIGN.md).
 
 ```bash
 pnpm dev:site                            # http://localhost:4321
@@ -47,6 +47,10 @@ that the host's plan allows commercial use, since ads count as commercial use on
 `public/_headers` works on Cloudflare Pages and Netlify. Other hosts need the same headers in their
 own settings.
 
+The site is on Vercel at https://www.kloster-ai.com. A push to `main` publishes it. The project there
+has `apps/site` as its root directory. `vercel.json` holds the build command, the output folder, and the
+same headers as `public/_headers`.
+
 ## AdSense, step by step
 
 1. Create an AdSense account and copy the publisher ID into `site.config.json`.
@@ -63,9 +67,10 @@ The desktop app must stay without AdSense code. Google does not allow it in desk
 ## Keep it true
 
 Long texts are in `src/content/<language>`, short ones in `src/text`. The pictures of the app are in
-`public/images/<language>`.
+`public/images/<language>`. `apps/desktop/e2e/site-pictures.spec.ts` takes the pictures of the main window
+again after the app changes; its first lines say how.
 
-The guides describe version 0.1.0. When the app changes, update the text in all three languages and the
+The guides describe version 0.2.0. When the app changes, update the text in all three languages and the
 date in `src/guides.ts`. `src/site.test.ts` checks that the languages have the same headings, commands,
 and links, that the download buttons match the files of a release, the required statements in the
 privacy policy, and that ads stay on guide pages.

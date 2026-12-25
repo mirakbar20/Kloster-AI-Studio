@@ -42,7 +42,7 @@ function Document({
   const publisher = site.adsensePublisherId ? `ca-${site.adsensePublisherId}` : null;
 
   return (
-    <html lang={page.language} className="dark">
+    <html lang={page.language}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -56,7 +56,7 @@ function Document({
             ))
           : null}
         <link rel="icon" type="image/svg+xml" href="/kloster-mark.svg" />
-        <meta name="theme-color" content="#090b10" />
+        <meta name="theme-color" content="#f1f4f3" />
         <meta property="og:locale" content={OPEN_GRAPH_LOCALES[page.language]} />
         <meta property="og:type" content={page.article ? "article" : "website"} />
         <meta property="og:site_name" content="Kloster AI Studio" />

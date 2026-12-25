@@ -4,6 +4,27 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The page is light. `.app-window` in tokens.css keeps the colors of the app for its windows. */
+:root {
+  color-scheme: light;
+  --background: 160 12% 95%;
+  --surface: 0 0% 100%;
+  --surface-raised: 160 10% 98%;
+  --elevated: 165 9% 89%;
+  --border: 168 8% 82%;
+  --border-strong: 172 7% 62%;
+  --foreground: 195 28% 9%;
+  --muted-foreground: 195 10% 30%;
+  --subtle-foreground: 195 7% 39%;
+  --accent-strong: 14 88% 40%;
+  --success: 152 65% 24%;
+  --warning: 32 90% 30%;
+  --danger: 0 65% 42%;
+  --info: 214 70% 40%;
+  --ring: 195 28% 9%;
+  --radius: 0.375rem;
+}
+
 @layer base {
   html {
     scroll-padding-top: 1.5rem;
@@ -12,7 +33,6 @@
 
   body {
     @apply bg-background font-sans text-foreground antialiased;
-    font-feature-settings: "cv11", "ss01";
     text-rendering: optimizeLegibility;
   }
 
@@ -36,7 +56,7 @@
   }
 
   .prose h2 {
-    @apply text-balance text-2xl font-semibold leading-snug tracking-tight text-foreground;
+    @apply text-balance font-display text-[2rem] font-bold leading-[1.1] text-foreground;
     margin-top: 3rem;
   }
 
@@ -82,7 +102,7 @@
   }
 
   .prose blockquote {
-    @apply rounded-lg bg-surface-raised px-5 py-4 text-foreground;
+    @apply border-l-2 border-foreground py-1 pl-5 text-foreground;
   }
 
   .prose code {
@@ -95,7 +115,7 @@
   }
 
   .prose pre {
-    @apply scrollbar-thin overflow-x-auto rounded-lg border border-line bg-surface px-5 py-4 text-sm leading-6;
+    @apply scrollbar-thin overflow-x-auto rounded-lg border border-line-strong bg-surface px-5 py-4 text-sm leading-6;
   }
 
   .prose pre code {
@@ -126,6 +146,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   * {
+    animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
 }

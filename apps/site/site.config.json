@@ -1,12 +1,12 @@
 {
-  "url": null,
-  "operatorName": null,
+  "url": "https://www.kloster-ai.com",
+  "operatorName": "mirakbar20",
   "contactEmail": "klosteraistudio@gmail.com",
-  "hosting": null,
+  "hosting": { "name": "Vercel", "privacyUrl": "https://vercel.com/legal/privacy-notice" },
   "adsensePublisherId": null,
   "installers": ["windows", "macos", "linux"],
   "signed": [],
   "repositoryUrl": "https://github.com/mirakbar20/Kloster-AI-Studio",
-  "privacyUpdated": "2026-12-23",
+  "privacyUpdated": "2026-12-25",
   "termsUpdated": "2026-12-25"
 }

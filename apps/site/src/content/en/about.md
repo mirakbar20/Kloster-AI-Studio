@@ -13,7 +13,7 @@ The app and this website are made by {{operator}}. The source code is public on 
 
 ## How the guides are made
 
-The guides describe version 0.1.0, and what they say about the app was checked against its source code. General advice is kept apart from what the app does, so you can use it with any other tool. If you find a mistake, please [tell us](/contact/). We correct the text and change the date at the top.
+The guides describe version 0.2.0, and what they say about the app was checked against its source code. General advice is kept apart from what the app does, so you can use it with any other tool. If you find a mistake, please [tell us](/contact/). We correct the text and change the date at the top.
 
 ## How this site is paid for
 
@@ -26,4 +26,4 @@ Nobody pays for it. There are no ads on this site and none in the app.
 
 ## Names and fonts
 
-OpenAI, Anthropic, Google Gemini, Windows, macOS, and other names belong to their owners. We are not connected to these companies. The site uses the fonts Inter and JetBrains Mono, both under the SIL Open Font License.
+OpenAI, Anthropic, Google Gemini, Windows, macOS, and other names belong to their owners. We are not connected to these companies. The site uses the fonts Sofia Sans Condensed, Onest, and JetBrains Mono, all under the SIL Open Font License.

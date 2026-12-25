@@ -8,15 +8,15 @@ export interface Guide extends TextDocument {
 }
 
 const entries: Pick<Guide, "slug" | "updated" | "topic">[] = [
-  { slug: "review-an-ai-change", updated: "2026-12-23", topic: "code" },
-  { slug: "check-a-command", updated: "2026-12-23", topic: "code" },
-  { slug: "open-an-unknown-repository", updated: "2026-12-23", topic: "code" },
+  { slug: "review-an-ai-change", updated: "2026-12-25", topic: "code" },
+  { slug: "check-a-command", updated: "2026-12-25", topic: "code" },
+  { slug: "open-an-unknown-repository", updated: "2026-12-25", topic: "code" },
   { slug: "keep-secrets-out-of-prompts", updated: "2026-12-23", topic: "code" },
   { slug: "write-a-task-for-an-agent", updated: "2026-12-23", topic: "code" },
   { slug: "connect-an-ai-provider", updated: "2026-12-23", topic: "kloster" },
-  { slug: "ask-edit-or-agent", updated: "2026-12-23", topic: "kloster" },
-  { slug: "what-leaves-your-computer", updated: "2026-12-23", topic: "kloster" },
-  { slug: "build-from-source", updated: "2026-12-23", topic: "kloster" },
+  { slug: "ask-edit-or-agent", updated: "2026-12-25", topic: "kloster" },
+  { slug: "what-leaves-your-computer", updated: "2026-12-25", topic: "kloster" },
+  { slug: "build-from-source", updated: "2026-12-25", topic: "kloster" },
 ];
 
 export const guidesIn = (language: Language): Guide[] =>

@@ -48,6 +48,6 @@ Useful signs:
 
 The Git tab shows the branch, the status, and the diff. Before each call, the app switches off hooks, fsmonitor, filters, and network access for Git. If it finds a filter that it cannot switch off, it stops and tells you instead of continuing.
 
-The assistant can read only the folder that you chose in your system's folder dialog. Links that lead out of that folder are refused, and files that usually hold secrets are hidden from it. It can propose changes and commands, and each one waits for you.
+The assistant can read only the folder that you chose in your system's folder dialog. Links that lead out of that folder are refused, and files that usually hold secrets are hidden from it. It can propose changes and commands, and each one waits for you. Keep Autopilot off in such a project, because it approves them without asking.
 
 One limit matters here: if you approve a `git` command from the chat, it runs with the repository's own settings, like it would in your terminal. In a project that you do not trust, use the Git tab for looking and reject Git commands.

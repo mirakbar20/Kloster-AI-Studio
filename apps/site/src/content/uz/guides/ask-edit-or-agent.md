@@ -3,7 +3,7 @@ title: Savol, Tahrir yoki Topshiriq usulini tanlash
 description: Har bir usulda model nimani koʻradi va taklif qila oladi hamda vazifangizga qaysi biri mos.
 ---
 
-Kloster AI Studioda model bilan uch xil usulda ishlash mumkin. Ular model nimani koʻrishi va nimani taklif qila olishi bilan farq qiladi. Uchalasida ham siz boshqacha qaror qilmaguningizcha fayllar oʻzgarmaydi.
+Kloster AI Studioda model bilan uch xil usulda ishlash mumkin. Ular model nimani koʻrishi va nimani taklif qila olishi bilan farq qiladi. Uchalasida ham siz boshqacha qaror qilmaguningizcha yoki avtopilotni yoqmaguningizcha fayllar oʻzgarmaydi.
 
 ## Savol: kodni tushunish
 
@@ -35,6 +35,13 @@ Ishni boshlashdan oldin model biror narsani aniqlashi kerak boʻlsa, shu usulni 
 - «Bu test nega Windowsda oʻtmayotganini top va tuzat.»
 - «Sana bilan ishlaydigan funksiyalarni bitta faylga yigʻ, importlar buzilmasin.»
 
+## MCP-serverlar va skilllar
+
+Tahrir va Topshiriq usullarida modelga koʻproq imkoniyat berish mumkin. Ikkalasi ham **Sozlamalar**da qoʻshiladi, boshida u yer boʻsh.
+
+- **MCP-server** yangi vositalar beradi, masalan brauzer, maʼlumotlar bazasi yoki GitHub uchun. Har bir amal buyruq kabi tasdigʻingizni kutadi. Server bajargan ishni Kloster qaytara olmaydi.
+- **Skill** — bir turdagi ish uchun yoʻriqnoma, masalan kodni tekshirish uchun. Model uni vazifaga mos kelganda oʻqiydi. Uni oʻzingiz yozishingiz yoki `SKILL.md` fayli bor papkani qoʻshishingiz mumkin.
+
 ## Qaysi birini tanlash kerak
 
 | Nima qilmoqchisiz                                            | Usul      |
@@ -55,6 +62,14 @@ Murojaatlar yoki amallar tugasa, ish toʻxtab turadi. **Davom etish** yana necht
 
 Ish kutib turganda dasturni yopsangiz boʻladi. Keyingi safar ochganingizda vazifa bosh sahifadagi **Sizni kutmoqda** roʻyxatida turadi.
 
+## Avtopilot: har qadamda soʻramasdan
+
+Avtopilot xabar maydoni ostidagi tugma bilan yoqiladi. Uni oʻzingiz yoqib, xavfni qabul qilmaguningizcha u oʻchiq turadi. Yoqilganda dastur taklif qilingan har bir oʻzgarish, buyruq va MCP-server amalini oʻzi tasdiqlaydi va bajaradi, tizimning ikkinchi oynasini koʻrsatmaydi va natijalarni modelga qaytaradi.
+
+U faqat siz yoqqan vazifada va faqat shu vazifa ekranda ochiq turganda ishlaydi. Oʻzgarish yoki buyruq bajarilmasa, siz buyruqni toʻxtatsangiz, natija nomaʼlum boʻlsa yoki dasturni yopsangiz, u oʻchadi. Murojaatlar yoki amallar tugasa, u sizni kutadi.
+
+Buyruqlar loyiha papkasi bilan cheklanmagan. Avtopilotni faqat oʻzingiz ishonadigan loyihada va ishingiz Gitda yoki boshqa nusxada saqlangan boʻlsa yoqing.
+
 ## Narxi qancha
 
-0.1.0 versiyasida Kloster hisobi ham, Klosterga toʻlov ham yoʻq. Oʻz kalitingizni ulaysiz va model egasi tokenlar uchun oʻz narxi boʻyicha pul oladi. Koʻp fayl oʻqilsa, koʻp token ketadi, shuning uchun aniq yozilgan vazifa arzonroq tushadi.
+0.2.0 versiyasida Kloster hisobi ham, Klosterga toʻlov ham yoʻq. Oʻz kalitingizni ulaysiz va model egasi tokenlar uchun oʻz narxi boʻyicha pul oladi. Koʻp fayl oʻqilsa, koʻp token ketadi, shuning uchun aniq yozilgan vazifa arzonroq tushadi.

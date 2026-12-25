@@ -19,7 +19,7 @@ It takes four commands. The first build is slow, because it compiles the native 
 | ----------------- | ------------------------------------------------------------------ |
 | Windows 10 and 11 | Built, installed, and used                                         |
 | Ubuntu            | Installed, started, and removed by our automatic tests             |
-| macOS 15          | Installed, started, and removed by our automatic tests, both chips |
+| macOS             | Installed, started, and removed by our automatic tests: macOS 15 with an Intel chip, macOS 26 with an Apple chip |
 
 ## Install the tools
 

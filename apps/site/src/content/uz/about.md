@@ -13,7 +13,7 @@ Dastur va saytni yaratuvchi: {{operator}}. Kod [GitHubda]({{repository}}) ochiq 
 
 ## Qoʻllanmalar qanday yoziladi
 
-Qoʻllanmalar 0.1.0 versiyasini tasvirlaydi. Dastur haqida aytilganlar uning kodi bilan solishtirib tekshirilgan. Umumiy maslahatlar dastur bajaradigan ishlardan alohida yozilgan, shuning uchun ular boshqa dasturlar bilan ham asqotadi. Xato topsangiz, [bizga yozing](/contact/). Matnni tuzatib, tepadagi sanani yangilaymiz.
+Qoʻllanmalar 0.2.0 versiyasini tasvirlaydi. Dastur haqida aytilganlar uning kodi bilan solishtirib tekshirilgan. Umumiy maslahatlar dastur bajaradigan ishlardan alohida yozilgan, shuning uchun ular boshqa dasturlar bilan ham asqotadi. Xato topsangiz, [bizga yozing](/contact/). Matnni tuzatib, tepadagi sanani yangilaymiz.
 
 ## Sayt nimaning hisobiga ishlaydi
 
@@ -26,4 +26,4 @@ Unga hech kim pul toʻlamaydi. Saytda ham, dasturda ham reklama yoʻq.
 
 ## Nomlar va shriftlar
 
-OpenAI, Anthropic, Google Gemini, Windows, macOS va boshqa nomlar oʻz egalariga tegishli. Biz bu kompaniyalar bilan bogʻliq emasmiz. Saytda Inter va JetBrains Mono shriftlari ishlatilgan, ikkalasi ham SIL Open Font License litsenziyasida.
+OpenAI, Anthropic, Google Gemini, Windows, macOS va boshqa nomlar oʻz egalariga tegishli. Biz bu kompaniyalar bilan bogʻliq emasmiz. Saytda Sofia Sans Condensed, Onest va JetBrains Mono shriftlari ishlatilgan, hammasi SIL Open Font License litsenziyasida.

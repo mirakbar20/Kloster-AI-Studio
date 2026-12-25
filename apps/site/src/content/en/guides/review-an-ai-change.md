@@ -39,7 +39,7 @@ Run the type checker and the tests after a change is written, and read the last 
 
 In Edit and Agent mode, each changed file appears as a row in the conversation. Open the row to see the diff with line numbers. In a wide window, the diff stands next to the conversation. Long unchanged parts are folded, and the fold tells you how many lines it hides.
 
-Two separate steps follow:
+Two separate steps follow, unless you turned on Autopilot for the task:
 
 1. **Approve change** records your decision. The file on disk is still the old one.
 2. **Write to file** changes the file.

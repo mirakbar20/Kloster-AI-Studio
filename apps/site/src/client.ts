@@ -1,5 +1,6 @@
-import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/onest";
+import "@fontsource-variable/sofia-sans-condensed";
 import "./styles.css";
 import { setUpDemo } from "./client/demo";
 import { setUpDownloads } from "./client/downloads";

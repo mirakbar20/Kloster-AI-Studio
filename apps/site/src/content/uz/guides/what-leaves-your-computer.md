@@ -9,13 +9,14 @@ Kloster AI Studio kompyuteringizda ishlaydi va maʼlumotlarini ham oʻsha yerda 
 
 - **Loyiha fayllari.** Dastur ularni siz tanlagan papkadan oʻqiydi. Loyihani hech qayerga yuklamaydi va nusxalamaydi.
 - **Yozishmalar, model ishi va buyruqlar natijasi.** Hammasi foydalanuvchi profilingizdagi bitta `kloster.db` baza faylida turadi.
-- **Kalitlaringiz.** Ular tizimning parollar omborida.
+- **Kalitlaringiz, jumladan MCP-serverlar kalitlari.** Ular tizimning parollar omborida.
+- **MCP-serverlaringiz va skilllaringiz.** Serverlar roʻyxati va har bir skill nusxasi oʻsha bazada turadi.
 - **Sozlamalaringiz,** masalan dastur tili.
 
 - **Muammolarning qisqa roʻyxati.** Biror narsa ishlamasa, dastur vaqtni, oʻz versiyasini va xato kodini yozib qoʻyadi. Loyihangiz kodi, kalitlar va xabarlar unda yoʻq. Koʻpi bilan 50 ta yozuv 30 kun saqlanadi.
 - **Bazaning yangilanishdan oldingi nusxasi,** agar yangilanish bazani oʻzgartirsa. 30 kun oʻtgach, dastur uni ochilganda oʻchiradi.
 
-Kloster hisobi yoʻq. Dastur statistika va nosozlik hisobotlarini yubormaydi. Yordam kerak boʻlsa, **Sozlamalar**, keyin **Muammo haqida xabar berish** boʻlimini oching, matnni oʻqing, nusxalang va oʻzingiz yuboring.
+Kloster hisobi yoʻq. Dastur statistika va nosozlik hisobotlarini yubormaydi. Yordam kerak boʻlsa, **Sozlamalar**, keyin **Yordam** boʻlimini oching. **Muammo haqida xabar berish** qismida matnni oʻqing, soʻng nusxalang yoki **Email yozish** tugmasini bosing: matn pochta dasturingizda ochiladi. Oʻzingiz yubormaguningizcha hech narsa ketmaydi.
 
 ## Model egasiga nima ketadi
 
@@ -24,9 +25,16 @@ Xabar yuborganingizda dastur siz tanlagan kompaniyaga quyidagilarni yuboradi:
 - Savol usulida: xabaringiz, suhbatdagi oldingi xabarlar va siz qoʻshgan fayllar nusxasi
 - Tahrir va Topshiriq usullarida: xabaringiz, qoʻshilgan fayllar nomi, loyiha nomi, uning eng yuqori papkasidagi fayllar roʻyxati va model oʻqishni soʻragan har bir fayl qismi
 - qarorlaringiz natijasi: qaysi oʻzgarishlar yozilgani va siz ishga tushirgan buyruqlar nima chiqargani
+- Tahrir va Topshiriq usullarida: yoqilgan MCP-serverlar va skilllarning nomi, tavsifi va vositalari, model oʻqigan skilllar va serverlar javobi
 - Tahrir va Topshiriq usullarida: model oʻsha ishning oldingi qadamlarida oʻzi uchun yozgan qaydlar. Odatda ular faqat model egasi oʻqiy oladigan shaklda keladi va u ularni qaytarib kutadi. Dastur ularni ish tugaguncha bazada saqlaydi, keyin oʻchiradi.
 
-Bu maʼlumot faqat sozlamalaringizdagi manzilga boradi. Keyin nima boʻlishini model egasi hal qiladi. Uning shartlaridan ikki narsani oʻqing: soʻrovlar qancha saqlanadi va ular modelni oʻrgatishga ishlatiladimi. API uchun qoidalar koʻpincha oʻsha kompaniyaning chat saytidagidan farq qiladi.
+Bu maʼlumot sozlamalaringizdagi model manziliga boradi. Keyin nima boʻlishini model egasi hal qiladi. Uning shartlaridan ikki narsani oʻqing: soʻrovlar qancha saqlanadi va ular modelni oʻrgatishga ishlatiladimi. API uchun qoidalar koʻpincha oʻsha kompaniyaning chat saytidagidan farq qiladi.
+
+## MCP-serverlar nima oladi
+
+**Sozlamalar**ning **MCP-serverlar** boʻlimida oʻzingiz qoʻshmaguningizcha ular yoʻq. Keyin model serverdan biror amalni soʻrashi mumkin, masalan qidirishni yoki yangi yozuv ochishni. Server, amal va barcha maʼlumotni yuborishdan oldin koʻrasiz. Avtopilot ularni soʻramasdan yuboradi.
+
+Internetdagi server shu maʼlumotni, unga kiritgan kalitlaringizni va IP manzilingizni oladi. Kompyuteringizdagi server — bu barcha huquqlaringiz bilan ishlaydigan dastur: u fayllarni oʻzi oʻqiy oladi va tarmoqqa chiqa oladi, Kloster uni cheklamaydi. Faqat ishonchli serverlarni qoʻshing, keraksizlarini oʻchiring.
 
 ## GitHub nimani koʻradi
 
@@ -51,7 +59,7 @@ Odatda maxfiy maʼlumot turadigan fayllar modelga koʻrsatilmaydi va ularni qoʻ
 ## Maʼlumotlaringizni oʻchirish
 
 - Bitta vazifani xabarlari bilan oʻchirish uchun uni ochib, nomi yonidagi savat belgisini bosing. Dastur oxirgi 30 kunda yangilangan boʻlsa, vazifa yangilanishdan oldingi nusxada qolgan boʻlishi mumkin. Bu yuqoridagi papkadagi `kloster-before-update.db` fayli, uni oʻchirsangiz boʻladi.
-- Muammolar roʻyxatini oʻchirish uchun sozlamalarning **Muammo haqida xabar berish** boʻlimida **Roʻyxatni tozalash** tugmasini bosing.
+- Muammolar roʻyxatini oʻchirish uchun sozlamalarning **Yordam** boʻlimida **Roʻyxatni tozalash** tugmasini bosing.
 - Hammasini oʻchirish uchun dasturni yoping va yuqoridagi papkani oʻchiring. Keyin tizimning parollar omboridan `ai.kloster.studio` bilan boshlanadigan yozuvlarni olib tashlang.
 
 Kompyuterdagi maʼlumotni oʻchirish model egasi saqlaganini oʻchirmaydi. Buning uchun uning oʻz sozlamalaridan foydalaning.

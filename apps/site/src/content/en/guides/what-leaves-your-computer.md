@@ -9,13 +9,14 @@ Kloster AI Studio runs on your computer and stores its data there. Some data has
 
 - **Your project files.** The app reads them from the folder you chose. It does not upload or copy the project.
 - **Chats, runs, and command output.** They are kept in one database file, `kloster.db`, in your user profile.
-- **Your provider keys.** They are in the credential store of your operating system.
+- **Your provider keys and the keys for MCP servers.** They are in the credential store of your operating system.
+- **Your MCP servers and skills.** The list of servers and a copy of each skill are in the same database.
 - **Your settings,** such as the language of the app.
 
 - **A short list of problems.** When something fails, the app notes the time, its version, and a code, but no code from your project, no keys, and no messages. It keeps at most 50 entries for 30 days.
 - **A copy of the database from before an update,** when the update changes the database. The app deletes it when it starts after 30 days.
 
-There is no Kloster account. The app sends no usage statistics and no crash reports. If you want help, open **Settings**, then **Report a problem**, read the text, copy it, and send it yourself.
+There is no Kloster account. The app sends no usage statistics and no crash reports. If you want help, open **Settings**, then **Help**. Under **Report a problem**, read the text, then copy it or choose **Write an email**, which puts it into your mail program. Nothing leaves until you send it.
 
 ## What goes to your provider
 
@@ -23,10 +24,17 @@ When you send a message, the app sends this to the provider you chose:
 
 - in Ask mode, your message, the earlier messages of the conversation, and copies of the files that you attached
 - in Edit and Agent mode, your message, the names of the files that you attached, the project's name, a list of its top-level files, and every part of a file that the model asked to read
-- the results of your decisions: which changes were applied, and the output of commands that you ran
+- the results of your decisions: which changes were applied, and the output of commands that you or Autopilot ran
+- in Edit and Agent mode, the names, descriptions, and tools of the MCP servers and skills that are turned on, the skills that the model reads, and the answers of the servers
 - in Edit and Agent mode, notes that the model made for itself in earlier rounds of the same run. Most providers send them in a form that only they can read, and they expect them back. The app keeps them in its database until the run ends and then deletes them.
 
-This data goes only to the address in your provider settings. What happens to it after that is up to the provider. Read its terms for two things: how long prompts are stored, and whether they are used for training. The rules for API use are often different from the rules for the chat website of the same company.
+This data goes to the address in your provider settings. What happens to it after that is up to the provider. Read its terms for two things: how long prompts are stored, and whether they are used for training. The rules for API use are often different from the rules for the chat website of the same company.
+
+## What MCP servers get
+
+There are none until you add one in **Settings**, under **MCP servers**. The model can then ask for an action of the server, such as a search or a new issue. You see the server, the action, and all the data before anything is sent. Autopilot sends it without asking.
+
+A server on the internet gets that data, the keys that you entered for it, and your IP address. A server on your computer is a program with all your user rights: it can read files and use the network on its own, and Kloster does not limit it. Add only servers that you trust, and remove the ones that you no longer use.
 
 ## What GitHub sees
 
@@ -51,7 +59,7 @@ Files that usually hold secrets are not shown to the model and cannot be attache
 ## Delete your data
 
 - To delete one task with its messages, open it and choose the bin next to its title. If the app was updated in the last 30 days, the copy from before the update can still hold the task. It is the file `kloster-before-update.db` in the folder above, and you can delete it.
-- To delete the list of problems, choose **Clear the list** under **Report a problem** in the settings.
+- To delete the list of problems, choose **Clear the list** in the settings, under **Help**.
 - To delete everything, close the app and delete the folder above. Then remove the entries that start with `ai.kloster.studio` from your system's credential store.
 
 Deleting local data does not delete what a provider has stored. Use the provider's own tools for that.

@@ -19,7 +19,7 @@ Buning uchun toʻrtta buyruq kerak. Birinchi yigʻish uzoq davom etadi, chunki d
 | -------------- | -------------------------------------------------------------- |
 | Windows 10, 11 | Yigʻilgan, oʻrnatilgan va ishlatilgan                          |
 | Ubuntu         | Avtomatik sinovlarimiz dasturni oʻrnatadi, ochadi va oʻchiradi |
-| macOS 15       | Avtomatik sinovlarimiz ikkala chipda ham xuddi shuni bajaradi  |
+| macOS          | Avtomatik sinovlarimiz ham xuddi shuni bajaradi: Intel chipli macOS 15 va Apple chipli macOS 26 |
 
 ## Kerakli dasturlarni oʻrnating
 

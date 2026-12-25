@@ -4,9 +4,12 @@ import type { SiteConfig } from "../site";
 import { common } from "../text/common";
 
 export const primaryButton =
-  "inline-flex min-h-11 items-center rounded-lg bg-foreground px-5 py-2 text-[0.9375rem] font-medium text-background transition-colors hover:bg-foreground/85";
+  "inline-flex min-h-11 items-center rounded-lg bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-150 hover:bg-foreground/85";
 export const secondaryButton =
-  "inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface-raised px-5 py-2 text-[0.9375rem] font-medium text-foreground transition-colors hover:bg-elevated";
+  "inline-flex min-h-11 items-center rounded-lg border border-foreground px-6 py-3 font-semibold text-foreground transition-colors duration-150 hover:bg-foreground hover:text-background";
+export const pageTitle =
+  "max-w-[20ch] text-balance font-display text-section font-bold sm:text-[4.5rem]";
+export const sectionTitle = "text-balance font-display text-section font-bold";
 export const textLink =
   "text-foreground underline decoration-ink-subtle underline-offset-4 transition-colors hover:decoration-foreground";
 
@@ -20,7 +23,9 @@ export function Container({
   className?: string;
   children: ReactNode;
 }) {
-  return <div className={`mx-auto w-full max-w-[72rem] px-5 sm:px-8 ${className}`}>{children}</div>;
+  return (
+    <div className={`mx-auto w-full max-w-[82rem] px-5 sm:px-10 ${className}`}>{children}</div>
+  );
 }
 
 /** The same page in the other languages. A missing page leads to the start page. */
@@ -80,11 +85,11 @@ export function Layout({
       >
         {t.skip}
       </a>
-      <header className="border-b border-line">
-        <Container className="flex min-h-16 flex-wrap items-center gap-x-6 py-2">
+      <header>
+        <Container className="flex min-h-16 flex-wrap items-center gap-x-6 py-3">
           <a
             href={localPath(language, "/")}
-            className="mr-auto flex min-h-11 items-center gap-2.5 font-semibold"
+            className="mr-auto flex min-h-11 items-center gap-2.5 font-display text-[1.375rem] font-bold"
           >
             <img src="/kloster-mark.svg" alt="" width="28" height="28" />
             Kloster AI Studio
@@ -107,7 +112,7 @@ export function Layout({
         </Container>
       </header>
       <main id="content">{children}</main>
-      <footer className="mt-24 border-t border-line">
+      <footer className="mt-28 border-t border-foreground">
         <Container className="flex flex-col gap-6 py-10 text-sm text-ink-muted md:flex-row md:items-center md:justify-between">
           <p className="max-w-sm leading-6">
             {t.summary}
@@ -152,12 +157,10 @@ export function TextPage({
   children: ReactNode;
 }) {
   return (
-    <Container className="pt-14 sm:pt-20">
-      <h1 className="max-w-3xl text-balance text-3xl font-semibold tracking-tight sm:text-[2.75rem] sm:leading-[1.15]">
-        {title}
-      </h1>
+    <Container className="pt-12 sm:pt-20">
+      <h1 className={pageTitle}>{title}</h1>
       {intro ? (
-        <div className="mt-5 max-w-[42rem] text-lg leading-8 text-ink-muted">{intro}</div>
+        <div className="mt-6 max-w-[42rem] text-lg leading-8 text-ink-muted">{intro}</div>
       ) : null}
       <div className="prose mt-10">{children}</div>
     </Container>

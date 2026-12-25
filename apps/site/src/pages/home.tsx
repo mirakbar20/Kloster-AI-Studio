@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ApprovalDemo } from "../components/approval-demo";
 import { DownloadChoice } from "../components/download-choice";
-import { Container, textLink } from "../components/layout";
+import { Container, sectionTitle, textLink } from "../components/layout";
 import { guidePath, guidesIn } from "../guides";
 import { localPath, type Language } from "../languages";
 import type { SiteConfig } from "../site";
@@ -13,35 +13,16 @@ const keyPages = [
   { name: "Gemini", address: "https://aistudio.google.com/apikey" },
 ];
 
-const stepPictures = [
-  { wide: [1408, 652], phone: [748, 852] },
-  { wide: [1408, 770], phone: [748, 1058] },
-  { wide: [1568, 732], phone: [780, 1060] },
-];
+const section = "mt-28 sm:mt-40";
+const lead = "text-lg leading-8 text-ink-muted";
 
-const sectionTitle =
-  "text-balance text-2xl font-semibold leading-tight tracking-tight sm:text-[2rem]";
-const columns = "grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]";
-
-function Section({
-  title,
-  children,
-  lead,
-}: {
-  title: string;
-  lead?: ReactNode;
-  children: ReactNode;
-}) {
+/** A large title with its explanation beside it. */
+function Heading({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <section className="mt-24 sm:mt-32">
-      <Container className={columns}>
-        <div>
-          <h2 className={sectionTitle}>{title}</h2>
-          {lead ? <div className="mt-4 max-w-md leading-7 text-ink-muted">{lead}</div> : null}
-        </div>
-        <div className="min-w-0">{children}</div>
-      </Container>
-    </section>
+    <div className="grid items-end gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <h2 className={`max-w-[18ch] ${sectionTitle}`}>{title}</h2>
+      {children ? <p className={`max-w-xl ${lead}`}>{children}</p> : null}
+    </div>
   );
 }
 
@@ -50,15 +31,13 @@ function Picture({
   alt,
   wide,
   phone,
-  className,
-  eager = false,
+  className = "",
 }: {
   file: string;
   alt: string;
-  wide: number[];
-  phone: number[];
-  className: string;
-  eager?: boolean;
+  wide: [number, number];
+  phone: [number, number];
+  className?: string;
 }) {
   return (
     <picture>
@@ -72,8 +51,7 @@ function Picture({
         src={`${file}.webp`}
         width={wide[0]}
         height={wide[1]}
-        loading={eager ? undefined : "lazy"}
-        fetchPriority={eager ? "high" : undefined}
+        loading="lazy"
         alt={alt}
         className={`h-auto w-full ${className}`}
       />
@@ -83,6 +61,107 @@ function Picture({
 
 function Marker({ children }: { children: string }) {
   return <span className="rounded bg-warning/15 px-1 text-warning">{children}</span>;
+}
+
+type Text = (typeof home)[Language];
+
+/** One task from start to end. The orange line parts what the model does from what you decide. */
+function Run({ t }: { t: Text["run"] }) {
+  return (
+    <>
+      <ol className="mt-12 border-t border-foreground">
+        <li
+          aria-hidden="true"
+          className="hidden grid-cols-2 font-display text-entry font-bold md:grid"
+        >
+          <span className="py-4">{t.model}</span>
+          <span className="border-l-[3px] border-accent py-4 pl-8">{t.you}</span>
+        </li>
+        {t.steps.map((step, index) => (
+          <li
+            key={index}
+            className="grid gap-y-3 border-t border-line-strong py-5 first:border-t-0 md:grid-cols-2 md:py-0"
+          >
+            <p
+              className={`max-w-lg text-lg leading-7 md:py-5 md:pr-8 ${step.model ? "" : "max-md:hidden"}`}
+            >
+              {step.model ? (
+                <>
+                  <span className="block text-sm text-ink-muted md:sr-only">{t.model}</span>
+                  {step.model}
+                </>
+              ) : null}
+            </p>
+            <p
+              className={`border-l-[3px] border-accent text-lg font-semibold leading-7 max-md:pl-4 md:py-5 md:pl-8 ${step.you ? "" : "max-md:hidden"}`}
+            >
+              {step.you ? (
+                <>
+                  <span className="block text-sm font-normal text-ink-muted md:sr-only">
+                    {t.you}
+                  </span>
+                  {step.you}
+                </>
+              ) : null}
+            </p>
+          </li>
+        ))}
+      </ol>
+      <p className="border-t border-foreground pt-5 leading-7 text-ink-muted">{t.autopilot}</p>
+    </>
+  );
+}
+
+/** The roles keep the table a table for screen readers where phones show it as a grid. */
+function Modes({ t }: { t: Text["modes"] }) {
+  const answer = (allowed: boolean) => (
+    <span className={allowed ? "font-semibold" : "text-ink-subtle"}>{allowed ? t.yes : t.no}</span>
+  );
+  const rows = [
+    { label: t.facts.reads, cells: t.list.map((mode) => mode.reads) },
+    ...[t.facts.changes, t.facts.commands, t.facts.extensions].map((label) => ({
+      label,
+      cells: t.list.map((_, index) => answer(index > 0)),
+    })),
+    { label: t.facts.rounds, cells: t.list.map((mode) => mode.rounds) },
+  ];
+  const row =
+    "grid grid-cols-3 gap-x-4 border-t border-line-strong py-4 md:grid-cols-[minmax(0,3fr)_repeat(3,minmax(0,4fr))] md:gap-x-8";
+  const label = "max-md:col-span-3 max-md:pb-1 text-left font-normal text-ink-muted";
+
+  return (
+    <table role="table" className="mt-12 block w-full border-b border-foreground leading-6">
+      <thead role="rowgroup" className="block">
+        <tr role="row" className={`${row} !border-foreground`}>
+          <td role="cell" className="max-md:hidden" />
+          {t.list.map((mode) => (
+            <th
+              key={mode.name}
+              role="columnheader"
+              scope="col"
+              className="text-left font-display text-[1.5rem] font-bold leading-tight sm:text-[2.25rem]"
+            >
+              {mode.name}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody role="rowgroup" className="block">
+        {rows.map(({ label: name, cells }) => (
+          <tr key={name} role="row" className={row}>
+            <th role="rowheader" scope="row" className={label}>
+              {name}
+            </th>
+            {cells.map((cell, index) => (
+              <td key={index} role="cell" className="min-w-0 hyphens-auto break-words">
+                {cell}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
 export function HomePage({ site, language }: { site: SiteConfig; language: Language }) {
@@ -103,110 +182,69 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
 
   return (
     <>
-      <Container className="pt-14 sm:pt-20">
-        <h1 className="max-w-[18ch] text-balance text-[2.375rem] font-semibold leading-[1.1] tracking-tight sm:max-w-[22ch] sm:text-[3.5rem] sm:leading-[1.08]">
-          {t.title}
-        </h1>
-        <p className="mt-6 max-w-[38rem] text-lg leading-8 text-ink-muted">{t.intro}</p>
-        <div className="mt-8">
-          <DownloadChoice site={site} language={language} withLink />
+      <Container className="pt-10 sm:pt-16">
+        <div className="grid items-end gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <h1 className="text-balance font-display text-hero font-extrabold">{t.title}</h1>
+          <div className="lg:pb-3">
+            <p className={`max-w-xl ${lead}`}>{t.intro}</p>
+            <div className="mt-7">
+              <DownloadChoice site={site} language={language} withLink />
+            </div>
+          </div>
         </div>
-        <figure className="mt-14">
+        <div className="mt-12 sm:mt-16">
+          <ApprovalDemo language={language} />
+        </div>
+      </Container>
+
+      <section className={section}>
+        <Container>
+          <Heading title={t.run.title}>{t.run.lead}</Heading>
+          <Run t={t.run} />
+        </Container>
+      </section>
+
+      <figure className={`app-window bg-sidebar py-12 text-foreground sm:py-20 ${section}`}>
+        <Container>
           <Picture
             file={`${pictures}/app`}
             alt={t.windowAlt}
             wide={[2560, 1520]}
             phone={[780, 1760]}
             className="rounded-xl border border-line-strong"
-            eager
           />
-          <figcaption className="mt-3 text-sm text-ink-muted">{t.windowCaption}</figcaption>
-        </figure>
-      </Container>
+          <figcaption className="mt-4 text-sm text-ink-muted">{t.windowCaption}</figcaption>
+        </Container>
+      </figure>
 
-      <section className="mt-24 sm:mt-32">
+      <section className={section}>
         <Container>
-          <h2 className={sectionTitle}>{t.start.title}</h2>
-          <p className="mt-4 max-w-xl leading-7 text-ink-muted">{t.start.lead}</p>
-          <ol className="mt-10 space-y-14 sm:space-y-20">
-            {t.start.steps.map((step, index) => (
-              <li key={step.title} className={`${columns} items-center`}>
-                <div className="max-w-md">
-                  <h3 className="text-xl font-semibold">
-                    {index + 1}. {step.title}
-                  </h3>
-                  <p className="mt-3 leading-7 text-ink-muted">{step.text}</p>
-                  {index === 1 ? (
-                    <>
-                      <ul className="mt-2 flex flex-wrap gap-x-5">
-                        {keyPages.map(({ name, address }) => (
-                          <li key={name}>
-                            <a
-                              className={`${textLink} inline-flex min-h-11 items-center`}
-                              href={address}
-                            >
-                              {name}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="mt-2 leading-7">
-                        {link("/guides/connect-an-ai-provider/", t.start.noKey)}
-                      </p>
-                    </>
-                  ) : null}
-                </div>
-                <Picture
-                  file={`${pictures}/start-${index + 1}`}
-                  alt={step.alt}
-                  {...stepPictures[index]}
-                  className="rounded-xl border border-line"
-                />
+          <Heading title={t.modes.title}>{t.modes.lead}</Heading>
+          <Modes t={t.modes} />
+          <ul className="mt-6 space-y-1 leading-7">
+            {t.modes.list.map((mode) => (
+              <li key={mode.name}>
+                <span className="font-semibold">{mode.name}</span>{" "}
+                <span className="text-ink-muted">{mode.example}</span>
               </li>
             ))}
-          </ol>
+          </ul>
+          <p className="mt-6">{link("/guides/ask-edit-or-agent/", t.modes.link)}</p>
         </Container>
       </section>
 
-      <section className="mt-24 sm:mt-32">
+      <section className={section}>
         <Container>
-          <h2 className={sectionTitle}>{t.decide.title}</h2>
-          <p className="mt-4 max-w-xl leading-7 text-ink-muted">{t.decide.lead}</p>
-          <div className="mt-8">
-            <ApprovalDemo language={language} />
-          </div>
-        </Container>
-      </section>
-
-      <Section title={t.modes.title} lead={t.modes.lead}>
-        <ul className="divide-y divide-line-strong border-y border-line-strong">
-          {t.modes.list.map((mode) => (
-            <li
-              key={mode.name}
-              className="grid gap-x-8 gap-y-2 py-6 sm:grid-cols-[7rem_minmax(0,1fr)]"
-            >
-              <h3 className="text-xl font-semibold">{mode.name}</h3>
-              <div className="leading-7">
-                <p>{mode.example}</p>
-                <p className="mt-2 text-ink-muted">{mode.text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-6">{link("/guides/ask-edit-or-agent/", t.modes.link)}</p>
-      </Section>
-
-      <Section title={t.command.title} lead={t.command.lead}>
-        <div className="space-y-4 text-sm">
-          <div className="rounded-xl border border-line px-5 py-4">
-            <p className="text-ink-muted">{t.command.cut}</p>
-            <p className="mt-3 overflow-hidden text-ellipsis whitespace-nowrap font-mono">
-              node scripts/check.js …
-            </p>
-          </div>
-          <div className="rounded-xl border border-line-strong bg-surface px-5 py-4">
-            <p className="text-ink-muted">{t.command.whole}</p>
-            <div className="mt-3 break-words font-mono leading-7">
+          <Heading title={t.command.title}>{t.command.lead}</Heading>
+          <div className="app-window mt-12 overflow-hidden rounded-xl bg-surface font-mono text-sm text-foreground sm:text-base">
+            <div className="border-b border-line-strong px-5 py-6 sm:px-8">
+              <p className="font-sans text-sm text-ink-muted">{t.command.cut}</p>
+              <p className="mt-3 overflow-hidden text-ellipsis whitespace-nowrap">
+                node scripts/check.js …
+              </p>
+            </div>
+            <div className="break-words px-5 py-6 leading-8 sm:px-8">
+              <p className="mb-3 font-sans text-sm text-ink-muted">{t.command.whole}</p>
               <p>node</p>
               <p>
                 <span className="mr-3 text-ink-subtle">1</span>scripts/check.js
@@ -218,89 +256,151 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
               </p>
             </div>
           </div>
-        </div>
-        <p className="mt-6">{link("/guides/check-a-command/", t.command.link)}</p>
-      </Section>
+          <p className="mt-6">{link("/guides/check-a-command/", t.command.link)}</p>
+          <h3 className="mt-16 max-w-[28ch] text-balance font-display text-entry font-bold sm:text-[2.25rem]">
+            {t.project.title}
+          </h3>
+          <div className="mt-5 grid gap-x-16 gap-y-4 leading-7 text-ink-muted md:grid-cols-2">
+            <p>{t.project.git}</p>
+            <p>{t.project.secrets}</p>
+          </div>
+          <p className="mt-6">{link("/guides/open-an-unknown-repository/", t.project.link)}</p>
+        </Container>
+      </section>
 
-      <Section title={t.data.title} lead={t.data.lead}>
-        <div className="grid gap-8 sm:grid-cols-2">
-          {[
-            { title: t.data.staysTitle, items: t.data.stays },
-            { title: t.data.leavesTitle, items: t.data.leaves },
-          ].map(({ title, items }) => (
-            <div key={title}>
-              <h3 className="font-semibold">{title}</h3>
-              <ul className="mt-3 space-y-3 leading-7 text-ink-muted">
-                {items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <p className="mt-8">{link("/guides/what-leaves-your-computer/", t.data.link)}</p>
-      </Section>
-
-      <Section title={t.project.title}>
-        <div className="max-w-xl space-y-4 leading-7 text-ink-muted">
-          <p>{t.project.git}</p>
-          <p>{t.project.secrets}</p>
-          <p>{link("/guides/open-an-unknown-repository/", t.project.link)}</p>
-        </div>
-      </Section>
-
-      <Section title={t.limits.title} lead={t.limits.lead}>
-        <dl className="space-y-6">
-          {limits.map(({ title, text }) => (
-            <div key={title} className="max-w-xl">
-              <dt className="font-semibold">{title}</dt>
-              <dd className="mt-1 leading-7 text-ink-muted">{text}</dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
-
-      <Section
-        title={t.guides.title}
-        lead={
-          <>
-            {t.guides.lead} {link("/guides/", t.guides.all)}
-          </>
-        }
-      >
-        <ul className="divide-y divide-line border-y border-line">
-          {guidesIn(language)
-            .filter((guide) => guide.topic === "code")
-            .map((guide) => (
-              <li key={guide.slug} className="py-5 text-lg font-medium">
-                {link(guidePath(guide), guide.title)}
-                <p className="mt-2 max-w-xl text-base font-normal leading-7 text-ink-muted">
-                  {guide.description}
-                </p>
-              </li>
+      <section className={section}>
+        <Container>
+          <Heading title={t.data.title}>{t.data.lead}</Heading>
+          <div className="mt-12 grid border-y border-foreground md:grid-cols-2">
+            {[
+              { title: t.data.staysTitle, items: t.data.stays, side: "md:pr-8" },
+              {
+                title: t.data.leavesTitle,
+                items: t.data.leaves,
+                side: "border-accent max-md:border-t-[3px] md:border-l-[3px] md:pl-8",
+              },
+            ].map(({ title, items, side }) => (
+              <div key={title} className={`py-6 ${side}`}>
+                <h3 className="font-display text-entry font-bold">{title}</h3>
+                <ul className="mt-4 divide-y divide-line-strong text-lg leading-7">
+                  {items.map((item) => (
+                    <li key={item} className="py-3">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-        </ul>
-      </Section>
+          </div>
+          <p className="mt-6">{link("/guides/what-leaves-your-computer/", t.data.link)}</p>
+        </Container>
+      </section>
 
-      <Section title={t.questions.title}>
-        <div className="divide-y divide-line border-y border-line">
-          {t.questions.list.map(({ question, answer }) => (
-            <details key={question} className="group">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium [&::-webkit-details-marker]:hidden">
-                {question}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 16 16"
-                  className="size-4 shrink-0 fill-none stroke-current stroke-[1.5] text-ink-muted group-open:rotate-180"
-                >
-                  <path d="m3.5 6 4.5 4.5L12.5 6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </summary>
-              <p className="max-w-xl pb-5 leading-7 text-ink-muted">{answer}</p>
-            </details>
-          ))}
-        </div>
-      </Section>
+      <section className={section}>
+        <Container className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div>
+            <h2 className={sectionTitle}>{t.start.title}</h2>
+            <p className={`mt-5 ${lead}`}>{t.start.lead}</p>
+            <ol className="mt-8 space-y-8">
+              {t.start.steps.map((step, index) => (
+                <li key={step.title} className="grid grid-cols-[2.5rem_minmax(0,1fr)]">
+                  <span aria-hidden="true" className="font-display text-entry font-bold">
+                    {index + 1}
+                  </span>
+                  <div>
+                    <h3 className="font-display text-entry font-bold">{step.title}</h3>
+                    <p className="mt-2 leading-7 text-ink-muted">{step.text}</p>
+                    {index === 1 ? (
+                      <>
+                        <ul className="mt-1 flex flex-wrap gap-x-5">
+                          {keyPages.map(({ name, address }) => (
+                            <li key={name}>
+                              <a
+                                className={`${textLink} inline-flex min-h-11 items-center`}
+                                href={address}
+                              >
+                                {name}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="mt-1 leading-7">
+                          {link("/guides/connect-an-ai-provider/", t.start.noKey)}
+                        </p>
+                      </>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="app-window self-center overflow-hidden rounded-xl bg-background sm:p-6">
+            <Picture
+              file={`${pictures}/start-2`}
+              alt={t.start.alt}
+              wide={[1408, 770]}
+              phone={[748, 1058]}
+            />
+          </div>
+        </Container>
+      </section>
+
+      <section className={section}>
+        <Container>
+          <Heading title={t.limits.title}>{t.limits.lead}</Heading>
+          <dl className="mt-12 grid gap-x-16 border-t border-foreground md:grid-cols-2">
+            {limits.map(({ title, text }) => (
+              <div key={title} className="border-b border-line-strong py-6">
+                <dt className="font-display text-entry font-bold">{title}</dt>
+                <dd className="mt-2 max-w-xl leading-7 text-ink-muted">{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </Container>
+      </section>
+
+      <Container className={`grid gap-x-16 gap-y-24 lg:grid-cols-2 ${section}`}>
+        <section>
+          <h2 className={sectionTitle}>{t.questions.title}</h2>
+          <div className="mt-8 divide-y divide-line-strong border-y border-foreground">
+            {t.questions.list.map(({ question, answer }) => (
+              <details key={question} className="group">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold leading-6 [&::-webkit-details-marker]:hidden">
+                  {question}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    className="size-4 shrink-0 fill-none stroke-current stroke-[1.5] transition-transform duration-150 group-open:rotate-180"
+                  >
+                    <path d="m3.5 6 4.5 4.5L12.5 6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </summary>
+                <p className="max-w-xl pb-5 leading-7 text-ink-muted">{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <section>
+          <h2 className={sectionTitle}>{t.guides.title}</h2>
+          <ul className="mt-8 divide-y divide-line-strong border-y border-foreground">
+            {guidesIn(language)
+              .filter((guide) => guide.topic === "code")
+              .map((guide) => (
+                <li key={guide.slug}>
+                  <a
+                    className="flex min-h-14 items-center py-4 text-lg font-semibold leading-6 underline-offset-4 hover:underline"
+                    href={localPath(language, guidePath(guide))}
+                  >
+                    {guide.title}
+                  </a>
+                </li>
+              ))}
+          </ul>
+          <p className="mt-6 leading-7 text-ink-muted">
+            {t.guides.lead} {link("/guides/", t.guides.all)}
+          </p>
+        </section>
+      </Container>
     </>
   );
 }

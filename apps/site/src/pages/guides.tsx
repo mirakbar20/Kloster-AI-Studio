@@ -1,4 +1,4 @@
-import { Container, TextPage, textLink } from "../components/layout";
+import { Container, pageTitle, sectionTitle, TextPage, textLink } from "../components/layout";
 import { Prose } from "../components/prose";
 import { guidePath, guidesIn, type Guide } from "../guides";
 import { formatDate, localPath, type Language } from "../languages";
@@ -12,21 +12,19 @@ export function GuidesPage({ language }: { language: Language }) {
   const t = guideTexts[language];
 
   return (
-    <Container className="pt-14 sm:pt-20">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.75rem] sm:leading-[1.15]">
-        {t.title}
-      </h1>
+    <Container className="pt-12 sm:pt-20">
+      <h1 className={pageTitle}>{t.title}</h1>
       <p className="mt-5 max-w-[42rem] text-lg leading-8 text-ink-muted">{t.intro}</p>
       {(["kloster", "code"] as const).map((topic) => (
         <section
           key={topic}
-          className="mt-16 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]"
+          className="mt-20 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]"
         >
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight">{t.topics[topic].name}</h2>
-            <p className="mt-3 leading-7 text-ink-muted">{t.topics[topic].text}</p>
+            <h2 className={sectionTitle}>{t.topics[topic].name}</h2>
+            <p className="mt-4 max-w-sm leading-7 text-ink-muted">{t.topics[topic].text}</p>
           </div>
-          <ul className="divide-y divide-line border-y border-line">
+          <ul className="divide-y divide-line-strong border-y border-foreground">
             {guidesIn(language)
               .filter((guide) => guide.topic === topic)
               .map((guide) => (

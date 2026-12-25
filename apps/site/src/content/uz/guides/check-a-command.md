@@ -42,7 +42,7 @@ Yordamchi buyruqni faqat taklif qila oladi. Keyin dastur quyidagilarni qiladi:
 - Dasturni va har bir argumentni toʻliq, alohida qatorda koʻrsatadi. Hech narsa qisqartirilmaydi. Yashirin belgilar `[U+200B]` yoki `[40 ta boʻsh joy]` kabi koʻrinadi.
 - Xavf darajasini qoʻyadi: past, oʻrtacha yoki yuqori. Past daraja faqat oʻqiydigan buyruqlarning qisqa roʻyxati. Bu baho himoya emas, maslahat.
 - `bash` va `cmd` kabi qobiqlarni toʻgʻridan-toʻgʻri ishga tushirmaydi, `env` yoki `xargs` orqali ham.
-- Siz tasdiqlaganingizda tizim xuddi shu buyruq bilan ikkinchi oynani koʻrsatadi. Dastur ichidagi sahifa bu tugmani siz uchun bosa olmaydi.
+- Siz tasdiqlaganingizda tizim xuddi shu buyruq bilan ikkinchi oynani koʻrsatadi. Dastur ichidagi sahifa bu tugmani siz uchun bosa olmaydi. Faqat [avtopilot](/guides/ask-edit-or-agent/) bu oynasiz va tasdigʻingizsiz ishlaydi, agar uni vazifa uchun yoqib, xavfni qabul qilgan boʻlsangiz.
 - Tasdiqlangandan keyin ham hali hech narsa ishga tushmagan boʻladi. Uni **Buyruqni ishga tushirish** tugmasi boshlaydi va u koʻpi bilan ikki daqiqada toʻxtaydi.
 
 ## Tasdiqlash nimani bermaydi
