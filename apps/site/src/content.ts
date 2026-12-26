@@ -61,6 +61,8 @@ export function fillIn(text: string, site: SiteConfig, language: Language): stri
     "windows-unsigned": unsigned("windows"),
     "macos-unsigned": unsigned("macos"),
     linux: site.installers.includes("linux"),
+    server: site.managedModels,
+    "no-server": !site.managedModels,
   };
   const values: Record<string, string> = {
     operator: site.operatorName ?? missing.operator,

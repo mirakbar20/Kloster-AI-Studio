@@ -21,6 +21,8 @@ export interface SiteConfig {
   installers: SystemId[];
   /** Systems whose installers carry a signature that Windows or macOS accepts. */
   signed: SystemId[];
+  /** Whether the Kloster server is online. The privacy policy and the terms then cover it and payments. */
+  managedModels: boolean;
   repositoryUrl: string;
   privacyUpdated: string;
   termsUpdated: string;

@@ -14,7 +14,12 @@ Bu yerda saytga kirganingizda va Kloster AI Studio dasturidan foydalanganingizda
 {{#no-ads}}
 - Saytda reklama yoʻq va u cookie fayllarini saqlamaydi.
 {{/no-ads}}
+{{#no-server}}
 - Dasturda reklama yoʻq va u bizga hech narsa yubormaydi.
+{{/no-server}}
+{{#server}}
+- Dasturda reklama yoʻq. U bizga faqat Kloster modellaridan foydalanganingizda maʼlumot yuboradi. Vazifalaringiz va javoblarni saqlamaymiz.
+{{/server}}
 
 ## Kim javobgar
 
@@ -36,7 +41,7 @@ Oʻrnatgichlar GitHubda turadi. Faylni yuklab olganingizda GitHub IP manzilingiz
 
 ### Bizga yozgan xatlaringiz
 
-Bizga yozsangiz, pochta manzilingizni, koʻrsatgan boʻlsangiz ismingizni va xat matnini olamiz. Ular javob berish uchun kerak. Qonun uzoqroq saqlashni talab qilmasa, masala yopilgandan keyin koʻpi bilan oʻn ikki oy ichida xatni oʻchiramiz.
+Bizga yozsangiz, pochta manzilingizni, koʻrsatgan boʻlsangiz ismingizni va xat matnini olamiz. Ular javob berish uchun kerak. ImprovMX xizmati xatni Gmaildagi pochtamizga yoʻnaltiradi va yetkazish haqidagi yozuvni 7 kun saqlaydi: manzillar, mavzu va vaqt. Qonun uzoqroq saqlashni talab qilmasa, masala yopilgandan keyin koʻpi bilan oʻn ikki oy ichida xatni oʻchiramiz.
 
 ### Nimani yigʻmaymiz
 
@@ -84,16 +89,23 @@ Shu joylardan birida boʻlsangiz, shaxsiy reklama uchun cookie ishlatilishidan o
 - **Roziligingiz:** qonun rozilik talab qiladigan joylarda shaxsiy reklama uchun cookie va shaxsiy maʼlumotlar. Uni istalgan vaqtda qaytarib olishingiz mumkin.
 {{/ads}}
 - **Qonuniy manfaatimiz:** sahifalarni yetkazish, ularni himoya qilish va xatlaringizga javob berish.
+{{#server}}
+- **Siz bilan shartnomamiz:** Kloster hisobingiz, Kloster modellarining javoblari, qoldigʻingiz va toʻlovlaringiz.
+- **Halol foydalanishdan manfaatimiz:** suiisteʼmolning oldini olish, masalan bepul qoldiq uchun koʻp hisob ochishning.
+{{/server}}
 - **Qonun:** maʼlumotni saqlashimiz yoki topshirishimiz shart boʻlganda.
 
 ## Maʼlumotlarni kim oladi
 
 {{#ads}}
-Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatimiz, GitHub, Google va Googlening reklama hamkorlari oladi.
+Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatlarimiz, GitHub, Google va Googlening reklama hamkorlari oladi.
 {{/ads}}
 {{#no-ads}}
-Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatimiz va GitHub oladi.
+Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatlarimiz va GitHub oladi.
 {{/no-ads}}
+{{#server}}
+Kloster modellaridan foydalansangiz, «Kloster modellari» qismida nomi yozilgan kompaniyalar ham maʼlumot oladi.
+{{/server}}
 Qonun talab qilsa, maʼlumotni davlat organlariga beramiz. Maʼlumotlaringizni pulga sotmaymiz.
 
 Bu kompaniyalarning baʼzilari boshqa davlatlarda, jumladan AQSHda ishlaydi. U yerda maʼlumotlarni himoya qilish qoidalari sizning davlatingiznikidan farq qilishi mumkin. Bunday uzatishda qanday himoya choralari koʻrilishi ularning maxfiylik siyosatlarida yozilgan.
@@ -122,16 +134,52 @@ Sayt dastur yozadigan kattalar va yoshlar uchun. U 16 yoshga toʻlmagan bolalarg
 
 ## Dastur
 
-Kloster AI Studio hisobsiz ishlaydi. Unda reklama va reklama cookie fayllari yoʻq. U bizga statistika va nosozlik hisobotlarini yubormaydi.
+{{#no-server}}Kloster AI Studio hisobsiz ishlaydi.{{/no-server}}{{#server}}Oʻz kalitingiz yoki oʻz modelingiz bilan Kloster AI Studio hisobsiz ishlaydi. Hisob faqat Kloster modellari uchun kerak.{{/server}} Unda reklama va reklama cookie fayllari yoʻq. U bizga statistika va nosozlik hisobotlarini yubormaydi.
 
 - **Kompyuteringizda:** yozishmalar, taklif qilingan oʻzgarishlar va buyruqlar natijasi mahalliy bazada turadi, u shifrlanmagan. Vazifa tugamaguncha bazada model egasi qaytarib kutadigan ish qaydlari ham turadi. Vazifa tugagach, ular oʻchiriladi. Kalitlaringiz, jumladan MCP-serverlar kalitlari, tizimning parollar omborida saqlanadi. Dastur yana 50 tagacha yozuvli muammolar roʻyxatini 30 kun saqlaydi, unda faqat vaqt va xato kodlari bor. Baʼzi yangilanishlardan keyin bazaning oldingi nusxasi ham qoladi, 30 kun oʻtgach dastur uni ochilganda oʻchiradi. Roʻyxat kompyuteringizdan faqat uni oʻzingiz nusxalab yoki emailga qoʻyib, kimgadir yuborsangiz chiqadi.
 - **Model egasiga:** vazifa yuborganingizda dastur xabaringizni va loyihaning kerakli qismlarini toʻgʻridan-toʻgʻri siz ulagan kompaniyaga yuboradi. Bunda oʻsha kompaniyaning maxfiylik siyosati amal qiladi.
 - **MCP-serverlarga:** faqat ularni oʻzingiz qoʻshgan boʻlsangiz. Amalga ruxsat berganingizda yoki uni avtopilot bajarganda dastur maʼlumotni shu serverga yuboradi. Kompyuteringizdagi server — bu dastur, u maʼlumotni boshqa joyga uzatishi mumkin. Serverni saqlaganingizda yoki tekshirganingizda ham dastur unga ulanadi va siz kiritgan kalitlarni beradi. Bunda server egasining maxfiylik siyosati amal qiladi.
 - **GitHubga:** oʻrnatgichimizdan oʻrnatilgan dastur ochilganda va har 12 soatda GitHubdan yangi versiya bor-yoʻqligini soʻraydi. Bunda GitHub IP manzilingizni oladi, loyihalaringiz, versiyangiz va tizimingiz haqida esa hech narsa bilmaydi. Buni dastur sozlamalarida oʻchirish mumkin. Yangilashni tanlasangiz, dastur yangi versiyani GitHubdan yuklab oladi. Bunda GitHubning maxfiylik bayonoti amal qiladi.
+{{#no-server}}
 - **Bizga:** hech narsa. Loyihalaringiz, yozishmalaringiz va kalitlaringizni koʻrmaymiz, shuning uchun ularni siz uchun oʻchirib ham bera olmaymiz.
+{{/no-server}}
+{{#server}}
+- **Bizga:** faqat «Kloster modellari» qismida yozilgan narsalar va faqat ulardan foydalansangiz. Kompyuteringizdagi yozishmalar va kalitlar oʻsha yerda qoladi, shuning uchun ularni siz uchun oʻchirib bera olmaymiz.
+{{/server}}
 
 [«Kompyuteringizdan nima chiqib ketadi»](/guides/what-leaves-your-computer/) qoʻllanmasida hammasi sanab oʻtilgan va qanday oʻchirish koʻrsatilgan.
 
+{{#server}}
+## Kloster modellari
+
+Kloster modellari — oʻz kalitingizsiz, bizning serverimiz orqali foydalanadigan modellar. Bu qism faqat dasturda Kloster hisobiga kirgan boʻlsangiz sizga tegishli.
+
+### Serverimizdan nima oʻtadi
+
+Vazifa yuborganingizda dastur xabaringizni, shu suhbatdagi oldingi yozishmani va loyihaning modelga kerakli qismlarini serverimizga yuboradi. Server ularni OpenRouter xizmatiga, OpenRouter esa model ishlaydigan kompaniyaga uzatadi. Javob shu yoʻl bilan qaytadi. Bu matnlarni saqlamaymiz va jurnalga yozmaymiz.
+
+Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pochta manzilingizni ham, IP manzilingizni ham olmaydi. OpenRouter xizmatiga faqat uning maʼlumotiga koʻra foydalanuvchi maʼlumotlarini yigʻmaydigan kompaniyalarga murojaat qilishni buyuramiz. Buni oʻzimiz tekshira olmaymiz. Vazifalarda parol va boshqa sirlarni yubormang: [bu qoʻllanma](/guides/keep-secrets-out-of-prompts/) buning yoʻlini koʻrsatadi.
+
+### Nimani saqlaymiz
+
+- **Hisobingiz:** pochta manzilingiz, roʻyxatdan oʻtgan kuningiz, tarifingiz, qoldigʻingiz va hisob bloklangan boʻlsa, shu haqdagi belgi.
+- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bir kun oʻtgach, kimdir birinchi marta kod soʻraganda bu yozuvlar oʻchiriladi. Kompyuterda kirish 90 kungacha amal qiladi.
+- **Foydalanishingiz:** har bir soʻrov uchun model, vaqt, tokenlar soni, narx va OpenRouter bergan raqam. Matnlarsiz.
+- **Toʻlovlaringiz:** nima sotib olganingiz, summa, soliq, valyuta, holat, vaqt hamda toʻlov, obuna va xaridorning Dodo Payments tizimidagi raqamlari.
+- **Oʻzimiz kiritgan oʻzgarishlar:** hisobingizda qoʻlda nimani oʻzgartirganimiz haqidagi yozuv, masalan kredit qoʻshganimiz.
+
+### Biz uchun kim ishlaydi
+
+- **Render** serverimizni va uning bazasini Germaniyaning Frankfurt shahrida ishlatadi. Unga ulanish Cloudflare orqali oʻtadi. Ikkala kompaniya ham IP manzilingizni koʻradi. [Render maxfiylik siyosati](https://render.com/privacy)
+- **OpenRouter** vazifalaringizni modellarga uzatadi. [OpenRouter maxfiylik siyosati](https://openrouter.ai/privacy)
+- **Resend** kodli xatlarni yuboradi. U pochta manzilingizni va xatning oʻzini oladi. [Resend maxfiylik siyosati](https://resend.com/legal/privacy-policy)
+- **Dodo Payments** sizga tarif va kreditlarni sotadi. Biz unga pochta manzilingizni va buyurtma raqamini beramiz. Karta va manzilingizni uning sahifasida kiritasiz, biz ularni saqlamaymiz. [Dodo Payments maxfiylik siyosati](https://dodopayments.com/legal/privacy-policy)
+
+### Qancha vaqt saqlaymiz
+
+Hisobingiz, foydalanish maʼlumotlari va toʻlovlaringizni hisob mavjud boʻlgan vaqt davomida saqlaymiz. Uni oʻchirish uchun avval tarifni tugating, keyin shu hisobning pochtasidan {{email}} manziliga yozing. Buni bir oy ichida qoʻlda bajaramiz. Ishlatilmagan qoldiq yoʻqoladi. Bazaning zaxira nusxalari shundan keyin koʻpi bilan 3 kunda yoʻqoladi. Qonun toʻlov yozuvini saqlashni talab qilsa, faqat shu yozuvni qoldiramiz. Dodo Payments toʻlovlaringiz haqida oʻz yozuvlarini saqlaydi.
+
+{{/server}}
 ## Boshqa saytlarga havolalar
 
 Boshqa saytlarga, masalan GitHubga havola beramiz. Havola orqali oʻtganingizda oʻsha saytning maxfiylik siyosati amal qiladi.

@@ -118,7 +118,7 @@ for (const { id, folder } of languages) {
     test(`the published pages in ${id} fit and are accessible on ${name}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
 
-      for (const path of ["/", "/download/"]) {
+      for (const path of ["/", "/download/", "/privacy/", "/terms/"]) {
         await page.goto(`${folder}${path}`);
         // Every variant of the button, not only the one for the test computer.
         await page.evaluate(() =>

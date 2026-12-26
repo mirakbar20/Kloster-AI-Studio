@@ -29,6 +29,7 @@ const withoutAccount: SiteConfig = {
   adsensePublisherId: null,
   adsenseSlots: { middle: null, end: null },
 };
+const withServer: SiteConfig = { ...launched, managedModels: true };
 const unfilled: SiteConfig = {
   ...siteConfig,
   url: null,
@@ -62,6 +63,7 @@ describe.each([
   ["launched with ads", launched],
   ["launched without ads", withoutAccount],
   ["signed for Windows only", { ...launched, installers: ["windows"], signed: ["windows"] }],
+  ["launched with the server", withServer],
   ["not launched", unfilled],
 ] satisfies [string, SiteConfig][])("every page, %s", (_, site) => {
   const files = render(site);
@@ -146,7 +148,7 @@ describe("the three languages", () => {
   });
 
   it("use the right letters", () => {
-    for (const [path, html] of htmlOf(render(launched))) {
+    for (const [path, html] of [...htmlOf(render(launched)), ...htmlOf(render(withServer))]) {
       if (languageOf(path) === "uz") {
         const main = /<main.*<\/main>/s.exec(html)?.[0] ?? "";
         // Only the names of two buttons in Russian Windows are in Cyrillic.
@@ -177,6 +179,46 @@ describe("the three languages", () => {
       expect(content, path).toContain(`<html lang="${language}"`);
     }
     expect(renderPath("/uz/", assets).found).toBe(true);
+  });
+});
+
+describe("the texts about the server and payments", () => {
+  const companies = ["Render", "Resend", "OpenRouter", "Dodo Payments"];
+  const legal = (files: Map<string, string>, language: Language, path: string) =>
+    textOf(/<main.*<\/main>/s.exec(pageIn(files, language, path))?.[0] ?? "");
+
+  it("stay hidden while the server is not online", () => {
+    const files = render({ ...launched, managedModels: false });
+    expect(siteConfig.managedModels).toBe(false);
+
+    for (const language of languages) {
+      for (const path of ["/privacy/", "/terms/"]) {
+        const text = legal(files, language, path);
+        for (const company of companies) {
+          expect(text, `${language} ${path}`).not.toContain(company);
+        }
+      }
+    }
+  });
+
+  it("name every company that gets data, and replace what is no longer true", () => {
+    const files = render(withServer);
+    const untrue = {
+      en: ["sends nothing to us", "To us: nothing"],
+      ru: ["нам оно ничего не отправляет", "Нам: ничего"],
+      uz: ["bizga hech narsa yubormaydi", "Bizga: hech narsa"],
+    };
+
+    for (const language of languages) {
+      const policy = legal(files, language, "/privacy/").replace(/ +:/g, ":");
+      for (const company of [...companies, "Cloudflare"]) {
+        expect(policy, language).toContain(company);
+      }
+      for (const sentence of untrue[language]) {
+        expect(policy, language).not.toContain(sentence);
+      }
+      expect(legal(files, language, "/terms/"), language).toMatch(/\b14\b/);
+    }
   });
 });
 

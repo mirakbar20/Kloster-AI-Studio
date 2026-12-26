@@ -14,7 +14,12 @@ This policy explains what happens to your data when you visit this website and w
 {{#no-ads}}
 - The website shows no ads and sets no cookies.
 {{/no-ads}}
+{{#no-server}}
 - The app has no ads and sends nothing to us.
+{{/no-server}}
+{{#server}}
+- The app has no ads. It sends data to us only when you use Kloster models. We do not keep your tasks or the answers.
+{{/server}}
 
 ## Who is responsible
 
@@ -36,7 +41,7 @@ The installers are on GitHub. When you choose a download, GitHub receives your I
 
 ### Messages that you send us
 
-If you write to us, we get your email address, your name if you give it, and the content of your message. We use them to answer you. We delete the message at the latest twelve months after the matter is closed, unless the law requires us to keep it longer.
+If you write to us, we get your email address, your name if you give it, and the content of your message. We use them to answer you. ImprovMX forwards your message to our mailbox at Gmail and keeps a record of the delivery for 7 days: the addresses, the subject, and the time. We delete the message at the latest twelve months after the matter is closed, unless the law requires us to keep it longer.
 
 ### What we do not collect
 
@@ -84,16 +89,23 @@ If you are in one of these places, a message from Google's consent tool asks for
 - **Your consent:** cookies and personal data for personalized ads, where the law asks for consent. You can withdraw it at any time.
 {{/ads}}
 - **Our legitimate interest:** delivering the pages, keeping them safe, and answering your messages.
+{{#server}}
+- **Our contract with you:** your Kloster account, the answers of Kloster models, your credits, and your payments.
+- **Our interest in fair use:** stopping abuse, for example many accounts for free credits.
+{{/server}}
 - **The law:** when we have to keep or hand over data.
 
 ## Who receives data
 
 {{#ads}}
-The hosting provider, our email provider, GitHub, Google, and the advertising partners of Google receive data as described above.
+The hosting provider, our email providers, GitHub, Google, and the advertising partners of Google receive data as described above.
 {{/ads}}
 {{#no-ads}}
-The hosting provider, our email provider, and GitHub receive data as described above.
+The hosting provider, our email providers, and GitHub receive data as described above.
 {{/no-ads}}
+{{#server}}
+If you use Kloster models, the companies named in the part "Kloster models" receive data too.
+{{/server}}
 We give data to authorities if the law requires it. We do not sell your data for money.
 
 Some of these companies work in other countries, including the United States. Data protection there can differ from the rules in your country. Their privacy policies describe the safeguards that they use for such transfers.
@@ -122,16 +134,52 @@ This site is for adults and young people who write software. It is not made for 
 
 ## The desktop app
 
-Kloster AI Studio works without an account. It shows no ads and uses no advertising cookies. It sends no usage statistics or crash reports to us.
+{{#no-server}}Kloster AI Studio works without an account.{{/no-server}}{{#server}}With your own provider, Kloster AI Studio works without an account. Only Kloster models need one.{{/server}} It shows no ads and uses no advertising cookies. It sends no usage statistics or crash reports to us.
 
 - **On your computer:** chats, proposed changes, and command output are in a local database that is not encrypted. While a run is open, the database also holds the working notes that the provider expects back; they are deleted when the run ends. Your provider keys and the keys for MCP servers are in the credential store of your system. The app also keeps a list of up to 50 problems for 30 days, with times and error codes only, and, after some updates, a copy of the database from before the update, which it deletes when it starts after 30 days. The list leaves your computer only if you copy or email it to someone.
 - **To your AI provider:** when you send a task, the app sends your message and the parts of your project that it needs directly to the provider that you connected. The privacy policy of that provider applies.
 - **To MCP servers:** only if you add some. When you allow an action, or Autopilot carries it out, the app sends its data to that server. A server on your computer is a program that can pass the data on. The app also connects to a server when you save or check it, with the keys that you entered for it. The privacy policy of its operator applies.
 - **To GitHub:** an app from our installer asks GitHub for the newest version when it opens and every 12 hours. GitHub receives your IP address with this request, and nothing about your projects, your version, or your system. You can turn this off in the settings of the app. If you choose to update, the app downloads the new version from GitHub. The privacy statement of GitHub applies.
+{{#no-server}}
 - **To us:** nothing. We cannot see your projects, chats, or keys, so we also cannot delete them for you.
+{{/no-server}}
+{{#server}}
+- **To us:** only what the part "Kloster models" describes, and only if you use them. The chats and keys on your computer stay there, so we cannot delete them for you.
+{{/server}}
 
 The guide [See what leaves your computer](/guides/what-leaves-your-computer/) lists everything and shows how to delete it.
 
+{{#server}}
+## Kloster models
+
+Kloster models are the models that you use through our server, without a key of your own. This part applies only if you sign in to them in the app.
+
+### What goes through our server
+
+When you send a task, the app sends your message, the chat so far, and the parts of your project that the model needs to our server. The server passes them on to OpenRouter, and OpenRouter to the company that runs the model. The answer comes back the same way. We do not store these texts and do not write them to a log.
+
+With each task, OpenRouter gets a code that stands for your account, but not your email address or your IP address. We tell OpenRouter to use only companies that, by its own information, do not collect user data. We cannot check this ourselves. Keep passwords and other secrets out of your tasks: [this guide](/guides/keep-secrets-out-of-prompts/) shows how.
+
+### What we keep
+
+- **Your account:** your email address, the day you signed up, your plan and credits, and whether the account is blocked.
+- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted the first time anyone asks for a code after one day has passed. A computer stays signed in for up to 90 days.
+- **Your use:** for each request, the model, the time, the number of tokens, the cost, and the number that OpenRouter gave it. No texts.
+- **Your payments:** what you bought, the sum, the tax, the currency, the state, the time, and the numbers of the payment, the plan, and the customer at Dodo Payments.
+- **Our own changes:** a note when we change something in your account by hand, for example when we add credits.
+
+### Who works for us
+
+- **Render** runs our server and its database in Frankfurt, Germany. The connection to it passes through Cloudflare. Both see your IP address. [Privacy policy of Render](https://render.com/privacy)
+- **OpenRouter** passes your tasks on to the models. [Privacy policy of OpenRouter](https://openrouter.ai/privacy)
+- **Resend** sends the emails with the codes. It gets your email address and the email. [Privacy policy of Resend](https://resend.com/legal/privacy-policy)
+- **Dodo Payments** sells you plans and credits. We give it your email address and an order number. You enter your card and your address on its page, and we do not store them. [Privacy policy of Dodo Payments](https://dodopayments.com/legal/privacy-policy)
+
+### How long we keep it
+
+We keep your account, your use, and your payments as long as the account exists. To delete it, first end your plan, then write to {{email}} from the address of the account. We do this by hand, within one month. Unused credits are lost. Copies of the database for emergencies disappear up to 3 days later. If the law requires us to keep the record of a payment, we keep only that. Dodo Payments keeps its own records of your payments.
+
+{{/server}}
 ## Links to other websites
 
 We link to other sites, for example GitHub. When you follow a link, the privacy policy of that site applies.

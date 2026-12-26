@@ -27,6 +27,7 @@ engines not to index it.
 | `adsenseSlots`       | The numbers of your two ad units, or `null` for a place without an ad      |
 | `installers`         | Systems with a published release: `["windows", "macos", "linux"]`          |
 | `signed`             | Systems whose installer is signed. The page explains the warning of others |
+| `managedModels`      | `true` once the server is online. Until then, keep `false`                 |
 | `adsensePublisherId` | The ID from your AdSense account, or `null` for a site without ads         |
 
 The privacy policy, the terms, and the download page follow these values. Without a publisher ID, for
@@ -36,6 +37,20 @@ Then read the privacy policy, the terms, and all guides yourself, in all three l
 for example an answer to a data request within one month and the deletion of messages after twelve
 months. If a promise is not right for you, change the text. When you change the policy or the terms,
 also change `privacyUpdated` or `termsUpdated`. This text is not legal advice.
+
+### Before `managedModels` becomes `true`
+
+The privacy policy and the terms already hold the parts about the Kloster server, plans, and refunds, in all three
+languages. They are drafts: nobody sees them while the value is `false`. Before you turn them on:
+
+1. Show them to a lawyer. The owner decides on the 14 days for refunds, the notice of 30 days before closing, the
+   ages of 16 and 18, and the month for deleting an account.
+2. Compare them with what the server really does and with the current terms of Render, OpenRouter, Resend, and Dodo
+   Payments.
+3. Change the pages that say that there is no account, no price, or no server in between: the start page
+   (`src/text/home.ts`), the download page, and the guides `what-leaves-your-computer`, `connect-an-ai-provider`,
+   and `ask-edit-or-agent`.
+4. Set `privacyUpdated` and `termsUpdated` to the new date.
 
 ## Hosting
 

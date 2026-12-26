@@ -365,8 +365,11 @@ Remaining:
 - Done locally (ADR-0024): FastAPI with auth, model catalog, streaming (SSE), credits, limits, and the owner's
   page, tested against a fake OpenRouter. The provider "Kloster" in the app: sign-in, credits, price per task.
 - Built, test mode only (ADR-0025): plans and packs through Dodo Payments, with buttons in the app.
-- Open: written confirmation from OpenRouter, real payments, the privacy policy,
-  hosting, mail, and backups.
+- Prepared, not online: files to run the server on Render ([guide](../apps/server/DEPLOY.md)).
+- Drafted, not shown: the privacy policy and terms with the server, plans, and refunds, in three languages, behind
+  `managedModels` of the website ([what to check first](../apps/site/README.md)).
+- Open: written confirmation from OpenRouter, real payments, a lawyer's look at these drafts, hosting, mail,
+  and backups.
 - PostgreSQL only; Redis when required; the desktop BYOK path remains independent.
 
 ## Immediate next tasks
@@ -654,6 +657,7 @@ Implemented without schema changes:
 
 Deferred: structured plan revisions/replanning, project intelligence/profile/index, patch-engine
 rewrite, verification loop, Ask project context, token-window budgeting, release hardening.
+
 ## Agent 0.2.5.1 — Evidence-based verification diagnostics & truthful completion
 
 Implemented without schema changes:
@@ -817,8 +821,9 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
   type checks and language-detection tests.
 - Done: session-only Autopilot with a checked risk disclaimer that approves and runs proposed files
   and commands and autoresumes settled runs, while leaving unknown outcomes and errors to the person
-  ([ADR-0020](adr/0020-session-only-autopilot.md)); problem reports and the website contact page use
-  `klosteraistudio@gmail.com`.
+  ([ADR-0020](adr/0020-session-only-autopilot.md)); problem reports use
+  `klosteraistudio@gmail.com`; the website shows `hello@kloster-ai.com`, which ImprovMX forwards to
+  the same mailbox.
 - Done: `v0.1.0` installer release published, and the website lists Windows, macOS, and Linux
   installers (still unsigned; website not deployed yet).
 - Done: settings redesigned into General, Models and keys, Safety, Updates, Help, and About tabs,
