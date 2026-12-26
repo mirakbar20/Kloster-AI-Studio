@@ -20,6 +20,16 @@ export const kloster = translations({
     signedIn: "Signed in",
     signedOut: "You are signed out of Kloster.",
     signOutConfirm: "Sign out of Kloster on this computer? Your credits stay on your account.",
+    deleteAccount: "Delete account",
+    deleteDetail:
+      "This deletes your Kloster account on the server for good. The chats on this computer stay. If you sign up again within 30 days, there are no free credits.",
+    deleteLoses: (left: string) =>
+      `You will lose ${left}. If you want a refund, ask for it before you delete the account.`,
+    deletePlanFirst:
+      "End your plan first, so that no more money is taken. Then you can delete the account.",
+    deleteConfirm: (email: string) => `To confirm, type ${email}`,
+    deleteForever: "Delete for good",
+    deleted: "Your Kloster account is deleted.",
     paidLeft: (sum: string) => `${sum} paid`,
     freeLeft: (sum: string) => `${sum} free`,
     credits: (count: number, shown: string) => `${shown} ${count === 1 ? "credit" : "credits"}`,
@@ -65,6 +75,16 @@ export const kloster = translations({
     signedIn: "Вход выполнен",
     signedOut: "Вы вышли из Kloster.",
     signOutConfirm: "Выйти из Kloster на этом компьютере? Остаток сохранится в вашем аккаунте.",
+    deleteAccount: "Удалить аккаунт",
+    deleteDetail:
+      "Аккаунт Kloster на сервере будет удалён навсегда. Чаты на этом компьютере останутся. Если зарегистрироваться снова в течение 30 дней, бесплатного остатка не будет.",
+    deleteLoses: (left: string) =>
+      `Пропадёт остаток: ${left}. Если хотите вернуть деньги, попросите об этом до удаления.`,
+    deletePlanFirst:
+      "Сначала завершите тариф, чтобы деньги больше не списывались. После этого аккаунт можно удалить.",
+    deleteConfirm: (email: string) => `Для подтверждения введите ${email}`,
+    deleteForever: "Удалить навсегда",
+    deleted: "Аккаунт Kloster удалён.",
     paidLeft: (sum: string) => `${sum} оплачено`,
     freeLeft: (sum: string) => `${sum} бесплатно`,
     credits: (count: number, shown: string) =>
@@ -111,6 +131,16 @@ export const kloster = translations({
     signedIn: "Kirilgan",
     signedOut: "Siz Kloster’dan chiqdingiz.",
     signOutConfirm: "Bu kompyuterda Kloster’dan chiqilsinmi? Qoldiq hisobingizda saqlanadi.",
+    deleteAccount: "Hisobni oʻchirish",
+    deleteDetail:
+      "Serverdagi Kloster hisobingiz butunlay oʻchiriladi. Bu kompyuterdagi suhbatlar qoladi. 30 kun ichida qayta roʻyxatdan oʻtsangiz, bepul qoldiq berilmaydi.",
+    deleteLoses: (left: string) =>
+      `Qoldiq yoʻqoladi: ${left}. Pulni qaytarib olmoqchi boʻlsangiz, buni oʻchirishdan oldin soʻrang.`,
+    deletePlanFirst:
+      "Pul boshqa yechilmasligi uchun avval tarifni tugating. Shundan keyin hisobni oʻchirish mumkin.",
+    deleteConfirm: (email: string) => `Tasdiqlash uchun ${email} deb yozing`,
+    deleteForever: "Butunlay oʻchirish",
+    deleted: "Kloster hisobingiz oʻchirildi.",
     paidLeft: (sum: string) => `${sum} toʻlangan`,
     freeLeft: (sum: string) => `${sum} bepul`,
     credits: (_count: number, shown: string) => `${shown} kredit`,

@@ -258,6 +258,7 @@ export const tr: Messages = {
       browser_not_opened: "Tarayıcı açılmadı. Bunun yerine bir anahtar yapıştırın.",
       kloster_plan_active:
         "Zaten bir planınız var. Önce onu sonlandırın, sonra başka bir plan alın.",
+      kloster_plan_running: "Önce planınızı sonlandırın, sonra hesabı silin.",
       kloster_nothing_paid: "Bu hesapta henüz ödeme yok.",
       kloster_payments_off: "Ödeme henüz çalışmıyor.",
       kloster_payment_failed: "Ödeme sayfası açılmadı. Yeniden deneyin.",
@@ -452,6 +453,16 @@ export const tr: Messages = {
     signedIn: "Giriş yapıldı",
     signedOut: "Kloster'dan çıkış yaptınız.",
     signOutConfirm: "Bu bilgisayarda Kloster'dan çıkılsın mı? Bakiyeniz hesabınızda kalır.",
+    deleteAccount: "Hesabı sil",
+    deleteDetail:
+      "Kloster hesabınız sunucudan kalıcı olarak silinir. Bu bilgisayardaki sohbetler kalır. 30 gün içinde yeniden kaydolursanız ücretsiz bakiye verilmez.",
+    deleteLoses: (left) =>
+      `Şunu kaybedersiniz: ${left}. Para iadesi istiyorsanız hesabı silmeden önce isteyin.`,
+    deletePlanFirst:
+      "Başka para çekilmemesi için önce planınızı sonlandırın. Sonra hesabı silebilirsiniz.",
+    deleteConfirm: (email) => `Onaylamak için ${email} yazın`,
+    deleteForever: "Kalıcı olarak sil",
+    deleted: "Kloster hesabınız silindi.",
     paidLeft: (sum) => `${sum} ücretli`,
     freeLeft: (sum) => `${sum} ücretsiz`,
     credits: (_count, shown) => `${shown} kredi`,

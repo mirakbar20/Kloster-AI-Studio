@@ -163,7 +163,7 @@ Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pocht
 ### Nimani saqlaymiz
 
 - **Hisobingiz:** pochta manzilingiz, roʻyxatdan oʻtgan kuningiz, tarifingiz, qoldigʻingiz va hisob bloklangan boʻlsa, shu haqdagi belgi.
-- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bir kun oʻtgach, kimdir birinchi marta kod soʻraganda bu yozuvlar oʻchiriladi. Kompyuterda kirish 90 kungacha amal qiladi.
+- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Kompyuterda kirish 90 kungacha amal qiladi.
 - **Foydalanishingiz:** har bir soʻrov uchun model, vaqt, tokenlar soni, narx va OpenRouter bergan raqam. Matnlarsiz.
 - **Toʻlovlaringiz:** nima sotib olganingiz, summa, soliq, valyuta, holat, vaqt hamda toʻlov, obuna va xaridorning Dodo Payments tizimidagi raqamlari.
 - **Oʻzimiz kiritgan oʻzgarishlar:** hisobingizda qoʻlda nimani oʻzgartirganimiz haqidagi yozuv, masalan kredit qoʻshganimiz.
@@ -177,7 +177,11 @@ Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pocht
 
 ### Qancha vaqt saqlaymiz
 
-Hisobingiz, foydalanish maʼlumotlari va toʻlovlaringizni hisob mavjud boʻlgan vaqt davomida saqlaymiz. Uni oʻchirish uchun avval tarifni tugating, keyin shu hisobning pochtasidan {{email}} manziliga yozing. Buni bir oy ichida qoʻlda bajaramiz. Ishlatilmagan qoldiq yoʻqoladi. Bazaning zaxira nusxalari shundan keyin koʻpi bilan 3 kunda yoʻqoladi. Qonun toʻlov yozuvini saqlashni talab qilsa, faqat shu yozuvni qoldiramiz. Dodo Payments toʻlovlaringiz haqida oʻz yozuvlarini saqlaydi.
+Hisobingiz, foydalanish maʼlumotlari va toʻlovlaringizni hisob mavjud boʻlgan vaqt davomida saqlaymiz. Uni istalgan vaqtda oʻchirish mumkin: dasturda **Sozlamalar**, keyin **Modellar va kalitlar** boʻlimini oching va Kloster yonidagi **Hisobni oʻchirish** tugmasini tanlang. Avval tarifni tugating. Dasturni ocha olmasangiz yoki hisob bloklangan boʻlsa, shu hisobning pochtasidan {{email}} manziliga yozing, uni bir oy ichida qoʻlda oʻchiramiz.
+
+Hisob oʻchirilganda pochta manzilingiz, barcha kompyuterlardagi kirishlar va xaridor raqamingiz darhol oʻchadi, ishlatilmagan qoldiq esa yoʻqoladi. Soʻrovlaringiz narxi va toʻlovlaringizni pochta manzilingizsiz qoldiramiz: ular chegaralarimiz va hisob-kitobimiz uchun kerak. Toʻlov raqami orqali sizni Dodo Payments hali ham topa oladi, uning oʻz yozuvlari bor.
+
+Kirish yozuvlari bir kundan keyin, bazaning zaxira nusxalari esa koʻpi bilan 3 kunda yoʻqoladi. Pochta manzilingizning shifrlangan izini yana 30 kun saqlaymiz. U faqat bitta pochta qutisi yangi hisoblar uchun bepul qoldiqni qayta-qayta olmasligi uchun kerak.
 
 {{/server}}
 ## Boshqa saytlarga havolalar

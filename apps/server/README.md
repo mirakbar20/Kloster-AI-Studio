@@ -68,6 +68,7 @@ How to put it online with Render: [DEPLOY.md](DEPLOY.md).
 | `GET /v1/account`                                      | Plan, credits, and spending of this month                                          |
 | `GET /v1/plans`, `/v1/models`                          | Plans; models with prices, the cost of a usual task, and whether free credits work |
 | `POST /v1/chat/completions`                            | An answer of a model, also streamed, in the format of OpenRouter                   |
+| `DELETE /v1/account`                                   | Deletes the account; costs and payments stay without a name                        |
 | `POST /v1/checkout`, `/v1/portal`                      | A page of Dodo Payments to buy on, or to end a plan and find receipts              |
 | `POST /v1/payments/dodo`                               | Notifications of Dodo Payments, checked by their signature                         |
 | `/owner`                                               | Costs, limits, people, and the stop button                                         |

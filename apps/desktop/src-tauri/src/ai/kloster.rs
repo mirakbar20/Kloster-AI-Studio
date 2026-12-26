@@ -140,6 +140,10 @@ pub fn refusal(body: &str) -> Option<CommandError> {
             "Another request is still using the credits.",
         ),
         "plan_active" => ("kloster_plan_active", "There is a plan already."),
+        "plan_running" => (
+            "kloster_plan_running",
+            "End the plan before deleting the account.",
+        ),
         "nothing_paid" => ("kloster_nothing_paid", "There are no payments yet."),
         "payments_off" => ("kloster_payments_off", "Paying is not possible yet."),
         "payment_failed" => (PAGE_FAILED, "The payment page could not be opened."),
@@ -240,6 +244,17 @@ pub async fn account(http: &Client, base_url: &str, key: &SecretString) -> Comma
     serde_json::from_str(&text).map_err(|_| unexpected())
 }
 
+/// Deletes the account on the server for good. The token stops working with it.
+pub async fn delete_account(
+    http: &Client,
+    base_url: &str,
+    key: &SecretString,
+) -> CommandResult<()> {
+    answer(http.delete(format!("{base_url}/account")), Some(key))
+        .await
+        .map(|_| ())
+}
+
 pub async fn offers(http: &Client, base_url: &str) -> CommandResult<Offers> {
     let text = answer(http.get(format!("{base_url}/plans")), None).await?;
     serde_json::from_str(&text).map_err(|_| unexpected())
@@ -330,6 +345,10 @@ mod tests {
         };
         assert_eq!(code("plan_needed").as_deref(), Some("kloster_plan_needed"));
         assert_eq!(code("model_busy").as_deref(), Some("provider_rate_limited"));
+        assert_eq!(
+            code("plan_running").as_deref(),
+            Some("kloster_plan_running")
+        );
         assert_eq!(code("something_new"), None);
         assert!(refusal("not json").is_none());
     }

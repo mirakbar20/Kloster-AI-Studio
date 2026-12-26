@@ -2143,9 +2143,11 @@ async fn kloster_server_signs_in_answers_and_charges() {
         "kloster_plan_needed"
     );
 
-    super::kloster::sign_out(&client, &base_url, &key)
+    super::kloster::delete_account(&client, &base_url, &key)
         .await
-        .expect("sign out");
+        .expect("delete the account");
     let gone = super::kloster::account(&client, &base_url, &key).await;
-    assert_eq!(gone.expect_err("signed out").code, "kloster_signed_out");
+    assert_eq!(gone.expect_err("deleted").code, "kloster_signed_out");
+    let ended = super::kloster::sign_out(&client, &base_url, &key).await;
+    ended.expect("signing out twice is harmless");
 }

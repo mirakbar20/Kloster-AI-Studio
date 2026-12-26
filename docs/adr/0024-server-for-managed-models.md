@@ -35,6 +35,10 @@ the cost has to be limited before a request leaves, not counted afterwards.
   Kloster at all, so nothing leads nowhere until the server is online.
 - **The token is handled like a key.** Rust changes the code from the email into the token, saves it in the OS
   vault, and never gives it to React. Disconnecting deletes it and ends the session on the server.
+- **A person deletes the account in the app,** after typing the email. The server removes the email, the sessions, and
+  the customer number, but keeps the row with costs and payments: the limits of the month and the books would be wrong
+  without them. It refuses while a plan still takes money, and for a blocked account. A keyed hash of the mailbox stays
+  for 30 days, so that deleting does not bring new free credits.
 - **Prices before a task.** The model list shows what a usual task costs, and the task field shows the price and
   what is left for the chosen model. The list is kept for an hour at most, because prices change.
 - **Plans are in dollars, a bought pack is in credits.** One credit is $0.001 of model use, so a pack holds 10,000.

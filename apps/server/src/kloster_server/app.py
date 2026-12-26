@@ -59,10 +59,15 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
     gateway = Gateway(config, database, http, catalog)
     shop = payments.Payments(config, database)
 
+    def forget_old() -> None:
+        with database.transaction() as conn:
+            accounts.forget_old(conn)
+
     async def keep_tidy() -> None:
         while True:
             try:
                 await gateway.tidy()
+                await asyncio.to_thread(forget_old)
             except Exception:
                 log.exception("Tidying up failed")
             await asyncio.sleep(TIDY_SECONDS)
@@ -138,7 +143,8 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
         if not right:
             raise Refusal(400, "code_wrong", "The code is wrong or too old.")
         with database.transaction() as conn:
-            return {"token": accounts.open_session(conn, accounts.user_for(conn, email), "app")}
+            user_id = accounts.user_for(conn, config.secret, email)
+            return {"token": accounts.open_session(conn, user_id, "app")}
 
     @app.post("/v1/sign-out", status_code=204)
     def sign_out(request: Request) -> Response:
@@ -156,6 +162,16 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
                 "subscription": payments.subscription_of(conn, user["id"]),
             }
 
+    @app.delete("/v1/account", status_code=204)
+    def delete_account(request: Request) -> Response:
+        with database.transaction() as conn:
+            user = accounts.session_user(conn, accounts.bearer(request), "app")
+        if user["blocked"]:
+            # Otherwise they would only have to sign up again. The owner can still delete it.
+            raise Refusal(403, "account_blocked", "This account is blocked.")
+        shop.delete_account(int(user["id"]))
+        return Response(status_code=204)
+
     @app.get("/v1/models")
     async def models() -> dict[str, Any]:
         return {"data": [model.shown() for model in (await catalog.models()).values()]}
@@ -170,5 +186,5 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
         return await gateway.chat(user_id, await read_body(request))
 
     app.include_router(payments.router(shop))
-    app.include_router(owner.router(config, database, sender))
+    app.include_router(owner.router(config, database, sender, shop))
     return app

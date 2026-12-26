@@ -144,6 +144,7 @@ pub fn run() {
             messages::search_messages,
             ai::commands::cancel_stream,
             ai::commands::buy_from_kloster,
+            ai::commands::delete_kloster_account,
             ai::commands::get_kloster_account,
             ai::commands::get_kloster_offers,
             ai::commands::open_kloster_portal,

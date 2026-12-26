@@ -27,3 +27,8 @@ export async function buyFromKloster(item: string): Promise<void> {
 export async function openKlosterPortal(): Promise<void> {
   return invokeDesktop<void>("open_kloster_portal");
 }
+
+/** Deletes the account on the server for good and signs out here. */
+export async function deleteKlosterAccount(): Promise<void> {
+  return invokeDesktop<void>("delete_kloster_account");
+}

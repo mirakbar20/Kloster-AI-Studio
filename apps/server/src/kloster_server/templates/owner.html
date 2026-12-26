@@ -41,6 +41,8 @@
 <select name="plan" aria-label="План">{% for plan in plans %}<option value="{{ plan.id }}">{{ plan.name }}</option>{% endfor %}</select><button class="plain">Дать план на месяц</button></form>
 <form method="post" action="/owner/people/{{ p.id }}"><input type="hidden" name="form_id" value="{{ form_id() }}"><button class="plain" name="action" value="pack">Дать пакет: 10 000 кредитов</button></form>
 <form method="post" action="/owner/people/{{ p.id }}"><button class="plain" name="action" value="{{ 'unblock' if p.blocked else 'block' }}">{{ 'Разблокировать' if p.blocked else 'Заблокировать' }}</button></form>
+<form method="post" action="/owner/people/{{ p.id }}" class="line"><input type="hidden" name="action" value="delete">
+<input name="confirm" size="24" autocomplete="off" required aria-label="Почта этого человека, чтобы удалить аккаунт" placeholder="Почта ещё раз"><button class="danger">Удалить навсегда</button></form>
 </details></td></tr>
 {% else %}<tr><td colspan="5">Никого не найдено.</td></tr>{% endfor %}
 </tbody></table></div></section>

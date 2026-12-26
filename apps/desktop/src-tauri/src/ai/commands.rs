@@ -160,6 +160,18 @@ pub async fn get_kloster_account(
     kloster::account(&state.ai.http, &base_url, &key).await
 }
 
+/// The token is removed here only after the server has deleted the account.
+#[tauri::command]
+pub async fn delete_kloster_account(state: tauri::State<'_, AppState>) -> CommandResult<()> {
+    let provider = ProviderId::Kloster;
+    let (base_url, key) = prepare_provider(state.inner(), provider)?;
+    let key = key.expect("Kloster requires a key");
+    kloster::delete_account(&state.ai.http, &base_url, &key).await?;
+
+    vault::delete_provider_key(provider)?;
+    clear_provider_cache(&state.db, provider)
+}
+
 #[tauri::command]
 pub async fn get_kloster_offers(
     state: tauri::State<'_, AppState>,

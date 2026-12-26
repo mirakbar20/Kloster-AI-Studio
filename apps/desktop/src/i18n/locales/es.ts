@@ -258,6 +258,7 @@ export const es: Messages = {
       sign_in_timeout: "Nadie inició sesión en diez minutos. Inténtalo de nuevo.",
       browser_not_opened: "El navegador no se abrió. Pega una clave.",
       kloster_plan_active: "Ya tienes un plan. Termínalo primero y luego elige otro.",
+      kloster_plan_running: "Termina primero tu plan y luego elimina la cuenta.",
       kloster_nothing_paid: "Aún no hay pagos en esta cuenta.",
       kloster_payments_off: "Todavía no se puede pagar.",
       kloster_payment_failed: "La página de pago no se abrió. Inténtalo de nuevo.",
@@ -445,6 +446,16 @@ export const es: Messages = {
     signedIn: "Sesión iniciada",
     signedOut: "Cerraste la sesión de Kloster.",
     signOutConfirm: "¿Cerrar la sesión de Kloster en este equipo? El saldo se queda en tu cuenta.",
+    deleteAccount: "Eliminar cuenta",
+    deleteDetail:
+      "Tu cuenta de Kloster se eliminará del servidor para siempre. Los chats de este equipo se conservan. Si te registras de nuevo antes de 30 días, no tendrás saldo gratuito.",
+    deleteLoses: (left) =>
+      `Perderás ${left}. Si quieres un reembolso, pídelo antes de eliminar la cuenta.`,
+    deletePlanFirst:
+      "Termina primero tu plan para que no se cobre más dinero. Después podrás eliminar la cuenta.",
+    deleteConfirm: (email) => `Para confirmar, escribe ${email}`,
+    deleteForever: "Eliminar para siempre",
+    deleted: "Tu cuenta de Kloster se ha eliminado.",
     paidLeft: (sum) => `${sum} de pago`,
     freeLeft: (sum) => `${sum} gratis`,
     credits: (count, shown) => `${shown} ${count === 1 ? "crédito" : "créditos"}`,

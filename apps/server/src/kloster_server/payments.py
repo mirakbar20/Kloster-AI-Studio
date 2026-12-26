@@ -56,6 +56,7 @@ class Payments:
     def __init__(self, config: Config, database: Database) -> None:
         self._database = database
         self._secret = config.dodo_webhook_secret
+        self._server_secret = config.secret
         self._products = dict(config.dodo_products)
         self._items = {product: item for item, product in config.dodo_products}
         self.on = bool(config.dodo_key and self._products)
@@ -137,6 +138,39 @@ class Payments:
             raise Refusal(404, "nothing_paid", "There are no payments yet.")
         return page(self._ask("POST", f"/customers/{customer}/customer-portal/session").get("link"))
 
+    def delete_account(self, user_id: int) -> None:
+        """Asks the shop for the newest state first: a running plan would go on taking money."""
+        if self.on:
+            with self._database.transaction() as conn:
+                pages = conn.execute(
+                    """SELECT id, session_id FROM checkouts WHERE user_id = %s AND open
+                       ORDER BY created_at DESC LIMIT 10""",
+                    (user_id,),
+                ).fetchall()
+            try:
+                for row in pages:
+                    self._look(row)
+                with self._database.transaction() as conn:
+                    running = conn.execute(
+                        "SELECT id FROM subscriptions WHERE user_id = %s AND status = ANY(%s)",
+                        (user_id, list(RUNNING)),
+                    ).fetchall()
+                for row in running:
+                    self.sync_subscription(row["id"])
+            except DodoError as error:
+                log.error("An account could not be deleted: %s", error)
+                raise Refusal(503, "service_unavailable", "Try again later.") from error
+        with self._database.transaction() as conn:
+            user = accounts.lock_for_deletion(conn, user_id)
+            paying = conn.execute(
+                """SELECT 1 FROM subscriptions
+                   WHERE user_id = %s AND status = ANY(%s) AND NOT ends LIMIT 1""",
+                (user_id, list(RUNNING)),
+            ).fetchone()
+            if paying:
+                raise Refusal(409, "plan_running", "End the plan before deleting the account.")
+            accounts.erase(conn, self._server_secret, user)
+
     def _buyer(self, conn: Conn, payment: Row, subscription: Row | None) -> int | None:
         """Finds the person by our own records, never by the email typed on the payment page."""
         names = [
@@ -217,7 +251,14 @@ class Payments:
             if user_id is None:
                 # Told again later: a renewal may come before the first payment is known.
                 raise DodoError(f"payment {name} belongs to nobody we know")
-            conn.execute("SELECT 1 FROM users WHERE id = %s FOR UPDATE", (user_id,))
+            user = credits.one(
+                conn,
+                """SELECT deleted_at, EXISTS (SELECT 1 FROM payments WHERE id = %s) AS known
+                   FROM users WHERE id = %s FOR UPDATE""",
+                (name, user_id),
+            )
+            if user["deleted_at"] and not user["known"] and status == "paid":
+                log.error("Payment %s is for a deleted account. Refund it in Dodo Payments.", name)
             if subscription:
                 self._keep_subscription(conn, user_id, subscription)
             conn.execute(
@@ -301,6 +342,15 @@ class Payments:
             log.error("A notification could not be used: %s", error)
             raise Refusal(503, "service_unavailable", "Try again later.") from error
 
+    def _look(self, row: Row) -> None:
+        """Asks about one page that was opened."""
+        session = self._dodo.get("checkouts", row["session_id"])
+        if session.get("payment_status") != "succeeded" or not session.get("payment_id"):
+            return
+        self.sync_payment(session["payment_id"])
+        with self._database.transaction() as conn:
+            conn.execute("UPDATE checkouts SET open = false WHERE id = %s", (row["id"],))
+
     def look_for_payments(self) -> None:
         """Asks about open pages: often in the first hour, then twice an hour for two days."""
         if not self.on:
@@ -317,15 +367,9 @@ class Payments:
             ).fetchall()
         for row in rows:
             try:
-                session = self._dodo.get("checkouts", row["session_id"])
-                if session.get("payment_status") != "succeeded" or not session.get("payment_id"):
-                    continue
-                self.sync_payment(session["payment_id"])
+                self._look(row)
             except DodoError as error:
                 log.warning("An open payment could not be checked: %s", error)
-                continue
-            with self._database.transaction() as conn:
-                conn.execute("UPDATE checkouts SET open = false WHERE id = %s", (row["id"],))
 
 
 def router(payments: Payments) -> APIRouter:

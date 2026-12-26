@@ -52,22 +52,15 @@ service. A public server with `DODO_API_KEY` does not start without `DODO_WEBHOO
 
 ## Delete an account
 
-The privacy policy promises this within one month after an email from the address of the account. There is no button yet.
-First make sure in Dodo Payments that the person has no running plan, and write down the payments that the law makes
-you keep. Then run this in the database, with the address in the first line. It cannot be undone.
+People do it themselves in the settings of the app. If somebody writes instead, from the address of the account, find
+them on the owner's page, open **Изменить**, and type their email next to **Удалить навсегда**. It cannot be undone,
+and unused credits are lost. The privacy policy promises this within one month.
 
-```sql
-BEGIN;
-CREATE TEMP TABLE gone ON COMMIT DROP AS SELECT 'person@example.com'::text AS email;
-DELETE FROM login_codes WHERE email = (SELECT email FROM gone);
-UPDATE owner_actions SET action = replace(action, (SELECT email FROM gone), 'deleted account')
- WHERE starts_with(action, (SELECT email || ':' FROM gone))
-    OR right(action, (SELECT length(email) + 1 FROM gone)) = (SELECT ' ' || email FROM gone);
-DELETE FROM users WHERE email = (SELECT email FROM gone);
-COMMIT;
-```
-
-The last `DELETE` has to say `DELETE 1`. It also removes the sessions, credits, requests, and payments of the person.
+- A plan that still takes money has to be ended in Dodo Payments first. The server asks there and refuses until then.
+- Costs and payments stay under a name such as `deleted-5`, because the limits and the books need them.
+- A blocked person cannot delete the account in the app. After you delete it, the same email can sign up again.
+- Somebody may pay later on a page that was still open. The log then says `is for a deleted account`: refund that
+  payment in Dodo Payments.
 
 ## New versions
 

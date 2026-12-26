@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConnectKloster } from "@/components/models/connect-kloster";
 import { KlosterBalance, KlosterCost } from "@/components/models/kloster-balance";
+import { KlosterDelete } from "@/components/models/kloster-delete";
 import { KlosterPlans } from "@/components/models/kloster-plans";
 import { suggestModel } from "@/components/models/suggest-model";
 import { formatBalance, formatPrice } from "@/i18n/format";
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getKlosterOffers: vi.fn(),
   buyFromKloster: vi.fn(),
   openKlosterPortal: vi.fn(),
+  deleteKlosterAccount: vi.fn(),
   testProvider: vi.fn(),
   listProviderModels: vi.fn(),
   saveProviderKey: vi.fn(),
@@ -243,6 +245,53 @@ describe("Kloster models", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Buy: Start" }));
       expect(await screen.findByRole("alert")).toHaveTextContent("The payment page did not open.");
       expect(screen.queryByText(/Finish paying/)).toBeNull();
+    });
+  });
+
+  describe("deleting the account", () => {
+    const onDeleted = vi.fn();
+    const openPanel = async () => {
+      renderWithProviders(<KlosterDelete onDeleted={onDeleted} />);
+      await userEvent.click(await screen.findByRole("button", { name: "Delete account" }));
+    };
+
+    beforeEach(() => {
+      mocks.deleteKlosterAccount.mockResolvedValue(undefined);
+      mocks.getKlosterAccount.mockResolvedValue(account(30_000, 14_500_900, 9_500_900));
+    });
+
+    it("says what is lost and waits for the email", async () => {
+      await openPanel();
+      expect(screen.getByText(/^You will lose \$5\.00 \+ 9,500 credits\./)).toBeInTheDocument();
+      const button = screen.getByRole("button", { name: "Delete for good" });
+      const field = screen.getByLabelText("To confirm, type ali@example.com");
+      await userEvent.type(field, "vali@example.com{Enter}");
+      expect(button).toBeDisabled();
+      expect(mocks.deleteKlosterAccount).not.toHaveBeenCalled();
+
+      await userEvent.clear(field);
+      await userEvent.type(field, " Ali@example.com ");
+      await userEvent.click(button);
+      await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
+      expect(mocks.deleteKlosterAccount).toHaveBeenCalledOnce();
+    });
+
+    it("sends the person to the plan first while it takes money", async () => {
+      const subscription = { plan: "start", status: "active", ends: false, nextPayment: null };
+      mocks.getKlosterAccount.mockResolvedValue({ ...account(0, 0), subscription });
+      await openPanel();
+      expect(screen.getByText(/^End your plan first/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Delete for good" })).toBeNull();
+    });
+
+    it("keeps the account and says why when the server refuses", async () => {
+      mocks.deleteKlosterAccount.mockRejectedValue({ code: "kloster_plan_running", message: "x" });
+      await openPanel();
+      await userEvent.type(screen.getByRole("textbox"), "ali@example.com{Enter}");
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "End your plan first, then delete the account.",
+      );
+      expect(onDeleted).not.toHaveBeenCalled();
     });
   });
 

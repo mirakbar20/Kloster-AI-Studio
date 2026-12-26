@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ConnectForm } from "@/components/models/connect-form";
 import { KlosterBalance } from "@/components/models/kloster-balance";
+import { KlosterDelete } from "@/components/models/kloster-delete";
 import { KlosterPlans } from "@/components/models/kloster-plans";
 import { ProviderModels } from "@/components/settings/provider-models";
 import { Button } from "@/components/ui/button";
@@ -36,18 +37,32 @@ export function ProviderCard({ provider }: { provider: ProviderInfo }) {
     setMessage(null);
   };
 
+  const forgetModel = () => {
+    if (selectedModel?.provider === provider.id) {
+      setSelectedModel(null);
+    }
+    setOpen("none");
+  };
+
+  const refreshProvider = async () => {
+    await queryClient.invalidateQueries({ queryKey: aiKeys.providers });
+    await queryClient.invalidateQueries({ queryKey: aiKeys.models(provider.id) });
+  };
+
+  const handleDeleted = () => {
+    forgetModel();
+    setError(null);
+    setMessage(t.kloster.deleted);
+    void refreshProvider();
+  };
+
   const handleDisconnect = async () => {
     setBusy(true);
     setError(null);
 
     try {
       await removeProviderCredentials(provider.id);
-
-      if (selectedModel?.provider === provider.id) {
-        setSelectedModel(null);
-      }
-
-      setOpen("none");
+      forgetModel();
       setMessage(
         onThisComputer
           ? t.models.ollamaDisconnected
@@ -59,8 +74,7 @@ export function ProviderCard({ provider }: { provider: ProviderInfo }) {
       setError(describeError(removeError));
     } finally {
       setBusy(false);
-      await queryClient.invalidateQueries({ queryKey: aiKeys.providers });
-      await queryClient.invalidateQueries({ queryKey: aiKeys.models(provider.id) });
+      await refreshProvider();
     }
   };
 
@@ -146,7 +160,12 @@ export function ProviderCard({ provider }: { provider: ProviderInfo }) {
         </div>
       </div>
 
-      {kloster && provider.configured ? <KlosterPlans /> : null}
+      {kloster && provider.configured ? (
+        <>
+          <KlosterPlans />
+          <KlosterDelete onDeleted={handleDeleted} />
+        </>
+      ) : null}
 
       {message ? (
         <p className="mt-3 text-[0.8125rem] leading-5 text-success" role="status">

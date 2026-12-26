@@ -163,7 +163,7 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 ### What we keep
 
 - **Your account:** your email address, the day you signed up, your plan and credits, and whether the account is blocked.
-- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted the first time anyone asks for a code after one day has passed. A computer stays signed in for up to 90 days.
+- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. A computer stays signed in for up to 90 days.
 - **Your use:** for each request, the model, the time, the number of tokens, the cost, and the number that OpenRouter gave it. No texts.
 - **Your payments:** what you bought, the sum, the tax, the currency, the state, the time, and the numbers of the payment, the plan, and the customer at Dodo Payments.
 - **Our own changes:** a note when we change something in your account by hand, for example when we add credits.
@@ -177,7 +177,11 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 
 ### How long we keep it
 
-We keep your account, your use, and your payments as long as the account exists. To delete it, first end your plan, then write to {{email}} from the address of the account. We do this by hand, within one month. Unused credits are lost. Copies of the database for emergencies disappear up to 3 days later. If the law requires us to keep the record of a payment, we keep only that. Dodo Payments keeps its own records of your payments.
+We keep your account, your use, and your payments as long as the account exists. You can delete it at any time: in the app, open **Settings**, then **Models and keys**, and choose **Delete account** next to Kloster. End your plan first. If you cannot use the app or your account is blocked, write to {{email}} from the address of the account, and we delete it by hand within one month.
+
+When the account is deleted, your email address, your sign-ins on all computers, and your customer number are removed at once, and unused credits are lost. We keep the costs of your requests and your payments without your email address, because we need them for our limits and our books. The number of a payment still leads to you at Dodo Payments, which keeps its own records.
+
+The records of signing in disappear after one day, and copies of the database for emergencies after up to 3 days. For 30 days we also keep a scrambled form of your email address. It only stops the same mailbox from getting the free credits for new accounts again and again.
 
 {{/server}}
 ## Links to other websites

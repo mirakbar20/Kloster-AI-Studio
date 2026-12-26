@@ -20,6 +20,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from psycopg.rows import dict_row
 
+from kloster_server.accounts import forget_old
 from kloster_server.app import create_app
 from kloster_server.config import Config
 
@@ -276,6 +277,10 @@ class World:
         self.running = Running(app, port)
         self.http = httpx.Client(base_url=self.running.url, timeout=30)
 
+    def forget_old(self) -> None:
+        with psycopg.connect(self.database_url, row_factory=dict_row) as conn:
+            forget_old(conn)
+
     def notify(self, kind: str, secret: str = WEBHOOK_SECRET, **data: Any) -> httpx.Response:
         """A notification signed like Dodo Payments signs it."""
         body = json.dumps({"type": kind, "data": data}).encode()
@@ -377,7 +382,9 @@ def world(session_world: World) -> Iterator[World]:
     session_world.dodo.reset()
     session_world.mail.sent.clear()
     session_world.http.cookies.clear()
-    session_world.sql("TRUNCATE users, login_codes, owner_actions RESTART IDENTITY CASCADE")
+    session_world.sql(
+        "TRUNCATE users, login_codes, owner_actions, deleted_mailboxes RESTART IDENTITY CASCADE"
+    )
     session_world.sql(
         "UPDATE controls SET paused = false, free_limit = 50000000, total_limit = 100000000"
     )

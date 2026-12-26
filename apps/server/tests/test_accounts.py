@@ -1,6 +1,3 @@
-from pathlib import Path
-
-import psycopg
 from conftest import World
 from fastapi import Request
 
@@ -103,30 +100,3 @@ def test_a_home_with_ipv6_counts_as_one_address() -> None:
     first = address_of(_asked({proxy: "2001:db8:1:2::1"}), proxy)
     assert first == address_of(_asked({proxy: "2001:db8:1:2:ffff::9"}), proxy)
     assert first != address_of(_asked({proxy: "2001:db8:1:3::1"}), proxy)
-
-
-def test_the_guide_deletes_an_account_and_leaves_the_others(world: World) -> None:
-    guide = (Path(__file__).parents[1] / "DEPLOY.md").read_text(encoding="utf-8")
-    script = guide.split("```sql\n")[1].split("```")[0]
-    world.sign_in("ali@example.com")
-    world.sign_in("vali@example.com")
-    world.sql(
-        "INSERT INTO owner_actions (owner, action) VALUES ('owner@example.com', "
-        "'ali@example.com: x'), ('owner@example.com', 'vali@example.com: y'), "
-        "('owner@example.com', 'z ali@example.com'), ('owner@example.com', 'z vali@example.com')"
-    )
-    with psycopg.connect(world.database_url, autocommit=True) as conn:
-        conn.execute(script.replace("person@example.com", "ali@example.com"))
-
-    left = {
-        table: [row["value"] for row in world.sql(f"SELECT {column} AS value FROM {table}")]
-        for table, column in (("users", "email"), ("login_codes", "email"))
-    }
-    assert left == {"users": ["vali@example.com"], "login_codes": ["vali@example.com"]}
-    notes = [row["action"] for row in world.sql("SELECT action FROM owner_actions ORDER BY id")]
-    assert notes == [
-        "deleted account: x",
-        "vali@example.com: y",
-        "z deleted account",
-        "z vali@example.com",
-    ]

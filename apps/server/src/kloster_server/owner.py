@@ -17,6 +17,7 @@ from .config import Config
 from .db import Conn, Database
 from .errors import Refusal
 from .mail import Mailer
+from .payments import Payments
 from .plans import DOLLAR, PLANS
 
 log = logging.getLogger("kloster")
@@ -69,7 +70,7 @@ def overview(conn: Conn, search: str) -> dict[str, Any]:
                    (SELECT COALESCE(sum(g.amount - g.held - g.spent), 0) FROM grants g
                     WHERE g.user_id = u.id
                       AND (g.expires_at IS NULL OR g.expires_at > now()))::bigint AS "left"
-            FROM users u WHERE strpos(u.email, %s) > 0
+            FROM users u WHERE strpos(u.email, %s) > 0 AND u.deleted_at IS NULL
             ORDER BY cost DESC, u.id DESC LIMIT 50""",  # noqa: S608
         (search,),
     ).fetchall()
@@ -83,7 +84,8 @@ def overview(conn: Conn, search: str) -> dict[str, Any]:
         "counts": credits.one(
             conn,
             """SELECT count(*) AS people, count(*) FILTER (WHERE plan <> 'free'
-                      AND plan_until > now()) AS paying FROM users""",
+                      AND plan_until > now()) AS paying
+               FROM users WHERE deleted_at IS NULL""",
         ),
         "trouble": credits.one(
             conn,
@@ -103,7 +105,7 @@ def overview(conn: Conn, search: str) -> dict[str, Any]:
     }
 
 
-def router(config: Config, database: Database, sender: Mailer) -> APIRouter:
+def router(config: Config, database: Database, sender: Mailer, shop: Payments) -> APIRouter:
     routes = APIRouter(prefix="/owner")
     pages = Environment(loader=PackageLoader("kloster_server"), autoescape=select_autoescape())
     pages.filters["dollars"] = dollars
@@ -181,7 +183,9 @@ def router(config: Config, database: Database, sender: Mailer) -> APIRouter:
         if not right:
             return page("sign_in.html", 400, email=email, problem="Код неверный или устарел.")
         with database.transaction() as conn:
-            token = accounts.open_session(conn, accounts.user_for(conn, email), "owner")
+            token = accounts.open_session(
+                conn, accounts.user_for(conn, config.secret, email), "owner"
+            )
             note(conn, email, "Вход")
         answer = back()
         answer.set_cookie(
@@ -228,6 +232,27 @@ def router(config: Config, database: Database, sender: Mailer) -> APIRouter:
             note(conn, owner, text)
         return back()
 
+    def delete(request: Request, user_id: int, confirm: str) -> Response:
+        with database.transaction() as conn:
+            owner = owner_of(conn, request)
+            user = conn.execute(
+                "SELECT email FROM users WHERE id = %s AND deleted_at IS NULL", (user_id,)
+            ).fetchone()
+        if user is None:
+            raise Refusal(404, "person_unknown", "Такого человека нет.")
+        if confirm.strip().lower() != user["email"]:
+            raise Refusal(400, "email_wrong", "Почта не совпала. Ничего не удалено.")
+        try:
+            shop.delete_account(user_id)
+        except Refusal as refusal:
+            if refusal.name != "plan_running":
+                raise
+            text = "Сначала завершите тариф этого человека в Dodo Payments."
+            raise Refusal(409, "plan_running", text) from refusal
+        with database.transaction() as conn:
+            note(conn, owner, f"Удалён аккаунт deleted-{user_id}")
+        return back()
+
     @routes.post("/people/{user_id}")
     def person(
         request: Request,
@@ -236,12 +261,16 @@ def router(config: Config, database: Database, sender: Mailer) -> APIRouter:
         amount: Annotated[str, Form(max_length=20)] = "",
         plan: Annotated[str, Form(max_length=20)] = "",
         form_id: Annotated[str, Form(max_length=64)] = "",
+        confirm: Annotated[str, Form(max_length=300)] = "",
     ) -> Response:
         own_form(request)
+        if action == "delete":
+            return delete(request, user_id, confirm)
         with database.transaction() as conn:
             owner = owner_of(conn, request)
             user = conn.execute(
-                "SELECT email FROM users WHERE id = %s FOR UPDATE", (user_id,)
+                "SELECT email FROM users WHERE id = %s AND deleted_at IS NULL FOR UPDATE",
+                (user_id,),
             ).fetchone()
             if user is None:
                 raise Refusal(404, "person_unknown", "Такого человека нет.")

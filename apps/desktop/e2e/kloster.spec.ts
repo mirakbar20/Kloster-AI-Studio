@@ -39,6 +39,9 @@ class KlosterBackend extends DurableMockBackend {
       case "sign_in_to_kloster":
         this.signedIn = (args as { code: string }).code === "123456";
         return null;
+      case "delete_kloster_account":
+        this.signedIn = false;
+        return null;
       case "test_provider":
         return { provider: "kloster", ok: this.signedIn, modelCount: MODELS.length, message: "" };
       case "list_provider_models":
@@ -139,5 +142,19 @@ for (const width of [1440, 390]) {
     await expect(page.getByText(/^Завершите оплату в браузере/)).toBeVisible();
     await expectAccessible(page);
     await keepPicture(page, `kloster-plans-${width}`);
+    await page.getByRole("button", { name: "Скрыть тарифы" }).click();
+
+    await page.getByRole("button", { name: "Удалить аккаунт" }).click();
+    await expect(page.getByText(/^Пропадёт остаток: 300 кредитов/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Удалить навсегда" })).toBeDisabled();
+    await page
+      .getByLabel(/^Для подтверждения введите/)
+      .fill("a.long.address.for.this.test@example.com");
+    await expectAccessible(page);
+    await keepPicture(page, `kloster-delete-${width}`);
+    await page.getByRole("button", { name: "Удалить навсегда" }).click();
+    await expect(page.getByText("Аккаунт Kloster удалён.")).toBeVisible();
+    await expect(page.getByText(/300 кредитов/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Подключить: Kloster/ })).toBeVisible();
   });
 }

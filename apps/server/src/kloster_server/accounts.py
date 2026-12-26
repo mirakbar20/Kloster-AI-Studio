@@ -18,6 +18,8 @@ CODE_MINUTES = 10
 MAX_ATTEMPTS = 5
 CODES_PER_MAILBOX = 3
 CODES_PER_ADDRESS = 10
+# How long a deleted mailbox is remembered, as a hash, so that it gets no new free credits.
+REMEMBER_DAYS = 30
 SESSION_DAYS = {"app": 90, "owner": 1}
 EMAIL = re.compile(r"[^@\s<>\",;:\\]{1,64}@([a-z0-9-]{1,63}\.)+[a-z0-9-]{2,63}")
 
@@ -58,11 +60,22 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _mailbox_hash(secret: str, mailbox: str) -> str:
+    return hmac.new(secret.encode(), f"mailbox:{mailbox}".encode(), hashlib.sha256).hexdigest()
+
+
+def forget_old(conn: Conn) -> None:
+    conn.execute("DELETE FROM login_codes WHERE created_at < now() - interval '1 day'")
+    conn.execute(
+        "DELETE FROM deleted_mailboxes WHERE created_at < now() - make_interval(days => %s)",
+        (REMEMBER_DAYS,),
+    )
+
+
 def new_code(conn: Conn, secret: str, email: str, address: str) -> str:
     mailbox = mailbox_of(email)
     conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 1))", (mailbox,))
     conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 2))", (address,))
-    conn.execute("DELETE FROM login_codes WHERE created_at < now() - interval '1 day'")
     recent = credits.one(
         conn,
         """SELECT count(*) FILTER (WHERE mailbox = %s
@@ -100,7 +113,7 @@ def check_code(conn: Conn, secret: str, email: str, code: str) -> bool:
     return right
 
 
-def user_for(conn: Conn, email: str) -> int:
+def user_for(conn: Conn, secret: str, email: str) -> int:
     mailbox = mailbox_of(email)
     conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 3))", (mailbox,))
     user = conn.execute("SELECT id FROM users WHERE email = %s", (email,)).fetchone()
@@ -108,9 +121,11 @@ def user_for(conn: Conn, email: str) -> int:
         user = credits.one(
             conn,
             """INSERT INTO users (email, mailbox, free_credits)
-               VALUES (%s, %s, NOT EXISTS (SELECT 1 FROM users WHERE mailbox = %s))
+               VALUES (%s, %s, NOT EXISTS (SELECT 1 FROM users WHERE mailbox = %s)
+                 AND NOT EXISTS (SELECT 1 FROM deleted_mailboxes WHERE mailbox_hash = %s
+                                 AND created_at > now() - make_interval(days => %s)))
                RETURNING id, free_credits""",
-            (email, mailbox, mailbox),
+            (email, mailbox, mailbox, _mailbox_hash(secret, mailbox), REMEMBER_DAYS),
         )
         if user["free_credits"]:
             until = datetime.now(UTC) + timedelta(days=GIFT_DAYS)
@@ -153,3 +168,56 @@ def bearer(request: Request) -> str:
 
 def close_session(conn: Conn, token: str) -> None:
     conn.execute("DELETE FROM sessions WHERE token_hash = %s", (_token_hash(token),))
+
+
+def lock_for_deletion(conn: Conn, user_id: int) -> Row:
+    """Locks the mailbox first, as signing up does, and then the person."""
+    user = conn.execute(
+        "SELECT mailbox FROM users WHERE id = %s AND deleted_at IS NULL", (user_id,)
+    ).fetchone()
+    if user is not None:
+        conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 3))", (user["mailbox"],))
+        user = conn.execute(
+            "SELECT * FROM users WHERE id = %s AND deleted_at IS NULL FOR UPDATE", (user_id,)
+        ).fetchone()
+    if user is None:
+        raise Refusal(401, "signed_out", "Sign in to Kloster again.")
+    return user
+
+
+def erase(conn: Conn, secret: str, user: Row) -> None:
+    """Removes the person and leaves numbers without a name: costs, credits, and payments.
+
+    The records of codes stay for their one day. Without them the limit of codes would start anew.
+    """
+    user_id, email = user["id"], user["email"]
+    conn.execute(
+        """INSERT INTO deleted_mailboxes (mailbox_hash) VALUES (%s)
+           ON CONFLICT (mailbox_hash) DO UPDATE SET created_at = now()""",
+        (_mailbox_hash(secret, user["mailbox"]),),
+    )
+    conn.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
+    conn.execute(
+        """UPDATE grants SET expires_at = now()
+           WHERE user_id = %s AND (expires_at IS NULL OR expires_at > now())""",
+        (user_id,),
+    )
+    conn.execute(
+        """UPDATE requests SET generation_id = NULL
+           WHERE user_id = %s AND status NOT IN ('open', 'pending')""",
+        (user_id,),
+    )
+    conn.execute("UPDATE payments SET customer_id = '' WHERE user_id = %s", (user_id,))
+    nobody = f"deleted-{user_id}"
+    # The email stands at the start or at the end of a note. Another email can end with this one.
+    conn.execute(
+        """UPDATE owner_actions SET action = replace(action, %(email)s, %(nobody)s)
+           WHERE starts_with(action, %(email)s || ':')
+              OR right(action, length(%(email)s) + 1) = ' ' || %(email)s""",
+        {"email": email, "nobody": nobody},
+    )
+    conn.execute(
+        """UPDATE users SET email = %s, mailbox = %s, free_credits = false, plan = 'free',
+                  plan_until = NULL, deleted_at = now() WHERE id = %s""",
+        (nobody, nobody, user_id),
+    )

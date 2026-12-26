@@ -44,7 +44,7 @@ The privacy policy and the terms already hold the parts about the Kloster server
 languages. They are drafts: nobody sees them while the value is `false`. Before you turn them on:
 
 1. Show them to a lawyer. The owner decides on the 14 days for refunds, the notice of 30 days before closing, the
-   ages of 16 and 18, and the month for deleting an account.
+   ages of 16 and 18, and the month for deleting an account by hand.
 2. Compare them with what the server really does and with the current terms of Render, OpenRouter, Resend, and Dodo
    Payments.
 3. Change the pages that say that there is no account, no price, or no server in between: the start page
