@@ -1,0 +1,6 @@
+# Only what the image needs, so that .env can never get into it.
+*
+!pyproject.toml
+!uv.lock
+!src
+**/__pycache__

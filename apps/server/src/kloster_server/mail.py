@@ -1,5 +1,6 @@
 import logging
 import smtplib
+import ssl
 from email.message import EmailMessage
 from typing import Protocol
 
@@ -48,7 +49,13 @@ class SmtpMailer:
         message["To"] = email
         message["Subject"] = subject.format(code=code)
         message.set_content(text.format(code=code))
-        with smtplib.SMTP_SSL(self._config.smtp_host, self._config.smtp_port, timeout=20) as smtp:
+        # Without a context smtplib does not check who answers, and it is about to get our password.
+        with smtplib.SMTP_SSL(
+            self._config.smtp_host,
+            self._config.smtp_port,
+            timeout=20,
+            context=ssl.create_default_context(),
+        ) as smtp:
             if self._config.smtp_user:
                 smtp.login(self._config.smtp_user, self._config.smtp_password)
             smtp.send_message(message)

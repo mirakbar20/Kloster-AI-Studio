@@ -55,7 +55,10 @@ uv run --env-file .env python -m kloster_server
 ```
 
 Without `KLOSTER_PUBLIC=1` it listens only on this computer, and without `SMTP_HOST` it writes sign-in codes to its
-window. Behind a proxy, set `FORWARDED_ALLOW_IPS` to the address of the proxy: the limit of codes counts addresses.
+window. The limit of codes counts addresses of visitors. Behind a proxy, set `KLOSTER_ADDRESS_HEADER` to a header that
+the proxy always overwrites; never to one that a visitor can write.
+
+How to put it online with Render: [DEPLOY.md](DEPLOY.md).
 
 ## Addresses
 

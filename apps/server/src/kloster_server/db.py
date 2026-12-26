@@ -14,7 +14,13 @@ Conn = Connection[Row]
 class Database:
     def __init__(self, url: str) -> None:
         self._pool: ConnectionPool[Conn] = ConnectionPool(
-            url, min_size=1, max_size=10, open=False, kwargs={"row_factory": dict_row}
+            url,
+            min_size=1,
+            max_size=10,
+            open=False,
+            # Connections die when the database restarts, so each is tried before use.
+            check=ConnectionPool.check_connection,
+            kwargs={"row_factory": dict_row},
         )
 
     def open(self) -> None:

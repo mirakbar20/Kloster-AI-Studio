@@ -177,6 +177,8 @@ class Gateway:
         self._http = http
         self._catalog = catalog
         self._tasks: set[asyncio.Task[None]] = set()
+        # Requests that may still start a task to charge them.
+        self._running = 0
         self._headers = {"Authorization": f"Bearer {config.openrouter_key}"}
         self.price_delays: tuple[float, ...] = (1, 4, 15)
 
@@ -193,8 +195,11 @@ class Gateway:
         task.add_done_callback(self._tasks.discard)
 
     async def finish_tasks(self) -> None:
-        while self._tasks:
-            await asyncio.gather(*self._tasks, return_exceptions=True)
+        while self._tasks or self._running:
+            if self._tasks:
+                await asyncio.gather(*self._tasks, return_exceptions=True)
+            else:
+                await asyncio.sleep(0.05)
 
     def _payload(
         self, body: dict[str, Any], user_id: int, model: Model, listed: Price
@@ -239,7 +244,12 @@ class Gateway:
             )
         )
         payload["max_tokens"] = hold.max_output
-        return await self._send(hold.request_id, payload)
+        self._running += 1
+        try:
+            return await self._send(hold.request_id, payload)
+        except BaseException:
+            self._running -= 1
+            raise
 
     async def _send(self, request_id: int, payload: dict[str, Any]) -> Response:
         request = self._http.build_request(
@@ -281,11 +291,16 @@ class Gateway:
             await self._in_database(
                 lambda conn: credits.remember_generation(conn, request_id, generation)
             )
+
+        def at_end() -> None:
+            self._running -= 1
+            self._start(self._end(request_id, answer, reading))
+
         stream = payload["stream"]
         pieces = self._events(answer, reading) if stream else self._whole(answer, reading)
         return _Answer(
             self._charged(request_id, reading, pieces),
-            lambda: self._start(self._end(request_id, answer, reading)),
+            at_end,
             "text/event-stream" if stream else "application/json",
         )
 

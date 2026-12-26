@@ -19,6 +19,8 @@ class Config:
     secret: str = field(repr=False)
     owners: frozenset[str]
     public: bool
+    # The header in which the proxy in front of a public server writes the address of the visitor.
+    address_header: str = ""
     openrouter_url: str = "https://openrouter.ai/api/v1"
     smtp_host: str = ""
     smtp_port: int = 465
@@ -53,6 +55,7 @@ def load() -> Config:
             if address.strip()
         ),
         public=public,
+        address_header=os.environ.get("KLOSTER_ADDRESS_HEADER", "").strip(),
         openrouter_url=os.environ.get("OPENROUTER_URL", Config.openrouter_url).rstrip("/"),
         smtp_host=os.environ.get("SMTP_HOST", ""),
         smtp_port=int(os.environ.get("SMTP_PORT", "465")),

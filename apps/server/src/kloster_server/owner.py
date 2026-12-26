@@ -152,7 +152,7 @@ def router(config: Config, database: Database, sender: Mailer) -> APIRouter:
     @routes.post("/code")
     def code(request: Request, email: Annotated[str, Form(max_length=300)]) -> Response:
         own_form(request)
-        address = request.client.host if request.client else ""
+        address = accounts.address_of(request, config.address_header)
         try:
             email = accounts.clean_email(email)
             if email in config.owners:

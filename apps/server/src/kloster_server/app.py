@@ -120,7 +120,7 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
     @app.post("/v1/sign-in/code", status_code=204)
     def send_code(wanted: CodeRequest, request: Request) -> Response:
         email = accounts.clean_email(wanted.email)
-        address = request.client.host if request.client else ""
+        address = accounts.address_of(request, config.address_header)
         with database.transaction() as conn:
             code = accounts.new_code(conn, config.secret, email, address)
         try:

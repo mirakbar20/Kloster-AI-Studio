@@ -5,6 +5,7 @@ import hmac
 import re
 import secrets
 from datetime import UTC, datetime, timedelta
+from ipaddress import IPv6Address, ip_address, ip_network
 
 from fastapi import Request
 
@@ -19,6 +20,19 @@ CODES_PER_MAILBOX = 3
 CODES_PER_ADDRESS = 10
 SESSION_DAYS = {"app": 90, "owner": 1}
 EMAIL = re.compile(r"[^@\s<>\",;:\\]{1,64}@([a-z0-9-]{1,63}\.)+[a-z0-9-]{2,63}")
+
+
+def address_of(request: Request, header: str) -> str:
+    """Who asks, for the limit of codes. Only a header that the proxy always overwrites is safe."""
+    named = request.headers.get(header, "").strip() if header else ""
+    try:
+        address = ip_address(named)
+    except ValueError:
+        return request.client.host if request.client else ""
+    if isinstance(address, IPv6Address):
+        # One home gets a whole /64, so a single address of it says nothing.
+        return str(ip_network((address, 64), strict=False))
+    return str(address)
 
 
 def clean_email(value: str) -> str:

@@ -1,0 +1,52 @@
+# The server for managed models on Render. Nothing is created until the owner connects this file there.
+# Steps: apps/server/DEPLOY.md
+services:
+  - type: web
+    name: kloster-server
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    rootDir: apps/server
+    healthCheckPath: /health
+    # A push never changes the running server. The owner presses Deploy.
+    autoDeployTrigger: "off"
+    # Answers that are still being written may end. The server itself stops waiting after 240 seconds.
+    maxShutdownDelaySeconds: 300
+    numInstances: 1
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kloster-database
+          property: connectionString
+      - key: KLOSTER_SECRET
+        generateValue: true
+      - key: KLOSTER_PUBLIC
+        value: "1"
+      # The first address in X-Forwarded-For can be invented by the visitor. Cloudflare writes this one.
+      - key: KLOSTER_ADDRESS_HEADER
+        value: CF-Connecting-IP
+      - key: SMTP_HOST
+        value: smtp.resend.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        value: resend
+      # Render asks for these. They are never written here.
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: KLOSTER_OWNERS
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+
+databases:
+  - name: kloster-database
+    region: frankfurt
+    plan: 0.1c-256mb
+    postgresMajorVersion: "17"
+    databaseName: kloster
+    user: kloster
+    # Only the server reaches the database, not the internet.
+    ipAllowList: []
