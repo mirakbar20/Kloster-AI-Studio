@@ -139,7 +139,8 @@ export const es: Messages = {
   composer: {
     form: "Nueva tarea",
     taskText: "Texto de la tarea",
-    placeholder: "Por ejemplo: un descuento no puede superar el 100%",
+    placeholder:
+      "¿Qué hay que hacer? Por ejemplo: corrige el error de la página de inicio de sesión",
     replyPlaceholder: "Escribe qu\u00E9 hacer a continuaci\u00F3n",
     mode: "C\u00F3mo trabajar",
     modes: {
@@ -194,20 +195,72 @@ export const es: Messages = {
     autoPilotStopped: "Piloto autom\u00E1tico detenido",
     autoPilotDialogTitle: "\u00BFActivar el piloto autom\u00E1tico?",
     autoPilotDialogRisk:
-      "El piloto autom\u00E1tico aprobar\u00E1 autom\u00E1ticamente los cambios de archivos y ejecutar\u00E1 las \u00F3rdenes que proponga la IA sin preguntarte. Esas \u00F3rdenes pueden modificar o borrar archivos, acceder a internet o afectar a elementos fuera del proyecto. Usas el piloto autom\u00E1tico bajo tu propia responsabilidad. Kloster AI Studio y sus autores no responden de p\u00E9rdidas de datos, da\u00F1os, costes ni otras consecuencias.",
+      "El piloto autom\u00E1tico aprobar\u00E1 autom\u00E1ticamente los cambios de archivos y ejecutar\u00E1 las \u00F3rdenes que proponga la IA sin preguntarte. Esas \u00F3rdenes pueden modificar o borrar archivos, acceder a internet o afectar a elementos fuera del proyecto. Usas el piloto autom\u00E1tico bajo tu propia responsabilidad. Kloster AI Studio y sus autores no responden de p\u00E9rdidas de datos, da\u00F1os, costes ni otras consecuencias. También aprueba las acciones de los servidores MCP, y Kloster no puede deshacerlas.",
     autoPilotDialogAccept:
       "Entiendo el riesgo y asumo toda la responsabilidad. No responsabilizar\u00E9 a Kloster AI Studio ni a sus autores.",
     autoPilotDialogEnable: "Activar el piloto autom\u00E1tico",
-    autoPilotSession: "El piloto autom\u00E1tico se desactiva al cerrar la aplicaci\u00F3n.",
+    autoPilotSession:
+      "El piloto autom\u00E1tico solo funciona en esta tarea y mientras la tarea est\u00E1 abierta en pantalla. Se desactiva si algo falla, si detienes una orden o si no se conoce el resultado. Al llegar al l\u00EDmite de pasos, te espera. Tambi\u00E9n se desactiva al cerrar la aplicaci\u00F3n.",
   },
   errors: {
     known: {
+      mcp_connect_failed: "No se pudo conectar con el servidor MCP.",
+      mcp_timeout: "El servidor MCP no respondió a tiempo.",
+      mcp_call_failed: "El servidor MCP informó de un error.",
+      mcp_server_not_found: "Este servidor MCP ya no está.",
+      mcp_server_disabled: "Este servidor MCP está desactivado en la configuración.",
+      mcp_secret_missing:
+        "Escribe de nuevo el valor guardado: no se encontró o el servidor cambió.",
+      mcp_name_taken: "Ya hay un servidor con este nombre.",
+      mcp_tool_not_found: "El servidor MCP no tiene esa herramienta.",
+      invalid_mcp_server:
+        "Revisa el nombre, el programa, los argumentos y los valores. Una consola como cmd o bash no puede ser un servidor.",
+      invalid_mcp_address:
+        "La dirección debe ser como https://example.com/mcp. Pon las claves en las cabeceras, no en la dirección.",
+      invalid_skill:
+        "Revisa la habilidad: necesita un nombre, un texto breve sobre cuándo usarla e instrucciones.",
+      skill_not_found: "Esta habilidad ya no está.",
+      skill_name_taken: "Ya hay una habilidad con este nombre.",
+      skill_folder_empty: "No hay ningún SKILL.md en esta carpeta.",
+      skill_file_not_found: "La habilidad no tiene ese archivo.",
       provider_auth_failed:
         "El servicio no acept\u00F3 la clave. Verifique la clave e int\u00E9ntelo de nuevo.",
+      provider_access_denied:
+        "El servicio deneg\u00F3 el acceso. Es posible que tu regi\u00F3n, cuenta o clave no tenga permiso para usarlo.",
       provider_rate_limited:
         "Demasiadas solicitudes al servicio. Espere un momento e int\u00E9ntelo de nuevo.",
       provider_no_credit:
         "No hay fondos en su cuenta con este servicio. Recargue y int\u00E9ntelo de nuevo.",
+      ollama_not_running:
+        "Ollama no está en marcha. Inícialo en este ordenador e inténtalo de nuevo.",
+      ollama_no_models:
+        "Ollama no tiene ningún modelo para conversar. Descarga uno en Ollama e inténtalo de nuevo.",
+      ollama_no_memory:
+        "No hay suficiente memoria libre para este modelo. Cierra otros programas o elige un modelo más pequeño.",
+      sign_in_failed: "No se pudo iniciar sesión. Inténtalo de nuevo o pega una clave.",
+      kloster_email_invalid: "Esto no parece un correo electrónico.",
+      kloster_code_wrong: "El código es incorrecto o ha caducado. Revísalo o pide otro.",
+      kloster_too_many_codes: "Se enviaron demasiados códigos. Inténtalo dentro de una hora.",
+      kloster_mail_failed: "No se pudo enviar el código. Inténtalo más tarde.",
+      kloster_signed_out: "Vuelve a iniciar sesión en Kloster en los ajustes.",
+      kloster_blocked: "Esta cuenta de Kloster está bloqueada. Escribe a soporte.",
+      kloster_paused:
+        "Los modelos de Kloster están en pausa. Inténtalo más tarde o usa tu propia clave.",
+      kloster_month_limit:
+        "Los modelos de Kloster llegaron al límite de este mes. Usa tu propia clave.",
+      kloster_free_limit:
+        "El saldo gratuito para todos se agotó este mes. Elige un modelo de otro servicio.",
+      kloster_plan_needed:
+        "El saldo gratuito no sirve para este modelo. Elige uno del grupo «Con saldo gratuito».",
+      kloster_credits_used_up:
+        "No hay saldo suficiente para esta solicitud. Elige un modelo más barato o espera hasta mañana.",
+      kloster_credits_held: "Otra tarea está usando tu saldo. Espera a que termine.",
+      sign_in_timeout: "Nadie inició sesión en diez minutos. Inténtalo de nuevo.",
+      browser_not_opened: "El navegador no se abrió. Pega una clave.",
+      kloster_plan_active: "Ya tienes un plan. Termínalo primero y luego elige otro.",
+      kloster_nothing_paid: "Aún no hay pagos en esta cuenta.",
+      kloster_payments_off: "Todavía no se puede pagar.",
+      kloster_payment_failed: "La página de pago no se abrió. Inténtalo de nuevo.",
       provider_unreachable:
         "No se pudo alcanzar el servicio. Verifique su internet y la direcci\u00F3n.",
       provider_unavailable:
@@ -340,6 +393,7 @@ export const es: Messages = {
     noDiff: "No hay cambios de texto que mostrar para este archivo.",
   },
   home: {
+    happyNewYear: "¡Feliz Año Nuevo!",
     newTask: (project: string) => `Nueva tarea en ${project}`,
     waiting: "Esperando por ti",
     recent: "Tareas recientes",
@@ -373,26 +427,76 @@ export const es: Messages = {
         "Ves cada cambio primero. No se modifica ning\u00FAn archivo hasta que apruebas.",
     },
   },
+  kloster: {
+    freeGroup: "Con saldo gratuito",
+    connectDetail: "Inicia sesión en Kloster con tu correo o usa tu propia clave.",
+    note: "No necesitas una clave. Escribe tu correo y te enviaremos un código.",
+    email: "Correo electrónico",
+    enterEmail: "Escribe tu correo.",
+    getCode: "Recibir un código",
+    codeSent: (email) => `Enviamos un código a ${email}. Si no llega, revisa el spam.`,
+    code: "Código del correo",
+    enterCode: "Escribe el código.",
+    signIn: "Iniciar sesión",
+    otherEmail: "Otro correo",
+    privacy:
+      "Tus tareas y los archivos que lee el modelo pasan por el servidor de Kloster hasta la empresa que ejecuta el modelo. El servidor no guarda esos textos, solo tu correo y lo gastado.",
+    signInAgain: "Iniciar sesión de nuevo",
+    signedIn: "Sesión iniciada",
+    signedOut: "Cerraste la sesión de Kloster.",
+    signOutConfirm: "¿Cerrar la sesión de Kloster en este equipo? El saldo se queda en tu cuenta.",
+    paidLeft: (sum) => `${sum} de pago`,
+    freeLeft: (sum) => `${sum} gratis`,
+    credits: (count, shown) => `${shown} ${count === 1 ? "crédito" : "créditos"}`,
+    left: (sum) => `quedan ${sum}`,
+    taskPrice: (sum) => `≈ ${sum} por tarea`,
+    taskPriceName: "Precio por tarea, aproximado",
+    priceNote: "Los precios son para una tarea normal. Una larga cuesta más.",
+    mayNotSuffice: "Puede no alcanzar para una tarea.",
+    showPlans: "Planes y créditos",
+    hidePlans: "Ocultar planes",
+    managePlan: "Gestionar plan y recibos",
+    buy: "Comprar",
+    buyName: (name) => `Comprar: ${name}`,
+    monthly: (sum) => `${sum} al mes`,
+    planGives: (sum) => `${sum} para modelos cada mes. Lo que sobra sirve un mes más.`,
+    packGives: "Se paga una vez. Sin fecha de caducidad.",
+    planRenews: (name, date) => `Plan ${name}. Próximo pago: ${date}.`,
+    planEnds: (name, date) => `Plan ${name}. Termina el ${date} y no se renovará.`,
+    planUnpaid: (name) => `Plan ${name}: el último pago no se completó. Revisa tu tarjeta.`,
+    changePlan: "Para elegir otro plan, termina primero el actual. El saldo pagado se conserva.",
+    payNote:
+      "Pagas en el navegador, en la página de Dodo Payments. Ellos reciben tu correo. Puede sumarse un impuesto al precio.",
+    payInBrowser:
+      "Termina el pago en el navegador. Los créditos aparecerán aquí en un minuto aproximadamente.",
+    paid: "Pago recibido. Los créditos están en tu cuenta.",
+  },
   models: {
     connectTitle: "Conectar un modelo",
     connectedTitle: "Modelo conectado",
     connectDetail:
-      "Necesitas una clave de la empresa que fabrica el modelo. Tambi\u00E9n pagas directamente a esa empresa.",
+      "Necesitas una clave de la empresa que hace el modelo y le pagas directamente a ella. Los modelos de Ollama funcionan gratis en tu ordenador.",
     whichModel: "\u00BFQu\u00E9 modelo?",
     providers: {
       openai: { name: "OpenAI", choice: "ChatGPT", maker: "OpenAI" },
       anthropic: { name: "Anthropic", choice: "Claude", maker: "Anthropic" },
       google: { name: "Google Gemini", choice: "Gemini", maker: "Google" },
+      kloster: { name: "Kloster", choice: "Kloster", maker: "Sin clave" },
+      openrouter: { name: "OpenRouter", choice: "OpenRouter", maker: "Muchos modelos" },
+      ollama: { name: "Ollama", choice: "Ollama", maker: "En este ordenador" },
       "openai-compatible": {
         name: "Tu servidor",
         choice: "Otro",
-        maker: "Tu propia direcci\u00F3n",
+        maker: "DeepSeek, Grok, Kimi…",
       },
     },
     details: {
       openai: "Modelos de OpenAI, los creadores de ChatGPT.",
       anthropic: "Modelos Claude de Anthropic.",
       google: "Modelos Gemini de Google.",
+      kloster: "Modelos de muchas empresas sin clave propia. Algunos funcionan gratis.",
+      openrouter: "Modelos de muchas empresas con una sola clave. Algunos son gratis.",
+      ollama: "Modelos que funcionan en este ordenador: gratis y sin clave.",
       "openai-compatible":
         "Cualquier servidor que funcione como el de OpenAI, incluido un programa en este ordenador.",
     },
@@ -412,12 +516,29 @@ export const es: Messages = {
       "Abre esta p\u00E1gina en tu navegador, inicia sesi\u00F3n, crea una clave y c\u00F3piala:",
     keyPayment: "La empresa puede pedirte que a\u00F1adas un m\u00E9todo de pago primero.",
     whereServerKey:
-      "Pregunta a la persona que gestiona el servidor. Programas como Ollama y LM Studio muestran la direcci\u00F3n en sus configuraciones y usualmente no necesitan clave.",
+      "Pregunta a la persona que gestiona el servidor. LM Studio muestra la dirección en sus ajustes y normalmente no necesita clave.",
+    ollamaNote:
+      "Ollama es un programa gratuito que ejecuta modelos en tu propio ordenador. Lo que les escribes se queda aquí.",
+    ollamaConnect: "Buscar mis modelos",
+    ollamaWhere:
+      "¿Aún no tienes Ollama? Abre esta página en tu navegador, instálalo y descarga un modelo que sepa usar herramientas:",
+    ollamaSlow: "Estos modelos son más débiles que los grandes, y una tarea puede tardar minutos.",
+    ollamaState: "En uso",
+    ollamaDisconnectConfirm: "¿Dejar de usar Ollama aquí? Sus modelos se quedan en tu ordenador.",
+    ollamaDisconnected: "Ollama está desconectado.",
+    signIn: "Iniciar sesión con OpenRouter",
+    signInNote: "Se abrirá el navegador. Permite el acceso allí y la clave se guardará sola.",
+    signInWaiting: "Termina de iniciar sesión en el navegador…",
+    orPasteKey: "O pega una clave:",
+    service: "Servicio",
+    ownAddress: "Tu propia dirección",
     enterKey: "Pega una clave primero.",
     enterAddress: "Introduce la direcci\u00F3n del servidor primero.",
     keyRemoved:
       "La clave guardada se elimin\u00F3 porque pertenec\u00EDa al servidor anterior. Introduce una clave para este si lo necesita.",
     connected: (count: number) => `Conectado. ${enCount(count, "modelo", "modelos")} disponible.`,
+    freeModels: "Gratis",
+    otherModels: "Otros",
     pickModel: "Modelo",
     pickModelNone: "Elige un modelo",
     pickModelNote: "Puedes cambiarlo en cualquier momento.",
@@ -786,6 +907,106 @@ export const es: Messages = {
       "Command verification recorded": "Resultado registrado por ti",
     } as Record<string, string>,
   },
+  extensions: {
+    mcpTitle: "Servidores MCP",
+    mcpDetail:
+      "Los servidores MCP dan al modelo más herramientas: un navegador, una base de datos, GitHub y otras.",
+    mcpWhere:
+      "Las herramientas se ofrecen en Editar y Agente. Cada llamada espera tu aprobación, salvo con el piloto automático.",
+    addServer: "Añadir servidor",
+    importServers: "Pegar configuración",
+    noServers: "Aún no hay servidores. Añade uno o pega la configuración de sus instrucciones.",
+    name: "Nombre",
+    kind: "Dónde funciona el servidor",
+    program: "En este equipo",
+    address: "En internet",
+    programField: "Programa",
+    argumentsField: "Argumentos",
+    argumentsHint: "Uno por línea, sin comillas.",
+    addressField: "Dirección",
+    variables: "Variables",
+    headers: "Cabeceras",
+    variablesHint: "Para claves, como GITHUB_TOKEN.",
+    headersHint: "Para claves, como Authorization.",
+    valueName: "Nombre",
+    value: "Valor",
+    keepValue: "Guardado. Déjalo vacío para conservarlo.",
+    addValue: "Añadir un valor",
+    removeValue: "Quitar este valor",
+    programNote:
+      "El programa se ejecuta con todos tus derechos de usuario. El sistema pregunta antes de guardarlo. Los valores quedan en el almacén de contraseñas del equipo y no se vuelven a mostrar.",
+    addressNote:
+      "Lo que el modelo envíe a este servidor sale de tu equipo. Los valores quedan en el almacén de contraseñas del equipo y no se vuelven a mostrar.",
+    saveServer: "Guardar y conectar",
+    connecting: "Conectando…",
+    check: "Conectar",
+    notChecked: "Aún sin conectar",
+    edit: "Editar",
+    remove: "Quitar",
+    removeServer: "¿Quitar este servidor y sus valores guardados?",
+    removeSkill: "¿Quitar esta habilidad? Su carpeta en el equipo se conserva.",
+    hideTools: "Ocultar herramientas",
+    showTools: "Mostrar herramientas",
+    checkFailed: "No se pudo conectar.",
+    importTitle: "Configuración",
+    importHint:
+      'El JSON con "mcpServers" que usan otras aplicaciones. Sus valores van al almacén de contraseñas.',
+    importAction: "Añadir servidores",
+    importInvalid: "Esto no es una configuración con servidores MCP.",
+    skillsTitle: "Habilidades",
+    skillsDetail:
+      "Una habilidad (skill) es una instrucción para un tipo de trabajo, como revisar código o redactar notas de versión.",
+    skillsWhere:
+      "En Editar y Agente el modelo ve los nombres y las descripciones, y lee una habilidad cuando encaja con la tarea. Añade solo las que sean de confianza.",
+    addFolder: "Añadir desde carpeta",
+    newSkill: "Nueva habilidad",
+    noSkills:
+      "Aún no hay habilidades. Elige una carpeta con un SKILL.md o una que contenga varias.",
+    skillName: "Nombre",
+    skillDescription: "Cuándo usarla",
+    skillDescriptionHint: "Con este texto el modelo decide si necesita la habilidad.",
+    instructions: "Instrucciones",
+    saveSkill: "Guardar habilidad",
+    skillsUnchanged: "No se añadió nada.",
+    callReview: "Exactamente lo que se enviará",
+    callReach:
+      "El servidor lo hace con el acceso que le diste. Kloster no puede limitarlo ni deshacerlo.",
+    callAsks: "Después de aprobar, el sistema pregunta una vez más.",
+    callApprove: "Aprobar acción",
+    callApproved: "Aprobado. Aún no se ha enviado nada.",
+    callSend: "Enviar",
+    callData: "Datos",
+    action: "Acción",
+    skillsRead: "Leyó la habilidad",
+    toolsRead: "Consultó una herramienta",
+    connected: (count: number) => enCount(count, "herramienta"),
+    imported: (count: number) => `Añadido: ${enCount(count, "servidor", "servidores")}.`,
+    files: (count: number) => enCount(count, "archivo"),
+    added: (names: string) => `Añadido: ${names}.`,
+    replaced: (names: string) => `Actualizado: ${names}.`,
+    refused: (names: string) =>
+      `No añadido, porque el SKILL.md no está completo o repite un nombre: ${names}.`,
+    skipped: (count: number) =>
+      `Omitido: ${enCount(count, "archivo")}. Las imágenes y los archivos con claves no sirven.`,
+    turnOn: (name: string) => `Usar ${name}`,
+    editName: (name: string) => `Editar ${name}`,
+    checkName: (name: string) => `Conectar ${name}`,
+    removeName: (name: string) => `Quitar ${name}`,
+    readSkill: (name: string) => `Leyó la habilidad ${name}`,
+    callStop: "Dejar de esperar",
+    callStopNote: "El servidor aún puede terminar la acción. Compruébalo allí después.",
+    callNotSent: "No se enviará nada.",
+    callStarted: "Enviado. El servidor aún no ha respondido.",
+    callDone: "El servidor respondió.",
+    callFailed: "El servidor informó de un error.",
+    callCancelled:
+      "Kloster ya no espera. El servidor puede haber realizado la acción de todos modos. Compruébalo allí.",
+    callUnknown:
+      "El servidor puede haber realizado la acción, pero no llegó ninguna respuesta. Compruébalo allí. Kloster no la vuelve a enviar por sí solo.",
+    enterAgain: "Introdúcelo de nuevo",
+    callStep: (name: string) => `Acción ${name}`,
+    readTool: (name: string) => `Consultó la herramienta ${name}`,
+  },
   settings: {
     title: "Configuraci\u00F3n",
     language: "Idioma",
@@ -805,6 +1026,11 @@ export const es: Messages = {
           "Ves primero el comando completo y tu sistema lo pregunta de nuevo. Un comando no est\u00E1 limitado al proyecto.",
       },
       {
+        title: "Acciones de servidores MCP",
+        detail:
+          "Primero ves el servidor, la acción y todos los datos, y el sistema pregunta una vez más.",
+      },
+      {
         title: "Tareas largas",
         detail:
           "Una tarea se detiene despu\u00E9s de un n\u00FAmero determinado de pasos y te pregunta si continuar.",
@@ -813,6 +1039,8 @@ export const es: Messages = {
     viewTitle: "Ver",
     reduceMotion: "Reducir movimiento",
     reduceMotionDetail: "Apaga la mayor\u00EDa de las animaciones.",
+    newYearLook: "Aspecto de Año Nuevo",
+    newYearLookDetail: "Luces, gorros y un poco de nieve hasta el 14 de enero.",
     reset: "Reiniciar vista",
     resetDetail:
       "Restablece el men\u00FA, el panel lateral, el modo de tareas nuevas, reducir movimiento y el piloto autom\u00E1tico. El idioma, el modelo y las tareas no cambian.",
@@ -843,9 +1071,9 @@ export const es: Messages = {
     currentModel: "Modelo actual",
     currentModelDetail: "Se usa para las tareas nuevas. Puedes cambiarlo en cualquier tarea.",
     safetyAutopilotNote:
-      "El piloto autom\u00E1tico est\u00E1 desactivado por defecto. Act\u00EDvalo solo en la barra de una tarea, donde debes aceptar el riesgo. Se apaga al cerrar la aplicaci\u00F3n y se detiene ante errores o resultados desconocidos.",
+      "El piloto autom\u00E1tico est\u00E1 desactivado por defecto. Act\u00EDvalo solo en la barra de una tarea, donde debes aceptar el riesgo. Solo funciona en esa tarea, espera en los l\u00EDmites y se desactiva ante un error, un resultado desconocido o al cerrar la aplicaci\u00F3n.",
     safetyAutopilotOn:
-      "El piloto autom\u00E1tico est\u00E1 activo en esta sesi\u00F3n. Desact\u00EDvalo en la barra de la tarea.",
+      "El piloto autom\u00E1tico est\u00E1 activo en una tarea. Desact\u00EDvalo en la barra de esa tarea.",
     limitsTitle: "L\u00EDmites de las tareas",
     limitsEdit: "Editar: 10 pasos y 40 acciones de herramientas.",
     limitsAgent:
@@ -858,7 +1086,7 @@ export const es: Messages = {
     privacyNoTracking:
       "Sin cuenta, anal\u00EDtica ni telemetr\u00EDa. El informe de problema solo sale cuando t\u00FA lo copias o lo env\u00EDas por correo.",
     privacyNetwork:
-      "Solo el proveedor de modelo conectado y GitHub para comprobar actualizaciones reciben peticiones de red. No se env\u00EDa nada a Kloster.",
+      "Solo reciben peticiones de red tu proveedor de modelos, los servidores MCP que añadas y GitHub al buscar actualizaciones. No se envía nada a Kloster.",
   },
   shell: {
     skipToContent: "Saltar al contenido",

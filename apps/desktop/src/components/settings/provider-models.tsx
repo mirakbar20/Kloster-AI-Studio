@@ -2,6 +2,7 @@ import type { ProviderInfo } from "@kloster/ai-protocol";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { ModelOptions } from "@/components/models/model-options";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { aiKeys, useProviderModels } from "@/hooks/use-ai";
@@ -129,11 +130,7 @@ export function ProviderModels({ provider }: { provider: ProviderInfo }) {
               onChange={(event) => setPicked(event.target.value)}
               className="min-w-0 flex-1 basis-60"
             >
-              {models.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {model.displayName}
-                </option>
-              ))}
+              <ModelOptions models={models} />
             </Select>
             {testing ? (
               <Button

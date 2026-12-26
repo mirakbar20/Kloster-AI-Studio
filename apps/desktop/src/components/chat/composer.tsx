@@ -1,8 +1,9 @@
-import { FileText, Loader2, X } from "lucide-react";
+import { ArrowUp, FileText, Loader2, Plus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ModeCards, ModeTabs } from "@/components/chat/mode-choice";
+import { ModeMenu } from "@/components/chat/mode-choice";
 import { ModelSelector } from "@/components/chat/model-selector";
 import { AutoPilotControl } from "@/components/chat/auto-pilot-control";
+import { KlosterCost } from "@/components/models/kloster-balance";
 import { Button } from "@/components/ui/button";
 import { FilePath } from "@/components/ui/file-path";
 import { useAutoResizeTextarea } from "@/hooks/use-auto-resize-textarea";
@@ -20,6 +21,8 @@ const EMPTY: ComposerSubmission = { content: "", attachments: [] };
 interface ComposerProps {
   /** Unsent text is kept under this name while the person looks at something else. */
   place: string;
+  /** The open task. Missing for a task that is not started yet. */
+  chatId?: string | null;
   variant?: "hero" | "thread";
   autoFocus?: boolean;
   className?: string;
@@ -38,6 +41,7 @@ interface ComposerProps {
 
 export function Composer({
   place,
+  chatId = null,
   variant = "thread",
   autoFocus = false,
   className,
@@ -68,6 +72,7 @@ export function Composer({
   const setMode = useUIStore((state) => state.setComposerMode);
   const openSettings = useUIStore((state) => state.openSettings);
   const selectedModel = useUIStore((state) => state.selectedModel);
+  const autoPilot = useUIStore((state) => state.autoPilot?.chatId === chatId);
 
   const canAttach = Boolean(projectId && onSubmit) && !isGenerating && !disabled;
   const canSend =
@@ -191,6 +196,7 @@ export function Composer({
       : selectedModel === null
         ? t.composer.needsModel
         : null;
+  const note = hint ?? blocker;
 
   return (
     <div className={cn("mx-auto w-full max-w-3xl", className)}>
@@ -258,33 +264,46 @@ export function Composer({
           )}
         />
 
-        <div className="space-y-3 px-3 pb-3">
-          {variant === "hero" ? <ModeCards value={mode} onChange={setMode} /> : null}
-          <div className="flex flex-wrap items-center gap-2">
-            {variant === "thread" ? <ModeTabs value={mode} onChange={setMode} /> : null}
+        <div className="flex items-end gap-2 px-2 pb-2 [container-type:inline-size]">
+          <div className={cn("flex min-w-0 flex-1 items-center gap-1", autoPilot && "flex-wrap")}>
             <Button
-              variant={variant === "hero" ? "secondary" : "ghost"}
+              variant="ghost"
               disabled={!canAttach || attaching}
-              title={canAttach ? undefined : t.composer.addFileUnavailable}
+              aria-label={t.composer.addFile}
+              title={canAttach ? t.composer.addFile : t.composer.addFileUnavailable}
               onClick={() => void handleAttach()}
-              className="px-3"
+              className="w-9 shrink-0 px-0"
             >
-              {attaching ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-              {t.composer.addFile}
+              {attaching ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Plus aria-hidden="true" />
+              )}
             </Button>
-            <ModelSelector variant={variant === "hero" ? "secondary" : "ghost"} />
-            <AutoPilotControl />
-            {isGenerating ? (
-              <Button type="button" className="ml-auto" onClick={onStop}>
-                {stopLabel ?? t.composer.stopAnswer}
-              </Button>
-            ) : (
-              <Button type="submit" variant="primary" className="ml-auto" disabled={!canSend}>
-                {submitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-                {t.composer.send}
-              </Button>
-            )}
+            <ModeMenu value={mode} onChange={setMode} />
+            <ModelSelector short className="px-2.5" />
+            <AutoPilotControl chatId={chatId} className="shrink-0 px-2.5" />
           </div>
+          {isGenerating ? (
+            <Button type="button" className="shrink-0" onClick={onStop}>
+              {stopLabel ?? t.composer.stopAnswer}
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              variant="primary"
+              className="w-9 shrink-0 px-0"
+              aria-label={t.composer.send}
+              title={t.composer.enterHint}
+              disabled={!canSend}
+            >
+              {submitting ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <ArrowUp aria-hidden="true" />
+              )}
+            </Button>
+          )}
         </div>
       </form>
 
@@ -294,21 +313,24 @@ export function Composer({
         </p>
       ) : null}
 
-      <p className="mt-2 px-1 text-xs leading-5 text-ink-subtle">
-        {hint ?? blocker ?? t.composer.enterHint}
-        {onSubmit && projectId && selectedModel === null ? (
-          <>
-            {" "}
-            <button
-              type="button"
-              onClick={() => openSettings("models")}
-              className="rounded-sm text-foreground underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-foreground"
-            >
-              {t.composer.openSettings}
-            </button>
-          </>
-        ) : null}
-      </p>
+      {note ? (
+        <p className="mt-2 px-1 text-xs leading-5 text-ink-subtle">
+          {note}
+          {onSubmit && projectId && selectedModel === null ? (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={() => openSettings("models")}
+                className="rounded-sm text-foreground underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-foreground"
+              >
+                {t.composer.openSettings}
+              </button>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+      <KlosterCost busy={isGenerating} />
     </div>
   );
 }

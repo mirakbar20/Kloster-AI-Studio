@@ -365,9 +365,13 @@ export function makeReceipt(
   const cancelled = overrides.cancelled ?? executionState === "cancelled";
   const terminationConfirmed =
     overrides.terminationConfirmed ??
-    (executionState === "succeeded" || executionState === "failed" || executionState === "timed_out");
+    (executionState === "succeeded" ||
+      executionState === "failed" ||
+      executionState === "timed_out");
   const finishedAt =
-    overrides.finishedAt !== undefined ? overrides.finishedAt : (command.finishedAt ?? command.updatedAt);
+    overrides.finishedAt !== undefined
+      ? overrides.finishedAt
+      : (command.finishedAt ?? command.updatedAt);
   const startedAt =
     overrides.startedAt !== undefined
       ? overrides.startedAt
@@ -377,7 +381,8 @@ export function makeReceipt(
   const stdoutTruncated = overrides.stdoutTruncated ?? command.outputTruncated;
   const stderrTruncated = overrides.stderrTruncated ?? command.outputTruncated;
   const omittedOutput =
-    overrides.omittedOutput ?? Boolean(stdoutTruncated || stderrTruncated || command.outputTruncated);
+    overrides.omittedOutput ??
+    Boolean(stdoutTruncated || stderrTruncated || command.outputTruncated);
   const parser =
     overrides.parser !== undefined
       ? overrides.parser
@@ -407,11 +412,7 @@ export function makeReceipt(
     ];
   } else if (!isQualifyingKind(kind, kindConfidence)) {
     computedStaleReasons = ["non_verification_command"];
-  } else if (
-    executionState !== "succeeded" ||
-    exitCode !== 0 ||
-    !terminationConfirmed
-  ) {
+  } else if (executionState !== "succeeded" || exitCode !== 0 || !terminationConfirmed) {
     computedStaleReasons = ["execution_not_successful"];
   } else if (!fingerprintAfter) {
     computedStaleReasons = ["fingerprint_unavailable"];
@@ -446,7 +447,8 @@ export function makeReceipt(
     toolCallId: command.toolCallId,
     originKind: command.originKind,
     executionAttemptId: command.executionAttemptId,
-    commandDisplay: command.displayCommand || formatCommandDisplay(command.program, command.arguments),
+    commandDisplay:
+      command.displayCommand || formatCommandDisplay(command.program, command.arguments),
     cwdRelative: command.cwdRelative,
     riskLevel: command.riskLevel,
     timeoutSeconds: command.timeoutSeconds,
@@ -525,8 +527,7 @@ export function makeVerification(
   overrides: Partial<VerificationSummary> = {},
 ): VerificationSummary {
   const receipts =
-    overrides.receipts ??
-    (overrides.currentReceipt ? [overrides.currentReceipt] : []);
+    overrides.receipts ?? (overrides.currentReceipt ? [overrides.currentReceipt] : []);
   const sorted = [...receipts].sort((left, right) => {
     const timeDelta = (left.finishedAt ?? 0) - (right.finishedAt ?? 0);
     return timeDelta !== 0 ? timeDelta : left.commandId.localeCompare(right.commandId);
@@ -747,8 +748,8 @@ function assessRunCompletion(
       latestFreshSuccessFinished !== null &&
       receipt.finishedAt !== null &&
       receipt.finishedAt > latestFreshSuccessFinished &&
-      (isVerificationKind(receipt.kind) &&
-        (receipt.executionState === "failed" || receipt.freshness === "stale")),
+      isVerificationKind(receipt.kind) &&
+      (receipt.executionState === "failed" || receipt.freshness === "stale"),
   );
   const observedEvidence =
     summary.succeededOperations > 0 ||
@@ -916,6 +917,11 @@ interface MockErrorPayload {
   message: string;
 }
 
+const MOCK_MCP_TOOLS = [
+  { name: "search_issues", description: "Finds issues by their text.", inputSchema: {} },
+  { name: "create_issue", description: "Creates an issue.", inputSchema: {} },
+];
+
 class MockNativeError extends Error {
   readonly code: string;
 
@@ -965,6 +971,8 @@ export class DurableMockBackend {
   /** An answer waits for this promise, so that a test can do something in the meantime. */
   beforeAnswer: Promise<void> | null = null;
   problems: MockProblem[] = [];
+  mcpServers: Record<string, unknown>[] = [];
+  skills: Record<string, unknown>[] = [];
   availableUpdate: { version: string; notes: string | null } | null = null;
   commandExecuteOutcome: "succeeded" | "timed_out";
   resumeSummary: string;
@@ -986,7 +994,8 @@ export class DurableMockBackend {
     this.commands = options.commands ?? [];
     this.messages = options.messages ?? [];
     this.commandExecuteOutcome = options.commandExecuteOutcome ?? "succeeded";
-    this.resumeSummary = options.resumeSummary ?? "Applied the approved changes and verified the project.";
+    this.resumeSummary =
+      options.resumeSummary ?? "Applied the approved changes and verified the project.";
     this.verificationFingerprint = options.verificationFingerprint ?? "fingerprint-fresh-2";
 
     if ("completion" in options) {
@@ -1078,9 +1087,7 @@ export class DurableMockBackend {
   }
 
   async invoke(cmd: string, rawArgs: unknown): Promise<unknown> {
-    const args = (
-      rawArgs && typeof rawArgs === "object" ? rawArgs : {}
-    ) as Record<string, unknown>;
+    const args = (rawArgs && typeof rawArgs === "object" ? rawArgs : {}) as Record<string, unknown>;
     this.calls.push({ cmd, args: clone(args) });
 
     const failure = this.failures.get(cmd);
@@ -1130,6 +1137,43 @@ export class DurableMockBackend {
       case "set_interface_language":
         this.dialogLanguage = args.language as string;
         return null;
+      case "list_mcp_servers":
+        return clone(this.mcpServers);
+      case "save_mcp_server": {
+        const input = args.input as Record<string, unknown> & { secrets: { name: string }[] };
+        const { secrets, ...rest } = input;
+        const server = {
+          ...rest,
+          id: input.id ?? `server-${this.mcpServers.length + 1}`,
+          secretNames: secrets.map((secret) => secret.name),
+          enabled: true,
+          tools: [],
+          checkedAt: null,
+        };
+        this.mcpServers = [...this.mcpServers.filter((item) => item.id !== server.id), server];
+        return clone(server);
+      }
+      case "check_mcp_server": {
+        const server = this.mcpServers.find((item) => item.id === args.id);
+        Object.assign(server ?? {}, { tools: clone(MOCK_MCP_TOOLS), checkedAt: BASE_TIME });
+        return clone(server);
+      }
+      case "list_skills":
+        return clone(this.skills);
+      case "import_skills":
+        this.skills = [
+          {
+            id: "skill-1",
+            name: "code-review",
+            description: "Use it when the user asks to review a change before a commit.",
+            enabled: true,
+            files: ["reference.md"],
+            updatedAt: BASE_TIME,
+          },
+        ];
+        return { added: ["code-review"], replaced: [], refused: [], skippedFiles: 1 };
+      case "get_skill_instructions":
+        return "Read the change twice.";
       case "list_projects":
         return [clone(this.project)];
       case "list_chats":
@@ -1814,8 +1858,7 @@ export class DurableMockBackend {
       operations.filter((operation) => operation.executionState === "unknown").length +
       commands.filter(
         (command) =>
-          command.executionState === "unknown" &&
-          command.verificationState !== "verified",
+          command.executionState === "unknown" && command.verificationState !== "verified",
       ).length;
     const activity: DurableRunTimeline["activity"] = [];
     if (run.planRecorded || (plan && plan.length > 0)) {
@@ -1848,10 +1891,7 @@ export class DurableMockBackend {
         id: `command:${command.id}`,
         kind: "command",
         title: `Run ${command.program} ${command.arguments.join(" ")}`.trim(),
-        detail:
-          command.exitCode === null
-            ? "Outcome unknown"
-            : `Exit code ${command.exitCode}`,
+        detail: command.exitCode === null ? "Outcome unknown" : `Exit code ${command.exitCode}`,
         status:
           command.executionState === "unknown" || command.errorCode
             ? "error"
@@ -2061,8 +2101,7 @@ export class DurableMockBackend {
   private commitModelResponse(args: Record<string, unknown>) {
     const input = (args.input ?? {}) as Record<string, unknown>;
     const token = (input.token ?? {}) as { runId?: unknown };
-    const run =
-      typeof token.runId === "string" ? this.requireRun(token.runId) : this.runs[0];
+    const run = typeof token.runId === "string" ? this.requireRun(token.runId) : this.runs[0];
 
     if (!run) {
       throw new MockNativeError("durable_run_not_found", "The durable agent run no longer exists.");
@@ -2191,11 +2230,7 @@ export function installDurableMockInitScript(): void {
       throw new Error("E2E native mock bridge is unavailable.");
     }
     const response = await bridge(cmd, args);
-    if (
-      response &&
-      typeof response === "object" &&
-      "__klosterMockError" in response
-    ) {
+    if (response && typeof response === "object" && "__klosterMockError" in response) {
       throw (response as { __klosterMockError: unknown }).__klosterMockError;
     }
     return response;

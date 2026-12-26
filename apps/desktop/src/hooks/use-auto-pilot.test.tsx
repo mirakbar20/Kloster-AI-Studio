@@ -89,7 +89,7 @@ describe("useAutoPilot", () => {
           commands: [],
           loading: false,
           workError: null,
-          continuing: false,
+          waiting: false,
         }),
       { wrapper },
     );
@@ -98,7 +98,7 @@ describe("useAutoPilot", () => {
   });
 
   it("approves and executes a pending file change, then invalidates", async () => {
-    useUIStore.getState().enableAutoPilot();
+    useUIStore.getState().enableAutoPilot("chat-1");
     renderHook(
       () =>
         useAutoPilot({
@@ -107,7 +107,7 @@ describe("useAutoPilot", () => {
           commands: [],
           loading: false,
           workError: null,
-          continuing: false,
+          waiting: false,
         }),
       { wrapper },
     );
@@ -121,7 +121,7 @@ describe("useAutoPilot", () => {
   });
 
   it("approves a command without the system dialog, then runs it", async () => {
-    useUIStore.getState().enableAutoPilot();
+    useUIStore.getState().enableAutoPilot("chat-1");
     renderHook(
       () =>
         useAutoPilot({
@@ -130,7 +130,7 @@ describe("useAutoPilot", () => {
           commands: [command("pending", "not_started")],
           loading: false,
           workError: null,
-          continuing: false,
+          waiting: false,
         }),
       { wrapper },
     );
@@ -139,8 +139,8 @@ describe("useAutoPilot", () => {
     expect(mocks.approveDurableCommand).toHaveBeenCalledWith("cmd-1", 3, true);
   });
 
-  it("resumes a settled run once and never touches unknown outcomes", async () => {
-    useUIStore.getState().enableAutoPilot();
+  it("resumes a settled run once", async () => {
+    useUIStore.getState().enableAutoPilot("chat-1");
     const onContinue = vi.fn();
     const settled = run("awaiting_operation_results");
 
@@ -152,13 +152,13 @@ describe("useAutoPilot", () => {
           commands,
           loading: false,
           workError: null,
-          continuing: false,
+          waiting: false,
           onContinue,
         }),
       {
         wrapper,
         initialProps: {
-          operations: [operation("approved", "unknown")],
+          operations: [operation("approved", "running")],
           commands: [],
         },
       },
@@ -168,13 +168,13 @@ describe("useAutoPilot", () => {
     expect(onContinue).not.toHaveBeenCalled();
     expect(mocks.approveDurableOperation).not.toHaveBeenCalled();
 
-    rerender({ operations: [operation("approved", "applied")], commands: [] });
+    rerender({ operations: [operation("approved", "succeeded")], commands: [] });
     await waitFor(() => expect(onContinue).toHaveBeenCalledWith(settled));
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
   it("stops Autopilot and reports an error when an automatic action fails", async () => {
-    useUIStore.getState().enableAutoPilot();
+    useUIStore.getState().enableAutoPilot("chat-1");
     mocks.approveDurableOperation.mockRejectedValue(new Error("stale"));
 
     const { result } = renderHook(
@@ -185,12 +185,137 @@ describe("useAutoPilot", () => {
           commands: [],
           loading: false,
           workError: null,
-          continuing: false,
+          waiting: false,
         }),
       { wrapper },
     );
 
     await waitFor(() => expect(result.current.error).toBeTruthy());
-    expect(useUIStore.getState().autoPilot).toBe(false);
+    expect(useUIStore.getState().autoPilot).toBeNull();
+  });
+
+  function watch(initial: Partial<Parameters<typeof useAutoPilot>[0]>) {
+    const props = {
+      run: run("awaiting_approval"),
+      operations: [] as DurableOperationSummary[],
+      commands: [] as DurableCommandSummary[],
+      loading: false,
+      workError: null,
+      waiting: false,
+      onContinue: vi.fn(),
+      ...initial,
+    };
+    // The same objects on every render, as the query cache gives them.
+    const view = renderHook((current: typeof props) => useAutoPilot(current), {
+      wrapper,
+      initialProps: props,
+    });
+    return { ...view, props };
+  }
+
+  const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 0))));
+
+  it.each([
+    ["failed", "failed"],
+    ["timed out", "timed_out"],
+    ["was stopped by the person", "cancelled"],
+    ["has an unknown outcome", "unknown"],
+  ])("runs nothing more and turns off after a command that %s", async (_, state) => {
+    useUIStore.getState().enableAutoPilot("chat-1");
+    const finished = { ...command("approved", state), id: "cmd-0", finishedAt: Date.now() + 1 };
+    const { result, props } = watch({ commands: [finished, command("pending", "not_started")] });
+    await settle();
+
+    expect(mocks.approveDurableCommand).not.toHaveBeenCalled();
+    expect(props.onContinue).not.toHaveBeenCalled();
+    expect(useUIStore.getState().autoPilot).toBeNull();
+    expect(result.current.error).toBeTruthy();
+  });
+
+  it("goes on after a failure that the person already knew when they turned it on", async () => {
+    const failed = { ...command("approved", "failed"), id: "cmd-0", finishedAt: Date.now() - 1000 };
+    useUIStore.getState().enableAutoPilot("chat-1");
+    watch({ commands: [failed, command("pending", "not_started")] });
+
+    await waitFor(() => expect(mocks.executeDurableCommand).toHaveBeenCalledWith("cmd-1", 4));
+  });
+
+  it("turns off when a file could not be written, although the host answers without an error", async () => {
+    mocks.executeDurableOperation.mockResolvedValue({
+      outcome: "failed",
+      errorCode: "file_conflict",
+      error: "changed",
+    });
+    useUIStore.getState().enableAutoPilot("chat-1");
+    const { result } = watch({ operations: [operation("pending", "not_started")] });
+
+    await waitFor(() => expect(result.current.error).toMatch(/changed in the meantime/));
+    expect(useUIStore.getState().autoPilot).toBeNull();
+  });
+
+  it.each([
+    ["steps", { stepsUsed: 25, toolCallsUsed: 3 }],
+    ["tool calls", { stepsUsed: 3, toolCallsUsed: 100 }],
+  ])("leaves the decision to go past the limit of %s to the person", async (_, used) => {
+    useUIStore.getState().enableAutoPilot("chat-1");
+    const { props } = watch({
+      run: {
+        ...run("awaiting_operation_results"),
+        ...used,
+        loopLimits: { maxSteps: 25, maxToolCalls: 100 },
+      } as DurableAgentRun,
+      operations: [operation("approved", "succeeded")],
+    });
+    await settle();
+
+    expect(props.onContinue).not.toHaveBeenCalled();
+    expect(useUIStore.getState().autoPilot).not.toBeNull();
+  });
+
+  it("does nothing in a task that it was not turned on for", async () => {
+    useUIStore.getState().enableAutoPilot("chat-2");
+    const { result } = watch({ commands: [command("pending", "not_started")] });
+    await settle();
+
+    expect(result.current.active).toBe(false);
+    expect(mocks.approveDurableCommand).not.toHaveBeenCalled();
+  });
+
+  it("waits while another task is at work and goes on afterwards", async () => {
+    useUIStore.getState().enableAutoPilot("chat-1");
+    const { props, rerender } = watch({
+      run: run("awaiting_operation_results"),
+      operations: [operation("approved", "succeeded")],
+      waiting: true,
+    });
+    await settle();
+    expect(props.onContinue).not.toHaveBeenCalled();
+
+    rerender({ ...props, waiting: false });
+    expect(props.onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes the next change that arrived while the first one was still being refreshed", async () => {
+    let refreshed: () => void = () => undefined;
+    mocks.invalidateDurableWorkflow.mockReturnValue(
+      new Promise<void>((done) => {
+        refreshed = done;
+      }),
+    );
+    useUIStore.getState().enableAutoPilot("chat-1");
+    const { props, rerender } = watch({ operations: [operation("pending", "not_started")] });
+    await waitFor(() => expect(mocks.invalidateDurableWorkflow).toHaveBeenCalled());
+
+    rerender({
+      ...props,
+      operations: [
+        operation("approved", "succeeded"),
+        { ...operation("pending", "not_started"), id: "op-2" },
+      ],
+    });
+    expect(mocks.approveDurableOperation).toHaveBeenCalledTimes(1);
+
+    refreshed();
+    await waitFor(() => expect(mocks.approveDurableOperation).toHaveBeenCalledWith("op-2", 3));
   });
 });

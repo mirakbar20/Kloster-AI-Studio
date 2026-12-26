@@ -2,15 +2,17 @@ use super::config::models_cache_key;
 use super::errors::{http_error, network_error};
 use super::transport::{read_error_text, read_limited_text};
 use super::types::{ModelInfo, ProviderId};
+use super::{kloster, ollama};
 use crate::db::{Database, get_setting, now_millis, set_setting};
 use crate::error::{CommandError, CommandResult};
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
+use std::time::Duration;
 use url::Url;
 
-const MAX_MODELS: usize = 500;
+const MAX_MODELS: usize = 1_000;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,8 +34,22 @@ pub async fn fetch_models(
         ));
     }
 
+    if provider == ProviderId::Openrouter {
+        check_openrouter_key(http, base_url, key).await?;
+    }
+
+    // The list of Kloster is open to everyone too.
+    if provider == ProviderId::Kloster
+        && let Some(key) = key
+    {
+        kloster::account(http, base_url, key).await?;
+    }
+
     let request = match provider {
-        ProviderId::Openai | ProviderId::OpenaiCompatible => {
+        ProviderId::Openai
+        | ProviderId::Openrouter
+        | ProviderId::Kloster
+        | ProviderId::OpenaiCompatible => {
             let mut request = http.get(format!("{base_url}/models"));
 
             if let Some(key) = key {
@@ -64,9 +80,21 @@ pub async fn fetch_models(
 
             http.get(url).header("x-goog-api-key", key.expose_secret())
         }
+        ProviderId::Ollama => http
+            .get(format!("{base_url}/api/tags"))
+            .timeout(Duration::from_secs(10)),
     };
 
-    let response = request.send().await.map_err(|_| network_error(provider))?;
+    let response = request.send().await.map_err(|_| {
+        if provider == ProviderId::Ollama {
+            CommandError::new(
+                "ollama_not_running",
+                "Ollama is not running on this computer.",
+            )
+        } else {
+            network_error(provider)
+        }
+    })?;
     let status = response.status();
 
     if !status.is_success() {
@@ -89,7 +117,80 @@ pub async fn fetch_models(
         ProviderId::Openai | ProviderId::OpenaiCompatible => parse_openai_models(&value),
         ProviderId::Anthropic => parse_anthropic_models(&value),
         ProviderId::Google => parse_google_models(&value),
+        ProviderId::Openrouter | ProviderId::Kloster => parse_openrouter_models(&value),
+        ProviderId::Ollama => ollama::parse_models(&value),
     }
+}
+
+/// OpenRouter shows its list of models to everyone, so the list alone does not prove the key.
+async fn check_openrouter_key(
+    http: &reqwest::Client,
+    base_url: &str,
+    key: Option<&SecretString>,
+) -> CommandResult<()> {
+    let provider = ProviderId::Openrouter;
+    let mut request = http.get(format!("{base_url}/key"));
+
+    if let Some(key) = key {
+        request = request.bearer_auth(key.expose_secret());
+    }
+
+    let response = request.send().await.map_err(|_| network_error(provider))?;
+    let status = response.status();
+
+    if status.is_success() {
+        return Ok(());
+    }
+
+    let body = read_error_text(response).await;
+    Err(http_error(provider, status, &body, key))
+}
+
+fn parse_openrouter_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
+    let data = value.get("data").and_then(Value::as_array).ok_or_else(|| {
+        CommandError::new(
+            "provider_error",
+            "The provider returned an unexpected model list.",
+        )
+    })?;
+
+    let models = data
+        .iter()
+        .filter_map(|model| {
+            let id = model.get("id").and_then(Value::as_str)?.trim();
+            let writes_text = model
+                .pointer("/architecture/output_modalities")
+                .and_then(Value::as_array)
+                .is_none_or(|kinds| kinds.iter().any(|kind| kind.as_str() == Some("text")));
+
+            // The batch variants answer within a day, not in a conversation.
+            if id.is_empty() || !writes_text || id.ends_with(":batch") {
+                return None;
+            }
+
+            let display_name = model
+                .get("name")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .unwrap_or(id);
+
+            Some(ModelInfo {
+                id: id.to_string(),
+                display_name: display_name.to_string(),
+                context_window: model.get("context_length").and_then(Value::as_u64),
+                max_output_tokens: model
+                    .pointer("/top_provider/max_completion_tokens")
+                    .and_then(Value::as_u64),
+                supports_streaming: Some(true),
+                chat_capable: Some(true),
+                task_cost: model.pointer("/kloster/task_cost").and_then(Value::as_u64),
+                free_credits: model.pointer("/kloster/free").and_then(Value::as_bool),
+            })
+        })
+        .collect();
+
+    Ok(finalize(models))
 }
 
 fn parse_openai_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
@@ -116,6 +217,8 @@ fn parse_openai_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 max_output_tokens: None,
                 supports_streaming: None,
                 chat_capable: None,
+                task_cost: None,
+                free_credits: None,
             })
         })
         .collect();
@@ -154,6 +257,8 @@ fn parse_anthropic_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 max_output_tokens: model.get("max_tokens").and_then(Value::as_u64),
                 supports_streaming: None,
                 chat_capable: None,
+                task_cost: None,
+                free_credits: None,
             })
         })
         .collect();
@@ -209,6 +314,8 @@ fn parse_google_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                     .as_ref()
                     .map(|methods| methods.contains(&"streamGenerateContent")),
                 chat_capable: methods.as_ref().map(|_| true),
+                task_cost: None,
+                free_credits: None,
             })
         })
         .collect();
@@ -216,7 +323,7 @@ fn parse_google_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
     Ok(finalize(models))
 }
 
-fn finalize(models: Vec<ModelInfo>) -> Vec<ModelInfo> {
+pub(super) fn finalize(models: Vec<ModelInfo>) -> Vec<ModelInfo> {
     let mut unique: BTreeMap<String, ModelInfo> = BTreeMap::new();
 
     for model in models {
@@ -286,6 +393,27 @@ mod tests {
     }
 
     #[test]
+    fn parses_openrouter_models_that_write_text() {
+        let value: Value = serde_json::from_str(
+            r#"{"data":[
+                {"id":"maker/writer:free","name":"Maker: Writer (free)","context_length":1000,"architecture":{"output_modalities":["text"]},"top_provider":{"max_completion_tokens":100}},
+                {"id":"maker/unlimited","top_provider":{"max_completion_tokens":null}},
+                {"id":"maker/writer:batch","name":"Maker: Writer (batch)"},
+                {"id":"maker/painter","name":"Maker: Painter","architecture":{"output_modalities":["image"]}}
+            ]}"#,
+        )
+        .expect("fixture");
+        let models = parse_openrouter_models(&value).expect("parse");
+        assert_eq!(models.len(), 2);
+        assert_eq!(models[1].id, "maker/writer:free");
+        assert_eq!(models[1].display_name, "Maker: Writer (free)");
+        assert_eq!(models[1].context_window, Some(1000));
+        assert_eq!(models[1].max_output_tokens, Some(100));
+        assert_eq!(models[0].display_name, "maker/unlimited");
+        assert_eq!(models[0].max_output_tokens, None);
+    }
+
+    #[test]
     fn parses_anthropic_models() {
         let value: Value = serde_json::from_str(
             r#"{"data":[{"id":"claude-sonnet","display_name":"Claude Sonnet","max_input_tokens":1000000,"max_tokens":128000}]}"#,
@@ -326,6 +454,8 @@ mod tests {
             max_output_tokens: Some(10),
             supports_streaming: Some(true),
             chat_capable: Some(true),
+            task_cost: None,
+            free_credits: None,
         }];
 
         let fetched_at =

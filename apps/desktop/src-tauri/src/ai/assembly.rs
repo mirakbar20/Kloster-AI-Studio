@@ -30,7 +30,10 @@ impl TurnAssembler {
             ProviderId::Openai => Some(Self::OpenAi(BTreeMap::new())),
             ProviderId::Anthropic => Some(Self::Anthropic(BTreeMap::new())),
             ProviderId::Google => Some(Self::Gemini(Vec::new())),
-            ProviderId::OpenaiCompatible => None,
+            ProviderId::Openrouter
+            | ProviderId::Kloster
+            | ProviderId::Ollama
+            | ProviderId::OpenaiCompatible => None,
         }
     }
 

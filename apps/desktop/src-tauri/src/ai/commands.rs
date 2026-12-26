@@ -1,21 +1,22 @@
 use super::answer_limit::answer_limit;
 use super::catalog::{fetch_models, load_cached_models, store_cached_models};
 use super::config::{
-    SavedBaseUrl, change_base_url, clear_provider_cache, ensure_key_transport, resolve_base_url,
-    save_base_url, stored_base_url,
+    SavedBaseUrl, change_base_url, clear_provider_cache, ensure_key_transport, ollama_connected,
+    resolve_base_url, save_base_url, set_ollama_connected, stored_base_url,
 };
+use super::openrouter_sign_in::{SIGN_IN_TIME, open_in_browser, sign_in};
 use super::turn_store::{TurnRecord, load_turns};
 use super::types::{
     AiEvent, GenerationSettings, ModelCatalog, ProviderId, ProviderInfo, ProviderTestResult,
     StreamRequest,
 };
-use super::{Cancellation, transport, vault};
+use super::{Cancellation, kloster, transport, vault};
 use crate::AppState;
 use crate::db::Database;
 use crate::durable_agent::LeaseToken;
 use crate::error::{CommandError, CommandResult};
 use rusqlite::OptionalExtension;
-use secrecy::SecretString;
+use secrecy::{ExposeSecret, SecretString};
 use std::sync::Arc;
 use tauri::ipc::Channel;
 
@@ -59,12 +60,17 @@ pub fn list_ai_providers(state: tauri::State<'_, AppState>) -> CommandResult<Vec
     let mut providers = Vec::new();
 
     for provider in ProviderId::ALL {
+        if provider == ProviderId::Kloster && kloster::base_url().is_none() {
+            continue;
+        }
+
         let key = vault::get_provider_key(provider)?;
         let base_url = stored_base_url(&state.db, provider)?;
         let configured = match provider {
             ProviderId::OpenaiCompatible => base_url
                 .as_deref()
                 .is_some_and(|value| !value.trim().is_empty()),
+            ProviderId::Ollama => ollama_connected(&state.db)?,
             _ => key.is_some(),
         };
 
@@ -96,6 +102,91 @@ pub fn save_provider_key(
     clear_provider_cache(&state.db, provider)
 }
 
+/// Gets a key by signing in in the browser and saves it. `cancel_stream` with the same id ends it.
+#[tauri::command]
+pub async fn sign_in_to_openrouter(
+    state: tauri::State<'_, AppState>,
+    request_id: String,
+) -> CommandResult<()> {
+    validate_request_id(&request_id)?;
+    let provider = ProviderId::Openrouter;
+    let base_url = resolve_base_url(&state.db, provider)?;
+    let cancellation = state.ai.begin_stream(&request_id)?;
+    let result = sign_in(
+        &state.ai.http,
+        &base_url,
+        &cancellation,
+        SIGN_IN_TIME,
+        open_in_browser,
+    )
+    .await;
+    state.ai.finish_stream(&request_id);
+
+    vault::set_provider_key(provider, result?.expose_secret())?;
+    clear_provider_cache(&state.db, provider)
+}
+
+#[tauri::command]
+pub async fn send_kloster_code(
+    state: tauri::State<'_, AppState>,
+    email: String,
+    language: String,
+) -> CommandResult<()> {
+    let base_url = kloster::required_base_url()?;
+    kloster::send_code(&state.ai.http, base_url, &email, &language).await
+}
+
+/// Changes the code from the email into a token and saves the token.
+#[tauri::command]
+pub async fn sign_in_to_kloster(
+    state: tauri::State<'_, AppState>,
+    email: String,
+    code: String,
+) -> CommandResult<()> {
+    let provider = ProviderId::Kloster;
+    let base_url = kloster::required_base_url()?;
+    let token = kloster::sign_in(&state.ai.http, base_url, &email, &code).await?;
+
+    vault::set_provider_key(provider, token.expose_secret())?;
+    clear_provider_cache(&state.db, provider)
+}
+
+#[tauri::command]
+pub async fn get_kloster_account(
+    state: tauri::State<'_, AppState>,
+) -> CommandResult<kloster::Account> {
+    let (base_url, key) = prepare_provider(state.inner(), ProviderId::Kloster)?;
+    let key = key.expect("Kloster requires a key");
+    kloster::account(&state.ai.http, &base_url, &key).await
+}
+
+#[tauri::command]
+pub async fn get_kloster_offers(
+    state: tauri::State<'_, AppState>,
+) -> CommandResult<kloster::Offers> {
+    kloster::offers(&state.ai.http, kloster::required_base_url()?).await
+}
+
+/// Opens the page to pay on in the browser of the person. The app never sees a card.
+#[tauri::command]
+pub async fn buy_from_kloster(
+    state: tauri::State<'_, AppState>,
+    item: String,
+) -> CommandResult<()> {
+    let (base_url, key) = prepare_provider(state.inner(), ProviderId::Kloster)?;
+    let key = key.expect("Kloster requires a key");
+    let page = kloster::checkout(&state.ai.http, &base_url, &key, &item).await?;
+    kloster::open_payment_page(&page)
+}
+
+#[tauri::command]
+pub async fn open_kloster_portal(state: tauri::State<'_, AppState>) -> CommandResult<()> {
+    let (base_url, key) = prepare_provider(state.inner(), ProviderId::Kloster)?;
+    let key = key.expect("Kloster requires a key");
+    let page = kloster::portal(&state.ai.http, &base_url, &key).await?;
+    kloster::open_payment_page(&page)
+}
+
 #[tauri::command]
 pub fn save_provider_base_url(
     state: tauri::State<'_, AppState>,
@@ -119,10 +210,26 @@ pub fn remove_provider_credentials(
     state: tauri::State<'_, AppState>,
     provider: ProviderId,
 ) -> CommandResult<()> {
+    let token = match provider {
+        ProviderId::Kloster => vault::get_provider_key(provider)?,
+        _ => None,
+    };
     vault::delete_provider_key(provider)?;
+
+    // Ends the session there too. Without a connection it ends by itself later.
+    if let (Some(token), Some(base_url)) = (token, kloster::base_url()) {
+        let http = state.ai.http.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = kloster::sign_out(&http, base_url, &token).await;
+        });
+    }
 
     if provider == ProviderId::OpenaiCompatible {
         save_base_url(&state.db, provider, None)?;
+    }
+
+    if provider == ProviderId::Ollama {
+        set_ollama_connected(&state.db, false)?;
     }
 
     clear_provider_cache(&state.db, provider)
@@ -138,6 +245,10 @@ pub async fn test_provider(
     let models = fetch_models(&http, provider, &base_url, key.as_ref()).await?;
     store_cached_models(&state.db, provider, &models)?;
 
+    if provider == ProviderId::Ollama {
+        set_ollama_connected(&state.db, true)?;
+    }
+
     Ok(ProviderTestResult {
         provider,
         ok: true,
@@ -150,14 +261,22 @@ pub async fn test_provider(
     })
 }
 
+/// The list of Kloster also holds prices, which are shown before a task, so it is not kept for long.
+fn is_recent(fetched_at: i64) -> bool {
+    (0..60 * 60 * 1_000).contains(&(crate::db::now_millis() - fetched_at))
+}
+
 #[tauri::command]
 pub async fn list_provider_models(
     state: tauri::State<'_, AppState>,
     provider: ProviderId,
     refresh: Option<bool>,
 ) -> CommandResult<ModelCatalog> {
-    if !refresh.unwrap_or(false) {
-        if let Some((fetched_at, models)) = load_cached_models(&state.db, provider)? {
+    // Ollama is asked every time: it answers at once, and people add models there at any moment.
+    if provider != ProviderId::Ollama && !refresh.unwrap_or(false) {
+        if let Some((fetched_at, models)) = load_cached_models(&state.db, provider)?
+            .filter(|(fetched_at, _)| provider != ProviderId::Kloster || is_recent(*fetched_at))
+        {
             return Ok(ModelCatalog {
                 provider,
                 models,
@@ -506,6 +625,8 @@ mod tests {
                 max_output_tokens: Some(8_000),
                 supports_streaming: None,
                 chat_capable: None,
+                task_cost: None,
+                free_credits: None,
             }],
         )
         .expect("cache");

@@ -1,9 +1,6 @@
 import { serializeProjectContextSnapshot } from "@kloster/agent-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  buildDurableContextSnapshot,
-  buildProjectContext,
-} from "@/services/agent-context";
+import { buildDurableContextSnapshot, buildProjectContext } from "@/services/agent-context";
 import type { Project } from "@/types/project";
 
 const mocks = vi.hoisted(() => ({

@@ -1,7 +1,8 @@
 use crate::db::{Database, now_millis};
 use crate::durable_commands::{
-    PreparedCommandOperation, insert_command_operation, precompute_command_fingerprint,
-    prepare_command_operation, recover_commands_for_run,
+    MCP_TOOL_NAME, PreparedCommandOperation, insert_command_operation, mcp_call_summary,
+    precompute_command_fingerprint, prepare_command_operation, prepare_mcp_operation,
+    recover_commands_for_run,
 };
 use crate::durable_operations::{
     PreparedFileOperation, insert_operation, prepare_file_operation, recover_operations_for_run,
@@ -32,11 +33,11 @@ pub const DURABLE_MUTATION_ERROR_MESSAGE: &str =
 pub const DURABLE_NATIVE_TOOL_ERROR_CODE: &str = "durable_native_tool_processing_not_implemented";
 pub const DURABLE_NATIVE_TOOL_ERROR_MESSAGE: &str =
     "Native tool processing is not implemented in Phase 0.2.2.1.";
-pub const DURABLE_NATIVE_FINISH_ERROR_MESSAGE: &str =
-    "Native finish processing is not implemented in Phase 0.2.2.1.";
+pub const FINISH_NOT_ALONE_ERROR_CODE: &str = "finish_not_alone";
+pub const FINISH_NOT_ALONE_ERROR_MESSAGE: &str =
+    "The run was not finished. Read the results of the other calls first, then call finish alone.";
 pub const BUDGET_DISPOSITION_CONSUMED: &str = "consumed";
 pub const BUDGET_DISPOSITION_BUDGET_EXHAUSTED: &str = "budget_exhausted";
-pub const BUDGET_DISPOSITION_NOT_ELIGIBLE: &str = "not_eligible";
 pub const TOOL_CALL_OVERFLOW_ERROR_CODE: &str = "tool_call_overflow";
 const MAX_SUPPORTED_NATIVE_TOOL_CALLS_PER_RESPONSE: usize = 8;
 const MAX_ADMITTED_NATIVE_TOOL_CALLS_PER_RESPONSE: usize = 32;
@@ -62,6 +63,9 @@ struct AgentManifest {
     mutating_tool_names: Vec<String>,
     tools: Vec<AgentManifestTool>,
     control_tools: Vec<AgentManifestTool>,
+    /// Offered only while MCP servers or skills are turned on, so they are not part of the hash:
+    /// adding a server must not make a paused task incompatible.
+    extension_tools: Vec<AgentManifestTool>,
     prompt: Value,
 }
 
@@ -148,7 +152,52 @@ pub fn is_mutating_tool(name: &str) -> bool {
 }
 
 fn is_json_fallback_tool(name: &str) -> bool {
-    agent_manifest().tools.iter().any(|tool| tool.name == name)
+    let manifest = agent_manifest();
+    manifest
+        .tools
+        .iter()
+        .chain(&manifest.extension_tools)
+        .any(|tool| tool.name == name)
+}
+
+/// Extension tools that only read what the person installed. They start and send nothing.
+fn is_extension_read_tool(name: &str) -> bool {
+    matches!(name, "read_skill" | "describe_mcp_tool")
+}
+
+fn is_read_only_tool(name: &str) -> bool {
+    crate::durable_read_tools::is_durable_read_only_tool(name) || is_extension_read_tool(name)
+}
+
+fn is_command_tool(name: &str) -> bool {
+    name == "propose_command" || name == MCP_TOOL_NAME
+}
+
+fn read_extension(
+    connection: &Connection,
+    tool_name: &str,
+    arguments: &Value,
+) -> CommandResult<String> {
+    let text = |key: &str| arguments.get(key).and_then(Value::as_str);
+    let required = |key: &str| {
+        text(key).ok_or_else(|| {
+            CommandError::new(
+                "invalid_arguments",
+                format!("{tool_name} requires the string '{key}'."),
+            )
+        })
+    };
+    if tool_name == "read_skill" {
+        let start = arguments.get("start").and_then(Value::as_u64).unwrap_or(0);
+        crate::skills::read_for_model(
+            connection,
+            required("skill")?,
+            text("file"),
+            usize::try_from(start).unwrap_or(usize::MAX),
+        )
+    } else {
+        crate::mcp_servers::describe_for_model(connection, required("server")?, required("tool")?)
+    }
 }
 
 fn plan_tool_name() -> &'static str {
@@ -595,7 +644,13 @@ fn validate_provider(provider: &str) -> CommandResult<String> {
     let trimmed = provider.trim();
     if !matches!(
         trimmed,
-        "openai" | "anthropic" | "google" | "openai-compatible"
+        "openai"
+            | "anthropic"
+            | "google"
+            | "openrouter"
+            | "ollama"
+            | "kloster"
+            | "openai-compatible"
     ) {
         return Err(CommandError::new(
             "invalid_provider",
@@ -2491,11 +2546,18 @@ fn read_tool_project_context(
 }
 
 fn execute_read_only_tool_in_commit(
+    connection: &Connection,
     context: &ReadToolProjectContext,
     tool_name: &str,
     arguments: &Value,
     budget_disposition: &str,
 ) -> Value {
+    if is_extension_read_tool(tool_name) {
+        return match read_extension(connection, tool_name, arguments) {
+            Ok(content) => tool_result_success_value(&content),
+            Err(error) => tool_result_value(&error.code, &error.message, budget_disposition),
+        };
+    }
     let outcome = crate::durable_read_tools::execute_durable_read_only_tool(
         tool_name,
         arguments,
@@ -2557,7 +2619,6 @@ enum PendingOperationInsert {
 struct NativeBatchPlan {
     calls: Vec<NativeCallPlan>,
     consumed: i64,
-    terminal_error: Option<(String, String)>,
 }
 
 fn plan_native_batch(
@@ -2567,22 +2628,9 @@ fn plan_native_batch(
 ) -> NativeBatchPlan {
     let mut used = record.run.tool_calls_used;
     let mut consumed = 0i64;
-    let mut terminal_error: Option<(String, String)> = None;
     let mut plans = Vec::with_capacity(calls.len());
 
     for (index, call) in calls.iter().enumerate() {
-        if let Some((code, _)) = terminal_error.as_ref() {
-            plans.push(NativeCallPlan {
-                budget_disposition: BUDGET_DISPOSITION_NOT_ELIGIBLE,
-                error_code: code.clone(),
-                error_message: "Tool call was not processed because an earlier call ended the run."
-                    .to_string(),
-                file_operation: false,
-                read_only_tool: false,
-            });
-            continue;
-        }
-
         if used >= limits.max_tool_calls {
             plans.push(NativeCallPlan {
                 budget_disposition: BUDGET_DISPOSITION_BUDGET_EXHAUSTED,
@@ -2608,10 +2656,7 @@ fn plan_native_batch(
                 file_operation: false,
                 read_only_tool: false,
             });
-        } else if matches!(
-            call.name.as_str(),
-            "create_file" | "edit_file" | "apply_patch" | "delete_file" | "propose_command"
-        ) {
+        } else if is_duplicate_tracked_mutation_tool(&call.name) {
             plans.push(NativeCallPlan {
                 budget_disposition: BUDGET_DISPOSITION_CONSUMED,
                 error_code: String::new(),
@@ -2619,7 +2664,7 @@ fn plan_native_batch(
                 file_operation: true,
                 read_only_tool: false,
             });
-        } else if crate::durable_read_tools::is_durable_read_only_tool(&call.name) {
+        } else if is_read_only_tool(&call.name) {
             plans.push(NativeCallPlan {
                 budget_disposition: BUDGET_DISPOSITION_CONSUMED,
                 error_code: String::new(),
@@ -2653,12 +2698,10 @@ fn plan_native_batch(
                     read_only_tool: false,
                 });
             } else {
-                let error = DURABLE_NATIVE_FINISH_ERROR_MESSAGE.to_string();
-                terminal_error = Some((DURABLE_NATIVE_TOOL_ERROR_CODE.to_string(), error.clone()));
                 plans.push(NativeCallPlan {
                     budget_disposition: BUDGET_DISPOSITION_CONSUMED,
-                    error_code: DURABLE_NATIVE_TOOL_ERROR_CODE.to_string(),
-                    error_message: error,
+                    error_code: FINISH_NOT_ALONE_ERROR_CODE.to_string(),
+                    error_message: FINISH_NOT_ALONE_ERROR_MESSAGE.to_string(),
                     file_operation: false,
                     read_only_tool: false,
                 });
@@ -2677,7 +2720,6 @@ fn plan_native_batch(
     NativeBatchPlan {
         calls: plans,
         consumed,
-        terminal_error,
     }
 }
 
@@ -2986,10 +3028,11 @@ fn validate_commit_input(
 }
 
 fn is_duplicate_tracked_mutation_tool(tool_name: &str) -> bool {
-    matches!(
-        tool_name,
-        "create_file" | "edit_file" | "apply_patch" | "delete_file" | "propose_command"
-    )
+    is_command_tool(tool_name)
+        || matches!(
+            tool_name,
+            "create_file" | "edit_file" | "apply_patch" | "delete_file"
+        )
 }
 
 fn normalized_mutation_arguments(tool_name: &str, arguments: &Value) -> Option<Value> {
@@ -3055,6 +3098,14 @@ fn normalized_mutation_arguments(tool_name: &str, arguments: &Value) -> Option<V
                 "arguments": arguments,
                 "cwd": cwd,
                 "reason": reason
+            }))
+        }
+        MCP_TOOL_NAME => {
+            let arguments = crate::mcp_servers::call_arguments(object.get("arguments")).ok()?;
+            Some(json!({
+                "server": object.get("server")?.as_str()?.trim().to_lowercase(),
+                "tool": object.get("tool")?.as_str()?,
+                "arguments": arguments,
             }))
         }
         _ => None,
@@ -3131,6 +3182,14 @@ fn prior_json_command_operation_fingerprint(
     let Ok(arguments) = serde_json::from_str::<Vec<String>>(&arguments_json) else {
         return Ok(None);
     };
+    if let Some(call) = mcp_call_summary(&program, &arguments) {
+        let arguments = json!({
+            "server": call.server,
+            "tool": call.tool,
+            "arguments": call.arguments,
+        });
+        return Ok(mutation_call_fingerprint(MCP_TOOL_NAME, &arguments));
+    }
     let arguments = json!({
         "program": program,
         "arguments": arguments,
@@ -3138,6 +3197,14 @@ fn prior_json_command_operation_fingerprint(
         "reason": reason
     });
     Ok(mutation_call_fingerprint("propose_command", &arguments))
+}
+
+/// The state behind an MCP server changes, so looking again after another action is not a repetition.
+/// Only the same call several times in a row counts.
+fn count_mutation_call(counts: &mut std::collections::HashMap<String, i64>, key: String) {
+    let mcp = format!("{MCP_TOOL_NAME}:");
+    counts.retain(|other, _| *other == key || !other.starts_with(&mcp));
+    *counts.entry(key).or_insert(0) += 1;
 }
 
 // Native assistant tool_calls_json and persisted JSON fallback checkpoints/operation rows
@@ -3152,7 +3219,8 @@ fn prior_mutation_call_counts(
         let mut statement = connection.prepare(
             "SELECT tool_calls_json FROM agent_messages
              WHERE run_id = ?1 AND role = 'assistant'
-               AND tool_calls_json IS NOT NULL",
+               AND tool_calls_json IS NOT NULL
+             ORDER BY sequence",
         )?;
         let rows = statement.query_map(params![run_id], |row| row.get::<_, String>(0))?;
         for raw in rows {
@@ -3168,7 +3236,7 @@ fn prior_mutation_call_counts(
                     continue;
                 };
                 if let Some(key) = mutation_call_fingerprint(name, arguments) {
-                    *counts.entry(key).or_insert(0) += 1;
+                    count_mutation_call(&mut counts, key);
                 }
             }
         }
@@ -3194,7 +3262,7 @@ fn prior_mutation_call_counts(
             let tool_input = json_result.and_then(|value| value.get("toolInput"));
             if let (Some(tool_name), Some(tool_input)) = (tool_name, tool_input) {
                 if let Some(key) = mutation_call_fingerprint(tool_name, tool_input) {
-                    *counts.entry(key).or_insert(0) += 1;
+                    count_mutation_call(&mut counts, key);
                 }
             }
             continue;
@@ -3202,13 +3270,13 @@ fn prior_mutation_call_counts(
         if let Some(key) =
             prior_json_file_operation_fingerprint(connection, run_id, &model_request_id)?
         {
-            *counts.entry(key).or_insert(0) += 1;
+            count_mutation_call(&mut counts, key);
             continue;
         }
         if let Some(key) =
             prior_json_command_operation_fingerprint(connection, run_id, &model_request_id)?
         {
-            *counts.entry(key).or_insert(0) += 1;
+            count_mutation_call(&mut counts, key);
         }
     }
     Ok(counts)
@@ -3238,14 +3306,12 @@ pub fn commit_model_response_in_db(
     let command_response_candidate = match input.response_outcome {
         DurableResponseOutcome::NativeToolCalls => normalized_native_calls(&input)
             .iter()
-            .any(|call| call.name == "propose_command"),
-        DurableResponseOutcome::JsonToolAction => {
-            input
-                .json_action
-                .as_ref()
-                .and_then(|action| action.tool_name.as_deref())
-                == Some("propose_command")
-        }
+            .any(|call| is_command_tool(&call.name)),
+        DurableResponseOutcome::JsonToolAction => input
+            .json_action
+            .as_ref()
+            .and_then(|action| action.tool_name.as_deref())
+            .is_some_and(is_command_tool),
         _ => false,
     };
     let precomputed_command_fingerprint = if command_response_candidate {
@@ -3325,12 +3391,6 @@ pub fn commit_model_response_in_db(
             None
         };
         let mut state_after = outcome.state_after();
-        if native_plan
-            .as_ref()
-            .is_some_and(|plan| plan.terminal_error.is_some())
-        {
-            state_after = "failed";
-        }
         ensure_transition(&record.run.status, state_after)?;
 
         let excerpt_for_messages = truncate_chars(&input.response_excerpt, MAX_ASSISTANT_HISTORY_CHARS);
@@ -3388,7 +3448,6 @@ pub fn commit_model_response_in_db(
                 assistant_message_id = Some(assistant_id);
 
                 let mut precommitted_native = Map::new();
-                let open_operations_allowed = plan.terminal_error.is_none();
                 let read_tool_context = if plan.calls.iter().any(|call| call.read_only_tool) {
                     Some(read_tool_project_context(transaction, &record)?)
                 } else {
@@ -3516,6 +3575,7 @@ pub fn commit_model_response_in_db(
                     }
                     if call_plan.read_only_tool && call_plan.error_code.is_empty() {
                         let result = execute_read_only_tool_in_commit(
+                            transaction,
                             read_tool_context
                                 .as_ref()
                                 .expect("read-only tool context was prepared"),
@@ -3624,9 +3684,13 @@ pub fn commit_model_response_in_db(
                             continue;
                         }
                         prior_call_counts.insert(duplicate_key, prior_count + 1);
-                        if open_operations_allowed {
-                            let prepared_result = if call.name == "propose_command" {
-                                prepare_command_operation(
+                            let prepared_result = if is_command_tool(&call.name) {
+                                let prepare = if call.name == MCP_TOOL_NAME {
+                                    prepare_mcp_operation
+                                } else {
+                                    prepare_command_operation
+                                };
+                                prepare(
                                     transaction,
                                     &record,
                                     &call.arguments,
@@ -3742,37 +3806,6 @@ pub fn commit_model_response_in_db(
                                     continue;
                                 }
                             }
-                        } else {
-                            let message =
-                                "The file operation was not created because the run terminated.";
-                            let result = tool_result_value(
-                                DURABLE_NATIVE_TOOL_ERROR_CODE,
-                                message,
-                                call_plan.budget_disposition,
-                            );
-                            let result_json = serde_json::to_string(&result)?;
-                            let content = tool_result_error_content(
-                                DURABLE_NATIVE_TOOL_ERROR_CODE,
-                                message,
-                            );
-                            insert_agent_message(
-                                transaction,
-                                &record.run.id,
-                                attempt.model_turn_index,
-                                "tool",
-                                &content,
-                                false,
-                                None,
-                                Some(&call.id),
-                                Some(&call.name),
-                                Some("final"),
-                                Some(&result_json),
-                                Some(request_id),
-                                now,
-                            )?;
-                            precommitted_native.insert(call.id.clone(), result);
-                            continue;
-                        }
                     }
 
                     let result = tool_result_value(
@@ -3804,10 +3837,6 @@ pub fn commit_model_response_in_db(
                 if !precommitted_native.is_empty() {
                     precommitted = Some(json!({ "native": Value::Object(precommitted_native) }));
                 }
-                if let Some((code, message)) = &plan.terminal_error {
-                    error = Some(message.clone());
-                    error_code = Some(code.clone());
-                }
             }
             DurableResponseOutcome::JsonToolAction => {
                 let action = input.json_action.as_ref().ok_or_else(|| {
@@ -3838,7 +3867,7 @@ pub fn commit_model_response_in_db(
                     "create_file" | "edit_file" | "apply_patch" | "delete_file"
                 );
 
-                let is_mutation_tool = supported_file_tool || tool_name == "propose_command";
+                let is_mutation_tool = supported_file_tool || is_command_tool(tool_name);
                 let prior_call_counts =
                     prior_mutation_call_counts(transaction, &record.run.id)?;
                 let duplicate_result = if is_mutation_tool {
@@ -3928,7 +3957,7 @@ pub fn commit_model_response_in_db(
                             "result": result,
                         }
                     }));
-                } else if crate::durable_read_tools::is_durable_read_only_tool(tool_name) {
+                } else if is_read_only_tool(tool_name) {
                     let tool_input = action.tool_input.as_ref().ok_or_else(|| {
                         CommandError::new(
                             "invalid_model_response",
@@ -3937,6 +3966,7 @@ pub fn commit_model_response_in_db(
                     })?;
                     let read_context = read_tool_project_context(transaction, &record)?;
                     let result = execute_read_only_tool_in_commit(
+                        transaction,
                         &read_context,
                         tool_name,
                         tool_input,
@@ -3975,14 +4005,19 @@ pub fn commit_model_response_in_db(
                             "result": result,
                         }
                     }));
-                } else if tool_name == "propose_command" {
+                } else if is_command_tool(tool_name) {
                     let tool_input = action.tool_input.as_ref().ok_or_else(|| {
                         CommandError::new(
                             "invalid_model_response",
                             "The JSON tool action input must be an object.",
                         )
                     })?;
-                    match prepare_command_operation(
+                    let prepare = if tool_name == MCP_TOOL_NAME {
+                        prepare_mcp_operation
+                    } else {
+                        prepare_command_operation
+                    };
+                    match prepare(
                         transaction,
                         &record,
                         tool_input,
@@ -5348,7 +5383,18 @@ pub fn recover_agent_run(
     recover_durable_run_in_db(&state.db, &run_id, token)
 }
 
+/// For the start of the app. The caller holds the lock for a single running app, so the owner of any
+/// lease is gone, even when the app closed less than a minute ago.
+pub fn recover_durable_runs_at_start(database: &Database) -> CommandResult<usize> {
+    recover_runs(database, false)
+}
+
+#[cfg(test)]
 pub fn recover_durable_runs(database: &Database) -> CommandResult<usize> {
+    recover_runs(database, true)
+}
+
+fn recover_runs(database: &Database, keep_live_leases: bool) -> CommandResult<usize> {
     database.with_immediate_transaction(|transaction| {
         let now = now_millis();
         let run_ids: Vec<String> = {
@@ -5382,7 +5428,8 @@ pub fn recover_durable_runs(database: &Database) -> CommandResult<usize> {
 
         for run_id in run_ids {
             let record = require_run_record(transaction, &run_id)?;
-            if record.run.lease_owner.is_some()
+            if keep_live_leases
+                && record.run.lease_owner.is_some()
                 && record
                     .run
                     .lease_expires_at
@@ -8331,7 +8378,7 @@ mod tests {
     }
 
     #[test]
-    fn native_finish_fails_closed_and_skips_later_calls_without_budget() {
+    fn finish_beside_other_calls_keeps_the_run_and_its_changes() {
         let database = Database::open_in_memory().expect("database");
         let fixture = make_fixture(&database);
         fs::write(Path::new(&fixture.root).join("a.txt"), "alpha").expect("a.txt");
@@ -8362,49 +8409,20 @@ mod tests {
             },
         ];
         let committed = commit_model_response_in_db(&database, input).expect("finish commit");
-        assert_eq!(committed.run.status, "failed");
+        assert_eq!(committed.run.status, "awaiting_approval");
+        assert!(committed.run.error_code.is_none());
+        assert_eq!(committed.run.tool_calls_used, 3);
+        let results = committed.precommitted_results.expect("results");
+        assert_eq!(results["native"]["read-before"]["ok"], true);
         assert_eq!(
-            committed.run.error_code.as_deref(),
-            Some(DURABLE_NATIVE_TOOL_ERROR_CODE)
+            results["native"]["finish-1"]["errorCode"],
+            FINISH_NOT_ALONE_ERROR_CODE
         );
-        assert_eq!(committed.run.tool_calls_used, 2);
-        assert!(committed.lease_token.is_none());
-        assert_eq!(committed.checkpoint.state_after, "failed");
-        assert!(committed.precommitted_results.is_some_and(|value| {
-            value["native"]["read-before"]["ok"] == true
-                && value["native"]["read-before"]["budgetDisposition"]
-                    == BUDGET_DISPOSITION_CONSUMED
-                && value["native"]["finish-1"]["errorCode"] == DURABLE_NATIVE_TOOL_ERROR_CODE
-                && value["native"]["finish-1"]["budgetDisposition"] == BUDGET_DISPOSITION_CONSUMED
-                && value["native"]["mut-after"]["budgetDisposition"]
-                    == BUDGET_DISPOSITION_NOT_ELIGIBLE
-        }));
-
-        database
-            .with_connection(|connection| {
-                let rows: Vec<(String, String, String)> = connection
-                    .prepare(
-                        "SELECT tool_call_id, result_state, result_json FROM agent_messages
-                         WHERE run_id = ?1 AND role = 'tool' ORDER BY sequence",
-                    )?
-                    .query_map(params![run.id], |row| {
-                        Ok((row.get(0)?, row.get(1)?, row.get(2)?))
-                    })?
-                    .collect::<Result<Vec<_>, _>>()?;
-                assert_eq!(rows.len(), 3);
-                assert!(rows.iter().all(|(_, state, _)| state == "final"));
-                let after: Value = serde_json::from_str(&rows[2].2).expect("after result json");
-                assert_eq!(after["budgetDisposition"], BUDGET_DISPOSITION_NOT_ELIGIBLE);
-                assert_eq!(after["errorCode"], DURABLE_NATIVE_TOOL_ERROR_CODE);
-                let attempts: i64 = connection.query_row(
-                    "SELECT COUNT(*) FROM agent_model_requests WHERE run_id = ?1",
-                    params![run.id],
-                    |row| row.get(0),
-                )?;
-                assert_eq!(attempts, 1);
-                Ok(())
-            })
-            .expect("finish batch results");
+        let operations =
+            crate::durable_operations::list_operations(&database, &run.id).expect("operations");
+        assert_eq!(operations.len(), 1);
+        assert_eq!(operations[0].relative_path, "after.txt");
+        assert_eq!(operations[0].decision_state, "pending");
     }
 
     #[test]
@@ -8668,6 +8686,202 @@ mod tests {
         let next = allocate_model_request_in_db(&database, &next_token, None)
             .expect("finalized JSON action can continue");
         assert_eq!(next.attempt.model_turn_index, 2);
+    }
+
+    #[test]
+    fn only_the_same_mcp_call_in_a_row_is_a_repetition() {
+        let call = |tool: &str| {
+            mutation_call_fingerprint(
+                MCP_TOOL_NAME,
+                &json!({"server": "Browser", "tool": tool, "arguments": {}}),
+            )
+            .expect("fingerprint")
+        };
+        assert_ne!(call("getItem"), call("getitem"));
+        let mut counts = std::collections::HashMap::new();
+        for tool in ["look", "look", "click", "look"] {
+            count_mutation_call(&mut counts, call(tool));
+        }
+        assert_eq!(counts.get(&call("look")), Some(&1));
+        count_mutation_call(&mut counts, call("look"));
+        assert_eq!(counts.get(&call("look")), Some(&2));
+    }
+
+    #[test]
+    fn mcp_calls_wait_for_approval_and_bring_back_what_the_server_said() {
+        use crate::durable_commands::{
+            DurableCommandDetail, DurableCommandRuntime, approve_operation as approve_call,
+            cancel_operation as cancel_call, execute_operation as execute_call,
+            get_operation as get_call, list_operations as list_calls,
+        };
+        use crate::mcp_servers::tests::add_for_test;
+
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_fixture(&database);
+        let runtime = std::sync::Arc::new(DurableCommandRuntime::new());
+        let folder = tempfile::tempdir().expect("folder");
+        let server = add_for_test(
+            &database,
+            &runtime.mcp,
+            "vitest",
+            crate::mcp_client::tests::fake_program(folder.path(), &[]),
+        );
+        let run = create_durable(&database, &fixture.chat_id);
+        let (mut token, mut attempt) = start_attempt(&database, &run.id);
+
+        let propose = |token: &LeaseToken, attempt: &str, input: Value| {
+            commit_model_response_in_db(
+                &database,
+                json_action_input(token, attempt, "call_mcp_tool", input),
+            )
+            .expect("proposal");
+            let calls = list_calls(&database, &run.id).expect("calls");
+            calls.last().expect("call").clone()
+        };
+        let finish = |id: &str| -> DurableCommandDetail {
+            for _ in 0..800 {
+                let call = get_call(&database, id).expect("call");
+                if call.summary.finished_at.is_some() {
+                    return call;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            panic!("the call did not end");
+        };
+        let start = |id: &str, version: i64| {
+            let approved = approve_call(&database, id, version).expect("approve");
+            execute_call(&database, runtime.clone(), id, approved.summary.run_version)
+                .expect("execute")
+        };
+        let go_on = |version: i64| {
+            let next = resume_durable_run(&database, &run.id, version, None).expect("resume");
+            (next.lease_token, next.attempt)
+        };
+
+        let call = propose(
+            &token,
+            &attempt.id,
+            json!({"server": "vitest", "tool": "echo", "arguments": "{\"text\":\"3 passed\"}"}),
+        );
+        assert_eq!(call.decision_state, "pending");
+        assert_eq!(call.risk_level, "medium");
+        let mcp = call.mcp.as_ref().expect("mcp call");
+        assert_eq!((mcp.server.as_str(), mcp.tool.as_str()), ("vitest", "echo"));
+        start(&call.id, call.run_version);
+        let done = finish(&call.id);
+        assert_eq!(done.summary.execution_state, "succeeded");
+        assert_eq!(done.summary.exit_code, None);
+        let result = done.result.expect("result");
+        assert!(
+            result["content"]
+                .as_str()
+                .expect("text")
+                .contains(":3 passed:")
+        );
+        // A server called like a test runner is still no proof that tests passed.
+        assert_eq!(result["verificationReceipt"]["kind"], "unknown");
+        assert!(result["verificationReceipt"]["parser"].is_null());
+
+        (token, attempt) = go_on(done.summary.run_version);
+        let call = propose(
+            &token,
+            &attempt.id,
+            json!({"server": "vitest", "tool": "wait", "arguments": {}}),
+        );
+        start(&call.id, call.run_version);
+        let running = (0..800)
+            .find_map(|_| {
+                let call = get_call(&database, &call.id).expect("call");
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                (call.summary.execution_state == "running").then_some(call)
+            })
+            .expect("running");
+        assert!(runtime.is_running());
+        cancel_call(
+            &database,
+            runtime.clone(),
+            &call.id,
+            running.summary.run_version,
+        )
+        .expect("cancel");
+        let stopped = finish(&call.id);
+        assert_eq!(stopped.summary.execution_state, "cancelled");
+
+        (token, attempt) = go_on(stopped.summary.run_version);
+        database
+            .with_connection(|connection| {
+                connection.execute(
+                    "UPDATE mcp_servers SET tools_json = replace(tools_json, 'wait', 'stop')",
+                    [],
+                )?;
+                Ok(())
+            })
+            .expect("rename");
+        let call = propose(
+            &token,
+            &attempt.id,
+            json!({"server": "vitest", "tool": "stop"}),
+        );
+        start(&call.id, call.run_version);
+        let lost = finish(&call.id);
+        assert_eq!(lost.summary.execution_state, "unknown");
+        assert_eq!(lost.summary.verification_state, "required");
+
+        database
+            .with_connection(|connection| {
+                connection.execute("UPDATE mcp_servers SET enabled = 0", [])?;
+                Ok(())
+            })
+            .expect("turn off");
+        assert!(crate::mcp_servers::load_config(&database, &runtime.mcp, &server.id).is_err());
+    }
+
+    #[test]
+    fn a_model_reads_only_skills_that_are_installed_and_cannot_call_unknown_servers() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_fixture(&database);
+        database
+            .with_connection(|connection| {
+                connection.execute(
+                    "INSERT INTO skills (id, name, description, instructions, created_at, updated_at)
+                     VALUES ('s', 'review', 'Reviews', 'Look twice.', 1, 1)",
+                    [],
+                )?;
+                Ok(())
+            })
+            .expect("skill");
+        let run = create_durable(&database, &fixture.chat_id);
+        let (token, attempt) = start_attempt(&database, &run.id);
+        let read = commit_model_response_in_db(
+            &database,
+            json_action_input(
+                &token,
+                &attempt.id,
+                "read_skill",
+                json!({"skill": "Review"}),
+            ),
+        )
+        .expect("read");
+        let results = read.precommitted_results.expect("results");
+        assert_eq!(results["json"]["result"]["content"], "Look twice.");
+
+        let token = read.lease_token.expect("lease");
+        let next = allocate_model_request_in_db(&database, &token, None).expect("next");
+        let refused = commit_model_response_in_db(
+            &database,
+            json_action_input(
+                &next.lease_token,
+                &next.attempt.id,
+                "call_mcp_tool",
+                json!({"server": "none", "tool": "x"}),
+            ),
+        )
+        .expect("refused");
+        let results = refused.precommitted_results.expect("results");
+        assert_eq!(
+            results["json"]["result"]["errorCode"],
+            "mcp_server_not_found"
+        );
     }
 
     #[test]
@@ -10875,7 +11089,21 @@ mod manifest_tests {
     }
 
     #[test]
-    fn startup_recovery_preserves_active_leases_and_recovers_expired_leases() {
+    fn recovery_at_start_does_not_wait_for_the_lease_of_the_closed_app() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_fixture(&database);
+        let run =
+            create_durable_run(&database, durable_input(&fixture.chat_id, limits(8))).expect("run");
+        start_attempt(&database, &run.id);
+
+        assert_eq!(recover_durable_runs_at_start(&database).expect("start"), 1);
+        let recovered = get_durable_run_in_db(&database, &run.id).expect("run");
+        assert_eq!(recovered.status, "interrupted");
+        assert!(recovered.lease_owner.is_none());
+    }
+
+    #[test]
+    fn recovery_preserves_active_leases_and_recovers_expired_leases() {
         let database = Database::open_in_memory().expect("database");
         let fixture = make_fixture(&database);
         let run =

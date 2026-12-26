@@ -1,12 +1,16 @@
 import { useId, useState, type FormEvent } from "react";
 import { ActionButton } from "@/components/durable/action-button";
+import { commandTexts } from "@/components/durable/mcp-call-review";
 import { normalized } from "@/components/durable/workflow-state";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useT } from "@/i18n";
 import { formatDateTime } from "@/i18n/format";
 import { labelFor } from "@/i18n/label";
-import type { DurableCommandSummary, DurableCommandVerificationOutcome } from "@/types/durable-agent";
+import type {
+  DurableCommandSummary,
+  DurableCommandVerificationOutcome,
+} from "@/types/durable-agent";
 
 const OUTCOMES = ["completed", "not_applied", "partial", "unresolved"] as const;
 
@@ -22,7 +26,8 @@ interface UnknownCommandProps {
 
 /** A command that may have run: the user confirms seeing it, then says what happened. */
 export function UnknownCommand({ command, busy, onAcknowledge, onRecord }: UnknownCommandProps) {
-  const t = useT().workflow.unknown;
+  const messages = useT();
+  const t = messages.workflow.unknown;
   const outcomeId = useId();
   const noteId = useId();
   const [outcome, setOutcome] = useState<DurableCommandVerificationOutcome | "">("");
@@ -46,7 +51,7 @@ export function UnknownCommand({ command, busy, onAcknowledge, onRecord }: Unkno
   return (
     <div className="space-y-3 rounded-lg border border-warning/25 px-3 py-3">
       <p className="text-warning" role="alert">
-        {t.warning}
+        {commandTexts(messages, command).mayHaveRun}
       </p>
       {acknowledged ? (
         <>

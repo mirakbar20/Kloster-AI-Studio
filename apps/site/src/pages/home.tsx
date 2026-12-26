@@ -357,8 +357,8 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
             <Picture
               file={`${pictures}/start-2`}
               alt={t.start.alt}
-              wide={[1408, 770]}
-              phone={[748, 1058]}
+              wide={[1408, 906]}
+              phone={[716, 1174]}
             />
           </div>
         </Container>

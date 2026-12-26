@@ -69,7 +69,7 @@ export function Sidebar() {
     <aside
       aria-label={t.shell.navigation}
       className={cn(
-        "relative flex h-full shrink-0 flex-col border-r border-line bg-sidebar transition-[width,transform] duration-200 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:w-[286px] max-md:shadow-panel",
+        "relative flex h-full shrink-0 flex-col border-r border-line bg-sidebar transition-[width,transform,visibility] duration-200 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:w-[286px] max-md:shadow-panel",
         collapsed ? "md:w-[64px]" : "md:w-[240px]",
         mobileOpen ? "max-md:translate-x-0" : "max-md:invisible max-md:-translate-x-full",
       )}

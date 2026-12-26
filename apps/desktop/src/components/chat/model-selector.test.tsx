@@ -70,6 +70,39 @@ describe("ModelSelector", () => {
     });
   });
 
+  it("shows a long list by company and opens one company at a time", async () => {
+    const user = userEvent.setup();
+    const entry = (id: string, displayName: string) => ({
+      id,
+      displayName,
+      contextWindow: null,
+      maxOutputTokens: null,
+      supportsStreaming: true,
+      chatCapable: true,
+    });
+    mocks.listProviderModels.mockResolvedValue({
+      provider: "openai",
+      models: [
+        entry("a/writer", "Alpha: Writer"),
+        ...Array.from({ length: 60 }, (_, index) => entry(`b/${index}`, `Beta: Model ${index}`)),
+      ],
+      fetchedAt: Date.now(),
+      cached: true,
+    });
+    renderWithProviders(<ModelSelector />);
+
+    await user.click(screen.getByRole("button", { name: /^Model:/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /^Alpha/ }));
+
+    expect(screen.queryByRole("menuitem", { name: "Model 0" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("menuitem", { name: "Writer" }));
+    expect(useUIStore.getState().selectedModel).toEqual({
+      provider: "openai",
+      model: "a/writer",
+      displayName: "Alpha: Writer",
+    });
+  });
+
   it("opens a service and persists the chosen model", async () => {
     const user = userEvent.setup();
     renderWithProviders(<ModelSelector />);

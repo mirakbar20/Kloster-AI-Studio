@@ -142,7 +142,7 @@ export const tr: Messages = {
   composer: {
     form: "Yeni g\u00F6rev",
     taskText: "G\u00F6rev metni",
-    placeholder: "\u00D6rne\u011Fin: %100'\u00FC a\u015Fan indirimler izin verilmemelidir.",
+    placeholder: "Ne yapılmalı? Örneğin: giriş sayfasındaki hatayı düzelt",
     replyPlaceholder: "Nas\u0131l ilerleyece\u011Finizi yaz\u0131n",
     mode: "Nas\u0131l \u00E7al\u0131\u015F\u0131r",
     modes: {
@@ -167,7 +167,7 @@ export const tr: Messages = {
     send: "G\u00F6nder",
     stopAnswer: "Cevab\u0131 durdur",
     stopTask: "\u0130\u015Flemi durdur",
-    enterHint: "G\u00F6nder, Shift+Enter ile yeni sat\u0131r ba\u015Flat\u0131r.",
+    enterHint: "Enter gönderir, Shift+Enter yeni satır başlatır.",
     needsApp:
       "G\u00F6nderim masa\u00FCst uygulamas\u0131nda \u00E7al\u0131\u015F\u0131r. Bu \u00F6nizleme cevab\u0131 olu\u015Fturur.",
     needsProject: "\u00D6nce bir proje a\u00E7\u0131n.",
@@ -198,19 +198,69 @@ export const tr: Messages = {
     autoPilotStopped: "Otomatik pilot durdu",
     autoPilotDialogTitle: "Otomatik pilot a\u00E7\u0131ls\u0131n m\u0131?",
     autoPilotDialogRisk:
-      "Otomatik pilot, yapay zek\u00E2n\u0131n \u00F6nerdi\u011Fi dosya de\u011Fi\u015Fikliklerini otomatik olarak onaylar ve komutlar\u0131 size sormadan \u00E7al\u0131\u015Ft\u0131r\u0131r. Bu komutlar dosyalar\u0131 de\u011Fi\u015Ftirebilir veya silebilir, internete eri\u015Febilir ya da proje d\u0131\u015F\u0131ndaki \u015Feyleri etkileyebilir. Otomatik pilotu tamamen kendi riskinizle kullan\u0131rs\u0131n\u0131z. Kloster AI Studio ve yazarlar\u0131 veri kayb\u0131, hasar, masraf veya di\u011Fer sonu\u00E7lardan sorumlu de\u011Fildir.",
+      "Otomatik pilot, yapay zek\u00E2n\u0131n \u00F6nerdi\u011Fi dosya de\u011Fi\u015Fikliklerini otomatik olarak onaylar ve komutlar\u0131 size sormadan \u00E7al\u0131\u015Ft\u0131r\u0131r. Bu komutlar dosyalar\u0131 de\u011Fi\u015Ftirebilir veya silebilir, internete eri\u015Febilir ya da proje d\u0131\u015F\u0131ndaki \u015Feyleri etkileyebilir. Otomatik pilotu tamamen kendi riskinizle kullan\u0131rs\u0131n\u0131z. Kloster AI Studio ve yazarlar\u0131 veri kayb\u0131, hasar, masraf veya di\u011Fer sonu\u00E7lardan sorumlu de\u011Fildir. MCP sunucularının işlemlerini de onaylar ve Kloster bunları geri alamaz.",
     autoPilotDialogAccept:
       "Riski anl\u0131yorum ve t\u00FCm sorumlulu\u011Fu kabul ediyorum. Kloster AI Studio ve yazarlar\u0131n\u0131 sorumlu tutmayaca\u011F\u0131m.",
     autoPilotDialogEnable: "Otomatik pilotu a\u00E7",
-    autoPilotSession: "Uygulama kapat\u0131ld\u0131\u011F\u0131nda otomatik pilot kapan\u0131r.",
+    autoPilotSession:
+      "Otomatik pilot yaln\u0131zca bu g\u00F6revde ve g\u00F6rev ekranda a\u00E7\u0131kken \u00E7al\u0131\u015F\u0131r. Bir \u015Fey ba\u015Far\u0131s\u0131z olursa, bir komutu durdurursan\u0131z veya sonu\u00E7 bilinmiyorsa kapan\u0131r. Ad\u0131m s\u0131n\u0131r\u0131nda sizi bekler. Uygulama kapat\u0131ld\u0131\u011F\u0131nda da kapan\u0131r.",
   },
   errors: {
     known: {
+      mcp_connect_failed: "MCP sunucusuna bağlanılamadı.",
+      mcp_timeout: "MCP sunucusu zamanında yanıt vermedi.",
+      mcp_call_failed: "MCP sunucusu bir hata bildirdi.",
+      mcp_server_not_found: "Bu MCP sunucusu artık yok.",
+      mcp_server_disabled: "Bu MCP sunucusu ayarlarda kapalı.",
+      mcp_secret_missing: "Kayıtlı değeri yeniden girin: bulunamadı veya sunucu değişti.",
+      mcp_name_taken: "Bu ada sahip bir sunucu zaten var.",
+      mcp_tool_not_found: "MCP sunucusunda böyle bir araç yok.",
+      invalid_mcp_server:
+        "Adı, programı, argümanları ve değerleri kontrol edin. cmd veya bash gibi bir kabuk sunucu olamaz.",
+      invalid_mcp_address:
+        "Adres https://example.com/mcp gibi olmalı. Anahtarları adrese değil başlıklara yazın.",
+      invalid_skill:
+        "Beceriyi kontrol edin: ad, ne zaman kullanılacağına dair kısa metin ve talimat gerekir.",
+      skill_not_found: "Bu beceri artık yok.",
+      skill_name_taken: "Bu ada sahip bir beceri zaten var.",
+      skill_folder_empty: "Bu klasörde SKILL.md yok.",
+      skill_file_not_found: "Becerinin böyle bir dosyası yok.",
       provider_auth_failed:
         "Servis bu anahtar\u0131 kabul etmedi. Anahtar\u0131 kontrol edin ve tekrar deneyin.",
+      provider_access_denied:
+        "Hizmet eri\u015Fimi reddetti. B\u00F6lgenizin, hesab\u0131n\u0131z\u0131n veya anahtar\u0131n\u0131z\u0131n bunu kullanma izni olmayabilir.",
       provider_rate_limited: "Servise \u00E7ok fazla istek geldi. Biraz bekleyip tekrar deneyin.",
       provider_no_credit:
         "Bu servisin hesab\u0131n\u0131zda bakiye yok. Doldurun ve tekrar deneyin.",
+      ollama_not_running: "Ollama çalışmıyor. Bu bilgisayarda başlatın ve yeniden deneyin.",
+      ollama_no_models:
+        "Ollama'da sohbet edebilen bir model yok. Ollama'da bir model indirin ve yeniden deneyin.",
+      ollama_no_memory:
+        "Bu model için yeterli boş bellek yok. Diğer programları kapatın veya daha küçük bir model seçin.",
+      sign_in_failed: "Giriş yapılamadı. Yeniden deneyin veya bir anahtar yapıştırın.",
+      kloster_email_invalid: "Bu bir e-posta adresine benzemiyor.",
+      kloster_code_wrong: "Kod yanlış veya süresi dolmuş. Kontrol edin ya da yeni bir kod alın.",
+      kloster_too_many_codes: "Çok fazla kod gönderildi. Bir saat sonra yeniden deneyin.",
+      kloster_mail_failed: "Kod gönderilemedi. Daha sonra yeniden deneyin.",
+      kloster_signed_out: "Ayarlardan Kloster'a yeniden giriş yapın.",
+      kloster_blocked: "Bu Kloster hesabı engellendi. Desteğe yazın.",
+      kloster_paused:
+        "Kloster modelleri şimdilik durduruldu. Daha sonra deneyin ya da kendi anahtarınızı kullanın.",
+      kloster_month_limit: "Kloster modelleri bu ayki sınıra ulaştı. Kendi anahtarınızı kullanın.",
+      kloster_free_limit:
+        "Herkes için ücretsiz bakiye bu ay bitti. Başka bir hizmetin modelini seçin.",
+      kloster_plan_needed:
+        "Ücretsiz bakiye bu modelde geçerli değil. “Ücretsiz bakiyeyle” grubundan bir model seçin.",
+      kloster_credits_used_up:
+        "Bu istek için bakiye yetmiyor. Daha ucuz bir model seçin veya yarına kadar bekleyin.",
+      kloster_credits_held: "Bakiyenizi başka bir görev kullanıyor. Bitmesini bekleyin.",
+      sign_in_timeout: "On dakika içinde kimse giriş yapmadı. Yeniden deneyin.",
+      browser_not_opened: "Tarayıcı açılmadı. Bunun yerine bir anahtar yapıştırın.",
+      kloster_plan_active:
+        "Zaten bir planınız var. Önce onu sonlandırın, sonra başka bir plan alın.",
+      kloster_nothing_paid: "Bu hesapta henüz ödeme yok.",
+      kloster_payments_off: "Ödeme henüz çalışmıyor.",
+      kloster_payment_failed: "Ödeme sayfası açılmadı. Yeniden deneyin.",
       provider_unreachable:
         "Servis ula\u015F\u0131lamad\u0131. \u0130nternetinizi ve adresinizi kontrol edin.",
       provider_unavailable:
@@ -348,6 +398,7 @@ export const tr: Messages = {
     noDiff: "Bu dosya i\u00E7in metin de\u011Fi\u015Fikli\u011Fi g\u00F6sterilemez.",
   },
   home: {
+    happyNewYear: "Mutlu yıllar!",
     newTask: (project: string) => `Yeni iş ${project}`,
     waiting: "Haz\u0131r oluyorsunuz",
     recent: "Son g\u00F6revler",
@@ -383,26 +434,76 @@ export const tr: Messages = {
         "Her de\u011Fi\u015Fiklik \u00F6ncelikle g\u00F6r\u00FClmektedir. Dosya dokunulmazsa da onaylanana kadar de\u011Fi\u015Ftirilmez.",
     },
   },
+  kloster: {
+    freeGroup: "Ücretsiz bakiyeyle",
+    connectDetail: "Kloster'a e-postanızla giriş yapın veya kendi anahtarınızı kullanın.",
+    note: "Anahtar gerekmez. E-postanızı girin, size bir kod gönderelim.",
+    email: "E-posta",
+    enterEmail: "E-postanızı girin.",
+    getCode: "Kod al",
+    codeSent: (email) => `${email} adresine bir kod gönderdik. Gelmediyse spam klasörüne bakın.`,
+    code: "E-postadaki kod",
+    enterCode: "Kodu girin.",
+    signIn: "Giriş yap",
+    otherEmail: "Başka e-posta",
+    privacy:
+      "Görevleriniz ve modelin okuduğu dosyalar Kloster sunucusu üzerinden modeli çalıştıran şirkete gider. Sunucu bu metinleri saklamaz, yalnızca e-postanızı ve harcamayı saklar.",
+    signInAgain: "Yeniden giriş yap",
+    signedIn: "Giriş yapıldı",
+    signedOut: "Kloster'dan çıkış yaptınız.",
+    signOutConfirm: "Bu bilgisayarda Kloster'dan çıkılsın mı? Bakiyeniz hesabınızda kalır.",
+    paidLeft: (sum) => `${sum} ücretli`,
+    freeLeft: (sum) => `${sum} ücretsiz`,
+    credits: (_count, shown) => `${shown} kredi`,
+    left: (sum) => `${sum} kaldı`,
+    taskPrice: (sum) => `görev başına ≈ ${sum}`,
+    taskPriceName: "Görev başına fiyat, yaklaşık",
+    priceNote: "Fiyatlar normal bir görev içindir. Uzun görevler daha pahalıdır.",
+    mayNotSuffice: "Bu, bir göreve yetmeyebilir.",
+    showPlans: "Planlar ve krediler",
+    hidePlans: "Planları gizle",
+    managePlan: "Planı ve makbuzları yönet",
+    buy: "Satın al",
+    buyName: (name) => `Satın al: ${name}`,
+    monthly: (sum) => `ayda ${sum}`,
+    planGives: (sum) => `Her ay modeller için ${sum}. Kalan bir ay daha geçerlidir.`,
+    packGives: "Bir kez ödenir. Son kullanma tarihi yok.",
+    planRenews: (name, date) => `${name} planı. Sonraki ödeme: ${date}.`,
+    planEnds: (name, date) => `${name} planı. ${date} tarihinde bitecek ve yenilenmeyecek.`,
+    planUnpaid: (name) => `${name} planı: son ödeme alınamadı. Kartınızı kontrol edin.`,
+    changePlan: "Başka bir plan için önce mevcut planı sonlandırın. Ödenmiş bakiye kalır.",
+    payNote:
+      "Ödeme tarayıcıda, Dodo Payments sayfasında yapılır. E-postanız onlara iletilir. Fiyata vergi eklenebilir.",
+    payInBrowser:
+      "Ödemeyi tarayıcıda tamamlayın. Krediler yaklaşık bir dakika içinde burada görünür.",
+    paid: "Ödeme alındı. Krediler hesabınızda.",
+  },
   models: {
     connectTitle: "Model ba\u011Flay\u0131n",
     connectedTitle: "Model ba\u011Flant\u0131l\u0131",
     connectDetail:
-      "Bu modeli yapan \u015Firketinizden bir anahtar alman\u0131z gerekir. Ayr\u0131ca bu \u015Firkete do\u011Frudan \u00F6deme yapars\u0131n\u0131z.",
+      "Modeli yapan şirketten bir anahtar almanız gerekir ve ödemeyi doğrudan o şirkete yaparsınız. Ollama modelleri bilgisayarınızda ücretsiz çalışır.",
     whichModel: "Hangi model?",
     providers: {
       openai: { name: "OpenAI", choice: "ChatGPT", maker: "OpenAI" },
       anthropic: { name: "Anthropic", choice: "Claude", maker: "Anthropic" },
       google: { name: "Google Gemini", choice: "Gemini", maker: "Google" },
+      kloster: { name: "Kloster", choice: "Kloster", maker: "Anahtarsız" },
+      openrouter: { name: "OpenRouter", choice: "OpenRouter", maker: "Birçok model" },
+      ollama: { name: "Ollama", choice: "Ollama", maker: "Bu bilgisayarda" },
       "openai-compatible": {
         name: "Sunucunuz",
         choice: "Di\u011Fer",
-        maker: "\u00D6zel adresiniz",
+        maker: "DeepSeek, Grok, Kimi…",
       },
     },
     details: {
       openai: "OpenAI'den, ChatGPT'in \u00FCreticilerinden gelen modeller.",
       anthropic: "Anthropic'ten Claude modelleri.",
       google: "Google'dan Gemini modelleri.",
+      kloster: "Birçok şirketin modelleri, kendi anahtarınız olmadan. Bazıları ücretsiz çalışır.",
+      openrouter: "Tek anahtarla birçok şirketin modelleri. Bazıları ücretsizdir.",
+      ollama: "Bu bilgisayarda çalışan modeller: ücretsiz ve anahtarsız.",
       "openai-compatible":
         "OpenAI gibi \u00E7al\u0131\u015Fan herhangi bir sunucu; bu bilgisayarda yaz\u0131l\u0131m ile de m\u00FCmk\u00FCnd\u00FCr.",
     },
@@ -424,13 +525,30 @@ export const tr: Messages = {
       "Bu sayfay\u0131 taray\u0131c\u0131n\u0131zda a\u00E7\u0131n, giri\u015F yap\u0131n, anahtar olu\u015Fturun ve kopyalay\u0131n:",
     keyPayment: "\u015Eirketiniz \u00F6nce bir \u00F6deme y\u00F6ntemi eklemenizi isteyebilir.",
     whereServerKey:
-      "Sunucu taraf\u0131ndan y\u00F6netilen ki\u015Fiye sorun. Ollama veya LM Studio gibi programlar ayarlar\u0131nda adresi g\u00F6sterir ve genellikle anahtar gerektirmeyenlerdir.",
+      "Sunucuyu yöneten kişiye sorun. LM Studio adresi ayarlarında gösterir ve genellikle anahtar gerektirmez.",
+    ollamaNote:
+      "Ollama, modelleri kendi bilgisayarınızda çalıştıran ücretsiz bir programdır. Onlara yazdıklarınız burada kalır.",
+    ollamaConnect: "Modellerimi bul",
+    ollamaWhere:
+      "Ollama henüz yok mu? Bu sayfayı tarayıcınızda açın, programı kurun ve araç kullanabilen bir model indirin:",
+    ollamaSlow: "Bu modeller büyük olanlardan zayıftır ve bir görev dakikalar sürebilir.",
+    ollamaState: "Kullanılıyor",
+    ollamaDisconnectConfirm: "Ollama bağlantısı kesilsin mi? Modelleri bilgisayarınızda kalır.",
+    ollamaDisconnected: "Ollama bağlantısı kesildi.",
+    signIn: "OpenRouter ile giriş yap",
+    signInNote: "Tarayıcınız açılır. Orada erişime izin verin, anahtar kendiliğinden kaydedilir.",
+    signInWaiting: "Tarayıcıda girişi tamamlayın…",
+    orPasteKey: "Ya da bir anahtar yapıştırın:",
+    service: "Hizmet",
+    ownAddress: "Kendi adresiniz",
     enterKey: "\u00D6nce bir anahtar yap\u0131\u015Ft\u0131r\u0131n.",
     enterAddress: "\u00D6nce sunucu adresini girin.",
     keyRemoved:
       "Kaydedilmi\u015F anahtar \u00F6nceki sunucuya ait oldu\u011Fu i\u00E7in silindi. Bu sunucu i\u00E7in gerekliyse bu anahtar\u0131 girin.",
     connected: (count: number) =>
       `Bağlanıldı. ${enCount(count, "model", "modeller")} kullanıma hazır.`,
+    freeModels: "Ücretsiz",
+    otherModels: "Diğer",
     pickModel: "Model",
     pickModelNone: "Bir model se\u00E7in",
     pickModelNote: "Her zaman de\u011Fi\u015Ftirebilirsiniz.",
@@ -809,6 +927,105 @@ export const tr: Messages = {
       "Command verification recorded": "Sonu\u00E7 siz taraf\u0131ndan kaydedildi",
     } as Record<string, string>,
   },
+  extensions: {
+    mcpTitle: "MCP sunucuları",
+    mcpDetail:
+      "MCP sunucuları modele ek araçlar verir: tarayıcı, veritabanı, GitHub ve daha fazlası.",
+    mcpWhere:
+      "Araçlar Düzenle ve Ajan modlarında sunulur. Otomatik pilot kapalıyken her çağrı onayınızı bekler.",
+    addServer: "Sunucu ekle",
+    importServers: "Yapılandırma yapıştır",
+    noServers:
+      "Henüz sunucu yok. Bir sunucu ekleyin veya talimatlarındaki yapılandırmayı yapıştırın.",
+    name: "Ad",
+    kind: "Sunucunun çalıştığı yer",
+    program: "Bu bilgisayarda",
+    address: "İnternette",
+    programField: "Program",
+    argumentsField: "Argümanlar",
+    argumentsHint: "Her satıra bir tane, tırnaksız.",
+    addressField: "Adres",
+    variables: "Değişkenler",
+    headers: "Başlıklar",
+    variablesHint: "Anahtarlar için, örneğin GITHUB_TOKEN.",
+    headersHint: "Anahtarlar için, örneğin Authorization.",
+    valueName: "Ad",
+    value: "Değer",
+    keepValue: "Kayıtlı. Korumak için boş bırakın.",
+    addValue: "Değer ekle",
+    removeValue: "Bu değeri kaldır",
+    programNote:
+      "Program tüm kullanıcı haklarınızla çalışır. Kaydetmeden önce sisteminiz sorar. Değerler bilgisayarınızın parola kasasında kalır ve bir daha gösterilmez.",
+    addressNote:
+      "Modelin bu sunucuya gönderdikleri bilgisayarınızdan çıkar. Değerler bilgisayarınızın parola kasasında kalır ve bir daha gösterilmez.",
+    saveServer: "Kaydet ve bağlan",
+    connecting: "Bağlanıyor…",
+    check: "Bağlan",
+    notChecked: "Henüz bağlı değil",
+    edit: "Düzenle",
+    remove: "Kaldır",
+    removeServer: "Bu sunucu ve kayıtlı değerleri kaldırılsın mı?",
+    removeSkill: "Bu beceri kaldırılsın mı? Bilgisayarınızdaki klasörü kalır.",
+    hideTools: "Araçları gizle",
+    showTools: "Araçları göster",
+    checkFailed: "Bağlanılamadı.",
+    importTitle: "Yapılandırma",
+    importHint:
+      'Diğer uygulamaların kullandığı "mcpServers" içeren JSON. İçindeki değerler parola kasasına gider.',
+    importAction: "Sunucuları ekle",
+    importInvalid: "Bu, MCP sunucuları içeren bir yapılandırma değil.",
+    skillsTitle: "Beceriler",
+    skillsDetail:
+      "Beceri (skill), kod inceleme veya sürüm notu yazma gibi tek bir iş türü için talimattır.",
+    skillsWhere:
+      "Düzenle ve Ajan modlarında model adları ve açıklamaları görür, göreve uyan beceriyi okur. Yalnızca güvendiğiniz becerileri ekleyin.",
+    addFolder: "Klasörden ekle",
+    newSkill: "Yeni beceri",
+    noSkills:
+      "Henüz beceri yok. SKILL.md içeren bir klasör veya birkaç beceri içeren bir klasör seçin.",
+    skillName: "Ad",
+    skillDescription: "Ne zaman kullanılır",
+    skillDescriptionHint: "Model beceriye gerek olup olmadığına bu metne göre karar verir.",
+    instructions: "Talimatlar",
+    saveSkill: "Beceriyi kaydet",
+    skillsUnchanged: "Hiçbir şey eklenmedi.",
+    callReview: "Tam olarak gönderilecek olan",
+    callReach: "Sunucu bunu verdiğiniz erişimle yapar. Kloster bunu sınırlayamaz veya geri alamaz.",
+    callAsks: "Onayladıktan sonra sisteminiz bir kez daha sorar.",
+    callApprove: "İşlemi onayla",
+    callApproved: "Onaylandı. Henüz hiçbir şey gönderilmedi.",
+    callSend: "Gönder",
+    callData: "Veri",
+    action: "İşlem",
+    skillsRead: "Beceriyi okudu",
+    toolsRead: "Bir araca baktı",
+    connected: (count: number) => `${count} araç`,
+    imported: (count: number) => `Eklendi: ${count} sunucu.`,
+    files: (count: number) => `${count} dosya`,
+    added: (names: string) => `Eklendi: ${names}.`,
+    replaced: (names: string) => `Güncellendi: ${names}.`,
+    refused: (names: string) => `SKILL.md eksik veya adı yinelendiği için eklenmedi: ${names}.`,
+    skipped: (count: number) =>
+      `Atlandı: ${count} dosya. Resimler ve anahtar içeren dosyalar kullanılamaz.`,
+    turnOn: (name: string) => `Kullan: ${name}`,
+    editName: (name: string) => `Düzenle: ${name}`,
+    checkName: (name: string) => `Bağlan: ${name}`,
+    removeName: (name: string) => `Kaldır: ${name}`,
+    readSkill: (name: string) => `${name} becerisi okundu`,
+    callStop: "Beklemeyi bırak",
+    callStopNote: "Sunucu işlemi yine de tamamlayabilir. Sonra orada kontrol edin.",
+    callNotSent: "Hiçbir şey gönderilmeyecek.",
+    callStarted: "Gönderildi. Sunucu henüz yanıt vermedi.",
+    callDone: "Sunucu yanıt verdi.",
+    callFailed: "Sunucu bir hata bildirdi.",
+    callCancelled:
+      "Kloster artık beklemiyor. Sunucu işlemi yine de yapmış olabilir. Orada kontrol edin.",
+    callUnknown:
+      "Sunucu işlemi yapmış olabilir, ancak yanıt gelmedi. Orada kontrol edin. Kloster bunu kendiliğinden yeniden göndermez.",
+    enterAgain: "Yeniden girin",
+    callStep: (name: string) => `İşlem ${name}`,
+    readTool: (name: string) => `${name} aracına bakıldı`,
+  },
   settings: {
     title: "Ayarlar",
     language: "Dil",
@@ -829,6 +1046,11 @@ export const tr: Messages = {
           "\u00D6nce tam komutu g\u00F6r\u00FCrs\u00FCn\u00FCz ve sistem bir kez daha sorar. Bir komut sadece proje klas\u00F6r\u00FCne s\u0131n\u0131rl\u0131 de\u011Fildir.",
       },
       {
+        title: "MCP sunucularının işlemleri",
+        detail:
+          "Önce sunucuyu, işlemi ve tüm veriyi görürsünüz, sonra sisteminiz bir kez daha sorar.",
+      },
+      {
         title: "Uzun g\u00F6revler",
         detail:
           "Bir ad\u0131mda belirli bir say\u0131ya kadar ilerledikten sonra g\u00F6rev durur ve devam etmeye ister.",
@@ -837,6 +1059,8 @@ export const tr: Messages = {
     viewTitle: "G\u00F6r\u00FCnt\u00FCle",
     reduceMotion: "Hareket azalt",
     reduceMotionDetail: "\u00C7o\u011Fu animasyonu kapat\u0131r.",
+    newYearLook: "Yılbaşı görünümü",
+    newYearLookDetail: "14 Ocak'a kadar ışıklar, şapkalar ve biraz kar.",
     reset: "G\u00F6r\u00FCn\u00FCm\u00FC s\u0131f\u0131rla",
     resetDetail:
       "Men\u00FCy\u00FC, yan paneli, yeni g\u00F6rev modunu, azalt\u0131lm\u0131\u015F hareketi ve otomatik pilotu s\u0131f\u0131rlar. Dil, model ve g\u00F6revler de\u011Fi\u015Fmez.",
@@ -868,9 +1092,9 @@ export const tr: Messages = {
     currentModelDetail:
       "Yeni g\u00F6revlerde kullan\u0131l\u0131r. Her g\u00F6revde de\u011Fi\u015Ftirebilirsiniz.",
     safetyAutopilotNote:
-      "Otomatik pilot varsay\u0131lan olarak kapal\u0131d\u0131r. Yaln\u0131zca bir g\u00F6revin ara\u00E7 \u00E7ubu\u011Fundan a\u00E7\u0131n; orada riski kabul etmeniz gerekir. Uygulama kapan\u0131nca kapan\u0131r, hatalarda ve bilinmeyen sonu\u00E7larda durur.",
+      "Otomatik pilot varsay\u0131lan olarak kapal\u0131d\u0131r. Yaln\u0131zca bir g\u00F6revin ara\u00E7 \u00E7ubu\u011Fundan a\u00E7\u0131n; orada riski kabul etmeniz gerekir. Yaln\u0131zca o g\u00F6revde \u00E7al\u0131\u015F\u0131r, s\u0131n\u0131rlarda sizi bekler; hata, bilinmeyen sonu\u00E7 veya uygulama kapan\u0131nca kapan\u0131r.",
     safetyAutopilotOn:
-      "Otomatik pilot bu oturumda a\u00E7\u0131k. G\u00F6rev ara\u00E7 \u00E7ubu\u011Fundan kapat\u0131n.",
+      "Otomatik pilot bir g\u00F6revde a\u00E7\u0131k. O g\u00F6revin ara\u00E7 \u00E7ubu\u011Fundan kapat\u0131n.",
     limitsTitle: "G\u00F6rev s\u0131n\u0131rlar\u0131",
     limitsEdit: "D\u00FCzenle: 10 ad\u0131m ve 40 ara\u00E7 i\u015Flemi.",
     limitsAgent:
@@ -883,7 +1107,7 @@ export const tr: Messages = {
     privacyNoTracking:
       "Hesap, analiz veya telemetri yok. Sorun raporu yaln\u0131zca siz kopyalay\u0131p e-postayla g\u00F6nderdi\u011Finizde \u00E7\u0131kar.",
     privacyNetwork:
-      "A\u011F isteklerini yaln\u0131zca ba\u011Flad\u0131\u011F\u0131n\u0131z model sa\u011Flay\u0131c\u0131s\u0131 ve g\u00FCncellemeleri denetlemek i\u00E7in GitHub al\u0131r. Kloster'e hi\u00E7bir \u015Fey g\u00F6nderilmez.",
+      "Ağ isteklerini yalnızca model sağlayıcınız, eklediğiniz MCP sunucuları ve güncelleme denetiminde GitHub alır. Kloster'a hiçbir şey gönderilmez.",
   },
   shell: {
     skipToContent: "\u0130\u00E7eri\u011Fe git",

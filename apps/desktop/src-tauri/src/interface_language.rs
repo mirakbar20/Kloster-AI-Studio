@@ -41,6 +41,19 @@ pub(crate) struct DialogTexts {
     pub(crate) risk: &'static str,
     pub(crate) read_in_app: &'static str,
     pub(crate) choose_folder: &'static str,
+    pub(crate) start_server_question: &'static str,
+    pub(crate) start_server_rights: &'static str,
+    pub(crate) values: &'static str,
+    pub(crate) mcp_question: &'static str,
+    pub(crate) mcp_rights: &'static str,
+    pub(crate) mcp_server: &'static str,
+    pub(crate) mcp_action: &'static str,
+    pub(crate) mcp_data: &'static str,
+    pub(crate) read_all_in_app: &'static str,
+    pub(crate) choose_skill_folder: &'static str,
+    pub(crate) replace_skills_question: &'static str,
+    pub(crate) replace_skills_note: &'static str,
+    pub(crate) signed_in_page: &'static str,
 }
 
 const EN: DialogTexts = DialogTexts {
@@ -55,6 +68,19 @@ const EN: DialogTexts = DialogTexts {
     risk: "Risk",
     read_in_app: "Read the full command in the app before you allow it.",
     choose_folder: "Choose a project folder",
+    start_server_question: "Start this MCP server?",
+    start_server_rights: "This program runs with all your user rights. It starts again\nwhenever a task needs it, without asking.",
+    values: "Values it gets",
+    mcp_question: "Allow this MCP action?",
+    mcp_rights: "The MCP server does this with the access you gave it. Kloster\ncannot limit it or undo it.",
+    mcp_server: "MCP server",
+    mcp_action: "Action",
+    mcp_data: "Data",
+    read_all_in_app: "Read all of it in the app before you allow it.",
+    choose_skill_folder: "Choose a skill folder",
+    replace_skills_question: "Replace these skills?",
+    replace_skills_note: "Skills with these names are already here. Their text and files will be replaced. If you cancel, only new skills are added.",
+    signed_in_page: "Done. You can close this page and go back to Kloster AI Studio.",
 };
 
 const RU: DialogTexts = DialogTexts {
@@ -69,6 +95,19 @@ const RU: DialogTexts = DialogTexts {
     risk: "Риск",
     read_in_app: "Сначала прочитайте всю команду в приложении.",
     choose_folder: "Выберите папку проекта",
+    start_server_question: "Запускать этот MCP-сервер?",
+    start_server_rights: "Программа получит все ваши права пользователя. Дальше она будет\nзапускаться без вопроса, когда нужна задаче.",
+    values: "Получит значения",
+    mcp_question: "Разрешить это действие MCP?",
+    mcp_rights: "MCP-сервер сделает это с доступом, который вы ему дали. Kloster\nне может это ограничить или отменить.",
+    mcp_server: "MCP-сервер",
+    mcp_action: "Действие",
+    mcp_data: "Данные",
+    read_all_in_app: "Сначала прочитайте всё в приложении.",
+    choose_skill_folder: "Выберите папку скилла",
+    replace_skills_question: "Заменить эти скиллы?",
+    replace_skills_note: "Скиллы с такими названиями уже есть. Их текст и файлы будут заменены. Если отменить, добавятся только новые.",
+    signed_in_page: "Готово. Закройте эту страницу и вернитесь в Kloster AI Studio.",
 };
 
 const UZ: DialogTexts = DialogTexts {
@@ -83,6 +122,19 @@ const UZ: DialogTexts = DialogTexts {
     risk: "Xavf",
     read_in_app: "Avval butun buyruqni ilovada oʻqing.",
     choose_folder: "Loyiha papkasini tanlang",
+    start_server_question: "Bu MCP-server ishga tushirilsinmi?",
+    start_server_rights: "Dastur sizning barcha huquqlaringiz bilan ishlaydi. Keyin u\nvazifaga kerak boʻlganda soʻramasdan ishga tushadi.",
+    values: "Oladigan qiymatlari",
+    mcp_question: "Bu MCP amaliga ruxsat berasizmi?",
+    mcp_rights: "MCP-server buni siz bergan ruxsat bilan bajaradi. Kloster uni\ncheklay olmaydi va qaytara olmaydi.",
+    mcp_server: "MCP-server",
+    mcp_action: "Amal",
+    mcp_data: "Maʼlumot",
+    read_all_in_app: "Avval hammasini ilovada oʻqing.",
+    choose_skill_folder: "Skill papkasini tanlang",
+    replace_skills_question: "Bu skilllar almashtirilsinmi?",
+    replace_skills_note: "Bunday nomli skilllar allaqachon bor. Ularning matni va fayllari almashtiriladi. Bekor qilsangiz, faqat yangilari qoʻshiladi.",
+    signed_in_page: "Tayyor. Bu sahifani yoping va Kloster AI Studio dasturiga qayting.",
 };
 
 const ES: DialogTexts = DialogTexts {
@@ -97,6 +149,19 @@ const ES: DialogTexts = DialogTexts {
     risk: "Riesgo",
     read_in_app: "Lee todo el comando en la aplicación antes de permitirlo.",
     choose_folder: "Elige una carpeta de proyecto",
+    start_server_question: "¿Iniciar este servidor MCP?",
+    start_server_rights: "Este programa se ejecuta con todos tus derechos de usuario.\nVolverá a iniciarse sin preguntar cuando una tarea lo necesite.",
+    values: "Valores que recibe",
+    mcp_question: "¿Permitir esta acción de MCP?",
+    mcp_rights: "El servidor MCP lo hace con el acceso que le diste. Kloster no\npuede limitarlo ni deshacerlo.",
+    mcp_server: "Servidor MCP",
+    mcp_action: "Acción",
+    mcp_data: "Datos",
+    read_all_in_app: "Léelo todo en la aplicación antes de permitirlo.",
+    choose_skill_folder: "Elige una carpeta de habilidad",
+    replace_skills_question: "¿Reemplazar estas habilidades?",
+    replace_skills_note: "Ya hay habilidades con estos nombres. Se reemplazarán su texto y sus archivos. Si cancelas, solo se añaden las nuevas.",
+    signed_in_page: "Listo. Puedes cerrar esta página y volver a Kloster AI Studio.",
 };
 
 const TR: DialogTexts = DialogTexts {
@@ -111,6 +176,19 @@ const TR: DialogTexts = DialogTexts {
     risk: "Risk",
     read_in_app: "İzin vermeden önce komutun tamamını uygulamada okuyun.",
     choose_folder: "Bir proje klasörü seçin",
+    start_server_question: "Bu MCP sunucusu başlatılsın mı?",
+    start_server_rights: "Bu program tüm kullanıcı haklarınızla çalışır. Bir görev\ngerektirdiğinde sormadan yeniden başlar.",
+    values: "Aldığı değerler",
+    mcp_question: "Bu MCP işlemine izin verilsin mi?",
+    mcp_rights: "MCP sunucusu bunu verdiğiniz erişimle yapar. Kloster bunu\nsınırlayamaz veya geri alamaz.",
+    mcp_server: "MCP sunucusu",
+    mcp_action: "İşlem",
+    mcp_data: "Veri",
+    read_all_in_app: "İzin vermeden önce tamamını uygulamada okuyun.",
+    choose_skill_folder: "Bir beceri klasörü seçin",
+    replace_skills_question: "Bu beceriler değiştirilsin mi?",
+    replace_skills_note: "Bu adlarda beceriler zaten var. Metinleri ve dosyaları değiştirilecek. İptal ederseniz yalnızca yeniler eklenir.",
+    signed_in_page: "Tamam. Bu sayfayı kapatıp Kloster AI Studio'ya dönebilirsiniz.",
 };
 
 const ZH: DialogTexts = DialogTexts {
@@ -125,6 +203,19 @@ const ZH: DialogTexts = DialogTexts {
     risk: "风险",
     read_in_app: "允许前请在应用中阅读完整命令。",
     choose_folder: "选择项目文件夹",
+    start_server_question: "启动此 MCP 服务器？",
+    start_server_rights: "此程序将以您的全部用户权限运行。以后任务需要时，它会直接启动，不再询问。",
+    values: "它会得到的值",
+    mcp_question: "允许此 MCP 操作？",
+    mcp_rights: "MCP 服务器会用您给它的权限执行此操作。Kloster 无法限制或撤销。",
+    mcp_server: "MCP 服务器",
+    mcp_action: "操作",
+    mcp_data: "数据",
+    read_all_in_app: "允许前请在应用中阅读全部内容。",
+    choose_skill_folder: "选择技能文件夹",
+    replace_skills_question: "替换这些技能？",
+    replace_skills_note: "已有同名技能，其文字和文件将被替换。如果取消，只添加新技能。",
+    signed_in_page: "完成。请关闭此页面并返回 Kloster AI Studio。",
 };
 
 impl Language {

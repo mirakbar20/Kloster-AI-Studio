@@ -1,0 +1,141 @@
+"""Signing in with a code from an email. Codes and tokens are stored only as hashes."""
+
+import hashlib
+import hmac
+import re
+import secrets
+from datetime import UTC, datetime, timedelta
+
+from fastapi import Request
+
+from . import credits
+from .db import Conn, Row
+from .errors import Refusal
+from .plans import FIRST_DAY_GIFT, GIFT_DAYS
+
+CODE_MINUTES = 10
+MAX_ATTEMPTS = 5
+CODES_PER_MAILBOX = 3
+CODES_PER_ADDRESS = 10
+SESSION_DAYS = {"app": 90, "owner": 1}
+EMAIL = re.compile(r"[^@\s<>\",;:\\]{1,64}@([a-z0-9-]{1,63}\.)+[a-z0-9-]{2,63}")
+
+
+def clean_email(value: str) -> str:
+    email = value.strip().lower()
+    if len(email) > 254 or not EMAIL.fullmatch(email):
+        raise Refusal(400, "email_invalid", "This does not look like an email address.")
+    return email
+
+
+def mailbox_of(email: str) -> str:
+    name, _, domain = email.partition("@")
+    name = name.split("+", 1)[0]
+    if domain in ("gmail.com", "googlemail.com"):
+        name, domain = name.replace(".", ""), "gmail.com"
+    return f"{name}@{domain}"
+
+
+def _code_hash(secret: str, email: str, code: str) -> str:
+    return hmac.new(secret.encode(), f"{email}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def new_code(conn: Conn, secret: str, email: str, address: str) -> str:
+    mailbox = mailbox_of(email)
+    conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 1))", (mailbox,))
+    conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 2))", (address,))
+    conn.execute("DELETE FROM login_codes WHERE created_at < now() - interval '1 day'")
+    recent = credits.one(
+        conn,
+        """SELECT count(*) FILTER (WHERE mailbox = %s
+                    AND created_at > now() - interval '15 minutes') AS mailbox,
+                  count(*) FILTER (WHERE address = %s
+                    AND created_at > now() - interval '1 hour') AS address
+           FROM login_codes""",
+        (mailbox, address),
+    )
+    if recent["mailbox"] >= CODES_PER_MAILBOX or recent["address"] >= CODES_PER_ADDRESS:
+        raise Refusal(429, "too_many_codes", "Too many codes were asked for. Try again later.")
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    conn.execute(
+        "INSERT INTO login_codes (email, mailbox, address, code_hash) VALUES (%s, %s, %s, %s)",
+        (email, mailbox, address, _code_hash(secret, email, code)),
+    )
+    return code
+
+
+def check_code(conn: Conn, secret: str, email: str, code: str) -> bool:
+    """Counts the try, so the caller has to keep this transaction even when the code is wrong."""
+    row = conn.execute(
+        """SELECT id, code_hash, attempts, used,
+                  created_at > now() - make_interval(mins => %s) AS fresh
+           FROM login_codes WHERE email = %s ORDER BY id DESC LIMIT 1 FOR UPDATE""",
+        (CODE_MINUTES, email),
+    ).fetchone()
+    if row is None or row["used"] or not row["fresh"] or row["attempts"] >= MAX_ATTEMPTS:
+        return False
+    right = hmac.compare_digest(row["code_hash"], _code_hash(secret, email, code.strip()))
+    conn.execute(
+        "UPDATE login_codes SET attempts = attempts + 1, used = %s WHERE id = %s",
+        (right, row["id"]),
+    )
+    return right
+
+
+def user_for(conn: Conn, email: str) -> int:
+    mailbox = mailbox_of(email)
+    conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 3))", (mailbox,))
+    user = conn.execute("SELECT id FROM users WHERE email = %s", (email,)).fetchone()
+    if user is None:
+        user = credits.one(
+            conn,
+            """INSERT INTO users (email, mailbox, free_credits)
+               VALUES (%s, %s, NOT EXISTS (SELECT 1 FROM users WHERE mailbox = %s))
+               RETURNING id, free_credits""",
+            (email, mailbox, mailbox),
+        )
+        if user["free_credits"]:
+            until = datetime.now(UTC) + timedelta(days=GIFT_DAYS)
+            credits.give(conn, user["id"], "gift:start", FIRST_DAY_GIFT, free=True, until=until)
+    return int(user["id"])
+
+
+def open_session(conn: Conn, user_id: int, kind: str) -> str:
+    token = f"kl_{secrets.token_urlsafe(32)}"
+    conn.execute("DELETE FROM sessions WHERE expires_at < now()")
+    conn.execute(
+        "INSERT INTO sessions (token_hash, user_id, kind, expires_at) VALUES (%s, %s, %s, %s)",
+        (
+            _token_hash(token),
+            user_id,
+            kind,
+            datetime.now(UTC) + timedelta(days=SESSION_DAYS[kind]),
+        ),
+    )
+    return token
+
+
+def session_user(conn: Conn, token: str, kind: str) -> Row:
+    user = conn.execute(
+        """SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+           WHERE s.token_hash = %s AND s.kind = %s AND s.expires_at > now()""",
+        (_token_hash(token), kind),
+    ).fetchone()
+    if user is None:
+        raise Refusal(401, "signed_out", "Sign in to Kloster again.")
+    return user
+
+
+def bearer(request: Request) -> str:
+    kind, _, token = request.headers.get("authorization", "").partition(" ")
+    if kind.lower() != "bearer" or not token:
+        raise Refusal(401, "signed_out", "Sign in to Kloster.")
+    return token.strip()
+
+
+def close_session(conn: Conn, token: str) -> None:
+    conn.execute("DELETE FROM sessions WHERE token_hash = %s", (_token_hash(token),))

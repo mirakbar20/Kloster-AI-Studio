@@ -14,7 +14,7 @@ export const home = translations({
     start: {
       title: "Start in three steps",
       lead: "The app leads you through them when you open it for the first time.",
-      alt: "The step Connect a model: a choice between Claude, ChatGPT, Gemini, and another server, and a field for the key.",
+      alt: "The step Connect a model: a choice between Claude, ChatGPT, Gemini, OpenRouter, Ollama, and another server, and a field for the key.",
       steps: [
         {
           title: "Choose a project folder",
@@ -160,7 +160,7 @@ export const home = translations({
         {
           question: "Which models can I use?",
           answer:
-            "Models from OpenAI, Anthropic, and Google Gemini, and any server that is compatible with the OpenAI API. That includes a model on your own computer.",
+            "Models from OpenAI, Anthropic, and Google Gemini, models of many companies through OpenRouter, models on your own computer through Ollama, and any server that is compatible with the OpenAI API.",
         },
         {
           question: "Can it use my MCP servers and skills?",
@@ -198,7 +198,7 @@ export const home = translations({
     start: {
       title: "Начать можно за три шага",
       lead: "При первом запуске приложение само проведёт вас по ним.",
-      alt: "Шаг «Подключите модель»: выбор между Claude, ChatGPT, Gemini и другим сервером и поле для ключа.",
+      alt: "Шаг «Подключите модель»: выбор между Claude, ChatGPT, Gemini, OpenRouter, Ollama и другим сервером и поле для ключа.",
       steps: [
         {
           title: "Выберите папку проекта",
@@ -341,7 +341,7 @@ export const home = translations({
         {
           question: "Какие модели можно подключить?",
           answer:
-            "Модели OpenAI, Anthropic и Google Gemini, а также любой сервер, совместимый с API OpenAI. В том числе модель на вашем компьютере.",
+            "Модели OpenAI, Anthropic и Google Gemini, модели многих компаний через OpenRouter, модели на вашем компьютере через Ollama, а также любой сервер, совместимый с API OpenAI.",
         },
         {
           question: "Можно ли подключить свои серверы MCP и скиллы?",
@@ -379,7 +379,7 @@ export const home = translations({
     start: {
       title: "Uch qadamda boshlang",
       lead: "Birinchi marta ochganingizda dasturning oʻzi shu qadamlardan olib oʻtadi.",
-      alt: "«Modelni ulang» qadami: Claude, ChatGPT, Gemini yoki boshqa serverni tanlash va kalit uchun maydon.",
+      alt: "«Modelni ulang» qadami: Claude, ChatGPT, Gemini, OpenRouter, Ollama yoki boshqa serverni tanlash va kalit uchun maydon.",
       steps: [
         {
           title: "Loyiha papkasini tanlang",
@@ -526,7 +526,7 @@ export const home = translations({
         {
           question: "Qaysi modellarni ulasa boʻladi?",
           answer:
-            "OpenAI, Anthropic va Google Gemini modellarini, shuningdek OpenAI API bilan mos har qanday serverni. Oʻz kompyuteringizdagi model ham boʻladi.",
+            "OpenAI, Anthropic va Google Gemini modellarini, OpenRouter orqali koʻp kompaniyalarning modellarini, Ollama orqali kompyuteringizdagi modellarni, shuningdek OpenAI API bilan mos har qanday serverni.",
         },
         {
           question: "MCP serverlarim va skilllarimni ulasa boʻladimi?",

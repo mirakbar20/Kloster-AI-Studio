@@ -4,10 +4,58 @@ import { translations } from "@/i18n/translate";
 export const errors = translations({
   en: {
     known: {
+      mcp_connect_failed: "Could not connect to the MCP server.",
+      mcp_timeout: "The MCP server did not answer in time.",
+      mcp_call_failed: "The MCP server reported an error.",
+      mcp_server_not_found: "This MCP server is no longer here.",
+      mcp_server_disabled: "This MCP server is turned off in settings.",
+      mcp_secret_missing: "Enter the saved value again. It was not found, or the server changed.",
+      mcp_name_taken: "Another server already has this name.",
+      mcp_tool_not_found: "The MCP server has no such tool.",
+      invalid_mcp_server:
+        "Check the name, program, arguments, and values. A shell such as cmd or bash cannot be a server.",
+      invalid_mcp_address:
+        "The address must look like https://example.com/mcp. Put keys into headers, not into the address.",
+      invalid_skill:
+        "Check the skill. It needs a name, a short text on when to use it, and instructions.",
+      skill_not_found: "This skill is no longer here.",
+      skill_name_taken: "Another skill already has this name.",
+      skill_folder_empty: "There is no SKILL.md in this folder.",
+      skill_file_not_found: "The skill has no such file.",
       provider_auth_failed: "The service did not accept the key. Check the key and try again.",
+      provider_access_denied:
+        "The service refused access. Your region, account, or key may not be allowed to use it.",
       provider_rate_limited: "Too many requests to the service. Wait a little and try again.",
       provider_no_credit:
         "There is no money left on your account with this service. Top it up and try again.",
+      ollama_not_running: "Ollama is not running. Start it on this computer and try again.",
+      ollama_no_models: "Ollama has no model that can chat. Download one in Ollama and try again.",
+      ollama_no_memory:
+        "There is not enough free memory for this model. Close other programs or choose a smaller model.",
+      sign_in_failed: "Signing in did not work. Try again or paste a key.",
+      kloster_email_invalid: "This does not look like an email address.",
+      kloster_code_wrong: "The code is wrong or too old. Check it or get a new one.",
+      kloster_too_many_codes: "Too many codes were sent. Try again in an hour.",
+      kloster_mail_failed: "The code could not be sent. Try again later.",
+      kloster_signed_out: "Sign in to Kloster again in settings.",
+      kloster_blocked: "This Kloster account is blocked. Write to support.",
+      kloster_paused:
+        "Kloster models are paused for now. Try again later or use a key of your own.",
+      kloster_month_limit:
+        "Kloster models have reached their limit for this month. Use a key of your own.",
+      kloster_free_limit:
+        "The free credits for everyone are used up this month. Choose a model from another service.",
+      kloster_plan_needed:
+        "Free credits do not work for this model. Choose one from the group “For free credits”.",
+      kloster_credits_used_up:
+        "There are not enough credits for this request. Choose a cheaper model or wait until tomorrow.",
+      kloster_credits_held: "Another task is still using your credits. Wait until it ends.",
+      sign_in_timeout: "Nobody signed in within ten minutes. Try again.",
+      browser_not_opened: "The browser did not open. Paste a key instead.",
+      kloster_plan_active: "There is a plan already. End it first, then take another one.",
+      kloster_nothing_paid: "There are no payments on this account yet.",
+      kloster_payments_off: "Paying is not possible yet.",
+      kloster_payment_failed: "The payment page did not open. Try again.",
       provider_unreachable: "Could not reach the service. Check your internet and the address.",
       provider_unavailable: "The service is not working right now. Try again later.",
       provider_timeout:
@@ -92,10 +140,59 @@ export const errors = translations({
   },
   ru: {
     known: {
+      mcp_connect_failed: "Не удалось подключиться к MCP-серверу.",
+      mcp_timeout: "MCP-сервер не ответил вовремя.",
+      mcp_call_failed: "MCP-сервер сообщил об ошибке.",
+      mcp_server_not_found: "Этого MCP-сервера больше нет.",
+      mcp_server_disabled: "Этот MCP-сервер выключен в настройках.",
+      mcp_secret_missing:
+        "Введите сохранённое значение ещё раз: оно не найдено или сервер изменился.",
+      mcp_name_taken: "Сервер с таким названием уже есть.",
+      mcp_tool_not_found: "У MCP-сервера нет такого инструмента.",
+      invalid_mcp_server:
+        "Проверьте название, программу, аргументы и значения. Оболочка вроде cmd или bash не может быть сервером.",
+      invalid_mcp_address:
+        "Адрес должен выглядеть так: https://example.com/mcp. Ключи указывайте в заголовках, а не в адресе.",
+      invalid_skill:
+        "Проверьте скилл: нужны название, короткий текст, когда его использовать, и инструкция.",
+      skill_not_found: "Этого скилла больше нет.",
+      skill_name_taken: "Скилл с таким названием уже есть.",
+      skill_folder_empty: "В этой папке нет файла SKILL.md.",
+      skill_file_not_found: "В скилле нет такого файла.",
       provider_auth_failed: "Сервис не принял ключ. Проверьте ключ и попробуйте снова.",
+      provider_access_denied:
+        "Сервис отказал в доступе. Возможно, ваш регион, аккаунт или ключ не имеет на него права.",
       provider_rate_limited: "Слишком много запросов к сервису. Подождите немного и повторите.",
       provider_no_credit:
         "На вашем счёте в этом сервисе кончились деньги. Пополните его и попробуйте снова.",
+      ollama_not_running: "Ollama не запущена. Запустите её на этом компьютере и попробуйте снова.",
+      ollama_no_models:
+        "В Ollama нет модели для разговора. Скачайте её в Ollama и попробуйте снова.",
+      ollama_no_memory:
+        "Для этой модели не хватает свободной памяти. Закройте другие программы или выберите модель поменьше.",
+      sign_in_failed: "Войти не получилось. Попробуйте ещё раз или вставьте ключ.",
+      kloster_email_invalid: "Это не похоже на адрес почты.",
+      kloster_code_wrong: "Код неверный или устарел. Проверьте его или получите новый.",
+      kloster_too_many_codes: "Отправлено слишком много кодов. Попробуйте через час.",
+      kloster_mail_failed: "Не удалось отправить код. Попробуйте позже.",
+      kloster_signed_out: "Войдите в Kloster заново в настройках.",
+      kloster_blocked: "Этот аккаунт Kloster заблокирован. Напишите в поддержку.",
+      kloster_paused:
+        "Модели Kloster временно остановлены. Попробуйте позже или подключите свой ключ.",
+      kloster_month_limit: "Модели Kloster исчерпали лимит на этот месяц. Подключите свой ключ.",
+      kloster_free_limit:
+        "Общий бесплатный лимит на этот месяц закончился. Выберите модель другого сервиса.",
+      kloster_plan_needed:
+        "Бесплатный остаток не действует для этой модели. Выберите модель из группы «За бесплатный остаток».",
+      kloster_credits_used_up:
+        "На этот запрос не хватает остатка. Выберите модель дешевле или подождите до завтра.",
+      kloster_credits_held: "Остаток пока занят другой задачей. Дождитесь, когда она закончится.",
+      sign_in_timeout: "За десять минут никто не вошёл. Попробуйте ещё раз.",
+      browser_not_opened: "Браузер не открылся. Вставьте ключ вручную.",
+      kloster_plan_active: "У вас уже есть тариф. Сначала завершите его, потом возьмите другой.",
+      kloster_nothing_paid: "На этом аккаунте ещё нет оплат.",
+      kloster_payments_off: "Оплата пока не работает.",
+      kloster_payment_failed: "Страница оплаты не открылась. Попробуйте ещё раз.",
       provider_unreachable: "Не удалось связаться с сервисом. Проверьте интернет и адрес.",
       provider_unavailable: "Сервис сейчас не работает. Попробуйте позже.",
       provider_timeout: "Сервис не ответил вовремя. Запрос мог всё же выполниться на его стороне.",
@@ -183,11 +280,59 @@ export const errors = translations({
   },
   uz: {
     known: {
+      mcp_connect_failed: "MCP-serverga ulanib boʻlmadi.",
+      mcp_timeout: "MCP-server oʻz vaqtida javob bermadi.",
+      mcp_call_failed: "MCP-server xato haqida xabar berdi.",
+      mcp_server_not_found: "Bu MCP-server endi yoʻq.",
+      mcp_server_disabled: "Bu MCP-server sozlamalarda oʻchirilgan.",
+      mcp_secret_missing: "Saqlangan qiymatni qayta kiriting: u topilmadi yoki server oʻzgargan.",
+      mcp_name_taken: "Bunday nomli server allaqachon bor.",
+      mcp_tool_not_found: "MCP-serverda bunday vosita yoʻq.",
+      invalid_mcp_server:
+        "Nomi, dastur, argumentlar va qiymatlarni tekshiring. cmd yoki bash kabi qobiq server boʻla olmaydi.",
+      invalid_mcp_address:
+        "Manzil shunday boʻlishi kerak: https://example.com/mcp. Kalitlarni manzilga emas, sarlavhalarga yozing.",
+      invalid_skill:
+        "Skillni tekshiring: nomi, qachon ishlatilishi haqida qisqa matn va yoʻriqnoma kerak.",
+      skill_not_found: "Bu skill endi yoʻq.",
+      skill_name_taken: "Bunday nomli skill allaqachon bor.",
+      skill_folder_empty: "Bu papkada SKILL.md fayli yoʻq.",
+      skill_file_not_found: "Skillda bunday fayl yoʻq.",
       provider_auth_failed:
         "Xizmat kalitni qabul qilmadi. Kalitni tekshirib, qayta urinib koʻring.",
+      provider_access_denied:
+        "Xizmat ruxsat bermadi. Ehtimol, hududingiz, hisobingiz yoki kalitingizga undan foydalanish mumkin emas.",
       provider_rate_limited: "Xizmatga soʻrov juda koʻp boʻldi. Biroz kutib, qayta urinib koʻring.",
       provider_no_credit:
         "Bu xizmatdagi hisobingizda pul qolmagan. Hisobni toʻldirib, qayta urinib koʻring.",
+      ollama_not_running:
+        "Ollama ishlamayapti. Uni shu kompyuterda ishga tushiring va qayta urinib koʻring.",
+      ollama_no_models:
+        "Ollamada suhbat uchun model yoʻq. Ollamada model yuklab oling va qayta urinib koʻring.",
+      ollama_no_memory:
+        "Bu model uchun boʻsh xotira yetarli emas. Boshqa dasturlarni yoping yoki kichikroq model tanlang.",
+      sign_in_failed: "Kirib boʻlmadi. Qayta urinib koʻring yoki kalitni qoʻying.",
+      kloster_email_invalid: "Bu pochta manziliga oʻxshamaydi.",
+      kloster_code_wrong: "Kod notoʻgʻri yoki eskirgan. Uni tekshiring yoki yangisini oling.",
+      kloster_too_many_codes: "Juda koʻp kod yuborildi. Bir soatdan keyin urinib koʻring.",
+      kloster_mail_failed: "Kodni yuborib boʻlmadi. Keyinroq urinib koʻring.",
+      kloster_signed_out: "Sozlamalarda Kloster’ga qayta kiring.",
+      kloster_blocked: "Bu Kloster hisobi bloklangan. Yordam xizmatiga yozing.",
+      kloster_paused:
+        "Kloster modellari vaqtincha toʻxtatilgan. Keyinroq urinib koʻring yoki oʻz kalitingizni ulang.",
+      kloster_month_limit: "Kloster modellari bu oylik chegaraga yetdi. Oʻz kalitingizni ulang.",
+      kloster_free_limit: "Bu oy hamma uchun bepul mablagʻ tugadi. Boshqa xizmat modelini tanlang.",
+      kloster_plan_needed:
+        "Bepul mablagʻ bu modelga ishlamaydi. “Bepul mablagʻga” guruhidan model tanlang.",
+      kloster_credits_used_up:
+        "Bu soʻrovga mablagʻ yetmaydi. Arzonroq model tanlang yoki ertagacha kuting.",
+      kloster_credits_held: "Mablagʻingizni boshqa vazifa ishlatyapti. U tugashini kuting.",
+      sign_in_timeout: "Oʻn daqiqa ichida hech kim kirmadi. Qayta urinib koʻring.",
+      browser_not_opened: "Brauzer ochilmadi. Kalitni oʻzingiz qoʻying.",
+      kloster_plan_active: "Sizda tarif bor. Avval uni tugating, keyin boshqasini oling.",
+      kloster_nothing_paid: "Bu hisobda hali toʻlovlar yoʻq.",
+      kloster_payments_off: "Toʻlov hozircha ishlamaydi.",
+      kloster_payment_failed: "Toʻlov sahifasi ochilmadi. Qayta urinib koʻring.",
       provider_unreachable: "Xizmatga ulanib boʻlmadi. Internet va manzilni tekshiring.",
       provider_unavailable: "Xizmat hozir ishlamayapti. Keyinroq urinib koʻring.",
       provider_timeout:

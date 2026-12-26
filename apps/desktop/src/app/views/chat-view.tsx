@@ -94,7 +94,7 @@ function Notice({
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "mx-auto mb-2 flex max-w-3xl items-start gap-2 rounded-lg border px-3 py-2 text-[0.8125rem] leading-5",
+        "mx-auto mb-2 flex max-w-3xl animate-rise items-start gap-2 rounded-lg border px-3 py-2 text-[0.8125rem] leading-5",
         tone === "error"
           ? "border-danger/30 bg-danger/[0.06] text-danger"
           : tone === "warning"
@@ -228,6 +228,11 @@ export function ChatView() {
 
     try {
       const chat = activeChat ?? (await createChatMutation.mutateAsync());
+
+      if (!activeChat) {
+        useUIStore.getState().bindAutoPilot(chat.id);
+      }
+
       const userMessage = await appendMessage({
         chatId: chat.id,
         role: "user",
@@ -481,6 +486,7 @@ export function ChatView() {
                               isLoading={durable.isLoading}
                               onContinue={handleContinue}
                               continuing={agentHere}
+                              workingElsewhere={workingElsewhere}
                               onOpenWorkflow={openWorkflowPanel}
                               onAfterCancel={agentHere ? agent.stop : undefined}
                               reviewPane={roomBeside ? reviewPane : null}
@@ -523,6 +529,7 @@ export function ChatView() {
           ) : null}
           <Composer
             place={activeChatId ? `chat:${activeChatId}` : `new:${projectId}`}
+            chatId={activeChatId}
             variant="thread"
             autoFocus
             projectId={projectId}

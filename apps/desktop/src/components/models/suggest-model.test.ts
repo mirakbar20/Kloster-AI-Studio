@@ -36,9 +36,19 @@ describe("suggestModel", () => {
       suggestModel("google", [
         model("gemini-8-pro"),
         model("gemini-9-pro-preview"),
-        model("gemini-9-flash"),
+        model("gemini-9-flash-lite"),
+        model("gemini-8-flash"),
+        model("gemini-7-flash"),
       ])?.id,
-    ).toBe("gemini-8-pro");
+    ).toBe("gemini-8-flash");
+    expect(
+      suggestModel("openrouter", [
+        model("~anthropic/claude-sonnet-latest"),
+        model("anthropic/claude-sonnet-8.5"),
+        model("anthropic/claude-sonnet-8"),
+        model("another/claude-sonnet-9"),
+      ])?.id,
+    ).toBe("anthropic/claude-sonnet-8.5");
   });
 
   it("takes the only model of a server and otherwise leaves the choice to the user", () => {

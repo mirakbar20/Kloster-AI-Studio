@@ -85,6 +85,32 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  .snowflake {
+    position: absolute;
+    top: 0;
+    border-radius: 999px;
+    background: #fff;
+    opacity: 0;
+    animation: snowfall var(--fall) linear var(--delay) 1;
+  }
+}
+
+@keyframes snowfall {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+
+  15%,
+  70% {
+    opacity: 0.55;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(75vh);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

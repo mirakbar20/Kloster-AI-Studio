@@ -47,7 +47,9 @@ done
 [ -n "$now" ] && [ "$now" != "$old" ] || { echo "::error::The new version did not open by itself."; exit 1; }
 codesign --verify --deep --strict "$app"
 window press "Settings"
+window press "Updates"
 window text "You have the newest version."
+window press "About Kloster"
 window text "$version"
 screencapture -x "$pictures/after.png" || true
 [ "$(stat -f %i "$data/kloster.db")" = "$created" ] || { echo "::error::The database was replaced."; exit 1; }

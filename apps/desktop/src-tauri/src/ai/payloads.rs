@@ -41,16 +41,32 @@ pub(crate) fn chat_completions_payload(request: &StreamRequest) -> Value {
         }
     }
 
+    // A recorded message goes back with the call ids of the service, so its results need them too.
+    let mut original_ids: HashMap<&str, &Value> = HashMap::new();
+
     for message in &request.messages {
         match message.role {
             ChatRole::Tool => {
+                let id = message.tool_call_id.as_deref().unwrap_or_default();
                 messages.push(json!({
                     "role": "tool",
-                    "tool_call_id": message.tool_call_id.clone().unwrap_or_default(),
+                    "tool_call_id": original_ids.get(id).map_or_else(|| json!(id), |id| (*id).clone()),
                     "content": message.content,
                 }));
             }
             ChatRole::Assistant if !message.tool_calls.is_empty() => {
+                if let Some((turn, recorded)) = request
+                    .turn_for(message)
+                    .and_then(|turn| Some((turn, turn.items.first()?)))
+                {
+                    let calls = recorded.get("tool_calls").and_then(Value::as_array);
+                    for (id, call) in turn.call_ids.iter().zip(calls.into_iter().flatten()) {
+                        original_ids.insert(id, &call["id"]);
+                    }
+                    messages.push(recorded.clone());
+                    continue;
+                }
+
                 messages.push(json!({
                     "role": "assistant",
                     "content": if message.content.is_empty() { Value::Null } else { json!(message.content) },

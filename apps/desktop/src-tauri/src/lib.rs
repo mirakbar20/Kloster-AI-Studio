@@ -14,6 +14,8 @@ mod error;
 mod files;
 mod git;
 mod interface_language;
+mod mcp_client;
+mod mcp_servers;
 mod messages;
 mod native_dialog;
 mod output_redaction;
@@ -22,6 +24,7 @@ mod problems;
 mod process;
 mod projects;
 mod single_instance;
+mod skills;
 mod staged_changes;
 mod startup;
 mod updates;
@@ -46,10 +49,16 @@ pub struct AppState {
     pub durable_commands: Arc<durable_commands::DurableCommandRuntime>,
 }
 
+impl AppState {
+    fn mcp(&self) -> Arc<mcp_client::McpRuntime> {
+        Arc::clone(&self.durable_commands.mcp)
+    }
+}
+
 fn open_state(folder: &Path) -> CommandResult<AppState> {
     let database = Arc::new(Database::open(&folder.join("kloster.db"))?);
     database.with_connection(agent::interrupt_stale_runs)?;
-    durable_agent::recover_durable_runs(&database)?;
+    durable_agent::recover_durable_runs_at_start(&database)?;
     database.with_connection(process::interrupt_stale_commands)?;
     let staged_retention_cutoff = db::now_millis() - staged_changes::RESOLVED_RETENTION_MS;
     database.with_connection(|connection| {
@@ -118,16 +127,34 @@ pub fn run() {
             chats::delete_chat,
             chats::list_chats,
             chats::rename_chat,
+            mcp_servers::list_mcp_servers,
+            mcp_servers::save_mcp_server,
+            mcp_servers::check_mcp_server,
+            mcp_servers::set_mcp_server_enabled,
+            mcp_servers::remove_mcp_server,
+            skills::list_skills,
+            skills::get_skill_instructions,
+            skills::save_skill,
+            skills::import_skills,
+            skills::set_skill_enabled,
+            skills::remove_skill,
             messages::append_message,
             messages::delete_message,
             messages::list_messages,
             messages::search_messages,
             ai::commands::cancel_stream,
+            ai::commands::buy_from_kloster,
+            ai::commands::get_kloster_account,
+            ai::commands::get_kloster_offers,
+            ai::commands::open_kloster_portal,
             ai::commands::list_ai_providers,
+            ai::commands::send_kloster_code,
+            ai::commands::sign_in_to_kloster,
             ai::commands::list_provider_models,
             ai::commands::remove_provider_credentials,
             ai::commands::save_provider_base_url,
             ai::commands::save_provider_key,
+            ai::commands::sign_in_to_openrouter,
             ai::commands::stream_completion,
             ai::commands::stream_durable_completion,
             ai::commands::test_provider,
@@ -190,6 +217,13 @@ pub fn run() {
             updates::check_for_update,
             updates::install_update,
         ])
-        .run(context)
-        .expect("error while running Kloster AI Studio");
+        .build(context)
+        .expect("error while running Kloster AI Studio")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit)
+                && let Some(state) = app.try_state::<AppState>()
+            {
+                state.mcp().close_all();
+            }
+        });
 }

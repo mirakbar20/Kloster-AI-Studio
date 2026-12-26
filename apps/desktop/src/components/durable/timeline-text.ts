@@ -7,6 +7,8 @@ export type ToolStep =
   | { kind: "read"; subject: string }
   | { kind: "looked"; subject: string }
   | { kind: "searched"; subject: string }
+  | { kind: "skill"; subject: string }
+  | { kind: "tool"; subject: string }
   | { kind: "project"; subject: null };
 
 /** The host writes tool calls as one English line, such as `read_file src/a.ts (start 1, count 40)`. */
@@ -29,11 +31,26 @@ export function readToolStep(title: string): ToolStep | null {
     return { kind: "searched", subject: searched[1] };
   }
 
+  const skill = /^read_skill (.+)$/s.exec(title);
+
+  if (skill) {
+    return { kind: "skill", subject: skill[1] };
+  }
+
+  const tool = /^describe_mcp_tool (.+)$/s.exec(title);
+
+  if (tool) {
+    return { kind: "tool", subject: tool[1] };
+  }
+
   return title === "project_info" ? { kind: "project", subject: null } : null;
 }
 
 function describeTool(title: string): string {
-  const { step } = getMessages().run;
+  const {
+    extensions,
+    run: { step },
+  } = getMessages();
   const tool = readToolStep(title);
 
   switch (tool?.kind) {
@@ -43,6 +60,10 @@ function describeTool(title: string): string {
       return step.listFiles(tool.subject);
     case "searched":
       return step.searchFiles(tool.subject);
+    case "skill":
+      return extensions.readSkill(tool.subject);
+    case "tool":
+      return extensions.readTool(tool.subject);
     case "project":
       return step.projectInfo;
     default:
@@ -129,9 +150,7 @@ function describeRecordedLine(detail: string): string {
   const [code, ...message] = detail.split(": ");
 
   return (
-    describeDecision(code) ??
-    describeRecordedError(code, message.join(": ") || code) ??
-    detail
+    describeDecision(code) ?? describeRecordedError(code, message.join(": ") || code) ?? detail
   );
 }
 
@@ -143,7 +162,7 @@ export function describeTimelineItem(item: Pick<TimelineItem, "kind" | "title" |
   title: string;
   detail: string | null;
 } {
-  const t = getMessages().run;
+  const { extensions, run: t } = getMessages();
   const detail = item.detail?.trim() || null;
 
   switch (item.kind) {
@@ -169,6 +188,13 @@ export function describeTimelineItem(item: Pick<TimelineItem, "kind" | "title" |
         detail: detail ? describeRecordedLine(detail) : null,
       };
     case "command":
+      if (item.title.startsWith("Call ")) {
+        return {
+          title: extensions.callStep(item.title.slice("Call ".length)),
+          detail: detail ? describeCommandLine(detail) : null,
+        };
+      }
+
       return {
         title: item.title.startsWith("Run ")
           ? t.step.runCommand(item.title.slice("Run ".length))

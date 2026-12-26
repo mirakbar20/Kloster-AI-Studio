@@ -7,7 +7,8 @@ Operating guide for AI agents and developers working in this repository. Read th
 
 Kloster AI Studio is an AI-first desktop coding workspace, not a VS Code clone. Three working modes:
 **Ask** (read-only), **Edit** (approved patches), **Agent** (bounded multi-step tasks). The desktop
-app is local-first and BYOK-only. The managed cloud backend is a later, optional addition.
+app is local-first and works with own keys. The server for managed models (`apps/server`) is an optional addition.
+It is not deployed; the app shows the provider "Kloster" only when it is built with `KLOSTER_SERVER` (ADR-0024).
 
 ## Non-negotiable rules
 
@@ -59,6 +60,8 @@ pnpm --filter @kloster/desktop typecheck
 pnpm --filter @kloster/desktop tauri build --bundles nsis
 ```
 
+From `apps/server`: `uv sync`, `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`.
+
 Native/OS-dependent checks are required before calling a native feature done:
 
 ```powershell
@@ -88,6 +91,8 @@ pnpm --filter @kloster/desktop tauri info
 - `.github/workflows/installers.yml`, `scripts/release/` — installers, their tests on fresh machines, the
   update test, and the draft release for a tag. The owner's steps are in
   `docs/releases/how-to-release.md`. Never push a tag or publish a release without the owner's ask.
+- `src-tauri/src/mcp_client.rs`, `mcp_servers.rs`, `skills.rs` — MCP servers and skills (ADR-0021). A call of a
+  server goes through the approval of commands. Secret values stay in the vault; never send them to React.
 - `src-tauri/src/problems.rs` — the list for problem reports. Only names and codes from our own code go in;
   never an error text, a path, a command, or a message.
 - `packages/ai-protocol/` — provider/model/request/event types shared by UI and future agent code.
@@ -96,6 +101,9 @@ pnpm --filter @kloster/desktop tauri info
   pages, and optional AdSense on guide articles (ADR-0013, ADR-0017). Ads, analytics, and tracking never
   go into the desktop app. When modes, limits, storage, or network behavior change, update the guides
   and the privacy policy there too, in all three languages.
+- `apps/server/` — FastAPI + PostgreSQL. Our OpenRouter key and every limit live only there. Money is whole
+  micro-dollars; every change of credits is one transaction with the lock order written in `credits.py`. Never
+  store or log the texts of requests and answers. Keep margins and business plans out of this public repo.
 - Future agent engine — provider-independent, UI-independent, with step/time/tool/context budgets,
   cancellation, approvals, and persisted run state.
 
@@ -139,7 +147,8 @@ interface speaks English, Russian, and Uzbek and starts with a three-step setup.
 builds the installers for Windows, macOS, and Linux, tries them on fresh machines, and lets an old
 version update itself (ADR-0016). Work goes on when the view changes, an update first copies the
 database, and a problem report holds only error codes and is sent by the person, never by the app
-(ADR-0018). The installers are unsigned, and updates stay off until the owner adds the update key.
+(ADR-0018). The installers are published but unsigned, and installed copies update themselves on request.
+MCP servers and skills work in Edit and Agent (ADR-0021).
 A closed beta with 10–20 people comes next (`docs/beta/`).
 Browser Playwright/axe checks pass, and the installed app loads key views under the production CSP
 with no console/page errors or WCAG 2.2 A/AA violations. Live streaming, native-tool Agent/Edit

@@ -15,7 +15,7 @@ export const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "z-50 min-w-52 animate-fade-in rounded-lg border border-line bg-elevated p-1 shadow-menu",
+        "z-50 min-w-52 animate-rise rounded-lg border border-line bg-elevated p-1 shadow-menu data-[state=closed]:animate-fade-out",
         className,
       )}
       {...props}

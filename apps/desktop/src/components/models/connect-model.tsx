@@ -9,7 +9,15 @@ import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
 import { cn } from "@/lib/utils";
 
-const ORDER: ProviderId[] = ["anthropic", "openai", "google", "openai-compatible"];
+const ORDER: ProviderId[] = [
+  "kloster",
+  "anthropic",
+  "openai",
+  "google",
+  "openrouter",
+  "ollama",
+  "openai-compatible",
+];
 
 function ProviderChoice({
   providers,
@@ -26,7 +34,7 @@ function ProviderChoice({
   return (
     <fieldset>
       <legend className="sr-only">{t.whichModel}</legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {providers.map(({ id }) => (
           <label
             key={id}
@@ -86,6 +94,7 @@ export function ConnectModel() {
   const provider =
     known.find(({ id }) => id === chosen) ??
     known.find(({ configured }) => configured) ??
+    known.find(({ id }) => id === "kloster") ??
     known.find(({ id }) => id === "openai") ??
     known[0];
 
@@ -109,7 +118,7 @@ export function ConnectModel() {
           key={provider.id}
           provider={provider.id}
           autoFocus={justConnected}
-          onOtherKey={() => setChangingKey(true)}
+          onOtherKey={provider.id === "ollama" ? undefined : () => setChangingKey(true)}
         />
       ) : (
         <ConnectForm

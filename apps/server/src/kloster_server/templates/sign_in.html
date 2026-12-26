@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kloster: вход</title><link rel="stylesheet" href="/owner/style.css"></head>
+<body><main class="narrow">
+<h1>Контроль Kloster</h1>
+{% if problem %}<p role="alert" class="bad">{{ problem }}</p>{% endif %}
+{% if email %}
+<p>Если {{ email }} есть в списке владельцев, на него пришёл код.</p>
+<form method="post" action="/owner/sign-in">
+<input type="hidden" name="email" value="{{ email }}">
+<label for="code">Код из письма</label>
+<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus>
+<button>Войти</button></form>
+<p><a href="/owner">Другая почта</a></p>
+{% else %}
+<form method="post" action="/owner/code">
+<label for="email">Почта владельца</label>
+<input id="email" name="email" type="email" autocomplete="email" required autofocus>
+<button>Получить код</button></form>
+{% endif %}
+</main></body></html>

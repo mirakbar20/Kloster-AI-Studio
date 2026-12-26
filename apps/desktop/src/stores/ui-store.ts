@@ -11,6 +11,14 @@ export interface TaskDraft {
   attachments: MessageAttachment[];
 }
 
+/** The one task that Autopilot may act in. It lives in memory only and is never persisted. */
+export interface AutoPilot {
+  /** `null` until the new task that it was turned on for has a chat. */
+  chatId: string | null;
+  /** When the person accepted the risk. What went wrong before that does not stop it again. */
+  since: number;
+}
+
 export interface UIState {
   view: WorkspaceView;
   sidebarCollapsed: boolean;
@@ -22,10 +30,14 @@ export interface UIState {
   /** False until the first project and model are in place, or the person skips the setup. */
   setupDone: boolean;
   reduceMotion: boolean;
+  /** Lights, caps, and snow around the New Year. */
+  newYearLook: boolean;
   /** Ask at start and twice a day whether there is a new version of the app. */
   lookForUpdates: boolean;
-  /** Runs without asking after an explicit risk acceptance; turns off when the app closes. */
-  autoPilot: boolean;
+  /** Runs without asking after an explicit risk acceptance; off when `null` or after a restart. */
+  autoPilot: AutoPilot | null;
+  /** Why Autopilot turned itself off, kept here because the task may not be on screen by then. */
+  autoPilotStop: { runId: string; reason: string } | null;
   /** The settings tab to open next; it lives in memory only. */
   settingsSection: SettingsTab | null;
   activeProjectId: string | null;
@@ -48,8 +60,12 @@ interface UIActions {
   setLanguage: (language: Language) => void;
   finishSetup: () => void;
   setReduceMotion: (enabled: boolean) => void;
+  setNewYearLook: (enabled: boolean) => void;
   setLookForUpdates: (enabled: boolean) => void;
-  enableAutoPilot: () => void;
+  enableAutoPilot: (chatId: string | null) => void;
+  /** Ties an Autopilot that was turned on before its task had a chat to that chat. */
+  bindAutoPilot: (chatId: string) => void;
+  stopAutoPilot: (runId: string, reason: string) => void;
   disableAutoPilot: () => void;
   setActiveProjectId: (projectId: string | null) => void;
   setActiveChatId: (chatId: string | null) => void;
@@ -74,8 +90,10 @@ export const initialUIState: UIState = {
   language: detectLanguage(),
   setupDone: false,
   reduceMotion: false,
+  newYearLook: true,
   lookForUpdates: true,
-  autoPilot: false,
+  autoPilot: null,
+  autoPilotStop: null,
   settingsSection: null,
   activeProjectId: null,
   activeChatId: null,
@@ -100,9 +118,16 @@ export const useUIStore = create<UIStore>()(
       setLanguage: (language) => set({ language }),
       finishSetup: () => set({ setupDone: true }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
+      setNewYearLook: (newYearLook) => set({ newYearLook }),
       setLookForUpdates: (lookForUpdates) => set({ lookForUpdates }),
-      enableAutoPilot: () => set({ autoPilot: true }),
-      disableAutoPilot: () => set({ autoPilot: false }),
+      enableAutoPilot: (chatId) =>
+        set({ autoPilot: { chatId, since: Date.now() }, autoPilotStop: null }),
+      bindAutoPilot: (chatId) =>
+        set(({ autoPilot }) =>
+          autoPilot?.chatId === null ? { autoPilot: { ...autoPilot, chatId } } : {},
+        ),
+      stopAutoPilot: (runId, reason) => set({ autoPilot: null, autoPilotStop: { runId, reason } }),
+      disableAutoPilot: () => set({ autoPilot: null }),
       setActiveProjectId: (activeProjectId) =>
         set((state) => ({
           activeProjectId,
@@ -140,6 +165,7 @@ export const useUIStore = create<UIStore>()(
         language: state.language,
         setupDone: state.setupDone,
         reduceMotion: state.reduceMotion,
+        newYearLook: state.newYearLook,
         lookForUpdates: state.lookForUpdates,
         // autoPilot is deliberately session-only and never persisted.
         activeProjectId: state.activeProjectId,

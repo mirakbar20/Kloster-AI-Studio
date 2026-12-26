@@ -30,6 +30,8 @@ describe("task history", () => {
   it("tells them in the chosen language and keeps what it does not know", () => {
     const line = { kind: "file_operation", title: "Modify src/main.ts", detail: null } as const;
     expect(describeTimelineItem(line).title).toBe("Change src/main.ts");
+    const call = { kind: "command", title: "Call github: search {}", detail: null } as const;
+    expect(describeTimelineItem(call).title).toBe("Action github: search {}");
     useUIStore.getState().setLanguage("ru");
     expect(describeTimelineItem(line).title).toBe("Изменить src/main.ts");
     expect(

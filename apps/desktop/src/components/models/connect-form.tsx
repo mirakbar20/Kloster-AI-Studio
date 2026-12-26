@@ -1,8 +1,13 @@
 import type { ProviderInfo } from "@kloster/ai-protocol";
 import { Loader2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
+import { ConnectKloster } from "@/components/models/connect-kloster";
+import { ConnectOllama } from "@/components/models/connect-ollama";
+import { OpenrouterSignInButton } from "@/components/models/openrouter-sign-in";
+import { LM_STUDIO, serviceAt, SERVICES } from "@/components/models/services";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useConnectProvider } from "@/hooks/use-connect-provider";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
@@ -11,6 +16,7 @@ const KEY_PAGES: Partial<Record<ProviderInfo["id"], string>> = {
   anthropic: "platform.claude.com/settings/keys",
   google: "aistudio.google.com/apikey",
   openai: "platform.openai.com/api-keys",
+  openrouter: "openrouter.ai/settings/keys",
 };
 
 interface ConnectFormProps {
@@ -19,7 +25,19 @@ interface ConnectFormProps {
   onCancel?: () => void;
 }
 
-export function ConnectForm({ provider, onConnected, onCancel }: ConnectFormProps) {
+export function ConnectForm(props: ConnectFormProps) {
+  if (props.provider.id === "kloster") {
+    return <ConnectKloster onConnected={props.onConnected} onCancel={props.onCancel} />;
+  }
+
+  return props.provider.id === "ollama" ? (
+    <ConnectOllama onConnected={props.onConnected} onCancel={props.onCancel} />
+  ) : (
+    <KeyForm {...props} />
+  );
+}
+
+function KeyForm({ provider, onConnected, onCancel }: ConnectFormProps) {
   const t = useT();
   const connect = useConnectProvider();
   const fieldId = useId();
@@ -27,6 +45,10 @@ export function ConnectForm({ provider, onConnected, onCancel }: ConnectFormProp
   const { maker, name } = t.models.providers[provider.id];
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState(provider.baseUrl ?? "");
+  const service = ownServer ? serviceAt(baseUrl) : null;
+  const keyOwner = service?.name ?? (ownServer || provider.id === "openrouter" ? name : maker);
+  const keyPage = service?.page ?? KEY_PAGES[provider.id];
+  const signsIn = provider.id === "openrouter";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,6 +93,34 @@ export function ConnectForm({ provider, onConnected, onCancel }: ConnectFormProp
 
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4" noValidate>
+      {signsIn ? (
+        <>
+          <OpenrouterSignInButton disabled={busy} onConnected={onConnected} />
+          <p className="border-t border-line pt-4 text-sm text-ink-muted">{t.models.orPasteKey}</p>
+        </>
+      ) : null}
+
+      {ownServer ? (
+        <div>
+          <label htmlFor={`${fieldId}-service`} className="text-sm font-medium text-foreground">
+            {t.models.service}
+          </label>
+          <Select
+            id={`${fieldId}-service`}
+            value={service?.address ?? ""}
+            onChange={(event) => setBaseUrl(event.target.value)}
+            className="mt-2 h-11 w-full border-line-strong"
+          >
+            <option value="">{t.models.ownAddress}</option>
+            {[...SERVICES, LM_STUDIO].map(({ name, address }) => (
+              <option key={address} value={address}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      ) : null}
+
       {ownServer ? (
         <div>
           <label htmlFor={`${fieldId}-address`} className="text-sm font-medium text-foreground">
@@ -80,7 +130,7 @@ export function ConnectForm({ provider, onConnected, onCancel }: ConnectFormProp
             id={`${fieldId}-address`}
             value={baseUrl}
             onChange={(event) => setBaseUrl(event.target.value)}
-            placeholder="http://localhost:11434/v1"
+            placeholder="http://localhost:8000/v1"
             inputMode="url"
             autoComplete="off"
             spellCheck={false}
@@ -91,8 +141,8 @@ export function ConnectForm({ provider, onConnected, onCancel }: ConnectFormProp
 
       <div>
         <label htmlFor={`${fieldId}-key`} className="text-sm font-medium text-foreground">
-          {t.models.key(ownServer ? name : maker)}
-          {ownServer ? (
+          {t.models.key(keyOwner)}
+          {ownServer && (!service || service === LM_STUDIO) ? (
             <span className="font-normal text-ink-subtle"> ({t.common.optional})</span>
           ) : null}
         </label>
@@ -102,15 +152,18 @@ export function ConnectForm({ provider, onConnected, onCancel }: ConnectFormProp
             type="password"
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
-            placeholder={
-              provider.configured ? t.models.newKeyPlaceholder : t.models.keyPlaceholder
-            }
+            placeholder={provider.configured ? t.models.newKeyPlaceholder : t.models.keyPlaceholder}
             aria-describedby={`${fieldId}-note`}
             autoComplete="off"
             spellCheck={false}
             className="h-11 min-w-0 flex-1 basis-60"
           />
-          <Button type="submit" variant="decision" size="lg" disabled={busy}>
+          <Button
+            type="submit"
+            variant={signsIn ? "outline" : "decision"}
+            size="lg"
+            disabled={busy}
+          >
             {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
             {busy ? t.models.connecting : t.models.connect}
           </Button>
@@ -130,19 +183,17 @@ export function ConnectForm({ provider, onConnected, onCancel }: ConnectFormProp
 
       <div className="text-[0.8125rem] leading-5 text-ink-muted">
         <p id={`${fieldId}-note`}>
-          {ownServer ? t.models.serverKeyNote : t.models.keyNote(maker)}
+          {ownServer ? t.models.serverKeyNote : t.models.keyNote(keyOwner)}
           {provider.configured ? ` ${t.models.savedKeyNote}` : ""}
         </p>
         <details className="mt-2">
           <summary className="w-fit cursor-pointer rounded-sm text-foreground underline decoration-line-strong underline-offset-4 hover:decoration-foreground">
             {t.models.whereKey}
           </summary>
-          {KEY_PAGES[provider.id] ? (
+          {keyPage && service !== LM_STUDIO ? (
             <div className="mt-2 space-y-1">
               <p>{t.models.keyPage}</p>
-              <p className="select-all break-all font-mono text-foreground">
-                {KEY_PAGES[provider.id]}
-              </p>
+              <p className="select-all break-all font-mono text-foreground">{keyPage}</p>
               <p>{t.models.keyPayment}</p>
             </div>
           ) : (

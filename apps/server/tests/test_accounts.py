@@ -1,0 +1,74 @@
+from conftest import World
+
+from kloster_server.accounts import mailbox_of
+
+
+def name(answer) -> str:
+    return answer.json()["error"]["name"]
+
+
+def test_sign_in_and_out(world: World) -> None:
+    who = world.sign_in("Ali@Example.com")
+    account = world.http.get("/v1/account", headers=who).json()
+    assert account["email"] == "ali@example.com"
+    assert account["credits"] == {"free": 230_000, "paid": 0, "pack": 0}
+    assert world.http.post("/v1/sign-out", headers=who).status_code == 204
+    assert world.http.get("/v1/account", headers=who).status_code == 401
+
+
+def test_a_code_works_once(world: World) -> None:
+    world.sign_in()
+    body = {"email": "ali@example.com", "code": world.mail.sent[-1][1]}
+    assert name(world.http.post("/v1/sign-in", json=body)) == "code_wrong"
+
+
+def test_five_wrong_codes_end_the_right_one(world: World) -> None:
+    world.http.post("/v1/sign-in/code", json={"email": "ali@example.com"})
+    code = world.mail.sent[-1][1]
+    wrong = f"{(int(code) + 1) % 1_000_000:06d}"
+    for value in [wrong] * 5 + [code]:
+        body = {"email": "ali@example.com", "code": value}
+        assert world.http.post("/v1/sign-in", json=body).status_code == 400
+
+
+def test_old_code_does_not_work(world: World) -> None:
+    world.http.post("/v1/sign-in/code", json={"email": "ali@example.com"})
+    world.sql("UPDATE login_codes SET created_at = now() - interval '11 minutes'")
+    body = {"email": "ali@example.com", "code": world.mail.sent[-1][1]}
+    assert name(world.http.post("/v1/sign-in", json=body)) == "code_wrong"
+
+
+def test_codes_are_limited(world: World) -> None:
+    answers = [
+        world.http.post("/v1/sign-in/code", json={"email": f"ali+{number}@example.com"})
+        for number in range(4)
+    ]
+    assert [answer.status_code for answer in answers] == [204, 204, 204, 429]
+
+
+def test_a_second_address_of_a_mailbox_gets_no_free_credits(world: World) -> None:
+    world.sign_in("ali.v@gmail.com")
+    second = world.sign_in("al.iv+2@gmail.com")
+    account = world.http.get("/v1/account", headers=second).json()
+    assert account["email"] == "al.iv+2@gmail.com"
+    assert account["credits"]["free"] == 0
+
+
+def test_secrets_are_not_stored(world: World) -> None:
+    who = world.sign_in()
+    stored = str(world.sql("SELECT * FROM sessions") + world.sql("SELECT * FROM login_codes"))
+    assert who["Authorization"].split()[1] not in stored
+    assert world.mail.sent[-1][1] not in [
+        row["code_hash"] for row in world.sql("SELECT code_hash FROM login_codes")
+    ]
+
+
+def test_wrong_addresses(world: World) -> None:
+    for email in ("ali", "a b@example.com", "ali@example.com\nBcc: x@example.com", "<a>@b.uz"):
+        assert world.http.post("/v1/sign-in/code", json={"email": email}).status_code == 400
+    assert world.mail.sent == []
+
+
+def test_mailboxes() -> None:
+    assert mailbox_of("a.b+c@googlemail.com") == "ab@gmail.com"
+    assert mailbox_of("a.b+c@mail.ru") == "a.b@mail.ru"

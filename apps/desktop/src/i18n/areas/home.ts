@@ -14,6 +14,7 @@ export const home = translations({
       interrupted: (_count: number) => "Stopped before it finished",
       ready: (_count: number) => "Ready to continue",
     },
+    happyNewYear: "Happy New Year!",
     loadingProject: "Loading the project…",
     projectsFailed: "Your projects could not be loaded",
     previewTitle: "Kloster runs in the desktop app",
@@ -42,13 +43,13 @@ export const home = translations({
     reasons: {
       decisions: (count) =>
         `${ruForm(count, "Нужно", "Нужны", "Нужно")} ${ruCount(count, "решение", "решения", "решений")}`,
-      outcomes: (count) =>
-        `Проверьте ${ruCount(count, "результат", "результата", "результатов")}`,
+      outcomes: (count) => `Проверьте ${ruCount(count, "результат", "результата", "результатов")}`,
       unfinished: (count) =>
         `Не завершено: ${ruCount(count, "одобренный шаг", "одобренных шага", "одобренных шагов")}`,
       interrupted: () => "Остановилась, не закончив",
       ready: () => "Можно продолжать",
     },
+    happyNewYear: "С Новым годом!",
     loadingProject: "Загружаем проект…",
     projectsFailed: "Не удалось загрузить ваши проекты",
     previewTitle: "Kloster работает в приложении на компьютере",
@@ -82,6 +83,7 @@ export const home = translations({
       interrupted: () => "Tugamasdan toʻxtab qolgan",
       ready: () => "Davom ettirish mumkin",
     },
+    happyNewYear: "Yangi yilingiz bilan!",
     loadingProject: "Loyiha yuklanmoqda…",
     projectsFailed: "Loyihalaringizni yuklab boʻlmadi",
     previewTitle: "Kloster kompyuterdagi ilovada ishlaydi",

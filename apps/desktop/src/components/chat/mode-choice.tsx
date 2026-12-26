@@ -1,3 +1,13 @@
+import { Check, ChevronDown } from "lucide-react";
+import { Helper } from "@/components/brand/helper";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useT } from "@/i18n";
 import { WORKSPACE_MODES } from "@/lib/workspace-config";
@@ -9,36 +19,52 @@ interface ModeChoiceProps {
   onChange: (mode: WorkspaceMode) => void;
 }
 
-/** Each way of working with one line about what it may do. */
-export function ModeCards({ value, onChange }: ModeChoiceProps) {
+/** Shows only the chosen way of working. The menu says in one line what each of them may do. */
+export function ModeMenu({ value, onChange }: ModeChoiceProps) {
   const t = useT().composer;
 
   return (
-    <div role="group" aria-label={t.mode} className="grid gap-2 sm:grid-cols-3">
-      {WORKSPACE_MODES.map((mode) => (
-        <button
-          key={mode}
-          type="button"
-          aria-pressed={mode === value}
-          onClick={() => onChange(mode)}
-          className={cn(
-            "flex flex-col rounded-lg border px-3 py-2.5 text-left transition-colors",
-            mode === value
-              ? "border-foreground bg-white/[0.07]"
-              : "border-line hover:border-line-strong",
-          )}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          className="shrink-0 px-2.5"
+          aria-label={`${t.mode}: ${t.modes[value].name}`}
+          title={t.modes[value].line}
         >
-          <span className="block text-sm font-medium text-foreground">{t.modes[mode].name}</span>
-          <span className="mt-0.5 block text-[0.8125rem] leading-[1.125rem] text-ink-muted">
-            {t.modes[mode].line}
-          </span>
-        </button>
-      ))}
-    </div>
+          {t.modes[value].name}
+          <ChevronDown className="text-ink-subtle" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-80">
+        <DropdownMenuLabel>{t.mode}</DropdownMenuLabel>
+        {WORKSPACE_MODES.map((mode) => (
+          <DropdownMenuItem
+            key={mode}
+            role="menuitemradio"
+            aria-checked={mode === value}
+            className="items-center gap-3"
+            onSelect={() => onChange(mode)}
+          >
+            <Helper mode={mode} className="shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium text-foreground">{t.modes[mode].name}</span>
+              <span className="mt-0.5 block text-[0.8125rem] leading-[1.125rem]">
+                {t.modes[mode].line}
+              </span>
+            </span>
+            <Check
+              className={cn("size-4 shrink-0 text-foreground", mode !== value && "invisible")}
+              aria-hidden="true"
+            />
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
-/** The same choice in a conversation, where there is less room. The line moves to the tooltip. */
+/** The same choice in settings, where all of them are in view. */
 export function ModeTabs({ value, onChange }: ModeChoiceProps) {
   const t = useT().composer;
 

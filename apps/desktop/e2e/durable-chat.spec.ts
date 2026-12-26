@@ -102,12 +102,8 @@ test("a waiting run shows its decision in the conversation and its plan in Detai
   await expectNoWcagViolations(page);
 
   await activity.getByRole("button", { name: "Details" }).click();
-  await expect(activity.getByRole("list", { name: "Plan" })).toContainText(
-    "Inspect src/main.ts",
-  );
-  await expect(activity.getByRole("list", { name: "Plan" })).toContainText(
-    "Edit src/main.ts",
-  );
+  await expect(activity.getByRole("list", { name: "Plan" })).toContainText("Inspect src/main.ts");
+  await expect(activity.getByRole("list", { name: "Plan" })).toContainText("Edit src/main.ts");
   await expect(activity.getByRole("list", { name: "What happened" })).toContainText(
     "Change src/main.ts",
   );
@@ -294,7 +290,9 @@ for (const viewport of [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
 ]) {
-  test(`a run at its limit says what continuing allows at ${viewport.width}px`, async ({ page }) => {
+  test(`a run at its limit says what continuing allows at ${viewport.width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize(viewport);
     const run = makeRun({
       status: "interrupted",
@@ -312,7 +310,9 @@ for (const viewport of [
       .click();
 
     const activity = chatActivity(page);
-    await expect(activity.getByText("Stopped after the allowed number of steps", { exact: true })).toBeVisible();
+    await expect(
+      activity.getByText("Stopped after the allowed number of steps", { exact: true }),
+    ).toBeVisible();
     await expect(
       activity.getByText(
         "The task used its 6 steps. Continue allows up to 25 more steps and 100 more actions.",
@@ -386,18 +386,15 @@ test("Home mode selection survives into Chat and New task starts a fresh draft",
   await expect(page.getByRole("region", { name: "Waiting for you" })).toHaveCount(0);
   await expectNoWcagViolations(page);
 
-  const composerMode = page.getByRole("group", { name: "How to work" });
-  await composerMode.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: /^How to work/ }).click();
+  await page.getByRole("menuitemradio", { name: /^Edit/ }).click();
   await page
     .getByRole("region", { name: "Recent tasks" })
     .getByRole("button", { name: /Durable agent chat/ })
     .click();
 
   await expect(page.getByText("Existing conversation message")).toBeVisible();
-  await expect(composerMode.getByRole("button", { name: "Edit" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.getByRole("button", { name: "How to work: Edit" })).toBeVisible();
 
   const sidebar = page.getByRole("complementary", { name: "Primary navigation" });
   await sidebar.getByRole("button", { name: /New task/ }).click();
@@ -563,9 +560,7 @@ test("unrelated successful command does not confirm verification", async ({ page
   await expect(verification.getByText("Not confirmed", { exact: true })).toBeVisible();
   await expect(verification.getByText("ls -la")).toBeVisible();
   await expect(verification.getByText("Done, code 0", { exact: true })).toBeVisible();
-  await expect(
-    verification.getByText("No check that passed confirms this task."),
-  ).toBeVisible();
+  await expect(verification.getByText("No check that passed confirms this task.")).toBeVisible();
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
 
   await verification.getByRole("button", { name: "See the checks" }).click();
@@ -614,9 +609,7 @@ test("recognized fresh verification shows passed and verification confirmed with
   await expect(verification.getByText("pnpm test", { exact: true })).toBeVisible();
   await expect(verification.getByText("Done, code 0", { exact: true })).toBeVisible();
   await expect(verification.getByText("3 passed", { exact: true })).toBeVisible();
-  await expect(
-    verification.getByText("Only what these checks cover is confirmed."),
-  ).toBeVisible();
+  await expect(verification.getByText("Only what these checks cover is confirmed.")).toBeVisible();
   await expectNoWcagViolations(page);
 
   await verification.getByRole("button", { name: "See the checks" }).click();
@@ -687,9 +680,9 @@ test("failing test shows failure tail and never a green passed state", async ({ 
   await expect(verification.getByText("Failed, code 1", { exact: true })).toBeVisible();
   await expect(verification.getByText("1 failed", { exact: true })).toBeVisible();
   await expect(verification.getByText("auth rejects expired token")).toBeVisible();
-  await expect(
-    verification.locator("p").filter({ hasText: "Last lines:" }),
-  ).toContainText("FAIL src/auth.test.ts");
+  await expect(verification.locator("p").filter({ hasText: "Last lines:" })).toContainText(
+    "FAIL src/auth.test.ts",
+  );
   await expect(verification.getByText("At least one check failed.")).toBeVisible();
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
   await expectNoWcagViolations(page);
@@ -700,9 +693,7 @@ test("failing test shows failure tail and never a green passed state", async ({ 
   const current = panel.getByRole("region", { name: "Latest check" });
   await expect(current.getByText("Failed, code 1", { exact: true })).toBeVisible();
   await expect(current.getByText("auth rejects expired token")).toBeVisible();
-  await expect(current.getByLabel("End of the errors")).toContainText(
-    "FAIL src/auth.test.ts",
-  );
+  await expect(current.getByLabel("End of the errors")).toContainText("FAIL src/auth.test.ts");
   await expectNoWcagViolations(page);
 });
 
@@ -770,9 +761,7 @@ test("truncated output shows omitted markers and is never treated as passed", as
   await expectNoWcagViolations(page);
 });
 
-test("a command that ran out of time is told apart from one that failed", async ({
-  page,
-}) => {
+test("a command that ran out of time is told apart from one that failed", async ({ page }) => {
   const run = makeRun({
     status: "completed",
     runVersion: 8,
@@ -845,9 +834,9 @@ test("a command that ran out of time is told apart from one that failed", async 
   await expect(reloadedVerification.getByText("Failed", { exact: true }).first()).toBeVisible();
   await expect(reloadedVerification.getByText("Failed, code 7", { exact: true })).toBeVisible();
   await expect(reloadedVerification.getByText(/out of time/)).toHaveCount(0);
-  await expect(
-    reloadedVerification.locator("p").filter({ hasText: "Last lines:" }),
-  ).toContainText("exit 7");
+  await expect(reloadedVerification.locator("p").filter({ hasText: "Last lines:" })).toContainText(
+    "exit 7",
+  );
 });
 
 test("cancelled, unknown, and user-attested outcomes are labelled truthfully and never passed", async ({
@@ -892,7 +881,9 @@ test("cancelled, unknown, and user-attested outcomes are labelled truthfully and
     staleReasons: ["outcome_unknown"],
     parser: null,
   });
-  backend.setCompletion(makeCompletion(run, { kind: "unverified", reportedSummary: run.summary ?? "" }));
+  backend.setCompletion(
+    makeCompletion(run, { kind: "unverified", reportedSummary: run.summary ?? "" }),
+  );
   backend.setVerification(
     makeVerification({
       status: "unverified",
@@ -938,9 +929,7 @@ test("cancelled, unknown, and user-attested outcomes are labelled truthfully and
   await expect(verification.getByText("Not confirmed", { exact: true })).toBeVisible();
   await expect(verification.getByText(/The result was recorded by you/)).toBeVisible();
   await expect(verification.getByText("Passed", { exact: true })).toHaveCount(0);
-  await expect(
-    verification.getByText("The check is out of date. Run it again."),
-  ).toHaveCount(0);
+  await expect(verification.getByText("The check is out of date. Run it again.")).toHaveCount(0);
   await expectNoWcagViolations(page);
 });
 
@@ -1007,9 +996,9 @@ test("stale verification after workspace change requires re-verification before 
   await expect(activity.getByText("Task finished, checks passed", { exact: true })).toBeVisible();
   const freshVerification = chatVerification(page);
   await expect(freshVerification.getByText("Passed", { exact: true })).toBeVisible();
-  await expect(
-    freshVerification.getByText("The check is out of date. Run it again."),
-  ).toHaveCount(0);
+  await expect(freshVerification.getByText("The check is out of date. Run it again.")).toHaveCount(
+    0,
+  );
   await expect(freshVerification.getByText("Files changed after the check")).toHaveCount(0);
 });
 
@@ -1102,9 +1091,7 @@ test("reload preserves verification evidence and receipt history from the native
   await expect(activity.getByText("Task finished, checks passed", { exact: true })).toBeVisible();
   const verificationCard = chatVerification(page);
   await expect(verificationCard.getByText("2 checks", { exact: true })).toBeVisible();
-  await expect(
-    verificationCard.getByText("pnpm test --coverage", { exact: true }),
-  ).toBeVisible();
+  await expect(verificationCard.getByText("pnpm test --coverage", { exact: true })).toBeVisible();
   await expect(verificationCard.getByText("3 passed", { exact: true })).toBeVisible();
 
   const openHistory = async () => {
@@ -1133,9 +1120,7 @@ test("reload preserves verification evidence and receipt history from the native
   ).toBeVisible();
   const reloadedCard = chatVerification(page);
   await expect(reloadedCard.getByText("2 checks", { exact: true })).toBeVisible();
-  await expect(
-    reloadedCard.getByText("pnpm test --coverage", { exact: true }),
-  ).toBeVisible();
+  await expect(reloadedCard.getByText("pnpm test --coverage", { exact: true })).toBeVisible();
   await expect(reloadedCard.getByText("Done, code 0", { exact: true })).toBeVisible();
   await expect(reloadedCard.getByText("3 passed", { exact: true })).toBeVisible();
 

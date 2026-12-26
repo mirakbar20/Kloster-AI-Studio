@@ -37,7 +37,7 @@ Try it without asking us. At each step, note how long it took and what was uncle
 
 ## If something does not work
 
-1. Open **Settings → Report a problem**.
+1. Open **Settings → Help → Report a problem**.
 2. Write what you did and what happened.
 3. Choose **Copy the report** and send the text to the person who invited you.
 

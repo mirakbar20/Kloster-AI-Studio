@@ -9,14 +9,22 @@ pub enum ProviderId {
     Openai,
     Anthropic,
     Google,
+    Openrouter,
+    /// A program that runs models on this computer.
+    Ollama,
+    /// Our own server with models for people without a key.
+    Kloster,
     OpenaiCompatible,
 }
 
 impl ProviderId {
-    pub const ALL: [ProviderId; 4] = [
+    pub const ALL: [ProviderId; 7] = [
+        ProviderId::Kloster,
         ProviderId::Openai,
         ProviderId::Anthropic,
         ProviderId::Google,
+        ProviderId::Openrouter,
+        ProviderId::Ollama,
         ProviderId::OpenaiCompatible,
     ];
 
@@ -25,6 +33,9 @@ impl ProviderId {
             ProviderId::Openai => "openai",
             ProviderId::Anthropic => "anthropic",
             ProviderId::Google => "google",
+            ProviderId::Openrouter => "openrouter",
+            ProviderId::Ollama => "ollama",
+            ProviderId::Kloster => "kloster",
             ProviderId::OpenaiCompatible => "openai-compatible",
         }
     }
@@ -34,6 +45,9 @@ impl ProviderId {
             ProviderId::Openai => "OpenAI",
             ProviderId::Anthropic => "Anthropic",
             ProviderId::Google => "Google Gemini",
+            ProviderId::Openrouter => "OpenRouter",
+            ProviderId::Ollama => "Ollama",
+            ProviderId::Kloster => "Kloster",
             ProviderId::OpenaiCompatible => "OpenAI-compatible",
         }
     }
@@ -43,6 +57,9 @@ impl ProviderId {
             ProviderId::Openai => "Official OpenAI API · text streaming",
             ProviderId::Anthropic => "Official Anthropic Messages API · text streaming",
             ProviderId::Google => "Official Gemini API · text streaming",
+            ProviderId::Openrouter => "Models of many companies through one key",
+            ProviderId::Ollama => "Models that run on this computer",
+            ProviderId::Kloster => "Models of many companies without a key",
             ProviderId::OpenaiCompatible => "Your endpoint · OpenAI Chat Completions shape",
         }
     }
@@ -52,24 +69,30 @@ impl ProviderId {
             ProviderId::Openai => Some("https://api.openai.com/v1"),
             ProviderId::Anthropic => Some("https://api.anthropic.com/v1"),
             ProviderId::Google => Some("https://generativelanguage.googleapis.com/v1beta"),
+            ProviderId::Openrouter => Some("https://openrouter.ai/api/v1"),
+            ProviderId::Ollama => Some("http://127.0.0.1:11434"),
+            ProviderId::Kloster => super::kloster::base_url(),
             ProviderId::OpenaiCompatible => None,
         }
     }
 
     pub fn requires_key(self) -> bool {
-        !matches!(self, ProviderId::OpenaiCompatible)
+        !matches!(self, ProviderId::Ollama | ProviderId::OpenaiCompatible)
     }
 
     pub fn capabilities(self) -> ProviderCapabilities {
         match self {
-            ProviderId::Openai | ProviderId::Anthropic | ProviderId::Google => {
-                ProviderCapabilities {
-                    streaming: true,
-                    tools: true,
-                    images: false,
-                    usage: true,
-                }
-            }
+            ProviderId::Openai
+            | ProviderId::Anthropic
+            | ProviderId::Google
+            | ProviderId::Openrouter
+            | ProviderId::Kloster
+            | ProviderId::Ollama => ProviderCapabilities {
+                streaming: true,
+                tools: true,
+                images: false,
+                usage: true,
+            },
             ProviderId::OpenaiCompatible => ProviderCapabilities {
                 streaming: true,
                 tools: true,
@@ -109,6 +132,12 @@ pub struct ModelInfo {
     pub max_output_tokens: Option<u64>,
     pub supports_streaming: Option<bool>,
     pub chat_capable: Option<bool>,
+    /// What a usual task costs in micro-dollars, when the service says so.
+    #[serde(default)]
+    pub task_cost: Option<u64>,
+    /// Whether the free credits of Kloster work for this model.
+    #[serde(default)]
+    pub free_credits: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]

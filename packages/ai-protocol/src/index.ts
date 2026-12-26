@@ -1,4 +1,5 @@
-export type ProviderId = "openai" | "anthropic" | "google" | "openai-compatible";
+export type ProviderId =
+  "openai" | "anthropic" | "google" | "openrouter" | "ollama" | "kloster" | "openai-compatible";
 
 export interface ProviderCapabilities {
   streaming: boolean;
@@ -23,6 +24,39 @@ export interface ModelInfo {
   maxOutputTokens: number | null;
   supportsStreaming: boolean | null;
   chatCapable: boolean | null;
+  /** What a usual task costs in micro-dollars, when the service says so. */
+  taskCost?: number | null;
+  /** Whether the free credits of Kloster work for this model. */
+  freeCredits?: boolean | null;
+}
+
+/**
+ * What is left, in micro-dollars: 1,000,000 is one dollar. `pack` is the part of `paid` that came
+ * from bought packs; the interface shows it in credits.
+ */
+export interface KlosterAccount {
+  email: string;
+  plan: string;
+  planUntil: string | null;
+  credits: { free: number; paid: number; pack: number };
+  /** Whether the server sells plans and credits. */
+  payments: boolean;
+  subscription: KlosterSubscription | null;
+}
+
+export interface KlosterSubscription {
+  plan: string;
+  /** `active`, or why it is not: `on_hold`, `past_due`, `paused`. */
+  status: string;
+  /** It ends at `nextPayment` instead of renewing. */
+  ends: boolean;
+  nextPayment: string | null;
+}
+
+/** What can be bought. Prices and the credits of plans are in micro-dollars. */
+export interface KlosterOffers {
+  plans: { id: string; name: string; price: number; credits: number }[];
+  pack: { price: number; credits: number };
 }
 
 export interface ModelCatalog {

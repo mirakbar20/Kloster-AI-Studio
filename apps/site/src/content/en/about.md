@@ -26,4 +26,4 @@ Nobody pays for it. There are no ads on this site and none in the app.
 
 ## Names and fonts
 
-OpenAI, Anthropic, Google Gemini, Windows, macOS, and other names belong to their owners. We are not connected to these companies. The site uses the fonts Sofia Sans Condensed, Onest, and JetBrains Mono, all under the SIL Open Font License.
+OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama, Windows, macOS, and other names belong to their owners. We are not connected to these companies. The site uses the fonts Sofia Sans Condensed, Onest, and JetBrains Mono, all under the SIL Open Font License.

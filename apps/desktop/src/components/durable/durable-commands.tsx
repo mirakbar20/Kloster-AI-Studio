@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { CommandReview } from "@/components/commands/command-review";
+import { commandTexts, McpCallReview } from "@/components/durable/mcp-call-review";
 import { ActionButton } from "@/components/durable/action-button";
 import { CommandTestSummary } from "@/components/durable/command-test-summary";
 import {
@@ -117,7 +118,9 @@ interface CommandDetailProps {
 }
 
 function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailProps) {
-  const { common, run: runText, workflow } = useT();
+  const messages = useT();
+  const { common, run: runText, workflow } = messages;
+  const texts = commandTexts(messages, command);
   const t = workflow.commands;
   const cancelNoteId = useId();
   const detailQuery = useDurableCommandDetail(command.id);
@@ -152,7 +155,11 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
   return (
     <div role="group" aria-label={commandDisplayText(command)} className="space-y-3">
       {decision === "pending" ? (
-        <CommandReview program={command.program} commandArguments={command.arguments} />
+        command.mcp ? (
+          <McpCallReview call={command.mcp} />
+        ) : (
+          <CommandReview program={command.program} commandArguments={command.arguments} />
+        )
       ) : (
         <p className="break-all font-mono text-xs leading-5 text-foreground">
           {commandDisplayText(command)}
@@ -160,10 +167,12 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
       )}
       <p className="break-words">
         {[
-          runText.folder(normalized(command.cwdRelative) ?? "."),
-          labelFor(runText.risk, normalized(command.riskLevel)),
+          command.mcp ? null : runText.folder(normalized(command.cwdRelative) ?? "."),
+          command.mcp ? null : labelFor(runText.risk, normalized(command.riskLevel)),
           runText.stopsAfter(command.timeoutSeconds),
-        ].join(", ")}
+        ]
+          .filter(Boolean)
+          .join(", ")}
       </p>
       <p className="break-words">{reason ? runText.reason(reason) : t.noReason}</p>
       {receipt ? (
@@ -173,10 +182,10 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
       ) : null}
       {decision === "pending" ? (
         <p>
-          {runText.commandReach} {runText.commandAsks}
+          {texts.reach} {texts.asks}
         </p>
       ) : null}
-      {waitingToRun ? <p>{runText.commandReach}</p> : null}
+      {waitingToRun ? <p>{texts.reach}</p> : null}
 
       <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {open && decision === "pending" ? (
@@ -187,7 +196,7 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
             disabled={busy}
             onAct={() => act("approve")}
           >
-            {runText.approveCommand}
+            {texts.approve}
           </ActionButton>
         ) : null}
         {open && waitingToRun ? (
@@ -198,7 +207,7 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
             disabled={busy}
             onAct={() => act("execute")}
           >
-            {runText.runCommand}
+            {texts.run}
           </ActionButton>
         ) : null}
         {decision === "pending" ? (
@@ -221,14 +230,14 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
             aria-describedby={running ? cancelNoteId : undefined}
             onAct={() => act("cancel")}
           >
-            {running ? t.cancel : runText.doNotRun}
+            {running ? (command.mcp ? texts.stop : t.cancel) : runText.doNotRun}
           </ActionButton>
         ) : null}
         {busy ? <span className="text-ink-subtle">{common.working}</span> : null}
       </div>
       {running ? (
         <p id={cancelNoteId} className="text-ink-subtle">
-          {t.cancelNote} {runText.stopNote}
+          {command.mcp ? null : t.cancelNote} {texts.stopNote}
         </p>
       ) : null}
 

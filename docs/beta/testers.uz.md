@@ -37,7 +37,7 @@ boring.
 
 ## Biror narsa ishlamasa
 
-1. **Sozlamalar → Muammo haqida xabar berish** boʻlimini oching.
+1. **Sozlamalar → Yordam → Muammo haqida xabar berish** boʻlimini oching.
 2. Nima qilganingizni va nima boʻlganini yozing.
 3. **Hisobotni nusxalash** ni bosing va matnni sizni taklif qilgan odamga yuboring.
 

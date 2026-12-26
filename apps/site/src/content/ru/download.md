@@ -74,7 +74,7 @@ chmod +x Kloster-AI-Studio-linux-x64.AppImage
 {{/published}}
 ## Что ещё понадобится
 
-- Ключ OpenAI, Anthropic или Google Gemini либо сервер, совместимый с API OpenAI. [Как подключить модель](/guides/connect-an-ai-provider/)
+- Ключ OpenAI, Anthropic, Google Gemini или OpenRouter, либо Ollama с моделью на вашем компьютере, либо сервер, совместимый с API OpenAI. [Как подключить модель](/guides/connect-an-ai-provider/)
 - Папка проекта на вашем компьютере. Папки на других серверах приложение не открывает.
 
 ## Сколько это стоит

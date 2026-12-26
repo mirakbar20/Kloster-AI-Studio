@@ -56,7 +56,14 @@ const RUN_UNRESOLVED_SQL: &str = "(
     )
 )";
 
-const READ_ONLY_TOOL_NAMES: &[&str] = &["list_files", "read_file", "search_files", "project_info"];
+const READ_ONLY_TOOL_NAMES: &[&str] = &[
+    "list_files",
+    "read_file",
+    "search_files",
+    "project_info",
+    "read_skill",
+    "describe_mcp_tool",
+];
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -874,7 +881,11 @@ fn load_command_items(connection: &Connection, run_id: &str) -> CommandResult<Ve
         items.push(make_item(
             format!("command:{id}"),
             "command",
-            format!("Run {display}"),
+            if program.starts_with(crate::verification::MCP_PROGRAM_PREFIX) {
+                format!("Call {display}")
+            } else {
+                format!("Run {display}")
+            },
             detail,
             status,
             updated_at,
@@ -1319,6 +1330,19 @@ fn read_tool_summary(name: &str, arguments: &Value) -> Option<String> {
             ))
         }
         "project_info" => Some("project_info".to_string()),
+        "read_skill" => {
+            let skill = string_arg("skill").unwrap_or_default();
+            let file = string_arg("file").filter(|value| !value.trim().is_empty());
+            Some(match file {
+                Some(file) => format!("read_skill {skill} / {file}"),
+                None => format!("read_skill {skill}"),
+            })
+        }
+        "describe_mcp_tool" => Some(format!(
+            "describe_mcp_tool {}: {}",
+            string_arg("server").unwrap_or_default(),
+            string_arg("tool").unwrap_or_default()
+        )),
         _ => None,
     }
 }

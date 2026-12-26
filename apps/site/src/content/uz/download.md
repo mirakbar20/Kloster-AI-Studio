@@ -74,7 +74,7 @@ Yangi versiya chiqqanda dasturning oʻzi aytadi va «Yangilash va qayta ochish»
 {{/published}}
 ## Yana nimalar kerak
 
-- OpenAI, Anthropic yoki Google Gemini kaliti yoxud OpenAI API bilan mos server. [Modelni qanday ulash kerak](/guides/connect-an-ai-provider/)
+- OpenAI, Anthropic, Google Gemini yoki OpenRouter kaliti, kompyuteringizdagi modelli Ollama yoxud OpenAI API bilan mos server. [Modelni qanday ulash kerak](/guides/connect-an-ai-provider/)
 - Kompyuteringizdagi loyiha papkasi. Boshqa serverdagi papkalarni dastur ochmaydi.
 
 ## Narxi qancha

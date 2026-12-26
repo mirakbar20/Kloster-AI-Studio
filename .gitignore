@@ -10,6 +10,13 @@ dist-published-ssr/
 coverage/
 *.tsbuildinfo
 
+# Python
+__pycache__/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
 # Rust / Tauri
 target/
 apps/desktop/src-tauri/target/

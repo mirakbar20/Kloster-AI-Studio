@@ -4,7 +4,7 @@ export const composer = translations({
   en: {
     form: "New task",
     taskText: "Task text",
-    placeholder: "For example: a discount must not go over 100%",
+    placeholder: "What should be done? For example: fix the error on the sign-in page",
     replyPlaceholder: "Write what to do next",
     mode: "How to work",
     modes: {
@@ -57,16 +57,17 @@ export const composer = translations({
     autoPilotStopped: "Autopilot stopped",
     autoPilotDialogTitle: "Turn on Autopilot?",
     autoPilotDialogRisk:
-      "Autopilot will automatically approve file changes and run commands that the AI proposes, without asking you first. Such commands can change or delete files, access the internet, or affect things outside this project. You use Autopilot entirely at your own risk. Kloster AI Studio and its authors are not responsible for any data loss, damage, costs, or other consequences.",
+      "Autopilot will automatically approve file changes and run commands that the AI proposes, without asking you first. Such commands can change or delete files, access the internet, or affect things outside this project. You use Autopilot entirely at your own risk. Kloster AI Studio and its authors are not responsible for any data loss, damage, costs, or other consequences. MCP actions are approved too, and Kloster cannot undo them.",
     autoPilotDialogAccept:
       "I understand the risk and accept full responsibility. I will not hold Kloster AI Studio or its authors liable.",
     autoPilotDialogEnable: "Turn on Autopilot",
-    autoPilotSession: "Autopilot turns off when the app closes.",
+    autoPilotSession:
+      "Autopilot works only in this task and only while the task is open on the screen. It turns off when something fails, when you stop a command, or when a result is unknown. At the step limit it waits for you. It also turns off when the app closes.",
   },
   ru: {
     form: "Новая задача",
     taskText: "Текст задачи",
-    placeholder: "Например: скидка не должна быть больше 100 %",
+    placeholder: "Что нужно сделать? Например: исправь ошибку на странице входа",
     replyPlaceholder: "Напишите, что делать дальше",
     mode: "Как работать",
     modes: {
@@ -119,16 +120,17 @@ export const composer = translations({
     autoPilotStopped: "Автопилот остановлен",
     autoPilotDialogTitle: "Включить автопилот?",
     autoPilotDialogRisk:
-      "Автопилот будет сам подтверждать изменения файлов и запускать команды, предложенные ИИ, не спрашивая вас. Такие команды могут менять или удалять файлы, выходить в интернет и влиять на то, что находится вне проекта. Вы используете автопилот на свой страх и риск. Kloster AI Studio и его авторы не несут ответственности за потерю данных, ущерб, расходы и другие последствия.",
+      "Автопилот будет сам подтверждать изменения файлов и запускать команды, предложенные ИИ, не спрашивая вас. Такие команды могут менять или удалять файлы, выходить в интернет и влиять на то, что находится вне проекта. Вы используете автопилот на свой страх и риск. Kloster AI Studio и его авторы не несут ответственности за потерю данных, ущерб, расходы и другие последствия. Действия MCP-серверов он тоже подтверждает, и отменить их Kloster не может.",
     autoPilotDialogAccept:
       "Я понимаю риск и беру полную ответственность на себя. Я не буду предъявлять претензии Kloster AI Studio и его авторам.",
     autoPilotDialogEnable: "Включить автопилот",
-    autoPilotSession: "Автопилот выключится после закрытия приложения.",
+    autoPilotSession:
+      "Автопилот работает только в этой задаче и только пока она открыта на экране. Он выключится, если что-то не удалось, если вы остановили команду или если итог неизвестен. На лимите шагов он ждёт вас. После закрытия приложения он тоже выключится.",
   },
   uz: {
     form: "Yangi vazifa",
     taskText: "Vazifa matni",
-    placeholder: "Masalan: chegirma 100 % dan oshmasin",
+    placeholder: "Nima qilish kerak? Masalan: kirish sahifasidagi xatoni tuzat",
     replyPlaceholder: "Endi nima qilish kerakligini yozing",
     mode: "Ish turi",
     modes: {
@@ -181,10 +183,11 @@ export const composer = translations({
     autoPilotStopped: "Avtopilot toʻxtatildi",
     autoPilotDialogTitle: "Avtopilot yoqilsinmi?",
     autoPilotDialogRisk:
-      "Avtopilot sunʼiy intellekt taklif qilgan fayl oʻzgarishlarini avtomatik tasdiqlaydi va buyruqlarni sizdan soʻramasdan ishga tushiradi. Bunday buyruqlar fayllarni oʻzgartirishi yoki oʻchirishi, internetga chiqishi va loyihadan tashqariga taʼsir qilishi mumkin. Avtopilotdan oʻz xavfingiz ostida foydalanasiz. Kloster AI Studio va uning mualliflari maʼlumot yoʻqolishi, zarar, xarajat yoki boshqa oqibatlar uchun javobgar emas.",
+      "Avtopilot sunʼiy intellekt taklif qilgan fayl oʻzgarishlarini avtomatik tasdiqlaydi va buyruqlarni sizdan soʻramasdan ishga tushiradi. Bunday buyruqlar fayllarni oʻzgartirishi yoki oʻchirishi, internetga chiqishi va loyihadan tashqariga taʼsir qilishi mumkin. Avtopilotdan oʻz xavfingiz ostida foydalanasiz. Kloster AI Studio va uning mualliflari maʼlumot yoʻqolishi, zarar, xarajat yoki boshqa oqibatlar uchun javobgar emas. MCP-serverlar amallarini ham oʻzi tasdiqlaydi, Kloster ularni qaytara olmaydi.",
     autoPilotDialogAccept:
       "Men xavfni tushunaman va toʻliq javobgarlikni oʻz zimmamga olaman. Kloster AI Studio va uning mualliflariga daʼvo qilmayman.",
     autoPilotDialogEnable: "Avtopilotni yoqish",
-    autoPilotSession: "Ilova yopilganda avtopilot oʻchadi.",
+    autoPilotSession:
+      "Avtopilot faqat shu vazifada va vazifa ekranda ochiq turganda ishlaydi. Biror narsa bajarilmasa, siz buyruqni toʻxtatsangiz yoki natija nomaʼlum boʻlsa, u oʻchadi. Qadamlar chegarasida u sizni kutadi. Ilova yopilganda ham oʻchadi.",
   },
 });

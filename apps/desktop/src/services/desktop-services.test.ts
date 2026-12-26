@@ -94,7 +94,9 @@ describe("desktop services", () => {
     });
 
     mocks.open.mockResolvedValueOnce("D:/work/demo/src/main.ts");
-    await expect(pickProjectFile("Add a project file", "D:/work/demo")).resolves.toBe("D:/work/demo/src/main.ts");
+    await expect(pickProjectFile("Add a project file", "D:/work/demo")).resolves.toBe(
+      "D:/work/demo/src/main.ts",
+    );
     expect(mocks.open).toHaveBeenLastCalledWith({
       directory: false,
       multiple: false,

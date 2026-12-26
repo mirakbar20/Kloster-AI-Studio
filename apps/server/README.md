@@ -1,0 +1,72 @@
+# Kloster server
+
+Gives people models without a key of their own: sign-in, credits, limits, and the owner's page. The decisions are
+in [ADR-0024](../../docs/adr/0024-server-for-managed-models.md). It is **not deployed**. Payments
+([ADR-0025](../../docs/adr/0025-payments-through-dodo.md)) work only in a test mode so far. The desktop app uses it only when it is built with its address in `KLOSTER_SERVER`.
+
+## Try it without spending anything
+
+```powershell
+uv sync
+uv run python tests/demo.py
+```
+
+This starts a real server and a real PostgreSQL with a fake OpenRouter and invented people. It prints the address of
+the owner's page and the codes to sign in. `PORT` sets a fixed port.
+
+With the app, from the root of the repository in a second window:
+
+```powershell
+$env:KLOSTER_SERVER = "http://127.0.0.1:8787"; pnpm tauri dev
+```
+
+The Rust host has a test against this server: ask for a code for `rust@example.com` at `/v1/sign-in/code`, set
+`KLOSTER_TEST_SERVER` and `KLOSTER_TEST_CODE`, and run `cargo test kloster_server -- --ignored`.
+
+## Try buying with test cards
+
+1. In the dashboard of Dodo Payments, turn on **Test Mode**, open **Developer → API Keys**, and make a key.
+2. Copy `.env.example` to `.env` and set `DODO_API_KEY`. Git ignores this file.
+3. `uv run --env-file .env python -m kloster_server.products` creates the plans and the pack. Put the lines it
+   prints into `.env`.
+4. `uv run --env-file .env python tests/demo.py` starts the demo with this shop. Models are still fake.
+
+The card `4242 4242 4242 4242`, `06/32`, `123` pays and `4000 0000 0000 0002` is declined. No notification
+reaches this computer, so the server asks about each open page itself: every 10 seconds in the first hour, then twice
+an hour for two days. Renewals and refunds need notifications, and so a public address.
+
+## Checks
+
+```powershell
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+```
+
+The tests bring their own PostgreSQL. `TEST_DATABASE_URL` uses another one; **its tables are emptied**.
+
+## Run
+
+Set the variables from `.env.example`, then:
+
+```powershell
+uv run --env-file .env python -m kloster_server
+```
+
+Without `KLOSTER_PUBLIC=1` it listens only on this computer, and without `SMTP_HOST` it writes sign-in codes to its
+window. Behind a proxy, set `FORWARDED_ALLOW_IPS` to the address of the proxy: the limit of codes counts addresses.
+
+## Addresses
+
+| Address                                                | What it does                                                                       |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `POST /v1/sign-in/code`, `/v1/sign-in`, `/v1/sign-out` | Sign in with a code from an email                                                  |
+| `GET /v1/account`                                      | Plan, credits, and spending of this month                                          |
+| `GET /v1/plans`, `/v1/models`                          | Plans; models with prices, the cost of a usual task, and whether free credits work |
+| `POST /v1/chat/completions`                            | An answer of a model, also streamed, in the format of OpenRouter                   |
+| `POST /v1/checkout`, `/v1/portal`                      | A page of Dodo Payments to buy on, or to end a plan and find receipts              |
+| `POST /v1/payments/dodo`                               | Notifications of Dodo Payments, checked by their signature                         |
+| `/owner`                                               | Costs, limits, people, and the stop button                                         |
+
+Money is in micro-dollars: 1,000,000 is one dollar. A refusal is `{"error": {"code", "name", "message"}}`.

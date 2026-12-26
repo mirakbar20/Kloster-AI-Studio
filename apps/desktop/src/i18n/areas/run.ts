@@ -269,8 +269,7 @@ export const run = translations({
       recordedByYou: "Результат указали вы",
     },
     exitCode: (code) => `код ${code}`,
-    linesChanged: (added, removed) =>
-      `Строк добавится: ${added}, удалится: ${removed}`,
+    linesChanged: (added, removed) => `Строк добавится: ${added}, удалится: ${removed}`,
     approve: {
       create: "Одобрить новый файл",
       modify: "Одобрить изменение",
@@ -300,8 +299,7 @@ export const run = translations({
     commandUnknown: "Команда могла выполниться. Укажите, что произошло, прежде чем продолжать.",
     recordOutcome: "Указать, что произошло",
     seeOutput: "Посмотреть вывод",
-    showFinished: (count) =>
-      `Показать завершённые изменения и команды: ${count}`,
+    showFinished: (count) => `Показать завершённые изменения и команды: ${count}`,
 
     notices: {
       fileApproved: "Одобрено. Файл пока не изменён, его запишет следующий шаг.",
@@ -322,11 +320,11 @@ export const run = translations({
       commandStopUnknown: "Остановка запрошена, но результат неизвестен. Укажите его ниже.",
       commandCancelled: "Команда отменена.",
       commandStillRunning: "Остановка запрошена. Команда ещё выполняется.",
-      commandAcknowledged: "Принято. Теперь укажите, что произошло, чтобы задача могла продолжиться.",
+      commandAcknowledged:
+        "Принято. Теперь укажите, что произошло, чтобы задача могла продолжиться.",
       outcomeRecorded: (outcome) =>
         `Записано: ${outcome}. Это ваши слова, сам Kloster этого не видел.`,
-      outcomeBlocks: (outcome) =>
-        `Записано: ${outcome}. Задача на паузе, пока это не решено.`,
+      outcomeBlocks: (outcome) => `Записано: ${outcome}. Задача на паузе, пока это не решено.`,
     },
 
     facts: {
@@ -479,8 +477,7 @@ export const run = translations({
       recordedByYou: "Natijani siz yozgansiz",
     },
     exitCode: (code) => `kod ${code}`,
-    linesChanged: (added, removed) =>
-      `${added} qator qoʻshiladi, ${removed} qator oʻchadi`,
+    linesChanged: (added, removed) => `${added} qator qoʻshiladi, ${removed} qator oʻchadi`,
     approve: {
       create: "Yangi faylni tasdiqlash",
       modify: "Oʻzgarishni tasdiqlash",
@@ -493,7 +490,8 @@ export const run = translations({
     loadingChange: "Oʻzgarish yuklanmoqda…",
     filePending: "Fayl hali oʻzgarmagan. Avval tasdiqlaysiz, keyin yozamiz.",
     fileApproved: "Tasdiqlandi. Fayl hali oʻzgarmagan.",
-    fileUnknown: "Fayl oʻzgargan ham, oʻzgarmagan ham boʻlishi mumkin. Davom etishdan oldin tekshiring.",
+    fileUnknown:
+      "Fayl oʻzgargan ham, oʻzgarmagan ham boʻlishi mumkin. Davom etishdan oldin tekshiring.",
     reason: (text) => `Sababi: ${text}`,
     folder: (path) => (path === "." ? "Loyiha papkasi" : `Papka ${path}`),
     risk: { low: "xavfi past", medium: "xavfi oʻrtacha", high: "xavfi yuqori" },
@@ -507,7 +505,8 @@ export const run = translations({
     commandApproved: "Tasdiqlandi. Buyruq hali ishga tushmagan.",
     stopCommand: "Buyruqni toʻxtatish",
     stopNote: "Buyruq haqiqatan tugagandagina toʻxtagan hisoblanadi.",
-    commandUnknown: "Buyruq bajarilgan boʻlishi mumkin. Davom etishdan oldin nima boʻlganini yozing.",
+    commandUnknown:
+      "Buyruq bajarilgan boʻlishi mumkin. Davom etishdan oldin nima boʻlganini yozing.",
     recordOutcome: "Nima boʻlganini yozish",
     seeOutput: "Natijani koʻrish",
     showFinished: (count) => `Tugagan ${count} ta oʻzgarish va buyruqni koʻrsatish`,
@@ -534,8 +533,7 @@ export const run = translations({
       commandAcknowledged: "Qabul qilindi. Vazifa davom etishi uchun endi nima boʻlganini yozing.",
       outcomeRecorded: (outcome) =>
         `Yozildi: ${outcome}. Bu sizning soʻzingiz, Kloster buni oʻzi koʻrmagan.`,
-      outcomeBlocks: (outcome) =>
-        `Yozildi: ${outcome}. Bu hal boʻlmaguncha vazifa pauzada turadi.`,
+      outcomeBlocks: (outcome) => `Yozildi: ${outcome}. Bu hal boʻlmaguncha vazifa pauzada turadi.`,
     },
 
     facts: {

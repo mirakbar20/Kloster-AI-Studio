@@ -54,6 +54,16 @@ export function useCompletionStream() {
     const { provider, model, displayName } = selected;
     let accumulated = "";
     let terminal = false;
+    let frame: number | null = null;
+
+    /** Many small pieces can arrive within one frame. They are drawn together. */
+    const showText = () => {
+      frame ??= requestAnimationFrame(() => {
+        frame = null;
+        const text = accumulated;
+        setStreaming((current) => (current && !terminal ? { ...current, text } : current));
+      });
+    };
 
     const finish = async (
       status: ChatMessageStatus,
@@ -115,9 +125,7 @@ export function useCompletionStream() {
 
           if (event.type === "text_delta") {
             accumulated += event.text;
-            setStreaming((current) =>
-              current ? { ...current, text: current.text + event.text } : current,
-            );
+            showText();
           } else if (event.type === "completed") {
             const problem = unusableAnswer(event.end);
             if (problem) {

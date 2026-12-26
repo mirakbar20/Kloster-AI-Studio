@@ -1,4 +1,5 @@
 use crate::ai::Cancellation;
+use crate::ai::catalog::fetch_models;
 use crate::ai::transport::{RequestTimeouts, stream_chat, stream_chat_with_timeouts};
 use crate::ai::turns::ProviderTurn;
 use crate::ai::types::{
@@ -233,7 +234,12 @@ fn compatible_tool_answer(calls: &[ToolCall], finish_reason: &str) -> Value {
 /// The stream of a turn that reasons and then calls tools, as each official API sends it.
 fn tool_events(provider: ProviderId, calls: &[ToolCall]) -> Vec<Value> {
     match provider {
-        ProviderId::OpenaiCompatible => panic!("custom servers do not stream tool calls"),
+        ProviderId::Openrouter
+        | ProviderId::Kloster
+        | ProviderId::Ollama
+        | ProviderId::OpenaiCompatible => {
+            panic!("tool calls are not streamed here")
+        }
         ProviderId::Openai => {
             let mut items = vec![json!({
                 "type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "enc",
@@ -306,9 +312,36 @@ fn tool_events(provider: ProviderId, calls: &[ToolCall]) -> Vec<Value> {
     }
 }
 
+fn ollama_reply(lines: &[Value]) -> Vec<u8> {
+    let body = lines
+        .iter()
+        .map(|line| format!("{line}\n"))
+        .collect::<String>();
+    format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    )
+    .into_bytes()
+}
+
 fn reply_for_calls(provider: ProviderId, calls: &[ToolCall]) -> Vec<u8> {
     match provider {
         ProviderId::OpenaiCompatible => json_reply(&compatible_tool_answer(calls, "tool_calls")),
+        ProviderId::Openrouter | ProviderId::Kloster => {
+            let mut answer = compatible_tool_answer(calls, "tool_calls");
+            answer["choices"][0]["message"]["reasoning_details"] =
+                json!([{ "type": "reasoning.text", "text": "Plan first.", "signature": "sig" }]);
+            json_reply(&answer)
+        }
+        ProviderId::Ollama => ollama_reply(&[
+            json!({ "message": { "role": "assistant", "content": "", "thinking": "Plan first." }, "done": false }),
+            json!({ "message": { "role": "assistant", "content": "", "tool_calls": calls
+                .iter()
+                .map(|call| json!({ "id": "call_0", "function": { "index": 0, "name": call.name, "arguments": call.arguments } }))
+                .collect::<Vec<_>>() }, "done": false }),
+            json!({ "message": { "role": "assistant", "content": "" }, "done": true, "done_reason": "stop",
+                "prompt_eval_count": 12, "eval_count": 5 }),
+        ]),
         _ => sse_reply(&tool_events(provider, calls)),
     }
 }
@@ -317,7 +350,13 @@ fn provider_call(provider: ProviderId, suffix: &str, name: &str, arguments: Valu
     let id = match provider {
         ProviderId::Anthropic => format!("toolu_{suffix}"),
         ProviderId::Google => format!("gemini_{suffix}"),
-        ProviderId::Openai | ProviderId::OpenaiCompatible => format!("call_{suffix}"),
+        ProviderId::Openai
+        | ProviderId::Openrouter
+        | ProviderId::Kloster
+        | ProviderId::Ollama
+        | ProviderId::OpenaiCompatible => {
+            format!("call_{suffix}")
+        }
     };
 
     ToolCall {
@@ -362,9 +401,46 @@ fn assert_request_shape(provider: ProviderId, captured: &[CapturedRequest]) {
             assert_eq!(first.body["stream"], false);
             assert_eq!(first.body["tools"][0]["type"], "function");
             let messages = second.body["messages"].as_array().expect("messages");
-            assert!(messages.iter().any(|message| {
-                message["role"] == "tool" && message["tool_call_id"] == "call_plan"
-            }));
+            let call = messages
+                .iter()
+                .find_map(|message| message["tool_calls"][0]["id"].as_str())
+                .expect("the call of the first answer");
+            assert_ne!(call, "call_plan");
+            assert!(
+                messages
+                    .iter()
+                    .any(|message| message["role"] == "tool" && message["tool_call_id"] == call)
+            );
+        }
+        ProviderId::Ollama => {
+            assert_eq!(first.path, "/api/chat");
+            assert_eq!(first.body["stream"], true);
+            assert_eq!(first.body["options"]["num_ctx"], 16_384);
+            assert_eq!(first.body["tools"][0]["function"]["name"], "plan");
+            let messages = second.body["messages"].as_array().expect("messages");
+            let result = messages.last().expect("tool result");
+            assert_eq!(result["role"], "tool");
+            assert_eq!(result["tool_name"], "plan");
+            let call = &messages[messages.len() - 2]["tool_calls"][0];
+            assert_eq!(call["id"], result["tool_call_id"]);
+            assert!(call["function"]["arguments"].is_object());
+        }
+        ProviderId::Openrouter | ProviderId::Kloster => {
+            assert_eq!(first.path, "/chat/completions");
+            assert_eq!(first.body["stream"], false);
+            let messages = second.body["messages"].as_array().expect("messages");
+            let turn = messages
+                .iter()
+                .find(|message| message["role"] == "assistant")
+                .expect("the first answer");
+            assert_eq!(turn["reasoning_details"][0]["signature"], "sig");
+            assert_eq!(turn["tool_calls"][0]["id"], "call_plan");
+            assert!(
+                messages
+                    .iter()
+                    .any(|message| message["role"] == "tool"
+                        && message["tool_call_id"] == "call_plan")
+            );
         }
         ProviderId::Openai => {
             assert_eq!(first.path, "/responses");
@@ -577,6 +653,188 @@ async fn streams_openai_compatible_sse_end_to_end() {
 #[tokio::test]
 async fn compatible_mock_server_completes_agent_tool_flow() {
     run_full_flow(ProviderId::OpenaiCompatible).await;
+}
+
+#[tokio::test]
+async fn openrouter_mock_provider_completes_agent_tool_flow() {
+    run_full_flow(ProviderId::Openrouter).await;
+}
+
+#[tokio::test]
+async fn ollama_mock_provider_completes_agent_tool_flow() {
+    run_full_flow(ProviderId::Ollama).await;
+}
+
+#[tokio::test]
+async fn ollama_streams_a_chat_and_drops_calls_of_a_cut_answer() {
+    let call = json!({ "function": { "name": "read_file", "arguments": { "path": "a" } } });
+    let (base_url, _, server) = spawn_mock_server(vec![ollama_reply(&[
+        json!({ "message": { "content": "Hel" }, "done": false }),
+        json!({ "message": { "content": "lo", "tool_calls": [call] }, "done": false }),
+        json!({ "message": { "content": "" }, "done": true, "done_reason": "length",
+            "prompt_eval_count": 3, "eval_count": 2 }),
+    ])]);
+    let request = request_for(ProviderId::Ollama, vec![user_message("Hi")], None);
+    let (outcome, events) = invoke(ProviderId::Ollama, &base_url, &request).await;
+    server.join().expect("mock server");
+
+    let text = events
+        .iter()
+        .filter_map(|event| match event {
+            AiEvent::TextDelta { text } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect::<String>();
+    assert_eq!(text, "Hello");
+    assert_eq!(outcome.end, AnswerEnd::CutOff);
+    assert!(outcome.tool_calls.is_empty());
+    assert_eq!(outcome.input_tokens, Some(3));
+}
+
+#[tokio::test]
+async fn ollama_that_is_not_running_is_named() {
+    let free = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let address = format!("http://{}", free.local_addr().expect("address"));
+    drop(free);
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("http client");
+    let error = fetch_models(&client, ProviderId::Ollama, &address, None)
+        .await
+        .expect_err("nothing listens there");
+    assert_eq!(error.code, "ollama_not_running");
+}
+
+/// The real program on this computer: `cargo test real_ollama -- --ignored --nocapture`.
+#[tokio::test]
+#[ignore = "needs a running Ollama with a model that can use tools"]
+async fn real_ollama_reads_a_long_task_and_calls_a_tool() {
+    let base_url = ProviderId::Ollama.default_base_url().expect("address");
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("http client");
+    let models = fetch_models(&client, ProviderId::Ollama, base_url, None)
+        .await
+        .expect("models");
+    let model = std::env::var("OLLAMA_TEST_MODEL").unwrap_or_else(|_| models[0].id.clone());
+
+    let task = format!(
+        "{}\n\nCall the read_file tool now with the path src/main.ts.",
+        "This line is only here to make the task long.\n".repeat(700)
+    );
+    let mut request = request_for(
+        ProviderId::Ollama,
+        vec![user_message(&task)],
+        Some(tool_definitions()),
+    );
+    request.model = model;
+    request.settings = None;
+    let (outcome, _) = invoke(ProviderId::Ollama, base_url, &request).await;
+    println!("{outcome:?}");
+
+    assert!(outcome.input_tokens.expect("usage") > 4_096);
+    assert_eq!(outcome.tool_calls[0].name, "read_file");
+    assert_eq!(outcome.tool_calls[0].arguments["path"], "src/main.ts");
+}
+
+#[tokio::test]
+async fn compatible_reasoning_goes_back_with_its_tool_call() {
+    let provider = ProviderId::OpenaiCompatible;
+    let call = provider_call(provider, "read", "read_file", json!({ "path": "a.ts" }));
+    let mut first = compatible_tool_answer(std::slice::from_ref(&call), "tool_calls");
+    first["choices"][0]["message"]["reasoning_content"] = json!("I need the file.");
+    let last =
+        json!({ "choices": [{ "message": { "content": "Done." }, "finish_reason": "stop" }] });
+    let (base_url, captured, server) =
+        spawn_mock_server(vec![json_reply(&first), json_reply(&last)]);
+
+    let mut messages = vec![user_message("Read a.ts")];
+    let request = request_for(provider, messages.clone(), Some(tool_definitions()));
+    let (outcome, _) = invoke(provider, &base_url, &request).await;
+    append_exchange(&mut messages, &outcome.tool_calls, &["text"]);
+    let mut request = request_for(provider, messages, Some(tool_definitions()));
+    request.attach_turns(outcome.provider_turn.into_iter().collect());
+    invoke(provider, &base_url, &request).await;
+    server.join().expect("mock server");
+
+    let captured = captured.lock().expect("captured lock");
+    let sent = captured[1].body["messages"].as_array().expect("messages");
+    let call = sent
+        .iter()
+        .position(|message| message["role"] == "assistant")
+        .expect("the message with the call");
+    assert_eq!(sent[call]["reasoning_content"], "I need the file.");
+    assert_eq!(
+        sent[call]["tool_calls"][0]["id"],
+        sent[call + 1]["tool_call_id"]
+    );
+}
+
+#[tokio::test]
+async fn openrouter_streams_a_chat_past_its_keep_alive_comments() {
+    let mut reply = sse_reply_prefix().to_vec();
+    reply.extend_from_slice(
+        concat!(
+            ": OPENROUTER PROCESSING\n\n",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}]}\n\n",
+            "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":1}}\n\n",
+            "data: [DONE]\n\n"
+        )
+        .as_bytes(),
+    );
+    let (base_url, captured, server) = spawn_mock_server(vec![reply]);
+    let request = request_for(ProviderId::Openrouter, vec![user_message("Hi")], None);
+    let (outcome, events) = invoke(ProviderId::Openrouter, &base_url, &request).await;
+    server.join().expect("mock server");
+
+    assert_eq!(outcome.end, AnswerEnd::Complete);
+    assert_eq!(outcome.input_tokens, Some(3));
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, AiEvent::TextDelta { text } if text == "Hello"))
+    );
+    assert_eq!(
+        captured.lock().expect("captured lock")[0].body["stream"],
+        true
+    );
+}
+
+#[tokio::test]
+async fn openrouter_key_is_checked_before_its_public_list_of_models() {
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("http client");
+    let key = SecretString::from(TEST_KEY.to_string());
+    let list = json!({ "data": [{ "id": "maker/writer", "name": "Maker: Writer" }] });
+
+    let (base_url, captured, server) =
+        spawn_mock_server(vec![json_reply(&json!({ "data": {} })), json_reply(&list)]);
+    let models = fetch_models(&client, ProviderId::Openrouter, &base_url, Some(&key))
+        .await
+        .expect("models");
+    server.join().expect("mock server");
+    assert_eq!(models[0].display_name, "Maker: Writer");
+    let paths = captured
+        .lock()
+        .expect("captured lock")
+        .iter()
+        .map(|request| request.path.clone())
+        .collect::<Vec<_>>();
+    assert_eq!(paths, ["/key", "/models"]);
+
+    let (base_url, captured, server) =
+        spawn_mock_server(vec![error_reply("401 Unauthorized", "No such key.")]);
+    let refused = fetch_models(&client, ProviderId::Openrouter, &base_url, Some(&key))
+        .await
+        .expect_err("a wrong key");
+    server.join().expect("mock server");
+    assert_eq!(refused.code, "provider_auth_failed");
+    assert_eq!(captured.lock().expect("captured lock").len(), 1);
 }
 
 #[tokio::test]
@@ -1774,4 +2032,120 @@ async fn oversized_provider_responses_are_refused() {
     .await
     .expect_err("chat body");
     assert_eq!(chat.code, "provider_response_too_large");
+}
+
+#[tokio::test]
+async fn kloster_uses_its_token_and_reads_prices() {
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("http client");
+    let key = SecretString::from(TEST_KEY.to_string());
+    let account = json!({
+        "email": "ali@example.com", "plan": "free", "plan_until": null,
+        "credits": { "free": 230_000, "paid": 0 }
+    });
+    let list = json!({ "data": [{
+        "id": "maker/writer", "name": "Maker: Writer",
+        "kloster": { "task_cost": 9_000, "free": true }
+    }] });
+    let (base_url, captured, server) =
+        spawn_mock_server(vec![json_reply(&account), json_reply(&list)]);
+    let models = fetch_models(&client, ProviderId::Kloster, &base_url, Some(&key))
+        .await
+        .expect("models");
+    server.join().expect("mock server");
+    assert_eq!(models[0].task_cost, Some(9_000));
+    assert_eq!(models[0].free_credits, Some(true));
+    assert_eq!(captured.lock().expect("captured lock")[0].path, "/account");
+}
+
+#[tokio::test]
+async fn kloster_refusal_keeps_its_reason() {
+    let body = json!({ "error": { "code": 402, "name": "credits_used_up", "message": "x" } });
+    let body = body.to_string();
+    let reply = format!(
+        "HTTP/1.1 402 Payment Required\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    let (base_url, _, server) = spawn_mock_server(vec![reply.into_bytes()]);
+    let request = request_for(ProviderId::Kloster, vec![user_message("Hi")], None);
+    let (result, _) = invoke_with_options(
+        &base_url,
+        &request,
+        &Cancellation::new(),
+        Duration::from_secs(5),
+    )
+    .await;
+    server.join().expect("mock server");
+    assert_eq!(result.expect_err("refusal").code, "kloster_credits_used_up");
+}
+
+#[tokio::test]
+async fn kloster_mock_provider_completes_agent_tool_flow() {
+    run_full_flow(ProviderId::Kloster).await;
+}
+
+/// The real server from `apps/server` with its fake OpenRouter:
+/// `KLOSTER_TEST_SERVER` is its address and `KLOSTER_TEST_CODE` a code sent to `rust@example.com`.
+#[tokio::test]
+#[ignore = "needs the running server; see apps/server/README.md"]
+async fn kloster_server_signs_in_answers_and_charges() {
+    let base_url = format!(
+        "{}/v1",
+        std::env::var("KLOSTER_TEST_SERVER").expect("address")
+    );
+    let code = std::env::var("KLOSTER_TEST_CODE").expect("code");
+    let client = reqwest::Client::new();
+    let email = "rust@example.com";
+    let wrong = super::kloster::sign_in(&client, &base_url, email, "nope").await;
+    assert_eq!(wrong.expect_err("wrong code").code, "kloster_code_wrong");
+    let key = super::kloster::sign_in(&client, &base_url, email, &code)
+        .await
+        .expect("sign in");
+    let before = super::kloster::account(&client, &base_url, &key)
+        .await
+        .expect("account");
+    assert_eq!(before.credits.free, 230_000);
+    let models = fetch_models(&client, ProviderId::Kloster, &base_url, Some(&key))
+        .await
+        .expect("models");
+    let cheap = models
+        .iter()
+        .find(|model| model.free_credits == Some(true))
+        .expect("a cheap model");
+    let dear = models
+        .iter()
+        .find(|model| model.free_credits == Some(false))
+        .expect("a dear model");
+
+    let ask = async |model: &str| {
+        let mut request = request_for(ProviderId::Kloster, vec![user_message("Hi")], None);
+        request.model = model.to_string();
+        stream_chat(
+            &client,
+            &request,
+            &base_url,
+            Some(&key),
+            &Cancellation::new(),
+            |_| Ok(()),
+        )
+        .await
+    };
+    let outcome = ask(&cheap.id).await.expect("answer");
+    assert_eq!(outcome.output_tokens, Some(20));
+    let after = super::kloster::account(&client, &base_url, &key)
+        .await
+        .expect("account");
+    assert!(after.credits.free < before.credits.free);
+    assert_eq!(
+        ask(&dear.id).await.expect_err("needs a plan").code,
+        "kloster_plan_needed"
+    );
+
+    super::kloster::sign_out(&client, &base_url, &key)
+        .await
+        .expect("sign out");
+    let gone = super::kloster::account(&client, &base_url, &key).await;
+    assert_eq!(gone.expect_err("signed out").code, "kloster_signed_out");
 }

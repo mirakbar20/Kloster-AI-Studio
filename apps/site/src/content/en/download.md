@@ -74,7 +74,7 @@ The app tells you when a new version is out and installs it when you press "Upda
 {{/published}}
 ## What else you need
 
-- A key from OpenAI, Anthropic, or Google Gemini, or a server that is compatible with the OpenAI API. [How to connect a provider](/guides/connect-an-ai-provider/)
+- A key from OpenAI, Anthropic, Google Gemini, or OpenRouter, or Ollama with a model on your computer, or a server that is compatible with the OpenAI API. [How to connect a provider](/guides/connect-an-ai-provider/)
 - A project folder on your computer. The app does not open remote folders.
 
 ## What it costs

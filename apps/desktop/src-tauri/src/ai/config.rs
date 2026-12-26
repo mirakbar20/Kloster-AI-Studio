@@ -117,6 +117,7 @@ pub fn resolve_base_url(database: &Database, provider: ProviderId) -> CommandRes
                 )
             })
             .and_then(|value| normalize_base_url(&value)),
+        ProviderId::Kloster => super::kloster::required_base_url().map(str::to_string),
         _ => Ok(provider
             .default_base_url()
             .expect("built-in providers have a default base URL")
@@ -159,6 +160,25 @@ pub fn save_base_url(
             Ok(None)
         }
     }
+}
+
+const OLLAMA_CONNECTED: &str = "ai.provider.ollama.connected";
+
+/// Ollama has neither a key nor an address to save, so the choice to use it is kept by itself.
+pub fn ollama_connected(database: &Database) -> CommandResult<bool> {
+    Ok(database
+        .with_connection(|connection| get_setting(connection, OLLAMA_CONNECTED))?
+        .is_some())
+}
+
+pub fn set_ollama_connected(database: &Database, connected: bool) -> CommandResult<()> {
+    database.with_connection(|connection| {
+        if connected {
+            set_setting(connection, OLLAMA_CONNECTED, "true")
+        } else {
+            delete_setting(connection, OLLAMA_CONNECTED)
+        }
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

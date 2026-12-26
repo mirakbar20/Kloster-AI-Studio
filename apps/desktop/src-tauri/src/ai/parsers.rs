@@ -40,7 +40,7 @@ pub(crate) fn parse_openai_chunk(
 ) -> CommandResult<ParsedChunk> {
     let value = parse_json(provider, data, key)?;
 
-    if value.get("error").is_some() {
+    if value.get("error").is_some_and(|error| !error.is_null()) {
         return Err(stream_error(provider, data, key));
     }
 
@@ -48,6 +48,10 @@ pub(crate) fn parse_openai_chunk(
 
     if let Some(choices) = value.get("choices").and_then(Value::as_array) {
         for choice in choices {
+            if choice.get("error").is_some_and(|error| !error.is_null()) {
+                return Err(stream_error(provider, &choice.to_string(), key));
+            }
+
             if let Some(text) = choice
                 .pointer("/delta/content")
                 .and_then(Value::as_str)
@@ -194,7 +198,7 @@ pub(crate) fn parse_non_streaming_openai(
 ) -> CommandResult<ParsedChunk> {
     let value = parse_json(provider, data, key)?;
 
-    if value.get("error").is_some() {
+    if value.get("error").is_some_and(|error| !error.is_null()) {
         return Err(stream_error(provider, data, key));
     }
 
@@ -203,6 +207,10 @@ pub(crate) fn parse_non_streaming_openai(
         .and_then(Value::as_array)
         .and_then(|choices| choices.first())
         .ok_or_else(|| stream_error(provider, data, key))?;
+
+    if choice.get("error").is_some_and(|error| !error.is_null()) {
+        return Err(stream_error(provider, &choice.to_string(), key));
+    }
 
     let mut parsed = ParsedChunk::default();
 
@@ -235,8 +243,14 @@ pub(crate) fn parse_non_streaming_openai(
             }
 
             parsed.tool_calls.push(ToolCall {
-                id: if id.is_empty() {
-                    format!("call_{}", uuid::Uuid::new_v4())
+                // Some servers count from zero in every answer, and a run needs ids that do not
+                // repeat. Nine letters and digits are the only form that all of them accept.
+                id: if matches!(
+                    provider,
+                    ProviderId::OpenaiCompatible | ProviderId::Openrouter | ProviderId::Kloster
+                ) || id.is_empty()
+                {
+                    uuid::Uuid::new_v4().simple().to_string()[..9].to_string()
                 } else {
                     id
                 },
@@ -364,6 +378,29 @@ mod tests {
         assert_eq!(openai.tool_calls.len(), 1);
         assert_eq!(openai.tool_calls[0].name, "read_file");
         assert_eq!(openai.tool_calls[0].arguments["path"], "a.ts");
+    }
+
+    #[test]
+    fn a_compatible_server_may_repeat_its_ids_and_send_an_empty_error() {
+        let answer = r#"{"error":null,"choices":[{"message":{"tool_calls":[{"id":"call_0","function":{"name":"read_file","arguments":"{}"}}]}}]}"#;
+        let next_id = || {
+            parse_non_streaming_openai(ProviderId::OpenaiCompatible, answer, None)
+                .expect("answer")
+                .tool_calls[0]
+                .id
+                .clone()
+        };
+        let (first, second) = (next_id(), next_id());
+        assert_ne!(first, second);
+        assert_eq!(first.len(), 9);
+
+        let chunk = parse_openai_chunk(
+            ProviderId::OpenaiCompatible,
+            r#"{"error":null,"choices":[{"delta":{"content":"Hi"}}]}"#,
+            None,
+        )
+        .expect("chunk");
+        assert_eq!(chunk.texts, vec!["Hi"]);
     }
 
     #[test]

@@ -315,11 +315,11 @@ export function RightPanel() {
         aria-hidden="true"
         tabIndex={-1}
         onClick={() => setOpen(false)}
-        className="fixed inset-x-0 bottom-0 top-14 z-30 bg-black/50 md:top-0 xl:hidden"
+        className="fixed inset-x-0 bottom-0 top-14 z-30 animate-fade-in bg-black/50 md:top-0 xl:hidden"
       />
       <aside
         aria-label={t.label}
-        className="flex h-full w-96 max-w-[calc(100vw-3rem)] shrink-0 flex-col border-l border-line bg-surface max-xl:fixed max-xl:bottom-0 max-xl:right-0 max-xl:top-14 max-xl:z-40 max-xl:h-auto max-xl:shadow-panel md:max-xl:top-0"
+        className="flex h-full w-96 max-w-[calc(100vw-3rem)] shrink-0 animate-slide-in flex-col border-l border-line bg-surface max-xl:fixed max-xl:bottom-0 max-xl:right-0 max-xl:top-14 max-xl:z-40 max-xl:h-auto max-xl:shadow-panel md:max-xl:top-0"
       >
         <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line pl-2.5 pr-2">
           <div
@@ -370,7 +370,7 @@ export function RightPanel() {
           </Button>
         </div>
 
-        <div className="scrollbar-thin flex-1 overflow-y-auto p-4">
+        <div key={tab} className="scrollbar-thin flex-1 animate-fade-in overflow-y-auto p-4">
           {tab === "context" ? (
             <div className="space-y-4">
               <ContextSection title={project ? project.name : t.noProject}>

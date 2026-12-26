@@ -2,15 +2,6 @@ import { Loader2 } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
 import { HomeView } from "@/app/views/home-view";
 import { SetupView } from "@/app/views/setup-view";
-const ProjectsView = lazy(() =>
-  import("@/app/views/projects-view").then((module) => ({ default: module.ProjectsView })),
-);
-const ChatView = lazy(() =>
-  import("@/app/views/chat-view").then((module) => ({ default: module.ChatView })),
-);
-const SettingsView = lazy(() =>
-  import("@/app/views/settings-view").then((module) => ({ default: module.SettingsView })),
-);
 import { RightPanel } from "@/components/layout/right-panel";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TopBar } from "@/components/layout/top-bar";
@@ -19,6 +10,20 @@ import { useT } from "@/i18n";
 import { setSystemDialogLanguage } from "@/services/system-dialogs";
 import { isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
+
+const loadProjects = () => import("@/app/views/projects-view");
+const loadChat = () => import("@/app/views/chat-view");
+const loadSettings = () => import("@/app/views/settings-view");
+const ProjectsView = lazy(() =>
+  loadProjects().then(({ ProjectsView: View }) => ({ default: View })),
+);
+const ChatView = lazy(() => loadChat().then(({ ChatView: View }) => ({ default: View })));
+const SettingsView = lazy(() =>
+  loadSettings().then(({ SettingsView: View }) => ({ default: View })),
+);
+
+/** Fetched after the first screen is up, so the first visit to a view does not show a spinner. */
+const VIEW_PRELOAD_DELAY_MS = 800;
 
 export function AppShell() {
   const { common, shell: t } = useT();
@@ -31,6 +36,15 @@ export function AppShell() {
   const setMobileSidebarOpen = useUIStore((state) => state.setMobileSidebarOpen);
   const setRightPanelOpen = useUIStore((state) => state.setRightPanelOpen);
   useAppShortcuts();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      // A failed preload is not a problem yet: opening the view loads it again.
+      void Promise.allSettled([loadChat(), loadProjects(), loadSettings()]);
+    }, VIEW_PRELOAD_DELAY_MS);
+
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.reduceMotion = String(reduceMotion);
@@ -86,7 +100,7 @@ export function AppShell() {
           type="button"
           aria-label={t.closeNavigationOverlay}
           onClick={() => setMobileSidebarOpen(false)}
-          className="fixed inset-0 z-40 animate-fade-in bg-black/60 backdrop-blur-[2px] md:hidden"
+          className="fixed inset-0 z-40 animate-fade-in bg-black/60 md:hidden"
         />
       ) : null}
 
@@ -101,7 +115,7 @@ export function AppShell() {
         >
           <Suspense
             fallback={
-              <div className="flex h-full items-center justify-center">
+              <div className="flex h-full animate-fade-in-late items-center justify-center">
                 <Loader2
                   className="size-5 animate-spin text-ink-subtle"
                   role="img"
@@ -110,10 +124,12 @@ export function AppShell() {
               </div>
             }
           >
-            {view === "home" ? <HomeView /> : null}
-            {view === "projects" ? <ProjectsView /> : null}
-            {view === "chat" ? <ChatView /> : null}
-            {view === "settings" ? <SettingsView /> : null}
+            <div key={view} className="flex min-h-0 min-w-0 flex-1 animate-rise flex-col">
+              {view === "home" ? <HomeView /> : null}
+              {view === "projects" ? <ProjectsView /> : null}
+              {view === "chat" ? <ChatView /> : null}
+              {view === "settings" ? <SettingsView /> : null}
+            </div>
           </Suspense>
         </main>
       </div>

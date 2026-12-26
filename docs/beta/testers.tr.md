@@ -37,7 +37,7 @@ Bize sormadan deneyin. Her adımda ne kadar sürdüğünü ve neyin belirsiz old
 
 ## Bir şey çalışmazsa
 
-1. **Ayarlar → Bir sorun bildirin** bölümünü açın.
+1. **Ayarlar → Yardım → Bir sorun bildirin** bölümünü açın.
 2. Ne yaptığınızı ve ne olduğunu yazın.
 3. **Raporu kopyala** düğmesine basın ve metni sizi davet eden kişiye gönderin.
 

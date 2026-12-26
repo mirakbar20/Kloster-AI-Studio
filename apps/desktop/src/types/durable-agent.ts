@@ -277,34 +277,16 @@ export type DurableCommandExecutionState =
 export type DurableCommandVerificationState = "not_required" | "required" | "verified";
 export type DurableCommandVerificationOutcome =
   "completed" | "not_applied" | "partial" | "unresolved";
-export type DurableCommandKind =
-  | "test"
-  | "build"
-  | "lint"
-  | "typecheck"
-  | "format"
-  | "unknown";
+export type DurableCommandKind = "test" | "build" | "lint" | "typecheck" | "format" | "unknown";
 export type DurableConfidence = "high" | "medium" | "low";
 export type DurableEvidenceKind =
-  | "observed_exit"
-  | "timed_out"
-  | "cancelled"
-  | "unknown"
-  | "user_attested";
+  "observed_exit" | "timed_out" | "cancelled" | "unknown" | "user_attested";
 export type DurableFingerprintCoverage = "bounded" | "unavailable";
 export type DurableFreshness = "fresh" | "stale" | "unknown";
 export type DurableCompletionKind =
-  | "unverified"
-  | "execution_confirmed"
-  | "partially_verified"
-  | "verification_confirmed";
+  "unverified" | "execution_confirmed" | "partially_verified" | "verification_confirmed";
 export type DurableVerificationStatus =
-  | "none"
-  | "passed"
-  | "failed"
-  | "stale"
-  | "partial"
-  | "unverified";
+  "none" | "passed" | "failed" | "stale" | "partial" | "unverified";
 
 export interface VerificationReceipt {
   commandId: string;
@@ -409,6 +391,8 @@ export interface DurableCommandSummary {
   program: string;
   arguments: string[];
   displayCommand: string;
+  /** Set when this is a tool call to an MCP server and not a command. */
+  mcp?: { server: string; tool: string; arguments: string } | null;
   cwdRelative: string;
   reason: string | null;
   riskLevel: DurableCommandRiskLevel;

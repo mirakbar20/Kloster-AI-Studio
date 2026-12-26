@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ConnectModel } from "@/components/models/connect-model";
 import { Button } from "@/components/ui/button";
 import { useAddProject } from "@/hooks/use-projects";
+import { useAiProviders } from "@/hooks/use-ai";
 import { useSelectedModelStatus } from "@/hooks/use-selected-model-status";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
@@ -74,6 +75,7 @@ export function SetupSteps({ project }: { project: Project | null }) {
   const addProject = useAddProject();
   const setSelectedModel = useUIStore((state) => state.setSelectedModel);
   const model = useSelectedModelStatus();
+  const kloster = (useAiProviders().data ?? []).some(({ id }) => id === "kloster");
   const chooseFolder = () => addProject.mutate();
   const spinner = addProject.isPending ? (
     <Loader2 className="animate-spin" aria-hidden="true" />
@@ -109,7 +111,13 @@ export function SetupSteps({ project }: { project: Project | null }) {
         index={2}
         state={model.connected ? "done" : project ? "current" : "later"}
         title={model.connected ? t.models.connectedTitle : t.models.connectTitle}
-        detail={model.connected ? (model.name ?? "") : t.models.connectDetail}
+        detail={
+          model.connected
+            ? (model.name ?? "")
+            : kloster
+              ? t.kloster.connectDetail
+              : t.models.connectDetail
+        }
         action={
           model.connected ? (
             <Button size="lg" onClick={() => setSelectedModel(null)}>

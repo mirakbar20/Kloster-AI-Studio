@@ -6,10 +6,17 @@ import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui-store";
 
-/** Session-only switch that lets the agent approve and run its own actions after a risk acceptance. */
-export function AutoPilotControl({ className }: { className?: string }) {
+/** Lets the agent approve and run its own actions in one task, after the person accepts the risk. */
+export function AutoPilotControl({
+  chatId,
+  className,
+}: {
+  /** The open task, or `null` for a task that is not started yet. */
+  chatId: string | null;
+  className?: string;
+}) {
   const { composer: t, common } = useT();
-  const autoPilot = useUIStore((state) => state.autoPilot);
+  const autoPilot = useUIStore((state) => state.autoPilot?.chatId === chatId);
   const enableAutoPilot = useUIStore((state) => state.enableAutoPilot);
   const disableAutoPilot = useUIStore((state) => state.disableAutoPilot);
   const [open, setOpen] = useState(false);
@@ -46,7 +53,7 @@ export function AutoPilotControl({ className }: { className?: string }) {
   };
 
   const enable = () => {
-    enableAutoPilot();
+    enableAutoPilot(chatId);
     close();
   };
 
@@ -73,13 +80,15 @@ export function AutoPilotControl({ className }: { className?: string }) {
         }}
       >
         <ShieldAlert aria-hidden="true" />
-        {autoPilot ? t.autoPilotOn : t.autoPilotLabel}
+        <span className={autoPilot ? undefined : "[@container_(max-width:46rem)]:sr-only"}>
+          {autoPilot ? t.autoPilotOn : t.autoPilotLabel}
+        </span>
       </Button>
 
       {open
         ? createPortal(
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
+              className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/65 p-4"
               role="presentation"
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
@@ -92,7 +101,7 @@ export function AutoPilotControl({ className }: { className?: string }) {
                 aria-modal="true"
                 aria-labelledby={titleId}
                 aria-describedby={descriptionId}
-                className="w-full max-w-lg rounded-xl border border-line-strong bg-surface p-5 shadow-2xl"
+                className="w-full max-w-lg animate-rise rounded-xl border border-line-strong bg-surface p-5 shadow-2xl"
               >
                 <h2 id={titleId} className="text-base font-semibold leading-6 text-foreground">
                   {t.autoPilotDialogTitle}

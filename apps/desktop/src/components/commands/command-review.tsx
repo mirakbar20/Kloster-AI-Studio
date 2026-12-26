@@ -7,7 +7,7 @@ interface CommandReviewProps {
   commandArguments: readonly string[];
 }
 
-function VisibleText({ value }: { value: string }) {
+export function VisibleText({ value }: { value: string }) {
   const t = useT().commands;
 
   if (value.length === 0) {

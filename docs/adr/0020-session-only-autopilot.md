@@ -13,8 +13,7 @@ cannot be a silent default.
 
 ## Decision
 
-- Autopilot is a session-only switch in the Composer toolbar and in Settings → Approvals. It starts
-  off, is not stored in `localStorage`, and turns off when the app closes.
+- Autopilot is a session-only switch in the Composer toolbar. It starts off, is not stored in `localStorage`, and turns off when the app closes.
 - Turning it on always opens a plain-language risk dialog. The person must tick the acceptance
   checkbox before the enable button becomes available. The text says that Kloster AI Studio and its
   authors are not responsible for data loss, damage, costs, or other consequences, and that the
@@ -24,7 +23,12 @@ cannot be a silent default.
   `awaiting_operation_results` run once no blockers remain. Unknown command or file outcomes,
   unacknowledged outcomes, interrupted runs, and a changed run version are never handled
   automatically; they remain for the person.
-- If an automatic action fails, Autopilot turns itself off and shows the error in the run card.
+- Autopilot is tied to the one task it was turned on for. Opening another task never lets it act on
+  older proposals there. It acts only while its task is open on the screen.
+- A failed, timed-out, stopped, or unknown file or command turns Autopilot off and shows the reason in
+  the run card. Turning it on again accepts what went wrong before.
+- Autopilot never extends a used-up step or tool limit, because that costs more of the person's money.
+  It waits until the person chooses Continue.
 - The only backend change is an optional `auto_pilot` flag on `approve_durable_command`; when true
   the native confirmation dialog is skipped. No schema, status, or tool-manifest change is made.
 

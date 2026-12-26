@@ -28,7 +28,7 @@ When you send a message, the app sends this to the provider you chose:
 - in Edit and Agent mode, the names, descriptions, and tools of the MCP servers and skills that are turned on, the skills that the model reads, and the answers of the servers
 - in Edit and Agent mode, notes that the model made for itself in earlier rounds of the same run. Most providers send them in a form that only they can read, and they expect them back. The app keeps them in its database until the run ends and then deletes them.
 
-This data goes to the address in your provider settings. What happens to it after that is up to the provider. Read its terms for two things: how long prompts are stored, and whether they are used for training. The rules for API use are often different from the rules for the chat website of the same company.
+This data goes to the address in your provider settings. What happens to it after that is up to the provider. Read its terms for two things: how long prompts are stored, and whether they are used for training. The rules for API use are often different from the rules for the chat website of the same company. With an OpenRouter key, the data goes to OpenRouter and from there to the company that runs the model you chose.
 
 ## What MCP servers get
 

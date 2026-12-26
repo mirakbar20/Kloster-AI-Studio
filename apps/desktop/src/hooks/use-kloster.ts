@@ -1,0 +1,32 @@
+import type { KlosterAccount, ModelInfo } from "@kloster/ai-protocol";
+import { useQuery } from "@tanstack/react-query";
+import { getKlosterAccount, getKlosterOffers } from "@/services/kloster";
+import { isDesktopRuntime } from "@/services/tauri";
+
+export const klosterAccountKey = ["ai", "kloster", "account"] as const;
+
+export function useKlosterAccount(enabled: boolean, refresh: number | false = false) {
+  return useQuery({
+    queryKey: klosterAccountKey,
+    queryFn: getKlosterAccount,
+    enabled: isDesktopRuntime() && enabled,
+    staleTime: 10_000,
+    refetchInterval: refresh,
+    retry: false,
+  });
+}
+
+export function useKlosterOffers(enabled: boolean) {
+  return useQuery({
+    queryKey: ["ai", "kloster", "offers"],
+    queryFn: getKlosterOffers,
+    enabled: isDesktopRuntime() && enabled,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/** Free credits work only for the cheap models. */
+export function creditsFor(model: ModelInfo | undefined, { credits }: KlosterAccount): number {
+  return credits.paid + (model?.freeCredits === false ? 0 : credits.free);
+}

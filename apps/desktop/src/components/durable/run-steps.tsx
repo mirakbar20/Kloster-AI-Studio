@@ -49,7 +49,7 @@ function groupSteps(activity: TimelineItem[]): StepGroup[] {
 }
 
 export function RunSteps({ activity }: { activity: TimelineItem[] }) {
-  const t = useT().run;
+  const { extensions, run: t } = useT();
   const groups = groupSteps(activity).slice(-MAX_STEPS);
 
   if (groups.length === 0) {
@@ -64,6 +64,10 @@ export function RunSteps({ activity }: { activity: TimelineItem[] }) {
         return t.steps.looked(Math.max(1, subjects.length));
       case "searched":
         return t.steps.searched(count);
+      case "skill":
+        return extensions.skillsRead;
+      case "tool":
+        return extensions.toolsRead;
       case "project":
         return t.steps.project;
     }
@@ -75,7 +79,7 @@ export function RunSteps({ activity }: { activity: TimelineItem[] }) {
         const hidden = group.subjects.length - MAX_SUBJECTS;
 
         return (
-          <li key={group.key} className="flex items-start gap-3">
+          <li key={group.key} className="flex animate-rise items-start gap-3">
             {group.failed ? (
               <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
             ) : (
@@ -84,9 +88,7 @@ export function RunSteps({ activity }: { activity: TimelineItem[] }) {
             <div className="min-w-0 text-sm leading-5">
               <p className="text-foreground">
                 {title(group)}
-                {group.failed ? (
-                  <span className="text-danger"> ({t.mark.error})</span>
-                ) : null}
+                {group.failed ? <span className="text-danger"> ({t.mark.error})</span> : null}
               </p>
               {group.subjects.length > 0 ? (
                 <p className="break-words font-mono text-xs leading-5 text-ink-muted">

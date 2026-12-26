@@ -5,6 +5,7 @@ import { SetupSteps } from "@/components/home/setup-steps";
 import { LanguagePicker } from "@/components/settings/language-picker";
 import { Button } from "@/components/ui/button";
 import { useActiveProject } from "@/hooks/use-projects";
+import { useNewYearLook } from "@/hooks/use-new-year-look";
 import { useSelectedModelStatus } from "@/hooks/use-selected-model-status";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
@@ -16,6 +17,7 @@ export function SetupView() {
   const { project, isPending, isError, error, refetch } = useActiveProject();
   const model = useSelectedModelStatus();
   const finishSetup = useUIStore((state) => state.finishSetup);
+  const newYear = useNewYearLook();
   const ready = project !== null && model.connected;
 
   useEffect(() => {
@@ -33,16 +35,30 @@ export function SetupView() {
         </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <LanguagePicker className="max-sm:-ml-3" />
-          <Button variant="ghost" size="lg" className="max-sm:-ml-3 max-sm:px-3" onClick={finishSetup}>
+          <Button
+            variant="ghost"
+            size="lg"
+            className="max-sm:-ml-3 max-sm:px-3"
+            onClick={finishSetup}
+          >
             {t.home.setup.skip}
           </Button>
         </div>
       </header>
 
       <main className="mx-auto mt-8 max-w-[40rem] sm:mt-12">
-        <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-9">
-          {t.home.setup.title}
-        </h1>
+        <div className="flex items-end justify-between gap-8">
+          <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-9">
+            {t.home.setup.title}
+          </h1>
+          <img
+            src={newYear ? "/brand/winter/crew.svg" : "/brand/crew.svg"}
+            alt=""
+            width={newYear ? 226 : 184}
+            height="100"
+            className="-mt-10 shrink-0 max-sm:hidden"
+          />
+        </div>
         <div className="mt-8">
           {isPending || model.pending || ready ? (
             <p className="flex items-center gap-2 text-sm text-ink-subtle">

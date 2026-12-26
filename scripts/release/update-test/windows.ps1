@@ -35,7 +35,9 @@ try {
 
   $app = Start-Process $program -PassThru
   Press "Settings"
+  Press "Updates"
   Wait-Text "You have the newest version."
+  Press "About Kloster"
   Wait-Text $Version
   Assert ((Get-Item $database).CreationTimeUtc -eq $created) "The database was replaced"
   Stop-Process $app

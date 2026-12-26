@@ -1,3 +1,4 @@
+import { memo } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CodeBlock } from "@/components/chat/code-block";
@@ -70,7 +71,14 @@ const components: Components = {
   strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
 };
 
-export function Markdown({ content, className }: { content: string; className?: string }) {
+/** Memoized: while an answer streams in, the messages above it must not be parsed again. */
+export const Markdown = memo(function Markdown({
+  content,
+  className,
+}: {
+  content: string;
+  className?: string;
+}) {
   return (
     <div className={cn("text-sm leading-7 text-ink", className)}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
@@ -78,4 +86,4 @@ export function Markdown({ content, className }: { content: string; className?: 
       </ReactMarkdown>
     </div>
   );
-}
+});

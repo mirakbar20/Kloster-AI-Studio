@@ -57,4 +57,5 @@ with reduced motion. Nothing moves the content or takes a click.
 Screenshots are in `public/images/<language>` and come from the real interface with an example project.
 `share.png` (1200 × 630) shows the start page's title, the crew, and the example.
 
-The logo is the head of a small helper in a hood. A helper stands only above the name of its mode. Do not use the crew to fill empty space.
+The logo and the three helpers are described in `docs/design/brand.md`. A helper stands only above the name
+of its mode. Do not use the crew to fill empty space.

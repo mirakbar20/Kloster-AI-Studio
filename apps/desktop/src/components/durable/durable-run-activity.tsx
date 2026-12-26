@@ -31,6 +31,8 @@ export interface DurableRunActivityProps {
   /** Continues a paused run. The control is hidden while this is missing. */
   onContinue?: (run: DurableAgentRun) => void;
   continuing?: boolean;
+  /** Another task is at work, so this one cannot go on yet. */
+  workingElsewhere?: boolean;
   onOpenWorkflow?: () => void;
   onAfterCancel?: () => void;
   /** Where to show the change or command under review when there is room beside the conversation. */
@@ -91,6 +93,7 @@ export function DurableRunActivity({
   isLoading = false,
   onContinue,
   continuing = false,
+  workingElsewhere = false,
   onOpenWorkflow,
   onAfterCancel,
   reviewPane = null,
@@ -124,7 +127,7 @@ export function DurableRunActivity({
     commands: commandsQuery.data ?? [],
     loading: operationsQuery.isPending || commandsQuery.isPending,
     workError: operationsQuery.error ?? commandsQuery.error,
-    continuing,
+    waiting: continuing || workingElsewhere,
     onContinue,
   });
 
@@ -220,7 +223,7 @@ export function DurableRunActivity({
           onClick={() => setDetailsOpen((open) => !open)}
         >
           {t.details}
-          <ChevronDown className={cn("size-3.5", detailsOpen && "rotate-180")} aria-hidden="true" />
+          <ChevronDown className={cn("size-3.5 transition-transform duration-150", detailsOpen && "rotate-180")} aria-hidden="true" />
         </Button>
       </div>
 

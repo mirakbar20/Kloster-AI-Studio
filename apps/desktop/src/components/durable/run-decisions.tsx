@@ -1,9 +1,10 @@
-import { ChevronDown, FileText, Loader2, SquareTerminal } from "lucide-react";
+import { ChevronDown, FileText, Loader2, Plug, SquareTerminal } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { buildDiff } from "@/components/changes/diff-rows";
 import { CommandReview } from "@/components/commands/command-review";
 import { ActionButton } from "@/components/durable/action-button";
+import { commandTexts, McpCallReview } from "@/components/durable/mcp-call-review";
 import {
   commandState,
   fileState,
@@ -107,7 +108,7 @@ function DecisionRow({
         </span>
         <ChevronDown
           className={cn(
-            "size-3.5 shrink-0 text-ink-subtle",
+            "size-3.5 shrink-0 text-ink-subtle transition-transform duration-150",
             reviewPane ? "-rotate-90" : open && "rotate-180",
           )}
           aria-hidden="true"
@@ -118,7 +119,7 @@ function DecisionRow({
           <section
             id={contentId}
             aria-labelledby={headingId}
-            className="flex min-h-0 flex-1 flex-col"
+            className="flex min-h-0 flex-1 animate-slide-in flex-col"
           >
             <header className="px-4 pb-4 pr-14 pt-5">
               <h2 id={headingId} className="text-base font-semibold leading-6 text-foreground">
@@ -139,7 +140,7 @@ function DecisionRow({
       ) : (
         <>
           {errorText}
-          <div id={contentId} hidden={!open}>
+          <div id={contentId} hidden={!open} className="animate-fade-in">
             {open ? (
               <>
                 {summary ? (
@@ -347,7 +348,10 @@ function CommandDecision({
   onOpenWorkflow,
   reviewPane,
 }: ItemProps & { command: DurableCommandSummary; onOpenWorkflow?: () => void }) {
-  const t = useT().run;
+  const messages = useT();
+  const t = messages.run;
+  const texts = commandTexts(messages, command);
+  const Icon = command.mcp ? Plug : SquareTerminal;
   const { busy, error, perform } = useCommandActions(run);
   const { rowRef, keepFocus } = useRowFocus();
   const kind = commandBlockKind(command);
@@ -367,33 +371,36 @@ function CommandDecision({
   return (
     <li ref={rowRef}>
       <DecisionRow
-        icon={<SquareTerminal className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />}
+        icon={<Icon className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />}
         title={commandDisplayText(command)}
         state={commandState(command, t)}
-        heading={t.reviewCommand}
+        heading={texts.review}
         error={error ?? recordedError}
         open={open}
         onToggle={onToggle}
         reviewPane={reviewPane}
       >
         <div className="space-y-2 border-t border-line px-4 py-3 text-[0.8125rem] leading-5 text-ink-muted">
-          {kind === "pending" ? (
+          {kind === "pending" && command.mcp ? <McpCallReview call={command.mcp} /> : null}
+          {kind === "pending" && !command.mcp ? (
             <CommandReview program={command.program} commandArguments={command.arguments} />
           ) : null}
           {reason ? <p className="break-words">{t.reason(reason)}</p> : null}
           <p>
             {[
-              t.folder(normalized(command.cwdRelative) ?? "."),
-              labelFor(t.risk, command.riskLevel),
+              command.mcp ? null : t.folder(normalized(command.cwdRelative) ?? "."),
+              command.mcp ? null : labelFor(t.risk, command.riskLevel),
               t.stopsAfter(command.timeoutSeconds),
-            ].join(", ")}
+            ]
+              .filter(Boolean)
+              .join(", ")}
           </p>
           {kind === "pending" ? (
             <p>
-              {t.commandReach} {t.commandAsks}
+              {texts.reach} {texts.asks}
             </p>
           ) : null}
-          {kind === "notExecuted" ? <p>{t.commandReach}</p> : null}
+          {kind === "notExecuted" ? <p>{texts.reach}</p> : null}
         </div>
 
         {kind === "pending" ? (
@@ -405,7 +412,7 @@ function CommandDecision({
                 disabled={busy}
                 onAct={() => void act("approve")}
               >
-                {t.approveCommand}
+                {texts.approve}
               </ActionButton>
             )}
             <ActionButton
@@ -420,7 +427,7 @@ function CommandDecision({
         ) : null}
 
         {kind === "notExecuted" ? (
-          <ActionBar busy={busy} note={t.commandApproved}>
+          <ActionBar busy={busy} note={texts.approved}>
             {terminal ? null : (
               <ActionButton
                 key="execute"
@@ -428,7 +435,7 @@ function CommandDecision({
                 disabled={busy}
                 onAct={() => void act("execute")}
               >
-                {t.runCommand}
+                {texts.run}
               </ActionButton>
             )}
             <ActionButton
@@ -443,20 +450,20 @@ function CommandDecision({
         ) : null}
 
         {kind === "running" ? (
-          <ActionBar busy={busy} note={t.stopNote}>
+          <ActionBar busy={busy} note={texts.stopNote}>
             <ActionButton
               key="stop"
               variant="secondary"
               disabled={busy}
               onAct={() => void act("cancel")}
             >
-              {t.stopCommand}
+              {texts.stop}
             </ActionButton>
           </ActionBar>
         ) : null}
 
         {kind?.startsWith("unknown") ? (
-          <ActionBar busy={busy} note={t.commandUnknown}>
+          <ActionBar busy={busy} note={command.mcp ? texts.unknown : t.commandUnknown}>
             <Button key="verify" variant="decision" onClick={onOpenWorkflow}>
               {t.recordOutcome}
             </Button>
@@ -532,7 +539,7 @@ export function RunDecisions({
   return (
     <ul
       aria-label={t.changesAndCommands}
-      className="divide-y divide-line overflow-hidden rounded-xl border border-line-strong bg-surface"
+      className="animate-rise divide-y divide-line overflow-hidden rounded-xl border border-line-strong bg-surface"
     >
       {foldSettled ? (
         <li>

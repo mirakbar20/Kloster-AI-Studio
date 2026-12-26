@@ -1,5 +1,6 @@
 import {
   AGENT_CONTROL_TOOL_DEFINITIONS,
+  AGENT_EXTENSION_TOOL_DEFINITIONS,
   AGENT_TOOL_DEFINITIONS,
   CONTEXT_LIMITS,
   buildAgentSystemPrompt,
@@ -12,6 +13,7 @@ import {
 import type { ProviderId, SelectedModel, ToolDefinition } from "@kloster/ai-protocol";
 import { ANSWER_TOKENS } from "@/lib/answer-end";
 import { buildDurableContextSnapshot } from "@/services/agent-context";
+import { loadAgentExtensions, type AgentExtensions } from "@/services/agent-extensions";
 import { createAgentModelCaller, providerErrorCode } from "@/services/agent-model";
 import {
   acquireAgentLease,
@@ -80,7 +82,9 @@ export interface DurableModelResponseClassification {
 }
 
 const AGENT_PROVIDER_TOOLS = [...AGENT_TOOL_DEFINITIONS, ...AGENT_CONTROL_TOOL_DEFINITIONS];
-const ALLOWED_JSON_TOOLS = new Set(AGENT_TOOL_DEFINITIONS.map((tool) => tool.name));
+const ALLOWED_JSON_TOOLS = new Set(
+  [...AGENT_TOOL_DEFINITIONS, ...AGENT_EXTENSION_TOOL_DEFINITIONS].map((tool) => tool.name),
+);
 export const MAX_SUPPORTED_NATIVE_TOOL_CALLS = 8;
 export const MAX_PROVIDER_NATIVE_TOOL_CALLS = 32;
 export const LEASE_HEARTBEAT_INTERVAL_MS = 15_000;
@@ -459,8 +463,8 @@ function toAgentModelMessages(messages: readonly ContextBudgetMessage[]): AgentM
   }));
 }
 
-function providerTools(): ToolDefinition[] {
-  return AGENT_PROVIDER_TOOLS.map((tool) => ({
+function providerTools(extensions: AgentExtensions): ToolDefinition[] {
+  return [...AGENT_PROVIDER_TOOLS, ...extensions.tools].map((tool) => ({
     name: tool.name,
     description: tool.description,
     parameters: tool.parameters ?? { type: "object", properties: {} },
@@ -482,14 +486,19 @@ function recordedPlanBlock(run: DurableAgentRun): string | null {
   return `Recorded plan (informational):\n${steps.map((step) => `- ${step}`).join("\n")}`;
 }
 
-function buildDurableSystemPrompt(run: DurableAgentRun): string {
+function buildDurableSystemPrompt(run: DurableAgentRun, extensions: AgentExtensions): string {
   const renderedSnapshot =
     run.contextSnapshot && run.contextSnapshot.trim()
       ? renderProjectContextSnapshot(run.contextSnapshot)
       : "";
-  const base = buildAgentSystemPrompt(AGENT_PROVIDER_TOOLS, renderedSnapshot, true);
-  const planBlock = recordedPlanBlock(run);
-  return planBlock ? `${base}\n\n${planBlock}` : base;
+  const tools = [...AGENT_PROVIDER_TOOLS, ...extensions.tools];
+  return [
+    buildAgentSystemPrompt(tools, renderedSnapshot, true),
+    extensions.prompt,
+    recordedPlanBlock(run),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 interface DriveDurableLoopOptions {
@@ -811,9 +820,26 @@ async function driveDurableLoop(
         return await cancelNativeRun();
       }
 
+      let extensions: AgentExtensions;
+      try {
+        extensions = await loadAgentExtensions();
+      } catch (error) {
+        if (leaseLost) {
+          return await resolveLeaseLost();
+        }
+        return await reconcileAfterError(error, "Could not read the MCP servers and skills");
+      }
+
+      if (leaseLost) {
+        return await resolveLeaseLost();
+      }
+      if (signal.aborted) {
+        return await cancelNativeRun();
+      }
+
       let systemInstructions: string;
       try {
-        systemInstructions = buildDurableSystemPrompt(currentRun);
+        systemInstructions = buildDurableSystemPrompt(currentRun, extensions);
       } catch (error) {
         return await reconcileAfterError(error, "Could not render the durable context snapshot");
       }
@@ -821,7 +847,7 @@ async function driveDurableLoop(
       const compacted = compactDurableMessages({
         messages: buildTranscriptMessages(currentRun, transcript),
         systemInstructions,
-        tools: providerTools(),
+        tools: providerTools(extensions),
         maxContextChars:
           currentRun.loopLimits?.maxContextChars ?? CONTEXT_LIMITS.defaultDurableChars,
       });
@@ -829,8 +855,7 @@ async function driveDurableLoop(
       if (!compacted.ok) {
         stopHeartbeat();
         const message =
-          compacted.message ||
-          "The durable model context exceeds the configured character budget.";
+          compacted.message || "The durable model context exceeds the configured character budget.";
         try {
           const failedRun = await failModelRequest(
             leaseToken,
@@ -859,7 +884,7 @@ async function driveDurableLoop(
         model: target.model,
         systemInstructions,
         fallbackSystemInstructions: systemInstructions,
-        tools: providerTools(),
+        tools: providerTools(extensions),
         settings: {
           maxTokens: Math.max(currentRun.modelSettings?.maxTokens ?? 0, ANSWER_TOKENS),
         },

@@ -48,6 +48,20 @@ pub(crate) struct CommandApproval<'a> {
     pub(crate) risk_level: &'a str,
 }
 
+/// A program that will run on this computer as an MCP server.
+pub(crate) struct ServerApproval<'a> {
+    pub(crate) command: &'a str,
+    pub(crate) arguments: &'a [String],
+    pub(crate) variables: &'a [String],
+}
+
+/// One tool call to an MCP server.
+pub(crate) struct McpApproval<'a> {
+    pub(crate) server: &'a str,
+    pub(crate) tool: &'a str,
+    pub(crate) arguments: &'a str,
+}
+
 /// Characters that a dialog would draw as nothing, as a line break, or in a different order.
 fn is_hidden_character(character: char) -> bool {
     character.is_control()
@@ -120,14 +134,14 @@ fn push_wrapped(lines: &mut Vec<String>, entry: &str) {
     lines.push(line);
 }
 
-fn approval_text(approval: &CommandApproval<'_>, language: Language) -> String {
+fn program_lines(program: &str, arguments: &[String], language: Language) -> Vec<String> {
     let texts = language.dialog_texts();
     let mut lines = Vec::new();
     push_wrapped(
         &mut lines,
-        &format!("{}: {}", texts.program, visible_text(approval.program)),
+        &format!("{}: {}", texts.program, visible_text(program)),
     );
-    for (index, argument) in approval.arguments.iter().enumerate() {
+    for (index, argument) in arguments.iter().enumerate() {
         let value = if argument.is_empty() {
             texts.empty.to_string()
         } else {
@@ -138,7 +152,10 @@ fn approval_text(approval: &CommandApproval<'_>, language: Language) -> String {
             &format!("{}: {value}", language.argument(index + 1)),
         );
     }
+    lines
+}
 
+fn shorten(lines: &mut Vec<String>, language: Language, read_in_app: &str) {
     if lines.len() > MAX_COMMAND_LINES {
         let hidden = lines.len() - HEAD_LINES - TAIL_LINES;
         lines.splice(
@@ -146,11 +163,44 @@ fn approval_text(approval: &CommandApproval<'_>, language: Language) -> String {
             [
                 String::new(),
                 format!("[!] {}", language.lines_not_shown(hidden)),
-                format!("[!] {}", texts.read_in_app),
+                format!("[!] {read_in_app}"),
                 String::new(),
             ],
         );
     }
+}
+
+fn server_text(approval: &ServerApproval<'_>, language: Language) -> String {
+    let texts = language.dialog_texts();
+    let mut lines = program_lines(approval.command, approval.arguments, language);
+    if !approval.variables.is_empty() {
+        push_wrapped(
+            &mut lines,
+            &format!("{}: {}", texts.values, approval.variables.join(", ")),
+        );
+    }
+    shorten(&mut lines, language, texts.read_all_in_app);
+    format!("{}\n\n{}", texts.start_server_rights, lines.join("\n"))
+}
+
+fn mcp_text(approval: &McpApproval<'_>, language: Language) -> String {
+    let texts = language.dialog_texts();
+    let mut lines = Vec::new();
+    for (label, value) in [
+        (texts.mcp_server, approval.server),
+        (texts.mcp_action, approval.tool),
+        (texts.mcp_data, approval.arguments),
+    ] {
+        push_wrapped(&mut lines, &format!("{label}: {}", visible_text(value)));
+    }
+    shorten(&mut lines, language, texts.read_all_in_app);
+    format!("{}\n\n{}", texts.mcp_rights, lines.join("\n"))
+}
+
+fn approval_text(approval: &CommandApproval<'_>, language: Language) -> String {
+    let texts = language.dialog_texts();
+    let mut lines = program_lines(approval.program, approval.arguments, language);
+    shorten(&mut lines, language, texts.read_in_app);
 
     let mut folder = Vec::new();
     push_wrapped(
@@ -183,15 +233,57 @@ pub(crate) async fn confirm_command(
     window: &WebviewWindow,
     approval: CommandApproval<'_>,
 ) -> CommandResult<()> {
-    let _slot = DialogSlot::claim()?;
-    let (sender, receiver) = oneshot::channel();
+    let language = current_language();
+    let question = language.dialog_texts().allow_question;
+    confirm(window, question, approval_text(&approval, language)).await
+}
+
+pub(crate) async fn confirm_mcp_server(
+    window: &WebviewWindow,
+    approval: ServerApproval<'_>,
+) -> CommandResult<()> {
+    let language = current_language();
+    let question = language.dialog_texts().start_server_question;
+    confirm(window, question, server_text(&approval, language)).await
+}
+
+pub(crate) async fn confirm_mcp_call(
+    window: &WebviewWindow,
+    approval: McpApproval<'_>,
+) -> CommandResult<()> {
+    let language = current_language();
+    let question = language.dialog_texts().mcp_question;
+    confirm(window, question, mcp_text(&approval, language)).await
+}
+
+pub(crate) async fn confirm_skill_replacement(
+    window: &WebviewWindow,
+    names: &[String],
+) -> CommandResult<()> {
     let language = current_language();
     let texts = language.dialog_texts();
+    let mut lines = Vec::new();
+    for name in names {
+        push_wrapped(&mut lines, &format!("- {}", visible_text(name)));
+    }
+    let hidden = lines.len().saturating_sub(MAX_COMMAND_LINES);
+    if hidden > 0 {
+        lines.truncate(MAX_COMMAND_LINES);
+        lines.push(format!("[!] {}", language.lines_not_shown(hidden)));
+    }
+    let text = format!("{}\n\n{}", texts.replace_skills_note, lines.join("\n"));
+    confirm(window, texts.replace_skills_question, text).await
+}
+
+async fn confirm(window: &WebviewWindow, question: &str, text: String) -> CommandResult<()> {
+    let _slot = DialogSlot::claim()?;
+    let (sender, receiver) = oneshot::channel();
+    let texts = current_language().dialog_texts();
 
     window
         .dialog()
-        .message(approval_text(&approval, language))
-        .title(texts.allow_question)
+        .message(text)
+        .title(question)
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
             texts.allow.to_string(),
@@ -207,19 +299,31 @@ pub(crate) async fn confirm_command(
     } else {
         Err(CommandError::new(
             "approval_declined",
-            "The command was not allowed in the system dialog. Nothing was approved.",
+            "It was not allowed in the system dialog. Nothing was approved.",
         ))
     }
 }
 
 pub(crate) async fn pick_project_folder(window: &WebviewWindow) -> CommandResult<Option<PathBuf>> {
+    pick_folder(window, current_language().dialog_texts().choose_folder).await
+}
+
+pub(crate) async fn pick_skill_folder(window: &WebviewWindow) -> CommandResult<Option<PathBuf>> {
+    pick_folder(
+        window,
+        current_language().dialog_texts().choose_skill_folder,
+    )
+    .await
+}
+
+async fn pick_folder(window: &WebviewWindow, title: &str) -> CommandResult<Option<PathBuf>> {
     let _slot = DialogSlot::claim()?;
     let (sender, receiver) = oneshot::channel();
 
     window
         .dialog()
         .file()
-        .set_title(current_language().dialog_texts().choose_folder)
+        .set_title(title)
         .set_parent(window)
         .pick_folder(move |folder| {
             let _ = sender.send(folder);
@@ -343,6 +447,40 @@ mod tests {
         let chinese = text_in(Language::Zh, "pnpm", &["test", ""]);
         assert!(chinese.contains("程序: pnpm\n参数 1: test\n参数 2: （空）"));
         assert!(chinese.ends_with("文件夹: 项目文件夹本身\n风险: 高"));
+    }
+
+    #[test]
+    fn mcp_dialogs_show_the_program_and_the_data() {
+        for language in LANGUAGES {
+            let server = server_text(
+                &ServerApproval {
+                    command: "npx",
+                    arguments: &["-y".to_string(), "x\u{202E}y".to_string()],
+                    variables: &["API_KEY".to_string()],
+                },
+                language,
+            );
+            assert!(server.contains("npx") && server.contains("x[U+202E]y"));
+            assert!(server.contains("API_KEY"));
+            let long = format!("{{\"text\":\"{}end\"}}", "a".repeat(9_000));
+            let call = mcp_text(
+                &McpApproval {
+                    server: "github",
+                    tool: "create_issue",
+                    arguments: &long,
+                },
+                language,
+            );
+            assert!(call.contains("create_issue") && call.contains("end\"}"));
+            assert_eq!(call.matches("\n[!] ").count(), 2);
+            for text in [server, call] {
+                assert!(text.lines().count() <= 34, "{text}");
+                assert!(
+                    text.lines().all(|line| line.chars().count() <= LINE_CHARS),
+                    "{text}"
+                );
+            }
+        }
     }
 
     #[test]

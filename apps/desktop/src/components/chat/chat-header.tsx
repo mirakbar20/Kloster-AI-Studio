@@ -60,7 +60,10 @@ export function ChatHeader({ chat, renaming, onRename, onDelete }: ChatHeaderPro
   return (
     <header className="shrink-0 px-4 pt-3 md:px-8">
       <div className="mx-auto flex max-w-3xl items-center gap-1 md:pr-8">
-        <h1 className="min-w-0 truncate text-lg font-semibold leading-7 text-foreground" title={chat.title}>
+        <h1
+          className="min-w-0 truncate text-lg font-semibold leading-7 text-foreground"
+          title={chat.title}
+        >
           {chat.title}
         </h1>
         <Button

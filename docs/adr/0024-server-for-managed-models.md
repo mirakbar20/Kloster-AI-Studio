@@ -1,0 +1,58 @@
+# ADR-0024: A server for managed models
+
+Status: Accepted — December 2026. Ends the deferral of the backend in ADR-0003.
+
+## Context
+
+People without a key of their own cannot try the app. A server can give them models through one OpenRouter
+account, with free credits for cheap models and paid credits for all of them. Then we pay for every request, so
+the cost has to be limited before a request leaves, not counted afterwards.
+
+## Decision
+
+- **`apps/server`** is FastAPI with PostgreSQL. The desktop app stays complete without it: own keys and Ollama
+  do not go through the server and are not limited.
+- **Our OpenRouter key stays on the server.** People get a session token, never a key.
+- **Hold, then charge.** Before a request leaves, its highest price is held from the credits of the person, and
+  the length of the answer is cut to what they can pay. OpenRouter reports the exact cost at the end; that is
+  charged and the rest is freed. If a person leaves early, the cost is looked up by the id of the answer.
+- **Three levels of limits:** credits of each person, a monthly limit for everything paid with free credits, and
+  a monthly limit for all requests. One row in the database is the lock for the shared limits. The owner can
+  stop everything with one button.
+- **The whole catalogue** of text models with tools is offered. Free credits work for models whose usual task
+  costs up to $0.03. Batch and free copies, and models with a price for each request, are left out.
+- Only known fields are passed on. Tools that OpenRouter runs itself, pictures, and plugins are refused, because
+  their price is not covered by the held credits. `max_price` keeps dearer companies out.
+- **Privacy:** texts are never stored or logged; only the model, tokens, cost, and time are. Requests go only to
+  companies that do not collect data (`data_collection: deny`). OpenRouter gets a hash instead of the person.
+- **Sign-in** is a six-digit code from an email. Codes and tokens are stored as hashes. Only the first account of
+  a mailbox gets free credits.
+
+## In the app
+
+- **Kloster is one more provider.** Its address is fixed when the app is built (`KLOSTER_SERVER`, HTTPS, or a
+  local address; a development build also reads it when it starts). A build without an address does not show
+  Kloster at all, so nothing leads nowhere until the server is online.
+- **The token is handled like a key.** Rust changes the code from the email into the token, saves it in the OS
+  vault, and never gives it to React. Disconnecting deletes it and ends the session on the server.
+- **Prices before a task.** The model list shows what a usual task costs, and the task field shows the price and
+  what is left for the chosen model. The list is kept for an hour at most, because prices change.
+- **Plans are in dollars, a bought pack is in credits.** One credit is $0.001 of model use, so a pack holds 10,000.
+  Credits are only a way to show the balance: the server counts everything in micro-dollars. Somebody without a
+  pack never sees them. They cannot be paid out, passed on, or sold, and the rate stays the same for sold packs.
+  A pack has no end date and is used after the money of a plan.
+- Refusals of the server have names; the app turns them into its own texts in every language. A refusal of
+  OpenRouter against our account is shown as "not working right now", never as a problem of the person.
+
+## Consequences
+
+- The terms of OpenRouter forbid reselling access to its API. The server is part of our own product, but a
+  written confirmation is needed before paid plans are sold.
+- Payments are described in ADR-0025.
+- Before launch: hosting with HTTPS and backups, a mail service, and a new privacy policy, because the
+  website says today that there is no Kloster server.
+- Somebody with many mailboxes can collect free credits many times. The shared monthly limit bounds the loss.
+- The count of input tokens before a request is an estimate. A request that costs more than was held is charged
+  from other paid credits; what is still missing is shown to the owner.
+- The shared limits add up the requests of the month each time. With many thousands of requests an hour they
+  will need a running total.

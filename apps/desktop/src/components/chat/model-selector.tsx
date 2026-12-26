@@ -1,6 +1,7 @@
-import type { ProviderId } from "@kloster/ai-protocol";
+import type { ModelInfo, ProviderId } from "@kloster/ai-protocol";
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
+import { groupModels, groupTitle } from "@/components/models/group-models";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,15 +13,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAiProviders, useProviderModels } from "@/hooks/use-ai";
 import { useT } from "@/i18n";
+import { formatPrice } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
 
 export function ModelSelector({
   variant = "ghost",
+  short = false,
   className,
 }: {
   variant?: "ghost" | "secondary";
+  /** Shows only the name of the chosen model; the word "Model" stays for screen readers. */
+  short?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -32,6 +37,15 @@ export function ModelSelector({
   const [open, setOpen] = useState(false);
   const [expandedProvider, setExpandedProvider] = useState<ProviderId | null>(null);
   const models = useProviderModels(expandedProvider, open && expandedProvider !== null);
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
+  const groups = groupModels(models.data?.models ?? []);
+  const selectedGroup = groups?.find((group) =>
+    group.models.some(
+      ({ model }) =>
+        selectedModel?.provider === expandedProvider && selectedModel?.model === model.id,
+    ),
+  );
+  const openGroup = expandedGroup ?? selectedGroup?.id ?? null;
   const configuredProviders = (providers.data ?? []).filter((provider) => provider.configured);
 
   useEffect(() => {
@@ -49,11 +63,37 @@ export function ModelSelector({
     setExpandedProvider(selectedModel?.provider ?? configuredProviders[0]?.id ?? null);
   }, [configuredProviders, expandedProvider, open, selectedModel?.provider]);
 
+  const modelItem = (provider: ProviderId, model: ModelInfo, label: string, indent: string) => {
+    const active = selectedModel?.provider === provider && selectedModel.model === model.id;
+
+    return (
+      <DropdownMenuItem
+        key={model.id}
+        className={indent}
+        title={label}
+        onSelect={() => {
+          setSelectedModel({ provider, model: model.id, displayName: model.displayName });
+          setOpen(false);
+        }}
+      >
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {model.taskCost == null ? null : (
+          <span className="shrink-0 text-xs text-ink-subtle">
+            <span className="sr-only">{t.kloster.taskPriceName} </span>
+            {formatPrice(model.taskCost)}
+          </span>
+        )}
+        {active ? <Check className="size-3.5 text-foreground" aria-hidden="true" /> : null}
+      </DropdownMenuItem>
+    );
+  };
+
   return (
     <DropdownMenu
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
+        setExpandedGroup(null);
       }}
     >
       <DropdownMenuTrigger asChild>
@@ -62,8 +102,11 @@ export function ModelSelector({
           title={selectedModel?.displayName}
           className={cn("min-w-0 px-3", className)}
         >
-          <span className="max-w-48 truncate">
-            {t.composer.model}: {selectedModel?.displayName ?? t.composer.noModel}
+          <span className="min-w-0 max-w-72 truncate">
+            <span className={short && selectedModel ? "sr-only" : undefined}>
+              {t.composer.model}:{" "}
+            </span>
+            {selectedModel?.displayName ?? t.composer.noModel}
           </span>
           <ChevronDown className="text-ink-subtle" aria-hidden="true" />
         </Button>
@@ -95,6 +138,7 @@ export function ModelSelector({
                 onSelect={(event) => {
                   event.preventDefault();
                   setExpandedProvider(expanded ? null : provider.id);
+                  setExpandedGroup(null);
                 }}
                 className="justify-between"
               >
@@ -143,30 +187,50 @@ export function ModelSelector({
                     </DropdownMenuItem>
                   ) : null}
 
-                  {models.data?.models.map((model) => {
-                    const active =
-                      selectedModel?.provider === provider.id && selectedModel.model === model.id;
+                  {groups
+                    ? groups.map((group) => {
+                        const groupOpen = group.id === openGroup;
 
-                    return (
-                      <DropdownMenuItem
-                        key={model.id}
-                        className="pl-6"
-                        onSelect={() => {
-                          setSelectedModel({
-                            provider: provider.id,
-                            model: model.id,
-                            displayName: model.displayName,
-                          });
-                          setOpen(false);
-                        }}
-                      >
-                        <span className="min-w-0 flex-1 truncate">{model.displayName}</span>
-                        {active ? (
-                          <Check className="size-3.5 text-foreground" aria-hidden="true" />
-                        ) : null}
-                      </DropdownMenuItem>
-                    );
-                  })}
+                        return (
+                          <div key={group.id}>
+                            <DropdownMenuItem
+                              className="justify-between pl-6"
+                              aria-expanded={groupOpen}
+                              onSelect={(event) => {
+                                event.preventDefault();
+                                setExpandedGroup(groupOpen ? "" : group.id);
+                              }}
+                            >
+                              <span className="min-w-0 flex-1 truncate">
+                                {groupTitle(group, {
+                                  ...t.models,
+                                  forFreeCredits: t.kloster.freeGroup,
+                                })}
+                              </span>
+                              <span className="text-xs text-ink-subtle">{group.models.length}</span>
+                              {groupOpen ? (
+                                <ChevronDown
+                                  className="size-3.5 text-ink-subtle"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <ChevronRight
+                                  className="size-3.5 text-ink-subtle"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </DropdownMenuItem>
+                            {groupOpen
+                              ? group.models.map(({ model, label }) =>
+                                  modelItem(provider.id, model, label, "pl-10"),
+                                )
+                              : null}
+                          </div>
+                        );
+                      })
+                    : models.data?.models.map((model) =>
+                        modelItem(provider.id, model, model.displayName, "pl-6"),
+                      )}
                 </div>
               ) : null}
             </div>
@@ -176,6 +240,7 @@ export function ModelSelector({
         {configuredProviders.length > 0 ? (
           <p className="px-2.5 pb-1 pt-1 text-xs leading-4 text-ink-subtle">
             {t.composer.modelsNote}
+            {expandedProvider === "kloster" ? ` ${t.kloster.priceNote}` : null}
           </p>
         ) : null}
 

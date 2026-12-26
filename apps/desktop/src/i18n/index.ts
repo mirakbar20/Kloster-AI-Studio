@@ -3,8 +3,10 @@ import { commands } from "@/i18n/areas/commands";
 import { common } from "@/i18n/areas/common";
 import { composer } from "@/i18n/areas/composer";
 import { errors } from "@/i18n/areas/errors";
+import { extensions } from "@/i18n/areas/extensions";
 import { git } from "@/i18n/areas/git";
 import { home } from "@/i18n/areas/home";
+import { kloster } from "@/i18n/areas/kloster";
 import { models } from "@/i18n/areas/models";
 import { panel } from "@/i18n/areas/panel";
 import { projects } from "@/i18n/areas/projects";
@@ -26,8 +28,10 @@ const AREAS = {
   common,
   composer,
   errors,
+  extensions,
   git,
   home,
+  kloster,
   models,
   panel,
   projects,

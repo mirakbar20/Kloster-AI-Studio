@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { NewYearCrew, NewYearSky } from "@/components/brand/new-year";
 import { Composer } from "@/components/chat/composer";
 import { SetupSteps } from "@/components/home/setup-steps";
 import { RecentTasks, WaitingTasks } from "@/components/home/task-list";
@@ -121,8 +122,14 @@ export function HomeView() {
   }
 
   return (
-    <div className="scrollbar-thin h-full overflow-y-auto px-4 md:px-8">
-      <div className="mx-auto w-full max-w-[45rem] pb-12 pt-10 md:pt-14">{content}</div>
+    <div className="relative h-full min-h-0">
+      <NewYearSky />
+      <div className="scrollbar-thin relative h-full overflow-y-auto px-4 md:px-8">
+        <div className="mx-auto w-full max-w-[45rem] pb-12 pt-10 md:pt-14">
+          {content}
+          <NewYearCrew />
+        </div>
+      </div>
     </div>
   );
 }

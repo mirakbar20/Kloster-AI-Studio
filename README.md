@@ -10,8 +10,8 @@ hand a multi-step task to an agent — and review every change before it reaches
 > Agent/Edit modes, staged file changes, diff approval, controlled terminal command proposals,
 > execution approval, streaming output, and command history are real. A workflow builds the
 > installers for Windows, macOS, and Linux, tries them on fresh machines, and lets an old version update
-> itself. They are **ready for internal testing**, unsigned, and not published; live QA with the official
-> providers' keys remains open. No provider responses, tool actions, file writes, or commands run
+> itself. They are published on [GitHub Releases](https://github.com/mirakbar20/Kloster-AI-Studio/releases),
+> still unsigned; live QA with the official providers' keys remains open. No provider responses, tool actions, file writes, or commands run
 > without explicit approval unless the person turns on session-only Autopilot after accepting the
 > full risk.
 
@@ -26,27 +26,30 @@ hand a multi-step task to an agent — and review every change before it reaches
 | First start in three steps: project folder, model, first task                   | Implemented; tested against a mock host, native check pending    |
 | Optional side panel: Project, Changes, Commands, Task, Git                      | Implemented                                                      |
 | Design system: dark graphite tokens, ember for decisions, Inter + JetBrains Mono       | Implemented                                                      |
-| UI preferences (language, sidebar, panel, mode, reduced motion)                 | Persisted to `localStorage`                                      |
+| UI preferences (language, sidebar, panel, mode, reduced motion, New Year look)  | Persisted to `localStorage`                                      |
 | Keyboard shortcuts `Ctrl+B`, `Ctrl+Shift+B`, `Ctrl+N`, `Ctrl+,`                 | Implemented                                                      |
 | Composer with Ask / Edit / Agent selector                                       | Ask chat; Edit/Agent stage changes for review                    |
 | Local folder grants with canonical path validation and symlink-escape rejection | Implemented (read-only)                                          |
 | Project registry: SQLite persistence, rename/remove, last-opened restore        | Implemented                                                      |
 | Read-only file tree and text previews scoped to granted roots                   | Implemented                                                      |
 | Chat shells and messages persisted in SQLite                                    | Implemented; restores across restarts                            |
-| BYOK provider gateway: OpenAI, Anthropic, Gemini, OpenAI-compatible             | Implemented; official APIs, text streaming in the Rust host      |
+| BYOK provider gateway: OpenAI, Anthropic, Gemini, OpenRouter, Ollama, OpenAI-compatible | Implemented; official APIs, text streaming in the Rust host      |
 | Provider keys in the OS credential vault                                        | Implemented; round-trip verified in CI on all three systems      |
 | Provider model catalogs fetched from provider APIs and cached                   | Implemented; refreshable, no hardcoded availability              |
 | Streaming chat, cancellation, retry, rename, project-file attachments, search   | Implemented (Ask mode); external files project-only              |
 | Agent/Edit mode: context, native tools, staged edits/commands, history          | Implemented; compatible live QA passed, official pending         |
 | Agent run/step persistence, read/write/command staging tools, bounded loop      | Implemented                                                      |
 | Staged diff review, accept/reject/accept-all, conflict detection, retention     | Implemented (create/edit/delete/unified patch)                   |
+| MCP servers (program or address) and skills for Edit and Agent                  | Implemented; tried with a server on the official SDK, no OAuth   |
 | Git: read-only branch/status/diff panel plus approved terminal commands         | Implemented; live-validated on Windows                           |
 | Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
-| Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built and tried in CI on fresh machines; unsigned, not published |
-| Updates from GitHub Releases, installed only on request                         | Signing key in GitHub secrets, public key in config; build after push |
+| Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built and tried in CI on fresh machines; published, unsigned |
+| Updates from GitHub Releases, installed only on request                         | Live since 0.1.0; update files are signed with our own key |
 | Problem report copied or emailed to `klosteraistudio@gmail.com`; app sends nothing | Implemented; tested against a mock host, native check on Linux   |
-| Public website (`apps/site`) in three languages: downloads, guides, legal pages | Built and tested; not published, owner details missing           |
-| Managed FastAPI backend                                                         | Not yet — later backend milestone (desktop stays standalone)     |
+| Public website (`apps/site`) in three languages: downloads, guides, legal pages | Built and tested; not online yet, owner details missing          |
+| Server for managed models (`apps/server`): sign-in, credits, limits, owner's page | Built and tested locally with a fake OpenRouter; not deployed |
+| Buying plans and credits through Dodo Payments (ADR-0025) | Tested against a fake shop and by hand in the test mode of Dodo Payments; no real money yet |
+| Kloster as a provider in the app: sign-in by email, credits, price per task     | Tested against the local server; hidden in builds without a server address |
 
 ### Verified toolchain
 
@@ -66,8 +69,7 @@ packaged application, not this toolchain. Prerequisites for other machines:
   Lucide icons, Zustand, TanStack Query, SQLite (`rusqlite`), OS credential vault (`keyring`)
 - **AI gateway:** Rust HTTP/SSE adapters; `@kloster/ai-protocol` TypeScript contracts; Tauri IPC
   channels for streaming
-- **Planned:** Monaco for the file/code editor, TypeScript agent engine, FastAPI + PostgreSQL + Redis
-  for optional managed models
+- **Planned:** Monaco for the file/code editor, TypeScript agent engine
 
 The 0.1 desktop app is local-first and must remain usable with no backend installed.
 
@@ -113,7 +115,7 @@ and starts there. Recent tasks are in the sidebar.
 Work goes on while you look at Settings or another task, and unsent text stays in its task. Only one
 task works at a time; the sidebar marks it.
 
-If something fails, **Settings → Report a problem** shows a list of error codes from this computer that
+If something fails, **Settings → Help → Report a problem** shows a list of error codes from this computer that
 you can copy and email to `klosteraistudio@gmail.com` or send through your mail app. The app sends
 nothing itself. People who test the app start with [docs/beta](docs/beta/README.md).
 
@@ -122,15 +124,18 @@ one stands beside the conversation in a wide window and below its row in a narro
 **Write to file** (or **Run command**) are separate steps, and nothing touches the disk before both.
 The ember color marks only what needs your decision.
 
-**Autopilot** in the chat toolbar (and Settings → Approvals) is an explicit, session-only exception:
-turning it on opens a risk dialog that must be accepted by checkbox. While on, pending file changes
-and commands are approved and run without asking, and the run resumes by itself. Unknown outcomes,
-interrupted runs, and errors always stop for the person; closing the app turns Autopilot off. The
+**Autopilot** in the task toolbar is an explicit, session-only exception: turning it on opens a risk
+dialog that must be accepted by checkbox. It covers only that task, and only while the task is open on
+the screen. While on, pending file changes and commands are approved and run without asking, and the
+run resumes by itself. A failed, stopped, or unknown outcome turns it off, at a step or tool limit it
+waits for the person, and closing the app turns it off. The
 dialog states that Kloster AI Studio and its authors are not responsible for data loss, damage, costs,
 or other consequences. See [ADR-0020](docs/adr/0020-session-only-autopilot.md).
 
-Settings is split into **General**, **Models and keys**, **Safety**, **Updates**, **Help**, and
-**About**. General holds language, the mode for new tasks, reduced motion, the real keyboard
+Settings is split into **General**, **Models and keys**, **MCP servers**, **Skills**, **Safety**,
+**Updates**, **Help**, and **About**. MCP servers are added by hand or from the `mcpServers` JSON that other
+apps use; every call waits for approval like a command. Skills come from a folder with a `SKILL.md` or are
+written in place. See [ADR-0021](docs/adr/0021-mcp-servers-and-skills.md). General holds language, the mode for new tasks, reduced motion, the real keyboard
 shortcuts, and resetting the interface. Provider keys live only in Models and keys, where they are
 stored in the OS credential vault and never shown again. Safety explains the approval rules, task
 limits, and Autopilot's session-only behavior; the Autopilot switch itself stays in the task toolbar
@@ -161,26 +166,26 @@ docs/                         Architecture, ADRs, roadmap, UI captures
 packages/ai-protocol/         Shared TypeScript AI request/event/capability contracts
 ```
 
-Empty framework packages and the cloud backend are deliberately deferred until their phases; see
-[ADR-0003](docs/adr/0003-defer-backend-and-packages.md).
+`apps/server` is the optional server for managed models (FastAPI, PostgreSQL); the desktop app does not need
+it. See [its README](apps/server/README.md) and [ADR-0024](docs/adr/0024-server-for-managed-models.md).
 
 ## Testing and verification
 
-- `pnpm --filter @kloster/desktop test` — 57 Vitest files, 570 tests: UI store behavior and
+- `pnpm --filter @kloster/desktop test` — 66 Vitest files, 637 tests: UI store behavior and
   persistence, texts in all six languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
   shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows
   including lease heartbeat, cancellation, recovery, snapshot refresh, critical-state compaction,
   uncertain IPC reconciliation, terminal-run polling/detail merge, command cancellation semantics,
   chat streaming and message persistence, provider settings, and desktop command payloads.
-- `pnpm --filter @kloster/desktop test:e2e` — 57 Playwright tests against installed Edge: first start,
+- `pnpm --filter @kloster/desktop test:e2e` — 61 Playwright tests against installed Edge: first start,
   language change, a new version of the app, work without the internet, desktop navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
   including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
 - `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, the same
   content in three languages, download addresses, the button for each system, required privacy
   statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every page.
-- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 417 active Rust tests (plus 1
-  ignored credential-vault test): migrations (including v1→v11 upgrades), canonical path grants,
+- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 441 active Rust tests (plus 1
+  ignored credential-vault test): migrations (including v1→v12 upgrades), canonical path grants,
   traversal/symlink rejection, command cwd escape and approval-state checks, durable file/command
   lifecycles, read-only observation tools, deterministic E1/E6/E7 and context-envelope/snapshot/
   dispatch-once/manifest-mismatch evaluations, shared context budget accounting, snapshot V1
@@ -225,7 +230,7 @@ Empty framework packages and the cloud backend are deliberately deferred until t
   older. See `docs/assets/ui/`. Official provider QA requires the user's own API keys;
   no real keys are stored in the repository or tests.
 - The [Installers](.github/workflows/installers.yml) workflow installs, starts, installs again, and
-  removes the packages on Windows Server 2022 and 2025, macOS 15 (both chips), and Ubuntu
+  removes the packages on Windows Server 2022 and 2025, macOS 15 (Intel) and 26 (Apple chip), and Ubuntu
   24.04 and 26.04. It also lets an old version update itself with real clicks, on macOS only with an
   Intel chip.
   Windows 10/11 themselves, SmartScreen, and Gatekeeper for a downloaded file were not tried yet.
@@ -280,6 +285,9 @@ headers, redirects are refused, a key is never sent over plain http to another c
 the endpoint server removes the stored key. The Git tab disables every program that a repository can
 configure. See [ADR-0012](docs/adr/0012-security-hardening-after-audit.md).
 
+MCP servers that run on this computer are confirmed in a system dialog before they are saved, and their
+secret values stay in the OS vault. After that they run with the user's rights and are not sandboxed.
+
 Known gaps: the installers are unsigned; the local database is not encrypted (on Linux and macOS it is
 readable only by the current user); file-change approvals are confirmed in the app window, not in a
 system dialog; approved `git` commands still run with the repository's own Git configuration.
@@ -311,7 +319,7 @@ released with an older license text.
 | 6     | Diff viewer, approvals, conflict detection                                 | Implemented (staged create/edit) |
 | 7     | Controlled terminal, git, test execution                                   | Implemented; live QA pending     |
 | 8     | Cross-platform release, security and performance hardening                 | In progress; audit fixes done    |
-| Later | FastAPI managed-model backend (optional, BYOK unaffected)                  | Planned                          |
+| Later | FastAPI managed-model backend (optional, BYOK unaffected)                  | Server built; not deployed or connected |
 
 Detailed acceptance criteria and next tasks: [docs/roadmap.md](docs/roadmap.md).
 
@@ -320,7 +328,7 @@ Detailed acceptance criteria and next tasks: [docs/roadmap.md](docs/roadmap.md).
 - [Architecture](docs/architecture.md)
 - [Roadmap](docs/roadmap.md)
 - [How to release a version](docs/releases/how-to-release.md)
-- [0.1.0 release notes](docs/releases/0.1.0.md)
+- Release notes: [0.2.0](docs/releases/notes/0.2.0.md), [0.1.0](docs/releases/notes/0.1.0.md)
 - [Agent conventions](AGENTS.md)
 - [ADR index](docs/adr/)
 - UI captures: [docs/assets/ui/](docs/assets/ui/)

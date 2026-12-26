@@ -1,11 +1,16 @@
 import type { ModelInfo, ProviderId } from "@kloster/ai-protocol";
 
-const SPECIAL_PURPOSE = /audio|realtime|transcribe|tts|image|search|instruct|embed|moderation|live/i;
+const SPECIAL_PURPOSE =
+  /audio|realtime|transcribe|tts|image|search|instruct|embed|moderation|live/i;
 
 const GENERAL_FAMILY: Partial<Record<ProviderId, RegExp>> = {
   anthropic: /claude.*sonnet/i,
-  google: /gemini-[\d.]+-pro/i,
+  // Google gives new keys free use of Flash, but not of every Pro model.
+  google: /gemini-[\d.]+-flash(?!-lite)/i,
+  // A new account has only free credits, and they work for the cheap models.
+  kloster: /^deepseek\/deepseek-v[\d.]+-flash$/i,
   openai: /(^|\/)gpt-\d+(\.\d+)?$/i,
+  openrouter: /^anthropic\/claude-sonnet-[\d.]+$/i,
 };
 
 function versionOf(id: string): number[] {

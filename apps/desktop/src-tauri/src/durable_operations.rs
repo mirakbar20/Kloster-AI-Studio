@@ -916,15 +916,16 @@ pub(crate) fn prepare_file_operation(
             validate_content(content)?;
             let target = resolve_durable_target(&canonical_root, &relative_path, false)?;
             let base = read_regular_text_no_follow(&target.path)?;
-            let base_hash = hash_content(&base);
+            let content = with_line_ends_of(&base, content);
+            validate_content(&content)?;
             Ok(PreparedFileOperation {
                 tool_name: tool_name.to_string(),
                 change_kind: "modify".to_string(),
                 relative_path,
-                base_hash: Some(base_hash),
+                base_hash: Some(hash_content(&base)),
                 base_content: Some(base),
-                proposed_content: Some(content.to_string()),
-                proposed_hash: Some(hash_content(content)),
+                proposed_hash: Some(hash_content(&content)),
+                proposed_content: Some(content),
                 patch_text: None,
             })
         }
@@ -1050,7 +1051,36 @@ pub(crate) fn insert_operation(
     Ok(record.summary)
 }
 
+/// True when every line of the text ends as Windows ends it.
+fn has_windows_line_ends(text: &str) -> bool {
+    let lines = text.matches('\n').count();
+    lines > 0 && text.matches("\r\n").count() == lines
+}
+
+/// The model reads lines without their ends and writes `\n`, so a Windows file keeps its own ends here.
+fn with_line_ends_of(base: &str, content: &str) -> String {
+    if has_windows_line_ends(base) && !content.contains('\r') {
+        content.replace('\n', "\r\n")
+    } else {
+        content.to_string()
+    }
+}
+
 fn apply_unified_patch(base: &str, patch: &str) -> CommandResult<String> {
+    if has_windows_line_ends(base) {
+        let patched = apply_patch_lines(&base.replace("\r\n", "\n"), patch)?;
+        return Ok(patched.replace('\n', "\r\n"));
+    }
+
+    apply_patch_lines(base, patch)
+}
+
+fn apply_patch_lines(base: &str, patch: &str) -> CommandResult<String> {
+    // A patch line comes without `\r`, but a file with mixed line ends still has some.
+    fn same_line(source: &str, line: &str) -> bool {
+        source.strip_suffix('\r').unwrap_or(source) == line
+    }
+
     struct Hunk {
         old_start: usize,
         old_count: usize,
@@ -1165,19 +1195,19 @@ fn apply_unified_patch(base: &str, patch: &str) -> CommandResult<String> {
         for (kind, text) in hunk.lines {
             match kind {
                 ' ' => {
-                    if cursor >= source.len() || source[cursor] != text {
+                    if cursor >= source.len() || !same_line(&source[cursor], &text) {
                         return Err(CommandError::new(
                             "patch_conflict",
                             "The patch context does not match the current file content.",
                         ));
                     }
-                    output.push(text);
+                    output.push(source[cursor].clone());
                     cursor += 1;
                     old_seen += 1;
                     new_seen += 1;
                 }
                 '-' => {
-                    if cursor >= source.len() || source[cursor] != text {
+                    if cursor >= source.len() || !same_line(&source[cursor], &text) {
                         return Err(CommandError::new(
                             "patch_conflict",
                             "A removed patch line does not match the current file content.",
@@ -2610,6 +2640,49 @@ mod tests {
         assert_eq!(approved.summary.execution_state, "not_started");
         execute_operation(database, &operation.id, approved.summary.run_version)
             .expect("execute operation")
+    }
+
+    #[test]
+    fn patches_keep_the_line_ends_of_the_file() {
+        let patch = "@@ -1,3 +1,4 @@\n one\n-two\n+TWO\n+more\n three\n";
+        for (base, expected) in [
+            ("one\ntwo\nthree\n", "one\nTWO\nmore\nthree\n"),
+            ("one\r\ntwo\r\nthree\r\n", "one\r\nTWO\r\nmore\r\nthree\r\n"),
+            // No line end after the last line.
+            ("one\r\ntwo\r\nthree", "one\r\nTWO\r\nmore\r\nthree"),
+            ("one\r\ntwo\r\nthree\n", "one\r\nTWO\nmore\nthree\n"),
+        ] {
+            assert_eq!(apply_unified_patch(base, patch).expect(base), expected);
+            let windows_patch = patch.replace('\n', "\r\n");
+            assert_eq!(
+                apply_unified_patch(base, &windows_patch).expect(base),
+                expected
+            );
+        }
+        assert_eq!(
+            apply_unified_patch("one\r\nother\r\nthree\r\n", patch)
+                .expect_err("wrong context")
+                .code,
+            "patch_conflict"
+        );
+    }
+
+    #[test]
+    fn an_edit_keeps_windows_line_ends() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_fixture(&database);
+        let path = fixture.root.join("existing.txt");
+        fs::write(&path, "one\r\ntwo\r\n").expect("windows file");
+        let (_, operation) = commit_native(
+            &database,
+            &fixture,
+            "edit_file",
+            json!({"path": "existing.txt", "content": "one\nTWO\n"}),
+        );
+        approve_and_execute(&database, &operation);
+        assert_eq!(fs::read_to_string(&path).expect("file"), "one\r\nTWO\r\n");
+        assert_eq!(with_line_ends_of("a\r\nb\n", "c\n"), "c\n");
+        assert_eq!(with_line_ends_of("a\n", "c\n"), "c\n");
     }
 
     #[test]

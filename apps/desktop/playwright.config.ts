@@ -12,6 +12,8 @@ export default defineConfig({
     baseURL: "http://localhost:1420",
     channel: "msedge",
     viewport: { width: 1440, height: 900 },
+    // Contrast checks must not catch a view halfway through its fade. `motion.spec.ts` turns it on.
+    contextOptions: { reducedMotion: "reduce" },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "off",

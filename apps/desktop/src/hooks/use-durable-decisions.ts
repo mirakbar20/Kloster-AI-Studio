@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { commandTexts } from "@/components/durable/mcp-call-review";
 import { recordedProblem } from "@/components/durable/item-state";
 import { normalized, RUNNING_EXECUTION_STATES } from "@/components/durable/workflow-state";
 import {
@@ -25,6 +26,7 @@ import {
 import type {
   DurableAgentRun,
   DurableCommandDetail,
+  DurableCommandSummary,
   DurableCommandVerificationOutcome,
   DurableOperationExecutionResult,
 } from "@/types/durable-agent";
@@ -34,7 +36,8 @@ export type CommandAction = "approve" | "reject" | "execute" | "cancel" | "ackno
 
 type RunScope = Pick<DurableAgentRun, "id" | "chatId" | "projectId">;
 type DecisionTarget = { id: string; runVersion: number };
-interface ActionOutcome {
+type CommandTarget = DecisionTarget & Pick<DurableCommandSummary, "mcp">;
+export interface ActionOutcome {
   error?: string | null;
   notice?: string | null;
 }
@@ -87,7 +90,7 @@ function useNativeAction(run: RunScope) {
   return { busy, error, notice, reset, start };
 }
 
-function describeFileExecution(result: DurableOperationExecutionResult): ActionOutcome {
+export function describeFileExecution(result: DurableOperationExecutionResult): ActionOutcome {
   const { notices } = getMessages().run;
 
   switch (result.outcome) {
@@ -130,7 +133,7 @@ async function runFileOperationAction(
 }
 
 function describeCommandExecution(detail: DurableCommandDetail): ActionOutcome {
-  const { notices } = getMessages().run;
+  const texts = commandTexts(getMessages(), detail.summary);
   const error = recordedProblem(detail.summary);
 
   if (error) {
@@ -139,18 +142,19 @@ function describeCommandExecution(detail: DurableCommandDetail): ActionOutcome {
 
   switch (normalized(detail.summary.executionState)) {
     case "succeeded":
-      return { notice: notices.commandDone };
+      return { notice: texts.done };
     case "failed":
-      return { error: notices.commandFailed };
+      return { error: texts.failed };
     case "unknown":
-      return { notice: notices.commandUnknown };
+      return { notice: texts.unknown };
     default:
-      return { notice: notices.commandStarted };
+      return { notice: texts.started };
   }
 }
 
 function describeCommandCancellation(detail: DurableCommandDetail): ActionOutcome {
   const { notices } = getMessages().run;
+  const texts = commandTexts(getMessages(), detail.summary);
   const decisionState = normalized(detail.summary.decisionState);
   const executionState = normalized(detail.summary.executionState);
 
@@ -158,16 +162,16 @@ function describeCommandCancellation(detail: DurableCommandDetail): ActionOutcom
     return { error: notices.commandStopUnknown };
   }
 
-  if (
-    decisionState === "cancelled" ||
-    executionState === "cancelled" ||
-    executionState === "not_required"
-  ) {
-    return { notice: notices.commandCancelled };
+  if (executionState === "cancelled") {
+    return { notice: texts.cancelled };
+  }
+
+  if (decisionState === "cancelled" || executionState === "not_required") {
+    return { notice: texts.notRun };
   }
 
   if (executionState !== null && RUNNING_EXECUTION_STATES.has(executionState)) {
-    return { notice: notices.commandStillRunning };
+    return { notice: texts.stillRunning };
   }
 
   const error = recordedProblem(detail.summary);
@@ -176,15 +180,17 @@ function describeCommandCancellation(detail: DurableCommandDetail): ActionOutcom
 
 async function runCommandAction(
   action: CommandAction,
-  { id, runVersion }: DecisionTarget,
+  { id, runVersion, mcp }: CommandTarget,
 ): Promise<ActionOutcome> {
+  const texts = commandTexts(getMessages(), { mcp });
+
   switch (action) {
     case "approve":
       await approveDurableCommand(id, runVersion);
-      return { notice: getMessages().run.notices.commandApproved };
+      return { notice: texts.approved };
     case "reject":
       await rejectDurableCommand(id, runVersion);
-      return { notice: getMessages().run.notices.commandRejected };
+      return { notice: texts.rejected };
     case "execute":
       return describeCommandExecution(await executeDurableCommand(id, runVersion));
     case "cancel":
@@ -210,7 +216,7 @@ export function useCommandActions(run: RunScope) {
 
   return {
     ...state,
-    perform: (action: CommandAction, command: DecisionTarget) =>
+    perform: (action: CommandAction, command: CommandTarget) =>
       start({ commandId: command.id }, () => runCommandAction(action, command)),
     verify: (
       command: DecisionTarget,

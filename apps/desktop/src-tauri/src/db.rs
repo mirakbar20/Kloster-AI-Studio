@@ -16,6 +16,7 @@ const MIGRATIONS: &[&str] = &[
     MIGRATION_009,
     MIGRATION_010,
     MIGRATION_011,
+    MIGRATION_012,
 ];
 
 #[cfg(test)]
@@ -557,6 +558,44 @@ const MIGRATION_011: &str = r#"
 ALTER TABLE messages ADD COLUMN error_code TEXT;
 "#;
 
+/// MCP servers and skills that the person added. Secret values are never stored here, only their
+/// names. A command with an `mcp_server_id` is a tool call to that server.
+const MIGRATION_012: &str = r#"
+CREATE TABLE mcp_servers (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    command TEXT NOT NULL,
+    arguments_json TEXT NOT NULL,
+    url TEXT NOT NULL,
+    secret_names_json TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+    tools_json TEXT NOT NULL DEFAULT '[]',
+    checked_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    CHECK ((command = '') <> (url = ''))
+);
+
+CREATE TABLE skills (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    description TEXT NOT NULL,
+    instructions TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE skill_files (
+    skill_id TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    path TEXT NOT NULL,
+    content TEXT NOT NULL,
+    PRIMARY KEY (skill_id, path)
+);
+
+ALTER TABLE agent_command_operations ADD COLUMN mcp_server_id TEXT;
+"#;
+
 #[derive(Clone)]
 pub struct Database {
     connection: Arc<Mutex<Connection>>,
@@ -945,7 +984,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 11);
+                assert_eq!(version, 12);
                 let fk_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?
                     .query_map([], |row| {
@@ -1014,7 +1053,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 11);
+                assert_eq!(version, 12);
 
                 let foreign_key_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?
@@ -1109,7 +1148,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 11);
+                assert_eq!(version, 12);
 
                 let foreign_key_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?

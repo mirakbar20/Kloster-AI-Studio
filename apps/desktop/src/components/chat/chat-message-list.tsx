@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import { describeRecordedError } from "@/i18n/errors";
 import { formatRelativeTime } from "@/i18n/format";
+import { cn } from "@/lib/utils";
 import type { ChatMessageRecord, MessageAttachment } from "@/types/message";
 
 export interface StreamingMessage {
@@ -49,11 +50,11 @@ function AttachmentChips({ attachments }: { attachments: MessageAttachment[] }) 
   );
 }
 
-function UserMessage({ message }: { message: ChatMessageRecord }) {
+function UserMessage({ message, latest }: { message: ChatMessageRecord; latest: boolean }) {
   const t = useT().chat;
 
   return (
-    <article aria-label={t.you} className="flex flex-col items-end">
+    <article aria-label={t.you} className={cn("flex flex-col items-end", latest && "animate-rise")}>
       <div className="max-w-[85%] rounded-xl bg-white/[0.06] px-4 py-3">
         {message.content ? (
           <p className="whitespace-pre-wrap break-words text-[0.9375rem] leading-6 text-foreground">
@@ -115,9 +116,7 @@ function AssistantMessage({
 
       {truncated ? (
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="text-[0.8125rem] leading-5 text-ink-muted">
-            {t.lengthLimit}
-          </p>
+          <p className="text-[0.8125rem] leading-5 text-ink-muted">{t.lengthLimit}</p>
           {latest ? (
             <Button variant="secondary" size="sm" onClick={onContinue} disabled={retrying}>
               {t.continueAnswer}
@@ -166,7 +165,7 @@ export function ChatMessageList({
         onContinue={onContinue}
       />
     ) : (
-      <UserMessage key={message.id} message={message} />
+      <UserMessage key={message.id} message={message} latest={message.id === lastId} />
     );
 
   return (
@@ -176,7 +175,11 @@ export function ChatMessageList({
       {messages.slice(runIndex).map(renderMessage)}
 
       {streaming ? (
-        <article aria-label={streaming.displayName || streaming.model} aria-live="polite">
+        <article
+          aria-label={streaming.displayName || streaming.model}
+          aria-live="polite"
+          className="animate-rise"
+        >
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-subtle">
             <span>{streaming.displayName || streaming.model}</span>
             <span>{t.writing}</span>

@@ -28,7 +28,7 @@ Xabar yuborganingizda dastur siz tanlagan kompaniyaga quyidagilarni yuboradi:
 - Tahrir va Topshiriq usullarida: yoqilgan MCP-serverlar va skilllarning nomi, tavsifi va vositalari, model oʻqigan skilllar va serverlar javobi
 - Tahrir va Topshiriq usullarida: model oʻsha ishning oldingi qadamlarida oʻzi uchun yozgan qaydlar. Odatda ular faqat model egasi oʻqiy oladigan shaklda keladi va u ularni qaytarib kutadi. Dastur ularni ish tugaguncha bazada saqlaydi, keyin oʻchiradi.
 
-Bu maʼlumot sozlamalaringizdagi model manziliga boradi. Keyin nima boʻlishini model egasi hal qiladi. Uning shartlaridan ikki narsani oʻqing: soʻrovlar qancha saqlanadi va ular modelni oʻrgatishga ishlatiladimi. API uchun qoidalar koʻpincha oʻsha kompaniyaning chat saytidagidan farq qiladi.
+Bu maʼlumot sozlamalaringizdagi model manziliga boradi. Keyin nima boʻlishini model egasi hal qiladi. Uning shartlaridan ikki narsani oʻqing: soʻrovlar qancha saqlanadi va ular modelni oʻrgatishga ishlatiladimi. API uchun qoidalar koʻpincha oʻsha kompaniyaning chat saytidagidan farq qiladi. OpenRouter kaliti bilan maʼlumot OpenRouterga, undan esa tanlangan model ishlayotgan kompaniyaga boradi.
 
 ## MCP-serverlar nima oladi
 

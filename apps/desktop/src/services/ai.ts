@@ -17,6 +17,21 @@ export async function saveProviderKey(provider: ProviderId, apiKey: string): Pro
   return invokeDesktop<void>("save_provider_key", { provider, apiKey });
 }
 
+export interface OpenrouterSignIn {
+  /** Settles when the key is in the OS vault, or when signing in failed or was cancelled. */
+  done: Promise<void>;
+  cancel: () => Promise<boolean>;
+}
+
+export function startOpenrouterSignIn(): OpenrouterSignIn {
+  const requestId = crypto.randomUUID();
+
+  return {
+    done: invokeDesktop<void>("sign_in_to_openrouter", { requestId }),
+    cancel: () => invokeDesktop<boolean>("cancel_stream", { requestId }),
+  };
+}
+
 export interface SavedBaseUrl {
   baseUrl: string | null;
   /** The stored key belonged to the previous server and was removed from the OS vault. */

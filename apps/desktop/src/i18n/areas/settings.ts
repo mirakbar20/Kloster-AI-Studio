@@ -17,8 +17,8 @@ export const settings = translations({
     currentModel: "Current model",
     currentModelDetail: "Used for new tasks. You can change it in any task.",
     safetyAutopilotNote:
-      "Autopilot is off by default. Turn it on only in a task toolbar, where you must accept the risk. It turns off when the app closes and stops at errors or unknown outcomes.",
-    safetyAutopilotOn: "Autopilot is on for this session. Turn it off in the task toolbar.",
+      "Autopilot is off by default. Turn it on only in a task toolbar, where you must accept the risk. It works only in that task, waits at the task limits, and turns off at an error, an unknown outcome, or when the app closes.",
+    safetyAutopilotOn: "Autopilot is on for one task. Turn it off in the toolbar of that task.",
     limitsTitle: "Task limits",
     limitsEdit: "Edit: 10 steps and 40 tool actions.",
     limitsAgent: "Agent: 25 steps and 100 tool actions. Continue shows how much more it allows.",
@@ -29,7 +29,7 @@ export const settings = translations({
     privacyNoTracking:
       "No account, analytics, or telemetry. A problem report leaves only when you copy or email it.",
     privacyNetwork:
-      "Only your connected model provider and GitHub for update checks receive network requests. Nothing is sent to Kloster.",
+      "Your model provider, the MCP servers you add, and GitHub for update checks receive network requests. Nothing is sent to Kloster.",
     language: "Language",
     languageDetail: "The model still answers in the language you write in.",
     modelsTitle: "Models and keys",
@@ -47,6 +47,11 @@ export const settings = translations({
           "You see the full command first, and your system asks once more. A command is not limited to the project folder.",
       },
       {
+        title: "Actions of MCP servers",
+        detail:
+          "You see the server, the action, and all the data first, and your system asks once more.",
+      },
+      {
         title: "Long tasks",
         detail: "A task stops after a set number of steps and asks whether to go on.",
       },
@@ -54,6 +59,8 @@ export const settings = translations({
     viewTitle: "View",
     reduceMotion: "Reduce motion",
     reduceMotionDetail: "Turns off most animations.",
+    newYearLook: "New Year look",
+    newYearLookDetail: "Lights, caps, and a little snow until 14 January.",
     reset: "Reset the view",
     resetDetail:
       "Resets the menu, side panel, mode for new tasks, reduced motion, and Autopilot. Language, model, and tasks stay as they are.",
@@ -86,8 +93,9 @@ export const settings = translations({
     currentModel: "Текущая модель",
     currentModelDetail: "Используется для новых задач. Её можно сменить в любой задаче.",
     safetyAutopilotNote:
-      "Автопилот по умолчанию выключен. Включайте его только на панели задачи, где нужно принять риск. Он выключается при закрытии приложения и останавливается при ошибках и неизвестных исходах.",
-    safetyAutopilotOn: "Автопилот включён в этой сессии. Выключите его на панели задачи.",
+      "Автопилот по умолчанию выключен. Включайте его только на панели задачи, где нужно принять риск. Он работает только в этой задаче, ждёт вас на лимитах и выключается при ошибке, неизвестном исходе или закрытии приложения.",
+    safetyAutopilotOn:
+      "Автопилот включён в одной задаче. Выключить его можно на панели этой задачи.",
     limitsTitle: "Лимиты задач",
     limitsEdit: "Правка: 10 шагов и 40 действий с инструментами.",
     limitsAgent:
@@ -100,7 +108,7 @@ export const settings = translations({
     privacyNoTracking:
       "Без аккаунта, аналитики и телеметрии. Отчёт о проблеме уходит только тогда, когда вы скопируете или отправите его сами.",
     privacyNetwork:
-      "Сетевые запросы получают только подключённый провайдер модели и GitHub для проверки обновлений. В Kloster ничего не отправляется.",
+      "Запросы в сеть получают только ваш сервис с моделью, добавленные вами MCP-серверы и GitHub при проверке обновлений. В Kloster ничего не отправляется.",
     language: "Язык",
     languageDetail: "Модель по-прежнему отвечает на том языке, на котором вы пишете.",
     modelsTitle: "Модели и ключи",
@@ -118,6 +126,11 @@ export const settings = translations({
           "Сначала вы видите команду целиком, затем система спрашивает ещё раз. Команда может выйти за пределы папки проекта.",
       },
       {
+        title: "Действия MCP-серверов",
+        detail:
+          "Сначала вы видите сервер, действие и все данные, а потом система спрашивает ещё раз.",
+      },
+      {
         title: "Долгие задачи",
         detail: "После заданного числа шагов задача останавливается и спрашивает, продолжать ли.",
       },
@@ -125,6 +138,8 @@ export const settings = translations({
     viewTitle: "Вид",
     reduceMotion: "Меньше движения",
     reduceMotionDetail: "Отключает большую часть анимаций.",
+    newYearLook: "Новогодний вид",
+    newYearLookDetail: "Гирлянда, шапки и немного снега до 14 января.",
     reset: "Сбросить вид",
     resetDetail:
       "Сбрасывает меню, боковую панель, режим новых задач, меньше движения и автопилот. Язык, модель и задачи остаются как есть.",
@@ -157,8 +172,8 @@ export const settings = translations({
     currentModelDetail:
       "Yangi vazifalar uchun ishlatiladi. Uni har qanday vazifada oʻzgartirish mumkin.",
     safetyAutopilotNote:
-      "Avtopilot sukut boʻyicha oʻchirilgan. Uni faqat vazifa panelida yoqing — u yerda xavfni qabul qilish kerak. Ilova yopilganda u oʻchadi, xato yoki nomaʼlum natijalarda toʻxtaydi.",
-    safetyAutopilotOn: "Avtopilot shu sessiyada yoqilgan. Uni vazifa panelida oʻchiring.",
+      "Avtopilot sukut boʻyicha oʻchirilgan. Uni faqat vazifa panelida yoqing — u yerda xavfni qabul qilish kerak. U faqat shu vazifada ishlaydi, chegaralarda sizni kutadi va xato, nomaʼlum natija yoki ilova yopilganda oʻchadi.",
+    safetyAutopilotOn: "Avtopilot bitta vazifada yoqilgan. Uni oʻsha vazifa panelida oʻchiring.",
     limitsTitle: "Vazifa chegaralari",
     limitsEdit: "Tahrir: 10 qadam va 40 ta vosita amali.",
     limitsAgent:
@@ -171,7 +186,7 @@ export const settings = translations({
     privacyNoTracking:
       "Hisob, analitika va telemetriya yoʻq. Muammo hisoboti faqat siz uni nusxalab yoki oʻzingiz yuborganda chiqadi.",
     privacyNetwork:
-      "Tarmoq soʻrovlarini faqat ulangan model provayderi va yangilanishlarni tekshirish uchun GitHub oladi. Klosterga hech narsa yuborilmaydi.",
+      "Tarmoq soʻrovlarini faqat siz ulagan model xizmati, siz qoʻshgan MCP-serverlar va yangilanishni tekshirishda GitHub oladi. Klosterga hech narsa yuborilmaydi.",
     language: "Til",
     languageDetail: "Model baribir siz yozgan tilda javob beradi.",
     modelsTitle: "Modellar va kalitlar",
@@ -189,6 +204,11 @@ export const settings = translations({
           "Avval buyruqni toʻliq koʻrasiz, keyin tizim yana bir marta soʻraydi. Buyruq loyiha papkasidan tashqariga ham chiqa oladi.",
       },
       {
+        title: "MCP-serverlar amallari",
+        detail:
+          "Avval server, amal va barcha maʼlumotni koʻrasiz, keyin tizim yana bir marta soʻraydi.",
+      },
+      {
         title: "Uzoq vazifalar",
         detail:
           "Vazifa belgilangan qadamlardan keyin toʻxtaydi va davom etish-etmaslikni soʻraydi.",
@@ -197,6 +217,8 @@ export const settings = translations({
     viewTitle: "Koʻrinish",
     reduceMotion: "Harakatni kamaytirish",
     reduceMotionDetail: "Animatsiyalarning koʻpini oʻchiradi.",
+    newYearLook: "Yangi yil koʻrinishi",
+    newYearLookDetail: "14-yanvargacha girlanda, qalpoqlar va biroz qor.",
     reset: "Koʻrinishni tiklash",
     resetDetail:
       "Menyu, yon panel, yangi vazifa ish turi, kam harakat va avtopilotni tiklaydi. Til, model va vazifalar oʻzgarishsiz qoladi.",

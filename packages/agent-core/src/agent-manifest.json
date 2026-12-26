@@ -243,6 +243,77 @@
       }
     }
   ],
+  "extensionTools": [
+    {
+      "name": "call_mcp_tool",
+      "description": "Ask the user to approve one tool call to a connected MCP server. The names and arguments are in the list of MCP servers. Input: {\"server\":\"github\",\"tool\":\"search_issues\",\"arguments\":\"{\\\"query\\\":\\\"bug\\\"}\",\"reason\":\"Find related reports\"}.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "description": "Name of the MCP server."
+          },
+          "tool": {
+            "type": "string",
+            "description": "Name of the tool on that server."
+          },
+          "arguments": {
+            "type": "string",
+            "description": "The arguments of the tool as a JSON object in a string."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Short reason shown before approval."
+          }
+        },
+        "required": ["server", "tool"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "describe_mcp_tool",
+      "description": "Read the full description and argument schema of one MCP tool. Use it before the first call of a tool whose arguments are not listed. Input: {\"server\":\"github\",\"tool\":\"search_issues\"}.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "description": "Name of the MCP server."
+          },
+          "tool": {
+            "type": "string",
+            "description": "Name of the tool on that server."
+          }
+        },
+        "required": ["server", "tool"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_skill",
+      "description": "Read a skill that the user installed, or one of its files. Input: {\"skill\":\"code-review\"} or {\"skill\":\"code-review\",\"file\":\"reference.md\"}.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "string",
+            "description": "Name of the skill."
+          },
+          "file": {
+            "type": "string",
+            "description": "Optional file of the skill."
+          },
+          "start": {
+            "type": "integer",
+            "description": "Optional first character, to read on in a long text."
+          }
+        },
+        "required": ["skill"],
+        "additionalProperties": false
+      }
+    }
+  ],
   "prompt": {
     "common": [
       "You are Kloster, a coding agent inside a local project.",

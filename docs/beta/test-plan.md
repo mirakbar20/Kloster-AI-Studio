@@ -22,7 +22,7 @@ decision: can a person finish real work without losing data or getting blocked?
 | B6 | Command and verification | Ask the agent to propose a harmless verification command for the project. | Program, arguments, folder, timeout and risk are visible; native system dialog asks again; output and exit code are recorded; a fresh receipt is shown. | Blocker |
 | B7 | Completion truth | After B6, change a file or run a command that fails; read the completion label. | Failed, stale, truncated, low-confidence, user-attested, and zero-test evidence is not shown as a green verification pass. | Confusing |
 | B8 | Work and resume | Switch to Settings or another task while the agent works; close and reopen the app; resume the run. | Work continues or pauses safely; tasks and messages are still there; a request or unknown command is not silently repeated. | Blocker / data loss |
-| B9 | Updates and reports | Check Settings → Updates if a new build exists; open Settings → Report a problem. | Update installs only after a click; report contains only problem names and codes, no text or keys; app sends nothing itself. | Blocker if report leaks data |
+| B9 | Updates and reports | Check Settings → Updates if a new build exists; open Settings → Help → Report a problem. | Update installs only after a click; report contains only problem names and codes, no text or keys; app sends nothing itself. | Blocker if report leaks data |
 | B10 | Real task | Tester does one real task they actually need. | They can finish it or can name the single next step that blocked them. | Blocker if they cannot finish |
 
 ## Severity

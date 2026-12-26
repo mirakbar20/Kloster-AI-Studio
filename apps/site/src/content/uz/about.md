@@ -26,4 +26,4 @@ Unga hech kim pul toʻlamaydi. Saytda ham, dasturda ham reklama yoʻq.
 
 ## Nomlar va shriftlar
 
-OpenAI, Anthropic, Google Gemini, Windows, macOS va boshqa nomlar oʻz egalariga tegishli. Biz bu kompaniyalar bilan bogʻliq emasmiz. Saytda Sofia Sans Condensed, Onest va JetBrains Mono shriftlari ishlatilgan, hammasi SIL Open Font License litsenziyasida.
+OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama, Windows, macOS va boshqa nomlar oʻz egalariga tegishli. Biz bu kompaniyalar bilan bogʻliq emasmiz. Saytda Sofia Sans Condensed, Onest va JetBrains Mono shriftlari ishlatilgan, hammasi SIL Open Font License litsenziyasida.

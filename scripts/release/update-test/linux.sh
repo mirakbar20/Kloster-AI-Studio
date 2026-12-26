@@ -49,7 +49,9 @@ dbus-run-session -- xvfb-run --auto-servernum --server-args="-screen 0 1440x900x
   [ "$(sha256sum "$APPIMAGE_FILE")" != "$before" ] || { picture failed; echo "::error::The file is still the old one."; exit 1; }
   sleep 5
   window press "Settings"
+  window press "Updates"
   window text "You have the newest version."
+  window press "About Kloster"
   window text "$VERSION"
   picture appimage
 '

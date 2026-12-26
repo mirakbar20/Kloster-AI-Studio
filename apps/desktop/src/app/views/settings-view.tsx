@@ -1,16 +1,28 @@
-import { CircleHelp, Download, Info, KeyRound, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import {
+  BookOpen,
+  CircleHelp,
+  Download,
+  Info,
+  KeyRound,
+  Plug,
+  ShieldCheck,
+  SlidersHorizontal,
+} from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { ModeTabs } from "@/components/chat/mode-choice";
 import { ModelSelector } from "@/components/chat/model-selector";
 import { LanguagePicker } from "@/components/settings/language-picker";
+import { McpSettings } from "@/components/settings/mcp-settings";
 import { ProblemReport } from "@/components/settings/problem-report";
 import { ProviderSettings } from "@/components/settings/provider-settings";
 import { SettingRow } from "@/components/settings/setting-row";
+import { SkillSettings } from "@/components/settings/skill-settings";
 import { UpdateSettings } from "@/components/settings/update-settings";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAppInfo } from "@/hooks/use-app-info";
 import { useT } from "@/i18n";
+import { isNewYearSeason } from "@/lib/new-year";
 import { cn } from "@/lib/utils";
 import { REPORT_ADDRESS } from "@/services/problems";
 import { isDesktopRuntime } from "@/services/tauri";
@@ -87,15 +99,17 @@ function SettingsGroup({
 }
 
 export function SettingsView() {
-  const { common, report, settings: t, updates } = useT();
+  const { common, extensions, report, settings: t, updates } = useT();
   const appInfo = useAppInfo();
   const desktop = isDesktopRuntime();
   const reduceMotion = useUIStore((state) => state.reduceMotion);
   const setReduceMotion = useUIStore((state) => state.setReduceMotion);
+  const newYearLook = useUIStore((state) => state.newYearLook);
+  const setNewYearLook = useUIStore((state) => state.setNewYearLook);
   const resetUiPreferences = useUIStore((state) => state.resetUiPreferences);
   const composerMode = useUIStore((state) => state.composerMode);
   const setComposerMode = useUIStore((state) => state.setComposerMode);
-  const autoPilot = useUIStore((state) => state.autoPilot);
+  const autoPilot = useUIStore((state) => state.autoPilot !== null);
   const openedSection = useUIStore((state) => state.settingsSection);
   const openSettings = useUIStore((state) => state.openSettings);
   const tabHeading = useRef<HTMLHeadingElement>(null);
@@ -104,6 +118,8 @@ export function SettingsView() {
   const tabs: { id: SettingsTab; label: string; icon: typeof SlidersHorizontal }[] = [
     { id: "general", label: t.tabGeneral, icon: SlidersHorizontal },
     { id: "models", label: t.modelsTitle, icon: KeyRound },
+    { id: "mcp", label: extensions.mcpTitle, icon: Plug },
+    { id: "skills", label: extensions.skillsTitle, icon: BookOpen },
     { id: "safety", label: t.tabSafety, icon: ShieldCheck },
     ...(desktop ? [{ id: "updates" as const, label: updates.title, icon: Download }] : []),
     { id: "help", label: t.tabHelp, icon: CircleHelp },
@@ -174,7 +190,7 @@ export function SettingsView() {
             </div>
           </nav>
 
-          <div className="min-w-0 pt-6 md:pt-0">
+          <div key={activeTab} className="min-w-0 animate-fade-in pt-6 md:pt-0">
             {activeTab === "general" ? (
               <SettingsSection title={t.tabGeneral} headingRef={tabHeading}>
                 <SettingsGroup title={t.language} detail={t.languageDetail}>
@@ -183,7 +199,7 @@ export function SettingsView() {
                 <SettingsGroup title={t.defaultMode} detail={t.defaultModeDetail}>
                   <ModeTabs value={composerMode} onChange={setComposerMode} />
                 </SettingsGroup>
-                <div className="-my-3">
+                <div className="border-t border-line py-3">
                   <SettingRow title={t.reduceMotion} detail={t.reduceMotionDetail}>
                     <Switch
                       checked={reduceMotion}
@@ -191,17 +207,23 @@ export function SettingsView() {
                       aria-label={t.reduceMotion}
                     />
                   </SettingRow>
+                  {isNewYearSeason(new Date()) ? (
+                    <SettingRow title={t.newYearLook} detail={t.newYearLookDetail}>
+                      <Switch
+                        checked={newYearLook}
+                        onCheckedChange={setNewYearLook}
+                        aria-label={t.newYearLook}
+                      />
+                    </SettingRow>
+                  ) : null}
                 </div>
                 <SettingsGroup title={t.shortcutsTitle}>
-                  <dl className="grid gap-2 sm:grid-cols-2">
+                  <dl className="divide-y divide-line">
                     {shortcuts.map(([keys, label]) => (
-                      <div
-                        key={label}
-                        className="flex items-center justify-between gap-3 rounded-md border border-line px-3 py-2"
-                      >
+                      <div key={label} className="flex items-center justify-between gap-4 py-2">
                         <dt className="text-sm text-ink-muted">{label}</dt>
-                        <dd>
-                          <kbd className="rounded border border-line-strong bg-white/[0.04] px-1.5 py-0.5 font-mono text-[0.6875rem] text-foreground">
+                        <dd className="shrink-0">
+                          <kbd className="whitespace-nowrap rounded border border-line-strong bg-white/[0.04] px-1.5 py-0.5 font-mono text-[0.6875rem] text-foreground">
                             {keys}
                           </kbd>
                         </dd>
@@ -209,7 +231,7 @@ export function SettingsView() {
                     ))}
                   </dl>
                 </SettingsGroup>
-                <div className="-my-3 border-t border-line pt-3">
+                <div className="border-t border-line pt-3">
                   <SettingRow title={t.reset} detail={t.resetDetail}>
                     <Button onClick={resetUiPreferences}>{t.resetAction}</Button>
                   </SettingRow>
@@ -229,6 +251,26 @@ export function SettingsView() {
                 <div className="border-t border-line pt-6">
                   <ProviderSettings />
                 </div>
+              </SettingsSection>
+            ) : null}
+
+            {activeTab === "mcp" ? (
+              <SettingsSection
+                title={extensions.mcpTitle}
+                description={extensions.mcpDetail}
+                headingRef={tabHeading}
+              >
+                <McpSettings />
+              </SettingsSection>
+            ) : null}
+
+            {activeTab === "skills" ? (
+              <SettingsSection
+                title={extensions.skillsTitle}
+                description={extensions.skillsDetail}
+                headingRef={tabHeading}
+              >
+                <SkillSettings />
               </SettingsSection>
             ) : null}
 

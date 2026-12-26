@@ -78,7 +78,7 @@ flowchart LR
   Chinese. The first three live in typed area dictionaries; the additional three are full typed
   `Messages` modules under `locales/`. Prompts, tool results, and stored records stay in English; the
   renderer translates known codes and history lines when it shows them (ADR-0015, ADR-0019).
-- Zustand stores only local UI state: language, setup state, sidebar, panel, mode, motion, active
+- Zustand stores only local UI state: language, setup state, sidebar, panel, mode, motion, New Year look, active
   project/chat, and the selected provider model. Non-sensitive preferences persist in `localStorage` (ADR-0002); the
   durable project registry, chat shells, and messages live in SQLite.
 - TanStack Query owns async service data: project registry, directory listings, file previews, chat
@@ -129,7 +129,8 @@ flowchart LR
 - BYOK storage uses the OS credential vault through Rust (`keyring`): Windows Credential Manager,
   macOS Keychain, Linux Secret Service. Keys are never returned to the renderer, stored in SQLite, or
   logged. Provider base URLs and cached model catalogs are non-secret `app_settings` values.
-- The AI gateway (Rust) calls official OpenAI, Anthropic, Gemini, and OpenAI-compatible endpoints.
+- The AI gateway (Rust) calls official OpenAI, Anthropic, Gemini, OpenRouter, Ollama, and OpenAI-compatible endpoints
+  (ADR-0022 for OpenRouter, ADR-0023 for Ollama and signing in through the browser).
   It streams normalized events over Tauri channels, enforces request limits, supports cancellation,
   truncates and redacts provider errors, and never logs request URLs or headers.
 - Controlled process execution with argument-array invocation (no shell interpolation), timeouts,
@@ -152,10 +153,14 @@ draft release for a tag. `scripts/release` holds the names of the packages, the 
 and `latest.json`, which the app reads. [How to release](releases/how-to-release.md) is the guide for
 the owner.
 
-### Backend — later
+### Server for managed models (`apps/server`)
 
-FastAPI + PostgreSQL (+ Redis when needed) for managed models, authentication, model catalog, usage,
-and SSE streaming. The local BYOK app must keep working when the backend is unreachable.
+FastAPI + PostgreSQL: sign-in with a code from an email, the model catalog, credits, limits, SSE streaming
+through our own OpenRouter key, and the owner's page (ADR-0024). Plans and packs are
+sold on pages of Dodo Payments, so far only in its test mode (ADR-0025). It is not deployed. The desktop
+app talks to it through `src-tauri/src/ai/kloster.rs` when it is built with `KLOSTER_SERVER`; without that
+address Kloster is not offered. The local BYOK app must keep working when the server is unreachable. Credits are held before
+a request leaves and the real cost is charged when it ends; texts of requests and answers are never stored.
 
 ## Security model
 
@@ -197,20 +202,30 @@ compromised renderer cannot approve a command or add a project alone (ADR-0012).
 a compromised renderer with IPC access could apply a staged file change inside a granted project.
 Path, sensitive-file, and base-hash checks apply to it, but it does not prove that a person clicked.
 
-**Autopilot exception:** The Composer toolbar and Settings → Approvals expose a session-only
-Autopilot switch. Turning it on requires ticking a risk disclaimer in a dialog; the switch is never
+**Autopilot exception:** The Composer toolbar has a session-only Autopilot switch for one task. Turning it on requires ticking a risk disclaimer in a dialog; the switch is never
 persisted and turns off on close. While active, `useAutoPilot` approves and executes pending file
 operations and commands, passes `auto_pilot: true` to `approve_durable_command` so the native
-confirmation dialog is skipped, and resumes a settled `awaiting_operation_results` run once. Unknown
-outcomes, unacknowledged outcomes, interrupted runs, stale versions, and errors stop for the person;
-an automatic failure turns Autopilot off. This is the deliberate exception to the approval boundary
+confirmation dialog is skipped, and resumes a settled `awaiting_operation_results` run once. It acts
+only in the task it was turned on for, while that task is open. Failed, timed-out, stopped, and unknown
+outcomes turn it off; interrupted runs and used-up step or tool limits wait for the person. This is the deliberate exception to the approval boundary
 and is recorded in ADR-0020.
+
+## MCP servers and skills
+
+`mcp_client.rs` connects to a server (stdio or Streamable HTTP), `mcp_servers.rs` keeps the list and the vault
+entries, and `skills.rs` keeps skills. `services/agent-extensions.ts` reads both lists before every model
+request and adds the extension tools and a bounded prompt section. `call_mcp_tool` becomes a row of
+`agent_command_operations` with the program `mcp:<server>` and an `mcp_server_id`; a worker thread carries it
+out after approval. Connections stay open for later calls and close with the app, or when the server is
+changed, turned off, or removed. See [ADR-0021](adr/0021-mcp-servers-and-skills.md).
 
 ## Persistence schema (implemented in Phases 2–7)
 
 SQLite migrations (ADR-0005, ADR-0007, ADR-0008, ADR-0009, ADR-0010) create:
 
 - `projects` — id, name, canonical root (unique), created/updated timestamps, last opened.
+- `mcp_servers`, `skills`, `skill_files` (migration 12) — servers without their secret values, and copies of
+  skills.
 - `app_settings` — non-secret key/value settings with timestamps; holds OpenAI-compatible base URLs
   and cached provider model catalogs (no secrets).
 - `chats` — id, project id (FK, cascade), title, created/updated; auto-titled from the first user
@@ -803,7 +818,7 @@ The public website in `apps/site` is a separate static build. It shares only the
 Tailwind theme with the desktop app and has no connection to it (ADR-0013). Its three reviewed
 languages and its download buttons, which lead to GitHub Releases, are described in ADR-0017.
 
-Deliberately absent: the managed FastAPI backend and cloud sync; the desktop app remains standalone and
+Deliberately absent from the app: cloud sync. Managed models appear only in a build with a server address; the desktop app remains standalone and
 local-first.
 
 ## Agent test architecture (layered validation)
@@ -872,3 +887,9 @@ local-first.
   to the desktop interface and installer; the website keeps its three reviewed languages.
 - [ADR-0020](adr/0020-session-only-autopilot.md) — session-only Autopilot after a checked risk
   acceptance; automatic file/command approval with unknown outcomes and errors left to the person.
+- [ADR-0021](adr/0021-mcp-servers-and-skills.md) — MCP servers whose calls are approved like commands, and
+  skills that the model reads.
+- [ADR-0022](adr/0022-openrouter.md) — OpenRouter as a provider.
+- [ADR-0023](adr/0023-ways-to-connect-a-model.md) — Ollama, signing in to OpenRouter, and known services.
+- [ADR-0024](adr/0024-server-for-managed-models.md) — a server that gives access to models with credits and
+  limits; optional, and separate from own keys.

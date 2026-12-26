@@ -13,6 +13,9 @@ export const AGENT_MANIFEST = agentManifest;
 export const AGENT_TOOL_DEFINITIONS = agentManifest.tools as unknown as AgentToolDefinition[];
 export const AGENT_CONTROL_TOOL_DEFINITIONS =
   agentManifest.controlTools as unknown as AgentToolDefinition[];
+/** Offered only while the user has MCP servers or skills turned on. */
+export const AGENT_EXTENSION_TOOL_DEFINITIONS =
+  agentManifest.extensionTools as unknown as AgentToolDefinition[];
 export const AGENT_TOOL_DEFS_HASH = agentManifest.toolDefsHash;
 export const AGENT_PROMPT_HASH = agentManifest.promptHash;
 export const AGENT_PROMPT_VERSION = agentManifest.promptVersion;

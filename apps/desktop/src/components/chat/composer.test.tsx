@@ -27,7 +27,11 @@ describe("Composer", () => {
     const user = userEvent.setup();
     renderWithProviders(<Composer place="test" />);
 
-    await user.click(screen.getByRole("button", { name: "Ask" }));
+    await user.click(screen.getByRole("button", { name: /^How to work/ }));
+    expect(screen.getByRole("menuitemradio", { name: /^Agent/, checked: true })).toBeVisible();
+    await user.click(
+      screen.getByRole("menuitemradio", { name: /^Ask.*Sees only the files you add/ }),
+    );
 
     expect(useUIStore.getState().composerMode).toBe("ask");
   });
@@ -243,13 +247,12 @@ describe("Composer", () => {
     useUIStore.getState().setComposerMode("edit");
 
     const { rerender } = renderWithProviders(<Composer place="test" />);
-    expect(screen.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-pressed", "true");
-
-    await user.click(screen.getByRole("button", { name: "Agent" }));
+    await user.click(screen.getByRole("button", { name: "How to work: Edit" }));
+    await user.click(screen.getByRole("menuitemradio", { name: /^Agent/ }));
     expect(useUIStore.getState().composerMode).toBe("agent");
 
     rerender(<Composer place="test" />);
-    expect(screen.getByRole("button", { name: "Agent" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "How to work: Agent" })).toBeVisible();
   });
 
   it("blocks submitting while disabled but still allows stopping a generating run", async () => {

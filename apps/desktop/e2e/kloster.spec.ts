@@ -1,0 +1,143 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { DurableMockBackend, openDurableWorkspace } from "./fixtures/durable-workflow";
+
+const IDS = ["kloster", "openai", "anthropic", "google", "openrouter", "ollama"];
+const model = (id: string, displayName: string, taskCost: number, freeCredits: boolean) => ({
+  id,
+  displayName,
+  contextWindow: 128_000,
+  maxOutputTokens: null,
+  supportsStreaming: true,
+  chatCapable: true,
+  taskCost,
+  freeCredits,
+});
+const MODELS = [
+  model("deepseek/deepseek-v4.1-flash", "DeepSeek: V4.1 Flash", 9_100, true),
+  ...Array.from({ length: 70 }, (_, index) =>
+    model(`beta/model-${index}`, `Beta: Model ${index}`, 369_000, false),
+  ),
+];
+
+class KlosterBackend extends DurableMockBackend {
+  private signedIn = false;
+
+  override async invoke(cmd: string, args: unknown): Promise<unknown> {
+    switch (cmd) {
+      case "list_ai_providers":
+        return IDS.map((id) => ({
+          id,
+          displayName: id,
+          description: "",
+          capabilities: {},
+          configured: id === "kloster" && this.signedIn,
+          baseUrl: null,
+        }));
+      case "send_kloster_code":
+        return null;
+      case "sign_in_to_kloster":
+        this.signedIn = (args as { code: string }).code === "123456";
+        return null;
+      case "test_provider":
+        return { provider: "kloster", ok: this.signedIn, modelCount: MODELS.length, message: "" };
+      case "list_provider_models":
+        return { provider: "kloster", models: MODELS, fetchedAt: 1, cached: false };
+      case "get_kloster_account":
+        return {
+          email: "a.long.address.for.this.test@example.com",
+          plan: "free",
+          planUntil: null,
+          credits: { free: 230_000, paid: 300_000, pack: 300_000 },
+          payments: true,
+          subscription: null,
+        };
+      case "get_kloster_offers":
+        return {
+          plans: [
+            { id: "start", name: "Start", price: 5_000_000, credits: 3_000_000 },
+            { id: "ultra", name: "Ultra", price: 500_000_000, credits: 350_000_000 },
+          ],
+          pack: { price: 13_000_000, credits: 10_000 },
+        };
+      case "buy_from_kloster":
+        return null;
+      default:
+        return super.invoke(cmd, args);
+    }
+  }
+}
+
+async function expectAccessible(page: Page, part = "body") {
+  const { violations } = await new AxeBuilder({ page })
+    .include(part)
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+}
+
+async function keepPicture(page: Page, name: string) {
+  if (process.env.UI_PICTURES) {
+    await page.screenshot({ path: `${process.env.UI_PICTURES}/${name}.png` });
+  }
+}
+
+for (const width of [1440, 390]) {
+  test(`Kloster signs in by email and shows prices and credits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openDurableWorkspace(page, new KlosterBackend(), {
+      setupDone: false,
+      selectedModel: null,
+      activeChatId: null,
+      language: "ru",
+    });
+
+    await expect(page.getByRole("radio", { name: /Kloster/ })).toBeChecked();
+    await page.getByLabel("Почта").fill("a.long.address.for.this.test@example.com");
+    await expectAccessible(page);
+    await keepPicture(page, `kloster-email-${width}`);
+    await page.getByRole("button", { name: "Получить код" }).click();
+    await page.getByLabel("Код из письма").fill("123456");
+    await expectAccessible(page);
+    await keepPicture(page, `kloster-code-${width}`);
+    await page.getByRole("button", { name: "Войти", exact: true }).click();
+
+    await expect(page.getByLabel("Модель", { exact: true })).toHaveValue(
+      "deepseek/deepseek-v4.1-flash",
+    );
+    await keepPicture(page, `kloster-pick-${width}`);
+    await page.getByRole("button", { name: "Работать с этой моделью" }).click();
+    await expect(page.getByText(/за задачу · осталось/)).toBeVisible();
+    await expectAccessible(page);
+    await keepPicture(page, `kloster-task-${width}`);
+
+    await page.getByRole("button", { name: /^Модель:/ }).click();
+    await page.getByRole("menuitem", { name: /^Beta/ }).click();
+    await expect(
+      page.getByRole("menuitem", { name: /Model 7 Цена задачи, примерно/ }),
+    ).toBeVisible();
+    await expectAccessible(page, "[role=menu]");
+    await keepPicture(page, `kloster-menu-${width}`);
+    await page.getByRole("menuitem", { name: /Model 7 Цена задачи, примерно/ }).click();
+    await expect(page.getByText("На задачу может не хватить.")).toBeVisible();
+
+    if (width < 768) {
+      await page.getByRole("button", { name: "Открыть меню" }).click();
+    }
+    await page.getByRole("button", { name: "Настройки", exact: true }).click();
+    await page.getByRole("button", { name: "Модели и ключи" }).click();
+    await expect(page.getByText(/оплачено · .* бесплатно · 300 кредитов/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Войти заново/ })).toBeVisible();
+    await expectAccessible(page);
+    await keepPicture(page, `kloster-settings-${width}`);
+
+    await page.getByRole("button", { name: "Тарифы и кредиты" }).click();
+    await page.getByRole("button", { name: "Купить: Start" }).click();
+    await expect(page.getByText(/^Завершите оплату в браузере/)).toBeVisible();
+    await expectAccessible(page);
+    await keepPicture(page, `kloster-plans-${width}`);
+  });
+}

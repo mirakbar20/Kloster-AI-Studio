@@ -980,7 +980,7 @@ describe("ChatView", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Edit work" })).toBeInTheDocument();
     expect(useUIStore.getState().composerMode).toBe("edit");
-    expect(screen.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "How to work: Edit" })).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Task text"), "Edit work");
     await waitFor(() => {

@@ -1,6 +1,7 @@
 use super::Cancellation;
 use super::assembly::{AssembledTurn, TurnAssembler};
 use super::errors::{http_error, network_error};
+use super::ollama;
 use super::openai_responses::{parse_response_event, responses_payload};
 use super::parsers::{
     ParsedChunk, parse_anthropic_event, parse_gemini_chunk, parse_non_streaming_openai,
@@ -9,11 +10,12 @@ use super::parsers::{
 use super::payloads::{anthropic_payload, chat_completions_payload, gemini_payload};
 use super::sse::SseDecoder;
 use super::turns::{MAX_TURN_CHARS, ProviderTurn, rejects_replayed_turns};
-use super::types::{AiEvent, AnswerEnd, ProviderId, StreamOutcome, StreamRequest};
+use super::types::{AiEvent, AnswerEnd, ProviderId, StreamOutcome, StreamRequest, ToolCall};
 use crate::error::{CommandError, CommandResult};
 use futures_util::StreamExt;
 use reqwest::{Client, RequestBuilder};
 use secrecy::{ExposeSecret, SecretString};
+use serde_json::{Value, json};
 use std::borrow::Cow;
 use std::time::Duration;
 use url::Url;
@@ -101,9 +103,13 @@ pub(crate) async fn read_error_text(response: reqwest::Response) -> String {
         .unwrap_or_default()
 }
 
-/// Custom servers disagree on how to stream tool calls, so those answers come in one piece.
+/// Custom servers disagree on how to stream tool calls, so those answers come in one piece. From
+/// OpenRouter they do too, because only then the signed reasoning arrives ready to be sent back.
 fn is_streamed(request: &StreamRequest) -> bool {
-    request.provider != ProviderId::OpenaiCompatible || !request.has_tools()
+    !matches!(
+        request.provider,
+        ProviderId::OpenaiCompatible | ProviderId::Openrouter | ProviderId::Kloster
+    ) || !request.has_tools()
 }
 
 fn cancelled_outcome() -> StreamOutcome {
@@ -256,21 +262,72 @@ where
     else {
         return Ok(cancelled_outcome());
     };
-    let chunk = parse_non_streaming_openai(request.provider, &body?, key)?;
+    let body = body?;
+    let chunk = parse_non_streaming_openai(request.provider, &body, key)?;
 
     emit_texts(emit, &chunk)?;
     let end = AnswerEnd::from_stop_reason(chunk.stop_reason.as_deref());
+    let provider_turn = (end == AnswerEnd::Complete)
+        .then(|| recorded_message(request, &body, &chunk.tool_calls))
+        .flatten();
     let outcome = StreamOutcome {
         stop_reason: chunk.stop_reason.or_else(|| Some("completed".to_string())),
         input_tokens: chunk.input_tokens,
         output_tokens: chunk.output_tokens,
         end,
         tool_calls: finished_calls(end, chunk.tool_calls),
+        provider_turn,
         ..StreamOutcome::default()
     };
     emit_usage(emit, &outcome)?;
 
     Ok(outcome)
+}
+
+/// The message with its reasoning, which has to go back unchanged next to the tool calls. OpenRouter
+/// calls it `reasoning_details`; DeepSeek, Kimi and others call it `reasoning_content`.
+fn recorded_message(
+    request: &StreamRequest,
+    body: &str,
+    calls: &[ToolCall],
+) -> Option<ProviderTurn> {
+    let answer: Value = serde_json::from_str(body).ok()?;
+    let message = answer.pointer("/choices/0/message")?;
+    let field = if matches!(
+        request.provider,
+        ProviderId::Openrouter | ProviderId::Kloster
+    ) {
+        "reasoning_details"
+    } else {
+        "reasoning_content"
+    };
+    let reasoning = message.get(field)?;
+    let raw_calls = message.get("tool_calls")?.as_array()?;
+
+    // The ids are matched by position, so a call that was skipped would shift them.
+    if !(reasoning.as_array().is_some_and(|parts| !parts.is_empty())
+        || reasoning.as_str().is_some_and(|text| !text.is_empty()))
+        || raw_calls.len() != calls.len()
+        || raw_calls.iter().any(|call| {
+            call.get("id")
+                .and_then(Value::as_str)
+                .is_none_or(str::is_empty)
+        })
+    {
+        return None;
+    }
+
+    let turn = AssembledTurn {
+        items: vec![json!({
+            "role": "assistant",
+            "content": message.get("content").cloned().unwrap_or(Value::Null),
+            "tool_calls": raw_calls,
+            field: reasoning,
+        })],
+        tool_calls: calls.to_vec(),
+    };
+
+    recorded_turn(request, &turn, None)
 }
 
 /// A tool call from an unfinished answer may be missing half of a file, so none of them is run.
@@ -279,6 +336,36 @@ fn finished_calls<T>(end: AnswerEnd, calls: Vec<T>) -> Vec<T> {
         calls
     } else {
         Vec::new()
+    }
+}
+
+/// Ollama sends one JSON object per line, all others send server-sent events.
+enum Decoder {
+    Events(SseDecoder),
+    Lines(ollama::LineDecoder),
+}
+
+impl Decoder {
+    fn for_provider(provider: ProviderId) -> Self {
+        if provider == ProviderId::Ollama {
+            Self::Lines(ollama::LineDecoder::default())
+        } else {
+            Self::Events(SseDecoder::default())
+        }
+    }
+
+    fn push(&mut self, bytes: &[u8]) -> CommandResult<Vec<String>> {
+        match self {
+            Self::Events(decoder) => decoder.push(bytes),
+            Self::Lines(decoder) => decoder.push(bytes),
+        }
+    }
+
+    fn finish(&mut self) -> Option<String> {
+        match self {
+            Self::Events(decoder) => decoder.finish(),
+            Self::Lines(decoder) => decoder.finish(),
+        }
     }
 }
 
@@ -300,7 +387,7 @@ where
         .and_then(|value| value.to_str().ok())
         .is_some_and(|value| value.contains("text/event-stream"));
 
-    if !is_event_stream {
+    if !is_event_stream && request.provider != ProviderId::Ollama {
         if request.provider == ProviderId::OpenaiCompatible {
             return read_whole_answer(response, request, key, cancellation, emit).await;
         }
@@ -314,7 +401,7 @@ where
     }
 
     let mut stream = response.bytes_stream();
-    let mut decoder = SseDecoder::default();
+    let mut decoder = Decoder::for_provider(request.provider);
     let mut assembler = request
         .has_tools()
         .then(|| TurnAssembler::new(request.provider))
@@ -381,6 +468,8 @@ where
     }
 
     outcome.end = AnswerEnd::from_stop_reason(outcome.stop_reason.as_deref());
+
+    outcome.tool_calls = finished_calls(outcome.end, std::mem::take(&mut outcome.tool_calls));
 
     if outcome.end == AnswerEnd::Complete {
         if let Some(turn) = assembler.map(TurnAssembler::finish) {
@@ -453,6 +542,20 @@ fn build_http_request(
                 None,
             ))
         }
+        ProviderId::Openrouter | ProviderId::Kloster => {
+            let key = required_key(request.provider, key)?;
+
+            Ok((
+                post(format!("{base}/chat/completions"))
+                    .bearer_auth(key.expose_secret())
+                    .json(&chat_completions_payload(request)),
+                None,
+            ))
+        }
+        ProviderId::Ollama => Ok((
+            post(format!("{base}/api/chat")).json(&ollama::chat_payload(request)),
+            None,
+        )),
         ProviderId::OpenaiCompatible => {
             let mut builder =
                 post(format!("{base}/chat/completions")).json(&chat_completions_payload(request));
@@ -562,9 +665,12 @@ where
     let provider = request.provider;
     let chunk = match provider {
         ProviderId::Openai => parse_response_event(provider, data, key)?,
-        ProviderId::OpenaiCompatible => parse_openai_chunk(provider, data, key)?,
+        ProviderId::Openrouter | ProviderId::Kloster | ProviderId::OpenaiCompatible => {
+            parse_openai_chunk(provider, data, key)?
+        }
         ProviderId::Anthropic => parse_anthropic_event(provider, data, key)?,
         ProviderId::Google => parse_gemini_chunk(provider, data, key)?,
+        ProviderId::Ollama => ollama::parse_chunk(data)?,
     };
 
     if let Some(assembler) = assembler {
@@ -582,6 +688,8 @@ where
     if chunk.output_tokens.is_some() {
         outcome.output_tokens = chunk.output_tokens;
     }
+
+    outcome.tool_calls.extend(chunk.tool_calls);
 
     if chunk.stop_reason.is_some() {
         outcome.stop_reason = chunk.stop_reason;
