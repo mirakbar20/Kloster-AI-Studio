@@ -36,7 +36,7 @@ The installers are on GitHub. When you choose a download, GitHub receives your I
 
 ### Messages that you send us
 
-If you write to us, we get your email address, your name if you give it, and the content of your message. We use them to answer you. We delete the message at the latest twelve months after the matter is closed, unless the law requires us to keep it longer.
+If you write to us, we get your email address, your name if you give it, and the content of your message. We use them to answer you. ImprovMX forwards your message to our mailbox at Gmail and keeps a record of the delivery for 7 days: the addresses, the subject, and the time. We delete the message at the latest twelve months after the matter is closed, unless the law requires us to keep it longer.
 
 ### What we do not collect
 
@@ -89,10 +89,10 @@ If you are in one of these places, a message from Google's consent tool asks for
 ## Who receives data
 
 {{#ads}}
-The hosting provider, our email provider, GitHub, Google, and the advertising partners of Google receive data as described above.
+The hosting provider, our email providers, GitHub, Google, and the advertising partners of Google receive data as described above.
 {{/ads}}
 {{#no-ads}}
-The hosting provider, our email provider, and GitHub receive data as described above.
+The hosting provider, our email providers, and GitHub receive data as described above.
 {{/no-ads}}
 We give data to authorities if the law requires it. We do not sell your data for money.
 

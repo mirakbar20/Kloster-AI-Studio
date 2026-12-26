@@ -812,8 +812,9 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
   type checks and language-detection tests.
 - Done: session-only Autopilot with a checked risk disclaimer that approves and runs proposed files
   and commands and autoresumes settled runs, while leaving unknown outcomes and errors to the person
-  ([ADR-0020](adr/0020-session-only-autopilot.md)); problem reports and the website contact page use
-  `klosteraistudio@gmail.com`.
+  ([ADR-0020](adr/0020-session-only-autopilot.md)); problem reports use
+  `klosteraistudio@gmail.com`; the website shows `hello@kloster-ai.com`, which ImprovMX forwards to
+  the same mailbox.
 - Done: `v0.1.0` installer release published, and the website lists Windows, macOS, and Linux
   installers (still unsigned; website not deployed yet).
 - Done: settings redesigned into General, Models and keys, Safety, Updates, Help, and About tabs,

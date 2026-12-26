@@ -36,7 +36,7 @@ Oʻrnatgichlar GitHubda turadi. Faylni yuklab olganingizda GitHub IP manzilingiz
 
 ### Bizga yozgan xatlaringiz
 
-Bizga yozsangiz, pochta manzilingizni, koʻrsatgan boʻlsangiz ismingizni va xat matnini olamiz. Ular javob berish uchun kerak. Qonun uzoqroq saqlashni talab qilmasa, masala yopilgandan keyin koʻpi bilan oʻn ikki oy ichida xatni oʻchiramiz.
+Bizga yozsangiz, pochta manzilingizni, koʻrsatgan boʻlsangiz ismingizni va xat matnini olamiz. Ular javob berish uchun kerak. ImprovMX xizmati xatni Gmaildagi pochtamizga yoʻnaltiradi va yetkazish haqidagi yozuvni 7 kun saqlaydi: manzillar, mavzu va vaqt. Qonun uzoqroq saqlashni talab qilmasa, masala yopilgandan keyin koʻpi bilan oʻn ikki oy ichida xatni oʻchiramiz.
 
 ### Nimani yigʻmaymiz
 
@@ -89,10 +89,10 @@ Shu joylardan birida boʻlsangiz, shaxsiy reklama uchun cookie ishlatilishidan o
 ## Maʼlumotlarni kim oladi
 
 {{#ads}}
-Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatimiz, GitHub, Google va Googlening reklama hamkorlari oladi.
+Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatlarimiz, GitHub, Google va Googlening reklama hamkorlari oladi.
 {{/ads}}
 {{#no-ads}}
-Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatimiz va GitHub oladi.
+Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatlarimiz va GitHub oladi.
 {{/no-ads}}
 Qonun talab qilsa, maʼlumotni davlat organlariga beramiz. Maʼlumotlaringizni pulga sotmaymiz.
 
