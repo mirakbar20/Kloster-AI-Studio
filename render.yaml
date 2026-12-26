@@ -25,6 +25,9 @@ services:
       # The first address in X-Forwarded-For can be invented by the visitor. Cloudflare writes this one.
       - key: KLOSTER_ADDRESS_HEADER
         value: CF-Connecting-IP
+      # The only website whose account page may use the server.
+      - key: KLOSTER_SITE
+        value: https://www.kloster-ai.com
       - key: SMTP_HOST
         value: smtp.resend.com
       - key: SMTP_PORT

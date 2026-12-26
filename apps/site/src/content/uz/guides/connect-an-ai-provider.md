@@ -40,6 +40,8 @@ OpenRouterni tanlab, **OpenRouter orqali kirish** tugmasini bosing. Brauzer ochi
 
 OpenRouter bilan bitta kompaniyaga toʻlaysiz va yuzlab modeldan tanlaysiz. Dasturda roʻyxat kompaniyalar boʻyicha ajratilgan, bepul modellar eng yuqorida turadi.
 
+Baʼzi modellar kamroq yoki uzoqroq oʻylay oladi. Ular uchun model yonida daraja tanlovi chiqadi: pastdan maksimalgacha. Yuqori daraja murakkab vazifalarda yordam beradi, lekin javob uzoqroq keladi va qimmatroq turadi.
+
 - Bepul modellarning kunlik chegarasi bor. 2026-yil dekabrda hali kredit sotib olmagan hisob uchun bu kuniga 50 ta soʻrov edi. Topshiriq usulida har bir qadam alohida soʻrov boʻladi, shuning uchun uzun vazifa chegarani tugatishi mumkin.
 - Kodingiz OpenRouterga, undan esa model ishlayotgan kompaniyaga boradi. Bu Anthropic, OpenAI yoki Googlening oʻz kaliti bilan ishlashdan bitta kompaniyaga koʻp. Ikkalasining ham qoidalarini oʻqing, ayniqsa bepul modellar uchun.
 

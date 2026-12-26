@@ -334,7 +334,10 @@ describe("durable project agent runner", () => {
   });
 
   it("starts a durable run, commits a native tool call, and pauses for approval", async () => {
-    const created = makeRun({ goal: "Run the tests" });
+    const created = makeRun({
+      goal: "Run the tests",
+      modelSettings: { maxTokens: 32_000, reasoning: "high" },
+    });
     const acquireToken = makeToken({ runVersion: 1 });
     const attempt = makeAttempt({ id: "attempt-1", modelTurnIndex: 1 });
     const allocationToken = makeToken({ runVersion: 2 });
@@ -372,7 +375,7 @@ describe("durable project agent runner", () => {
       project,
       chatId: "chat-1",
       goal: "Run the tests",
-      model,
+      model: { ...model, reasoning: "high" },
       onUpdate,
       onError,
     });
@@ -383,7 +386,7 @@ describe("durable project agent runner", () => {
       mode: "agent",
       provider: "openai",
       modelId: "gpt-test",
-      modelSettings: { maxTokens: 32_000 },
+      modelSettings: { maxTokens: 32_000, reasoning: "high" },
       loopLimits: {
         maxSteps: 25,
         maxContextChars: 120_000,
@@ -409,7 +412,7 @@ describe("durable project agent runner", () => {
         systemInstructions: expect.any(String),
         fallbackSystemInstructions: expect.any(String),
         tools: expect.any(Array),
-        settings: { maxTokens: 32_000 },
+        settings: { maxTokens: 32_000, reasoning: "high" },
         allowToolFallback: false,
         startStream: expect.any(Function),
       }),

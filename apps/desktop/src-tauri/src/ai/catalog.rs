@@ -1,7 +1,7 @@
 use super::config::models_cache_key;
 use super::errors::{http_error, network_error};
 use super::transport::{read_error_text, read_limited_text};
-use super::types::{ModelInfo, ProviderId};
+use super::types::{LevelCost, ModelInfo, ModelReasoning, ProviderId, ReasoningLevel};
 use super::{kloster, ollama};
 use crate::db::{Database, get_setting, now_millis, set_setting};
 use crate::error::{CommandError, CommandResult};
@@ -186,11 +186,51 @@ fn parse_openrouter_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 chat_capable: Some(true),
                 task_cost: model.pointer("/kloster/task_cost").and_then(Value::as_u64),
                 free_credits: model.pointer("/kloster/free").and_then(Value::as_bool),
+                reasoning: parse_reasoning(model),
             })
         })
         .collect();
 
     Ok(finalize(models))
+}
+
+fn parse_reasoning(model: &Value) -> Option<ModelReasoning> {
+    let level = |value: &Value| ReasoningLevel::deserialize(value).ok();
+    let reasoning = model.get("reasoning")?;
+    let mut levels = reasoning
+        .get("supported_efforts")?
+        .as_array()?
+        .iter()
+        .filter_map(|name| {
+            Some(LevelCost {
+                level: level(name)?,
+                task_cost: model
+                    .pointer("/kloster/level_costs")
+                    .and_then(|costs| costs.get(name.as_str()?))
+                    .and_then(Value::as_u64),
+            })
+        })
+        .collect::<Vec<_>>();
+    let standard = if reasoning.get("default_enabled").and_then(Value::as_bool) == Some(false) {
+        Some(ReasoningLevel::None)
+    } else {
+        reasoning.get("default_effort").and_then(level)
+    };
+
+    // The way back to the usual level stays, even when the service leaves it out of its list.
+    if let Some(level) = standard
+        && !levels.iter().any(|entry| entry.level == level)
+    {
+        levels.push(LevelCost {
+            level,
+            task_cost: None,
+        });
+    }
+    levels.sort_by_key(|entry| entry.level);
+    levels.dedup_by_key(|entry| entry.level);
+
+    // With one level there is nothing to choose.
+    (levels.len() > 1).then_some(ModelReasoning { levels, standard })
 }
 
 fn parse_openai_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
@@ -219,6 +259,7 @@ fn parse_openai_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 chat_capable: None,
                 task_cost: None,
                 free_credits: None,
+                reasoning: None,
             })
         })
         .collect();
@@ -259,6 +300,7 @@ fn parse_anthropic_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 chat_capable: None,
                 task_cost: None,
                 free_credits: None,
+                reasoning: None,
             })
         })
         .collect();
@@ -316,6 +358,7 @@ fn parse_google_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 chat_capable: methods.as_ref().map(|_| true),
                 task_cost: None,
                 free_credits: None,
+                reasoning: None,
             })
         })
         .collect();
@@ -380,6 +423,7 @@ pub fn store_cached_models(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn parses_openai_models() {
@@ -411,6 +455,50 @@ mod tests {
         assert_eq!(models[1].max_output_tokens, Some(100));
         assert_eq!(models[0].display_name, "maker/unlimited");
         assert_eq!(models[0].max_output_tokens, None);
+        assert_eq!(models[0].reasoning, None);
+    }
+
+    #[test]
+    fn levels_of_reasoning_come_from_the_service() {
+        let reasoning = |reasoning: Value| {
+            parse_reasoning(&json!({
+                "reasoning": reasoning,
+                "kloster": { "level_costs": { "low": 10, "high": 30 } },
+            }))
+        };
+        let found = reasoning(json!({
+            "supported_efforts": ["high", "medium", "low", "unknown"],
+            "default_effort": "medium",
+        }))
+        .expect("levels");
+        assert_eq!(found.standard, Some(ReasoningLevel::Medium));
+        assert_eq!(
+            serde_json::to_value(&found.levels).expect("json"),
+            json!([
+                { "level": "low", "taskCost": 10 },
+                { "level": "medium", "taskCost": null },
+                { "level": "high", "taskCost": 30 },
+            ])
+        );
+
+        let off = json!({
+            "supported_efforts": ["high", "none"],
+            "default_effort": "high",
+            "default_enabled": false,
+        });
+        assert_eq!(
+            reasoning(off).expect("levels").standard,
+            Some(ReasoningLevel::None)
+        );
+        let unlisted = json!({
+            "supported_efforts": ["high", "low"],
+            "default_effort": "medium",
+        });
+        let levels = reasoning(unlisted).expect("levels").levels;
+        assert_eq!(levels.len(), 3);
+        assert_eq!(levels[1].level, ReasoningLevel::Medium);
+        assert_eq!(reasoning(json!({ "mandatory": true })), None);
+        assert_eq!(reasoning(json!({ "supported_efforts": ["high"] })), None);
     }
 
     #[test]
@@ -456,6 +544,7 @@ mod tests {
             chat_capable: Some(true),
             task_cost: None,
             free_credits: None,
+            reasoning: None,
         }];
 
         let fetched_at =

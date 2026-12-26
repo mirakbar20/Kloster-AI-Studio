@@ -13,3 +13,9 @@ setUpReveal();
 document.querySelectorAll<HTMLElement>("[data-demo]").forEach(setUpDemo);
 void setUpDownloads();
 setUpAds();
+
+const account = document.querySelector<HTMLElement>("[data-account]");
+
+if (account) {
+  void import("./client/account").then(({ setUpAccount }) => setUpAccount(account));
+}

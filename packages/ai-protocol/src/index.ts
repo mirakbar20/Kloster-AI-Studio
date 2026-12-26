@@ -28,7 +28,15 @@ export interface ModelInfo {
   taskCost?: number | null;
   /** Whether the free credits of Kloster work for this model. */
   freeCredits?: boolean | null;
+  /** Levels of reasoning, from the least to the most, when the service names them. */
+  reasoning?: {
+    levels: { level: ReasoningLevel; taskCost?: number | null }[];
+    /** What the model uses when nothing is chosen. */
+    standard: ReasoningLevel | null;
+  } | null;
 }
+
+export type ReasoningLevel = "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
 /**
  * What is left, in micro-dollars: 1,000,000 is one dollar. `pack` is the part of `paid` that came
@@ -42,6 +50,8 @@ export interface KlosterAccount {
   /** Whether the server sells plans and credits. */
   payments: boolean;
   subscription: KlosterSubscription | null;
+  /** What each model cost this month, the dearest first. */
+  month: { model: string; requests: number; cost: number }[];
 }
 
 export interface KlosterSubscription {
@@ -97,6 +107,8 @@ export interface ChatMessage {
 
 export interface GenerationSettings {
   maxTokens?: number;
+  /** Missing: the model decides itself. */
+  reasoning?: ReasoningLevel;
 }
 
 export interface StreamRequest {
@@ -121,6 +133,8 @@ export interface SelectedModel {
   provider: ProviderId;
   model: string;
   displayName: string;
+  /** Missing: the usual level of the model. */
+  reasoning?: ReasoningLevel;
 }
 
 export const PROVIDER_ORDER: ProviderId[] = ["openai", "anthropic", "google", "openai-compatible"];

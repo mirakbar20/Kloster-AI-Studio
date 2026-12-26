@@ -138,6 +138,37 @@ pub struct ModelInfo {
     /// Whether the free credits of Kloster work for this model.
     #[serde(default)]
     pub free_credits: Option<bool>,
+    #[serde(default)]
+    pub reasoning: Option<ModelReasoning>,
+}
+
+/// How long a model thinks before it answers. The names are those of OpenRouter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ReasoningLevel {
+    None,
+    Minimal,
+    Low,
+    Medium,
+    High,
+    Xhigh,
+    Max,
+}
+
+/// The levels that the service names for a model, from the least to the most.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ModelReasoning {
+    pub levels: Vec<LevelCost>,
+    /// What the model uses when nothing is chosen.
+    pub standard: Option<ReasoningLevel>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelCost {
+    pub level: ReasoningLevel,
+    /// What a usual task costs at this level in micro-dollars, when the service says so.
+    pub task_cost: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -204,6 +235,8 @@ pub struct ChatMessage {
 #[serde(rename_all = "camelCase")]
 pub struct GenerationSettings {
     pub max_tokens: Option<u32>,
+    #[serde(default)]
+    pub reasoning: Option<ReasoningLevel>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -358,6 +391,7 @@ mod tests {
         let mut settings = request();
         settings.settings = Some(GenerationSettings {
             max_tokens: Some(0),
+            reasoning: None,
         });
         assert_eq!(settings.validate().unwrap_err().code, "invalid_request");
     }

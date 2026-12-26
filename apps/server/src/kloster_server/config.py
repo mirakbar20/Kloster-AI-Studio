@@ -2,6 +2,7 @@
 
 import os
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 from .plans import PACK, PLANS
 
@@ -21,6 +22,8 @@ class Config:
     public: bool
     # The header in which the proxy in front of a public server writes the address of the visitor.
     address_header: str = ""
+    # The website whose account page may use this server. Empty: there is no such page.
+    site: str = ""
     openrouter_url: str = "https://openrouter.ai/api/v1"
     smtp_host: str = ""
     smtp_port: int = 465
@@ -56,6 +59,7 @@ def load() -> Config:
         ),
         public=public,
         address_header=os.environ.get("KLOSTER_ADDRESS_HEADER", "").strip(),
+        site=os.environ.get("KLOSTER_SITE", "").strip(),
         openrouter_url=os.environ.get("OPENROUTER_URL", Config.openrouter_url).rstrip("/"),
         smtp_host=os.environ.get("SMTP_HOST", ""),
         smtp_port=int(os.environ.get("SMTP_PORT", "465")),
@@ -75,6 +79,13 @@ def load() -> Config:
         raise ConfigError("KLOSTER_SECRET needs at least 32 characters.")
     if public and not (config.smtp_host and config.mail_from):
         raise ConfigError("A public server needs SMTP_HOST and MAIL_FROM to send sign-in codes.")
+    if config.site:
+        parts = urlsplit(config.site)
+        origin = f"{parts.scheme}://{parts.netloc}"
+        if parts.scheme not in ("https", "http") or not parts.netloc or origin != config.site:
+            raise ConfigError("KLOSTER_SITE is an address such as https://www.example.com.")
+        if public and parts.scheme != "https":
+            raise ConfigError("KLOSTER_SITE of a public server starts with https://.")
     if config.dodo_mode not in ("test", "live"):
         raise ConfigError("DODO_MODE is test or live.")
     if public and config.dodo_key and not config.dodo_webhook_secret:

@@ -1,0 +1,120 @@
+"""The account page of the website: the same account as in the app, without the models.
+
+The website is another address than this server, so a browser asks whether it may read the answers.
+Only the one configured website may, and only here: never the owner's page or the app's part.
+"""
+
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+from starlette.middleware.cors import CORSMiddleware
+
+from . import accounts
+from .config import Config
+from .db import Database
+from .errors import Refusal
+from .mail import Mailer
+from .payments import Payments, offers
+
+COOKIE = "kloster_web"
+PREFIX = "/v1/web"
+LANGUAGES = ("ru", "uz")
+METHODS = ("GET", "POST", "DELETE")
+
+
+class Wanted(BaseModel):
+    item: str = Field(max_length=20)
+    language: str = Field(default="en", max_length=10)
+
+
+class Place(BaseModel):
+    language: str = Field(default="en", max_length=10)
+
+
+def create_web(config: Config, database: Database, sender: Mailer, shop: Payments) -> FastAPI:
+    web = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    @web.middleware("http")
+    async def own_site(request: Request, call_next: Any) -> Response:
+        """A page of another website must not be able to use the cookie."""
+        if request.headers.get("origin") != config.site:
+            refusal = Refusal(403, "wrong_origin", "Open the page of Kloster.")
+            return refusal.response()
+        answer: Response = await call_next(request)
+        answer.headers["Cache-Control"] = "no-store"
+        return answer
+
+    # Added last, so it runs first: refusals need its headers too.
+    web.add_middleware(
+        CORSMiddleware,
+        allow_origins=[config.site],
+        allow_credentials=True,
+        allow_methods=METHODS,
+        allow_headers=["Content-Type"],
+    )
+
+    def token_of(request: Request) -> str:
+        return request.cookies.get(COOKIE, "")
+
+    def page_in(language: str) -> str:
+        folder = f"/{language}" if language in LANGUAGES else ""
+        return f"{config.site}{folder}/account/"
+
+    def signed_out() -> Response:
+        answer = Response(status_code=204)
+        answer.delete_cookie(
+            COOKIE, path=PREFIX, secure=config.public, httponly=True, samesite="strict"
+        )
+        return answer
+
+    @web.get("/plans")
+    def plans() -> dict[str, Any]:
+        return offers()
+
+    @web.post("/sign-in/code", status_code=204)
+    def send_code(wanted: accounts.CodeRequest, request: Request) -> Response:
+        accounts.send_code(database, config, sender, wanted, request)
+        return Response(status_code=204)
+
+    @web.post("/sign-in", status_code=204)
+    def sign_in(answer: accounts.SignIn) -> Response:
+        token = accounts.sign_in(database, config, answer, "web")
+        done = Response(status_code=204)
+        done.set_cookie(
+            COOKIE,
+            token,
+            max_age=accounts.SESSION_DAYS["web"] * 86_400,
+            path=PREFIX,
+            secure=config.public,
+            httponly=True,
+            samesite="strict",
+        )
+        return done
+
+    @web.post("/sign-out", status_code=204)
+    def sign_out(request: Request) -> Response:
+        with database.transaction() as conn:
+            accounts.close_session(conn, token_of(request))
+        return signed_out()
+
+    @web.get("/account")
+    def account(request: Request) -> dict[str, Any]:
+        return shop.account(token_of(request), "web")
+
+    @web.delete("/account", status_code=204)
+    def delete_account(request: Request) -> Response:
+        shop.delete_own_account(token_of(request), "web")
+        return signed_out()
+
+    @web.post("/checkout")
+    def checkout(wanted: Wanted, request: Request) -> dict[str, str]:
+        back = page_in(wanted.language)
+        return {"url": shop.checkout(token_of(request), wanted.item, "web", back)}
+
+    @web.post("/portal")
+    def portal(place: Place, request: Request) -> dict[str, str]:
+        return {"url": shop.portal(token_of(request), "web", page_in(place.language))}
+
+    return web

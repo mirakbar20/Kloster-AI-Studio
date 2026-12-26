@@ -7,12 +7,22 @@ Bu yerda saytga kirganingizda va Kloster AI Studio dasturidan foydalanganingizda
 
 ## Qisqacha
 
+{{#no-server}}
 - Saytda hisob, forma va tashrif statistikasi yoʻq.
+{{/no-server}}
+{{#server}}
+- Saytda tashriflar statistikasi yoʻq. Sizdan faqat hisob sahifasi maʼlumot soʻraydi: kirish uchun pochta manzilingizni.
+{{/server}}
 {{#ads}}
 - Ingliz va rus tilidagi qoʻllanma sahifalarida Google reklamasi bor. Buning uchun Google va uning hamkorlari cookie fayllaridan foydalanadi. Shaxsiy reklamani oʻchirib qoʻyish mumkin.
 {{/ads}}
 {{#no-ads}}
+{{#no-server}}
 - Saytda reklama yoʻq va u cookie fayllarini saqlamaydi.
+{{/no-server}}
+{{#server}}
+- Saytda reklama yoʻq. Cookie faylini faqat hisob sahifasi saqlaydi, shunda hisobingizdan chiqib ketmaysiz.
+{{/server}}
 {{/no-ads}}
 {{#no-server}}
 - Dasturda reklama yoʻq va u bizga hech narsa yubormaydi.
@@ -50,7 +60,7 @@ Google Analytics yoki boshqa statistika xizmatidan foydalanmaymiz. Xat tarqatmay
 {{#no-ads}}
 ## Cookie fayllari
 
-Cookie sayt brauzeringizda saqlaydigan kichik fayl. Sahifalarimiz bunday faylni ham, boshqa narsani ham saqlamaydi.
+Cookie sayt brauzeringizda saqlaydigan kichik fayl. {{#no-server}}Sahifalarimiz bunday faylni ham, boshqa narsani ham saqlamaydi.{{/no-server}}{{#server}}Bunday faylni faqat hisob sahifasi saqlaydi, sahifalarimiz brauzerda boshqa hech narsa saqlamaydi. U bilan hisobingizda 30 kungacha qolasiz. Skriptlar uni oʻqiy olmaydi, hisobdan chiqqaningizda esa oʻchadi. Hisob sahifasi usiz ishlamaydi.{{/server}}
 
 {{/no-ads}}
 {{#ads}}
@@ -58,7 +68,7 @@ Cookie sayt brauzeringizda saqlaydigan kichik fayl. Sahifalarimiz bunday faylni 
 
 Cookie sayt brauzeringizda saqlaydigan kichik fayl. Veb-mayoq sahifa ochilganini bildiradigan juda kichik rasm yoki kod parchasi. Brauzer shunga oʻxshash maʼlumotlarni mahalliy xotirada ham saqlashi mumkin.
 
-Oʻz sahifalarimiz cookie saqlamaydi. Qoʻllanma sahifalaridagi Google reklamasi cookie, veb-mayoq, IP manzil va boshqa belgilardan quyida yozilgandek foydalanadi. Cookie fayllarini brauzer sozlamalarida oʻchirish va taqiqlash mumkin. Sayt ularsiz ham ishlaydi.
+{{#no-server}}Oʻz sahifalarimiz cookie saqlamaydi.{{/no-server}}{{#server}}Oʻz sahifalarimizdan faqat hisob sahifasi cookie faylini saqlaydi. U bilan hisobingizda 30 kungacha qolasiz. Skriptlar uni oʻqiy olmaydi, hisobdan chiqqaningizda esa oʻchadi. Hisob sahifasida reklama yoʻq va u bu faylsiz ishlamaydi.{{/server}} Qoʻllanma sahifalaridagi Google reklamasi cookie, veb-mayoq, IP manzil va boshqa belgilardan quyida yozilgandek foydalanadi. Cookie fayllarini brauzer sozlamalarida oʻchirish va taqiqlash mumkin. {{#no-server}}Sayt ularsiz ham ishlaydi.{{/no-server}}{{#server}}Saytning boshqa sahifalari ularsiz ham ishlaydi.{{/server}}
 
 ## Google AdSense reklamasi
 
@@ -152,7 +162,7 @@ Sayt dastur yozadigan kattalar va yoshlar uchun. U 16 yoshga toʻlmagan bolalarg
 {{#server}}
 ## Kloster modellari
 
-Kloster modellari — oʻz kalitingizsiz, bizning serverimiz orqali foydalanadigan modellar. Bu qism faqat dasturda Kloster hisobiga kirgan boʻlsangiz sizga tegishli.
+Kloster modellari — oʻz kalitingizsiz, bizning serverimiz orqali foydalanadigan modellar. Bu qism faqat dasturda yoki shu saytning [hisob sahifasida](/account/) Kloster hisobiga kirgan boʻlsangiz sizga tegishli.
 
 ### Serverimizdan nima oʻtadi
 
@@ -163,7 +173,7 @@ Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pocht
 ### Nimani saqlaymiz
 
 - **Hisobingiz:** pochta manzilingiz, roʻyxatdan oʻtgan kuningiz, tarifingiz, qoldigʻingiz va hisob bloklangan boʻlsa, shu haqdagi belgi.
-- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Kompyuterda kirish 90 kungacha amal qiladi.
+- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
 - **Foydalanishingiz:** har bir soʻrov uchun model, vaqt, tokenlar soni, narx va OpenRouter bergan raqam. Matnlarsiz.
 - **Toʻlovlaringiz:** nima sotib olganingiz, summa, soliq, valyuta, holat, vaqt hamda toʻlov, obuna va xaridorning Dodo Payments tizimidagi raqamlari.
 - **Oʻzimiz kiritgan oʻzgarishlar:** hisobingizda qoʻlda nimani oʻzgartirganimiz haqidagi yozuv, masalan kredit qoʻshganimiz.
@@ -177,9 +187,9 @@ Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pocht
 
 ### Qancha vaqt saqlaymiz
 
-Hisobingiz, foydalanish maʼlumotlari va toʻlovlaringizni hisob mavjud boʻlgan vaqt davomida saqlaymiz. Uni istalgan vaqtda oʻchirish mumkin: dasturda **Sozlamalar**, keyin **Modellar va kalitlar** boʻlimini oching va Kloster yonidagi **Hisobni oʻchirish** tugmasini tanlang. Avval tarifni tugating. Dasturni ocha olmasangiz yoki hisob bloklangan boʻlsa, shu hisobning pochtasidan {{email}} manziliga yozing, uni bir oy ichida qoʻlda oʻchiramiz.
+Hisobingiz, foydalanish maʼlumotlari va toʻlovlaringizni hisob mavjud boʻlgan vaqt davomida saqlaymiz. Uni istalgan vaqtda oʻchirish mumkin: dasturda **Sozlamalar**, keyin **Hisob** boʻlimini oching va **Hisobni oʻchirish** tugmasini tanlang yoki buni [hisob sahifasida](/account/) qiling. Avval tarifni tugating. Hisobga kira olmasangiz yoki u bloklangan boʻlsa, shu hisobning pochtasidan {{email}} manziliga yozing, uni bir oy ichida qoʻlda oʻchiramiz.
 
-Hisob oʻchirilganda pochta manzilingiz, barcha kompyuterlardagi kirishlar va xaridor raqamingiz darhol oʻchadi, ishlatilmagan qoldiq esa yoʻqoladi. Soʻrovlaringiz narxi va toʻlovlaringizni pochta manzilingizsiz qoldiramiz: ular chegaralarimiz va hisob-kitobimiz uchun kerak. Toʻlov raqami orqali sizni Dodo Payments hali ham topa oladi, uning oʻz yozuvlari bor.
+Hisob oʻchirilganda pochta manzilingiz, barcha qurilmalardagi kirishlar va xaridor raqamingiz darhol oʻchadi, ishlatilmagan qoldiq esa yoʻqoladi. Soʻrovlaringiz narxi va toʻlovlaringizni pochta manzilingizsiz qoldiramiz: ular chegaralarimiz va hisob-kitobimiz uchun kerak. Toʻlov raqami orqali sizni Dodo Payments hali ham topa oladi, uning oʻz yozuvlari bor.
 
 Kirish yozuvlari bir kundan keyin, bazaning zaxira nusxalari esa koʻpi bilan 3 kunda yoʻqoladi. Pochta manzilingizning shifrlangan izini yana 30 kun saqlaymiz. U faqat bitta pochta qutisi yangi hisoblar uchun bepul qoldiqni qayta-qayta olmasligi uchun kerak.
 

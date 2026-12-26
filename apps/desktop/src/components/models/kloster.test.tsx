@@ -3,11 +3,11 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConnectKloster } from "@/components/models/connect-kloster";
-import { KlosterBalance, KlosterCost } from "@/components/models/kloster-balance";
+import { KlosterCost } from "@/components/models/kloster-balance";
 import { KlosterDelete } from "@/components/models/kloster-delete";
 import { KlosterPlans } from "@/components/models/kloster-plans";
 import { suggestModel } from "@/components/models/suggest-model";
-import { formatBalance, formatPrice } from "@/i18n/format";
+import { formatBalance, formatPrice, formatRate } from "@/i18n/format";
 import { resetUIStoreForTests, useUIStore } from "@/stores/ui-store";
 import { renderWithProviders } from "@/test/utils";
 
@@ -49,6 +49,7 @@ const account = (free: number, paid: number, pack = 0): KlosterAccount => ({
   credits: { free, paid, pack },
   payments: false,
   subscription: null,
+  month: [],
 });
 
 const choose = (id: string) =>
@@ -102,28 +103,11 @@ describe("Kloster models", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("shows what is left in settings", async () => {
-    renderWithProviders(<KlosterBalance />);
-    expect(await screen.findByText(/ali@example\.com/)).toHaveTextContent(
-      "ali@example.com · $0.00 paid · $0.23 free",
-    );
-  });
-
   it("keeps plans in dollars and shows a bought pack in credits", async () => {
     mocks.getKlosterAccount.mockResolvedValue(account(30_000, 14_500_900, 9_500_900));
     choose("b/dear");
-    renderWithProviders(
-      <>
-        <KlosterBalance />
-        <KlosterCost busy={false} />
-      </>,
-    );
-    expect(
-      await screen.findByText("ali@example.com · $5.00 paid · $0.03 free · 9,500 credits"),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText("≈ $0.37 per task · $5.00 + 9,500 credits left"),
-    ).toBeInTheDocument();
+    renderWithProviders(<KlosterCost busy={false} />);
+    expect(await screen.findByText("1x · $5.00 + 9,500 credits left")).toBeInTheDocument();
   });
 
   it("does not show empty dollars next to credits", async () => {
@@ -131,20 +115,20 @@ describe("Kloster models", () => {
     choose("b/dear");
     renderWithProviders(<KlosterCost busy={false} />);
     expect(await screen.findByText(/· 1 credit left/)).toHaveTextContent(
-      "≈ 369 credits per task · 1 credit left This may not be enough for a task.",
+      "1x · 1 credit left This may not be enough for a task.",
     );
   });
 
   it("counts free credits only for the cheap models", async () => {
     choose("a/cheap");
     const { unmount } = renderWithProviders(<KlosterCost busy={false} />);
-    expect(await screen.findByText("≈ $0.010 per task · $0.23 left")).toBeInTheDocument();
+    expect(await screen.findByText("0.03x · $0.23 left")).toBeInTheDocument();
     unmount();
 
     choose("b/dear");
     renderWithProviders(<KlosterCost busy={false} />);
     expect(await screen.findByText(/\$0\.00 left/)).toHaveTextContent(
-      "≈ $0.37 per task · $0.00 left This may not be enough for a task.",
+      "1x · $0.00 left This may not be enough for a task.",
     );
   });
 
@@ -300,6 +284,23 @@ describe("Kloster models", () => {
     expect(formatPrice(361_000)).toBe("$0.37");
     expect(formatPrice(0)).toBe("$0.00");
     expect(formatBalance(229_999)).toBe("$0.22");
+  });
+
+  it("shows how fast a model spends instead of a price", () => {
+    const rates = [1, 9_100, 18_463, 25_900, 92_500, 369_250, 738_500, 1_846_250, 5_697_000];
+    expect(rates.map(formatRate)).toEqual([
+      "0.01x",
+      "0.03x",
+      "0.05x",
+      "0.07x",
+      "0.25x",
+      "1x",
+      "2x",
+      "5x",
+      "16x",
+    ]);
+    useUIStore.getState().setLanguage("ru");
+    expect(formatRate(92_500)).toBe("0,25x");
   });
 
   it("starts with a model that free credits work for", () => {

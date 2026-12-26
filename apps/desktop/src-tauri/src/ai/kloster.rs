@@ -76,6 +76,16 @@ pub struct Account {
     pub payments: bool,
     #[serde(default)]
     pub subscription: Option<Subscription>,
+    #[serde(default)]
+    pub month: Vec<Spent>,
+}
+
+/// What one model cost this month, in micro-dollars.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Spent {
+    pub model: String,
+    pub requests: u64,
+    pub cost: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -360,17 +370,18 @@ mod tests {
             "plan": "pro",
             "plan_until": "2027-01-26T10:00:00Z",
             "credits": { "free": 5, "paid": 7, "pack": 2 },
-            "grants": [],
-            "month": []
+            "month": [{ "model": "a/b", "requests": 3, "cost": 41 }],
+            "grants": []
         }))
         .expect("account");
         let shown = serde_json::to_value(&account).expect("json");
         assert_eq!(shown["planUntil"], "2027-01-26T10:00:00Z");
         assert_eq!(shown["credits"]["paid"], 7);
         assert_eq!(shown["credits"]["pack"], 2);
+        assert_eq!(shown["month"][0]["cost"], 41);
         assert_eq!(shown["payments"], false);
         assert_eq!(shown["subscription"], Value::Null);
-        assert_eq!(shown.as_object().expect("object").len(), 6);
+        assert_eq!(shown.as_object().expect("object").len(), 7);
 
         let subscription: Subscription = serde_json::from_value(json!({
             "plan": "pro", "status": "active", "ends": true, "next_payment": "2027-01-26T10:00:00Z"

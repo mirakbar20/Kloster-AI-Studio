@@ -1,9 +1,15 @@
 import type { KlosterAccount, ModelInfo } from "@kloster/ai-protocol";
 import { useQuery } from "@tanstack/react-query";
+import { useAiProviders } from "@/hooks/use-ai";
 import { getKlosterAccount, getKlosterOffers } from "@/services/kloster";
 import { isDesktopRuntime } from "@/services/tauri";
 
 export const klosterAccountKey = ["ai", "kloster", "account"] as const;
+
+/** Missing in a version of the app that was built without a Kloster server. */
+export function useKlosterProvider() {
+  return useAiProviders().data?.find(({ id }) => id === "kloster");
+}
 
 export function useKlosterAccount(enabled: boolean, refresh: number | false = false) {
   return useQuery({

@@ -94,7 +94,7 @@ export function ModelPicker({ provider, autoFocus = false, onOtherKey }: ModelPi
       </div>
       <p id={`${fieldId}-note`} className="mt-3 text-[0.8125rem] leading-5 text-ink-muted">
         {t.pickModelNote}
-        {provider === "kloster" ? ` ${kloster.priceNote}` : null}
+        {provider === "kloster" ? ` ${kloster.rateNote}` : null}
       </p>
     </form>
   );

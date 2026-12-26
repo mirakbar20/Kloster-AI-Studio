@@ -1,5 +1,5 @@
 use super::answer_limit::DEFAULT_ANSWER_TOKENS;
-use super::types::{ChatRole, StreamRequest, ToolCall};
+use super::types::{ChatRole, ProviderId, StreamRequest, ToolCall};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -112,6 +112,18 @@ pub(crate) fn chat_completions_payload(request: &StreamRequest) -> Value {
 
     if let Some(max_tokens) = max_tokens(request) {
         payload.insert("max_tokens".to_string(), json!(max_tokens));
+    }
+
+    // Other servers of this shape have other names for it, or refuse it.
+    if matches!(
+        request.provider,
+        ProviderId::Openrouter | ProviderId::Kloster
+    ) && let Some(level) = request
+        .settings
+        .as_ref()
+        .and_then(|settings| settings.reasoning)
+    {
+        payload.insert("reasoning".to_string(), json!({ "effort": level }));
     }
 
     Value::Object(payload)
@@ -450,7 +462,7 @@ pub(crate) fn gemini_payload(request: &StreamRequest) -> Value {
 mod tests {
     use super::*;
     use crate::ai::turns::ProviderTurn;
-    use crate::ai::types::{ChatMessage, GenerationSettings, ProviderId, ToolDefinition};
+    use crate::ai::types::{ChatMessage, GenerationSettings, ReasoningLevel, ToolDefinition};
 
     fn request(provider: ProviderId) -> StreamRequest {
         StreamRequest {
@@ -475,6 +487,7 @@ mod tests {
             system_instructions: Some("Be concise.".to_string()),
             settings: Some(GenerationSettings {
                 max_tokens: Some(64),
+                reasoning: None,
             }),
             tools: None,
             provider_turns: Vec::new(),
@@ -488,6 +501,24 @@ mod tests {
         assert_eq!(payload["max_tokens"], 64);
         assert_eq!(payload["messages"][0]["role"], "system");
         assert_eq!(payload["messages"][1]["role"], "user");
+    }
+
+    #[test]
+    fn the_level_of_reasoning_goes_only_to_services_that_name_their_levels() {
+        let sent = |provider, reasoning| {
+            let mut request = request(provider);
+            request.settings = Some(GenerationSettings {
+                max_tokens: None,
+                reasoning,
+            });
+            chat_completions_payload(&request).get("reasoning").cloned()
+        };
+        let high = Some(ReasoningLevel::High);
+        for provider in [ProviderId::Openrouter, ProviderId::Kloster] {
+            assert_eq!(sent(provider, high), Some(json!({ "effort": "high" })));
+            assert_eq!(sent(provider, None), None);
+        }
+        assert_eq!(sent(ProviderId::OpenaiCompatible, high), None);
     }
 
     #[test]

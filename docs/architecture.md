@@ -755,7 +755,8 @@ Implemented provider paths:
 - Requests are limited (messages, content size, answer tokens), cancellable by request id, and
   normalized to the events above. Errors are truncated and redacted against the active key. An answer
   may use up to 32,000 tokens, or the lower limit that the provider reports for the model. Sampling
-  settings are never sent.
+  settings are never sent. A chosen level of reasoning goes only to OpenRouter and Kloster, whose lists name
+  the levels of each model (ADR-0024); an agent task stores it in its model settings.
 - A stream that ends without the provider's closing event is an error, never a finished answer. Tool
   calls are passed on only when the answer ended as `complete`.
 - `ai/assembly.rs` collects a streamed tool turn. `ai/turns.rs` and `ai/turn_store.rs` keep the

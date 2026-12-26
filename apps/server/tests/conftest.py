@@ -28,6 +28,7 @@ KEY = "sk-or-test-not-real"
 OWNER = "owner@example.com"
 CHEAP = "deepseek/cheap"
 DEAR = "anthropic/dear"
+SITE = "https://www.kloster.example"
 
 
 def entry(model_id: str, prompt: str, completion: str, **more: Any) -> dict[str, Any]:
@@ -45,7 +46,17 @@ def entry(model_id: str, prompt: str, completion: str, **more: Any) -> dict[str,
 
 MODELS = [
     entry(CHEAP, "0.00000005", "0.0000002"),
-    entry(DEAR, "0.000005", "0.000025", pricing={"input_cache_write": "0.00000625"}),
+    entry(
+        DEAR,
+        "0.000005",
+        "0.000025",
+        pricing={"input_cache_write": "0.00000625"},
+        reasoning={
+            "mandatory": True,
+            "supported_efforts": ["max", "high", "medium", "low", "new-one"],
+            "default_effort": "medium",
+        },
+    ),
     entry("company/free:free", "0", "0"),
     entry("company/slow:batch", "0.000001", "0.000001"),
     entry("company/song", "0.000001", "0.000001", pricing={"request": "0.08"}),
@@ -135,17 +146,20 @@ class FakeDodo:
         self.app.get("/checkouts/{name}")(lambda name: self.find(self.sessions, name))
         self.app.get("/payments/{name}")(lambda name: self.find(self.payments, name))
         self.app.get("/subscriptions/{name}")(lambda name: self.find(self.subscriptions, name))
-        self.app.post("/customers/{name}/customer-portal/session")(
-            lambda name: {"link": f"https://test.customer.dodopayments.com/{name}"}
-        )
+        self.app.post("/customers/{name}/customer-portal/session")(self.portal)
 
     def reset(self) -> None:
         self.down = False
         self.page = "https://test.checkout.dodopayments.com/session/"
         self.asked: list[dict[str, Any]] = []
+        self.portals: list[str] = []
         self.sessions: dict[str, Any] = {}
         self.payments: dict[str, Any] = {}
         self.subscriptions: dict[str, Any] = {}
+
+    def portal(self, name: str, return_url: str = "") -> dict[str, str]:
+        self.portals.append(return_url)
+        return {"link": f"https://test.customer.dodopayments.com/{name}"}
 
     def find(self, kind: dict[str, Any], name: str) -> JSONResponse:
         if self.down or name not in kind:
@@ -249,6 +263,7 @@ class World:
         fake_url: str,
         port: int = 0,
         dodo_url: str = "",
+        site: str = SITE,
         **settings: Any,
     ) -> None:
         self.database_url = database_url
@@ -260,6 +275,7 @@ class World:
             secret="s" * 40,
             owners=frozenset({OWNER}),
             public=False,
+            site=site,
             openrouter_url=fake_url,
             **settings
             or {

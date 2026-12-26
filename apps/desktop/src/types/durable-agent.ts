@@ -1,4 +1,5 @@
 import type { ParsedTestSummary } from "@kloster/agent-core";
+import type { ReasoningLevel } from "@kloster/ai-protocol";
 
 export type { ParsedTestSummary };
 
@@ -30,6 +31,7 @@ export type DurableCheckpointStateAfter =
 
 export interface DurableModelSettings {
   maxTokens?: number;
+  reasoning?: ReasoningLevel;
 }
 
 export interface DurableLoopLimits {

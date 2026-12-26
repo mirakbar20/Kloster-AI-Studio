@@ -363,7 +363,10 @@ Remaining:
 ## Backend — later
 
 - Done locally (ADR-0024): FastAPI with auth, model catalog, streaming (SSE), credits, limits, and the owner's
-  page, tested against a fake OpenRouter. The provider "Kloster" in the app: sign-in, credits, price per task.
+  page, tested against a fake OpenRouter. The provider "Kloster" in the app: sign-in, credits, a rate for each model
+  and level of reasoning.
+- Done locally, not published (ADR-0026): an Account section in the app and an account page on the website: sign-in, plan,
+  balance, buying, spending of the month, deletion.
 - Done locally: a person deletes the Kloster account in the settings of the app, the owner on the owner's page.
 - Built, test mode only (ADR-0025): plans and packs through Dodo Payments, with buttons in the app.
 - Prepared, not online: files to run the server on Render ([guide](../apps/server/DEPLOY.md)).

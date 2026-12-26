@@ -1,7 +1,7 @@
 export type WorkspaceView = "home" | "projects" | "chat" | "settings";
 
 export type SettingsTab =
-  "general" | "models" | "mcp" | "skills" | "safety" | "updates" | "help" | "about";
+  "general" | "account" | "models" | "mcp" | "skills" | "safety" | "updates" | "help" | "about";
 
 export type WorkspaceMode = "ask" | "edit" | "agent";
 

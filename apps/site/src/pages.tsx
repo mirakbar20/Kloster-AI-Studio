@@ -2,11 +2,13 @@ import type { ReactNode } from "react";
 import { readDocument } from "./content";
 import { guidePath, guidesIn } from "./guides";
 import { LANGUAGES, type Language } from "./languages";
+import { AccountPage } from "./pages/account";
 import { DownloadPage } from "./pages/download";
 import { GuidePage, GuidesPage } from "./pages/guides";
 import { HomePage } from "./pages/home";
 import { DocumentPage, NotFoundPage } from "./pages/information";
-import type { SiteConfig } from "./site";
+import { hasAccounts, type SiteConfig } from "./site";
+import { account } from "./text/account";
 import { common } from "./text/common";
 import { download } from "./text/download";
 import { guideTexts } from "./text/guides";
@@ -87,6 +89,17 @@ function pagesIn(language: Language): Page[] {
 }
 
 export const pages: Page[] = LANGUAGES.flatMap(({ id }) => pagesIn(id));
+
+/** Only for a site whose server is online. They belong to one person, so search engines skip them. */
+export const accountPages: Page[] = LANGUAGES.map(({ id: language }) => ({
+  language,
+  path: "/account/",
+  title: named(account[language].pageTitle),
+  description: account[language].description,
+  render: (site) => <AccountPage site={site} language={language} />,
+}));
+
+export const accountPagesOf = (site: SiteConfig) => (hasAccounts(site) ? accountPages : []);
 
 /** A host shows the nearest one: /ru/404.html for an unknown address below /ru/. */
 export const notFoundPages: Page[] = LANGUAGES.map(({ id: language }) => ({

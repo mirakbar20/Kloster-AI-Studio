@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import httpx
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from starlette.types import Receive, Scope, Send
 
 from . import credits
@@ -436,7 +436,3 @@ def _public(answer: dict[str, Any]) -> bytes:
     """Without the number of our account, which OpenRouter puts next to errors."""
     shown = {key: value for key, value in answer.items() if key != "user_id"}
     return json.dumps(shown, ensure_ascii=False, separators=(",", ":")).encode()
-
-
-def refusal_response(refusal: Refusal) -> JSONResponse:
-    return JSONResponse(refusal.body(), status_code=refusal.status)

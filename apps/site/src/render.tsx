@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Layout } from "./components/layout";
 import { LANGUAGES, localPath } from "./languages";
-import { notFoundPages, pages, type Page } from "./pages";
+import { accountPages, accountPagesOf, notFoundPages, pages, type Page } from "./pages";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
 
 export { missingBeforeLaunch } from "./site";
@@ -37,7 +37,9 @@ function Document({
   assets: Assets;
   children: ReactNode;
 }) {
-  const indexed = !notFoundPages.includes(page) && missingBeforeLaunch(site).length === 0;
+  const isAccount = accountPages.includes(page);
+  const indexed =
+    !notFoundPages.includes(page) && !isAccount && missingBeforeLaunch(site).length === 0;
   const address = site.url ? new URL(localPath(page.language, page.path), site.url).href : null;
   const publisher = site.adsensePublisherId ? `ca-${site.adsensePublisherId}` : null;
 
@@ -46,6 +48,12 @@ function Document({
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {isAccount ? (
+          <meta
+            httpEquiv="Content-Security-Policy"
+            content={`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src ${site.accountServer}`}
+          />
+        ) : null}
         <title>{page.title}</title>
         <meta name="description" content={page.description} />
         {indexed ? null : <meta name="robots" content="noindex" />}
@@ -109,7 +117,7 @@ function sitemap(site: SiteConfig, origin: string): string {
 }
 
 export function renderSite(assets: Assets, site: SiteConfig = siteConfig): OutputFile[] {
-  const files = pages.map((page) => ({
+  const files = [...pages, ...accountPagesOf(site)].map((page) => ({
     path: `${localPath(page.language, page.path).slice(1)}index.html`,
     content: renderPage(page, assets, site),
   }));

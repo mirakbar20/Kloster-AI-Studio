@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAiProviders, useProviderModels } from "@/hooks/use-ai";
 import { useT } from "@/i18n";
-import { formatPrice } from "@/i18n/format";
+import { formatRate } from "@/i18n/format";
+import { taskCostOf } from "@/lib/reasoning";
 import { cn } from "@/lib/utils";
 import { isDesktopRuntime } from "@/services/tauri";
 import { useUIStore } from "@/stores/ui-store";
@@ -65,6 +66,7 @@ export function ModelSelector({
 
   const modelItem = (provider: ProviderId, model: ModelInfo, label: string, indent: string) => {
     const active = selectedModel?.provider === provider && selectedModel.model === model.id;
+    const taskCost = taskCostOf(model, active ? selectedModel.reasoning : undefined);
 
     return (
       <DropdownMenuItem
@@ -72,15 +74,17 @@ export function ModelSelector({
         className={indent}
         title={label}
         onSelect={() => {
-          setSelectedModel({ provider, model: model.id, displayName: model.displayName });
+          if (!active) {
+            setSelectedModel({ provider, model: model.id, displayName: model.displayName });
+          }
           setOpen(false);
         }}
       >
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        {model.taskCost == null ? null : (
+        {taskCost === null ? null : (
           <span className="shrink-0 text-xs text-ink-subtle">
-            <span className="sr-only">{t.kloster.taskPriceName} </span>
-            {formatPrice(model.taskCost)}
+            <span className="sr-only">{t.kloster.rateName} </span>
+            {formatRate(taskCost)}
           </span>
         )}
         {active ? <Check className="size-3.5 text-foreground" aria-hidden="true" /> : null}
@@ -240,7 +244,7 @@ export function ModelSelector({
         {configuredProviders.length > 0 ? (
           <p className="px-2.5 pb-1 pt-1 text-xs leading-4 text-ink-subtle">
             {t.composer.modelsNote}
-            {expandedProvider === "kloster" ? ` ${t.kloster.priceNote}` : null}
+            {expandedProvider === "kloster" ? ` ${t.kloster.rateNote}` : null}
           </p>
         ) : null}
 

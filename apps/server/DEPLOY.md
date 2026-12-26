@@ -34,6 +34,12 @@ The server is **not online yet**. These files only prepare it: [`Dockerfile`](Do
 `KLOSTER_SECRET` is made by Render. Do not change it later: codes that were sent stop working, and OpenRouter sees
 everybody as a new person.
 
+## Account page of the website
+
+`render.yaml` sets `KLOSTER_SITE` to the address of the website, exactly as the browser shows it. After step 6, set
+`accountServer` to `https://api.kloster-ai.com` in the settings of the website, together with `managedModels`. The address
+of Render itself (`….onrender.com`) does not work here: the cookie needs the same domain as the website.
+
 ## Payments
 
 Add them after the server works. In Dodo Payments, make a notification address
@@ -52,13 +58,13 @@ service. A public server with `DODO_API_KEY` does not start without `DODO_WEBHOO
 
 ## Delete an account
 
-People do it themselves in the settings of the app. If somebody writes instead, from the address of the account, find
+People do it themselves in the settings of the app or on the account page of the website. If somebody writes instead, from the address of the account, find
 them on the owner's page, open **Изменить**, and type their email next to **Удалить навсегда**. It cannot be undone,
 and unused credits are lost. The privacy policy promises this within one month.
 
 - A plan that still takes money has to be ended in Dodo Payments first. The server asks there and refuses until then.
 - Costs and payments stay under a name such as `deleted-5`, because the limits and the books need them.
-- A blocked person cannot delete the account in the app. After you delete it, the same email can sign up again.
+- A blocked person cannot delete the account themselves. After you delete it, the same email can sign up again.
 - Somebody may pay later on a page that was still open. The log then says `is for a deleted account`: refund that
   payment in Dodo Payments.
 

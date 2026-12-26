@@ -2,6 +2,7 @@ import { ArrowUp, FileText, Loader2, Plus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ModeMenu } from "@/components/chat/mode-choice";
 import { ModelSelector } from "@/components/chat/model-selector";
+import { ReasoningMenu } from "@/components/chat/reasoning-menu";
 import { AutoPilotControl } from "@/components/chat/auto-pilot-control";
 import { KlosterCost } from "@/components/models/kloster-balance";
 import { Button } from "@/components/ui/button";
@@ -282,6 +283,7 @@ export function Composer({
             </Button>
             <ModeMenu value={mode} onChange={setMode} />
             <ModelSelector short className="px-2.5" />
+            <ReasoningMenu className="px-2.5" />
             <AutoPilotControl chatId={chatId} className="shrink-0 px-2.5" />
           </div>
           {isGenerating ? (

@@ -43,8 +43,9 @@ def main() -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         database = pixeltable_pgserver.get_server(Path(folder))
         fake = FakeOpenRouter()
+        site = os.environ.get("KLOSTER_SITE", "http://localhost:4321")
         port = int(os.environ.get("PORT", "0"))
-        world = World(database.get_uri(), fake, Running(fake.app).url, port, **shop())
+        world = World(database.get_uri(), fake, Running(fake.app).url, port, site=site, **shop())
         for name, dollars, model in (("ali", 0, CHEAP), ("vera", 70, DEAR), ("john", 10, DEAR)):
             who = world.sign_in(f"{name}@example.com")
             if dollars:

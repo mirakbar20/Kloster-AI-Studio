@@ -9,6 +9,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
@@ -19,7 +20,7 @@ from .config import Config
 from .db import Conn, Database, Row
 from .dodo import URLS, Dodo, DodoError, page, signed
 from .errors import Refusal
-from .plans import PACK, PLANS
+from .plans import CREDIT, DAILY_FREE, FIRST_DAY_GIFT, PACK, PACK_PRICE, PACK_VALUE, PLANS
 
 log = logging.getLogger("kloster")
 CHECKOUTS_PER_HOUR = 10
@@ -42,6 +43,14 @@ def moment(value: object) -> datetime | None:
     except ValueError:
         return None
     return found if found.tzinfo else found.replace(tzinfo=UTC)
+
+
+def offers() -> dict[str, Any]:
+    return {
+        "plans": [vars(plan) for plan in PLANS.values()],
+        "pack": {"price": PACK_PRICE, "credits": PACK_VALUE // CREDIT},
+        "free": {"daily": DAILY_FREE, "gift": FIRST_DAY_GIFT},
+    }
 
 
 def subscription_of(conn: Conn, user_id: int) -> Row | None:
@@ -84,15 +93,24 @@ class Payments:
         ).fetchone()
         return str(row["customer_id"]) if row else None
 
-    def checkout(self, token: str, item: str) -> str:
-        """Opens a page to pay on and returns its address."""
+    def account(self, token: str, kind: str) -> dict[str, Any]:
+        with self._database.transaction() as conn:
+            user = accounts.session_user(conn, token, kind)
+            return {
+                **credits.balance(conn, user["id"]),
+                "payments": self.on,
+                "subscription": subscription_of(conn, user["id"]),
+            }
+
+    def checkout(self, token: str, item: str, kind: str = "app", back: str = "") -> str:
+        """Opens a page to pay on and returns its address. `back` is where it leads afterwards."""
         self._need()
         product = self._products.get(item)
         if product is None:
             raise Refusal(400, "request_invalid", "The request is not valid.")
         name = uuid.uuid4().hex
         with self._database.transaction() as conn:
-            user = accounts.session_user(conn, token, "app")
+            user = accounts.session_user(conn, token, kind)
             conn.execute("SELECT 1 FROM users WHERE id = %s FOR UPDATE", (user["id"],))
             if user["blocked"]:
                 raise Refusal(403, "account_blocked", "This account is blocked.")
@@ -118,6 +136,7 @@ class Payments:
                 "product_cart": [{"product_id": product, "quantity": 1}],
                 "customer": {"customer_id": customer} if customer else {"email": user["email"]},
                 "metadata": {"checkout": name},
+                **({"return_url": back} if back else {}),
             },
         )
         address = page(session.get("checkout_url"))
@@ -128,15 +147,26 @@ class Payments:
             )
         return address
 
-    def portal(self, token: str) -> str:
+    def portal(self, token: str, kind: str = "app", back: str = "") -> str:
         """The page where a person ends the plan, changes the card, or finds receipts."""
         self._need()
         with self._database.transaction() as conn:
-            user = accounts.session_user(conn, token, "app")
+            user = accounts.session_user(conn, token, kind)
             customer = self._customer(conn, user["id"])
         if customer is None:
             raise Refusal(404, "nothing_paid", "There are no payments yet.")
-        return page(self._ask("POST", f"/customers/{customer}/customer-portal/session").get("link"))
+        path = f"/customers/{customer}/customer-portal/session"
+        if back:
+            path += "?" + urlencode({"return_url": back})
+        return page(self._ask("POST", path).get("link"))
+
+    def delete_own_account(self, token: str, kind: str) -> None:
+        with self._database.transaction() as conn:
+            user = accounts.session_user(conn, token, kind)
+        if user["blocked"]:
+            # Otherwise they would only have to sign up again. The owner can still delete it.
+            raise Refusal(403, "account_blocked", "This account is blocked.")
+        self.delete_account(int(user["id"]))
 
     def delete_account(self, user_id: int) -> None:
         """Asks the shop for the newest state first: a running plan would go on taking money."""

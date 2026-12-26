@@ -163,6 +163,7 @@ fn request_for(
         system_instructions: Some("Use tools; stage changes for approval.".to_string()),
         settings: Some(GenerationSettings {
             max_tokens: Some(512),
+            reasoning: None,
         }),
         tools,
         provider_turns: Vec::new(),

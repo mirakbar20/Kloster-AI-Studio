@@ -7,12 +7,22 @@ This policy explains what happens to your data when you visit this website and w
 
 ## In short
 
+{{#no-server}}
 - The website has no accounts, no forms, and no visitor statistics.
+{{/no-server}}
+{{#server}}
+- The website has no visitor statistics. Only the account page asks you for something: the email address that you sign in with.
+{{/server}}
 {{#ads}}
 - Guide pages in English and Russian show ads from Google. Google and its partners use cookies for them. You can switch off personalized ads.
 {{/ads}}
 {{#no-ads}}
+{{#no-server}}
 - The website shows no ads and sets no cookies.
+{{/no-server}}
+{{#server}}
+- The website shows no ads. Only the account page sets a cookie, so that you stay signed in.
+{{/server}}
 {{/no-ads}}
 {{#no-server}}
 - The app has no ads and sends nothing to us.
@@ -50,7 +60,7 @@ We do not use Google Analytics or another statistics service. We have no newslet
 {{#no-ads}}
 ## Cookies
 
-A cookie is a small file that a website stores in your browser. Our pages set none and store nothing else in your browser.
+A cookie is a small file that a website stores in your browser. {{#no-server}}Our pages set none and store nothing else in your browser.{{/no-server}}{{#server}}Only the account page sets one, and our pages store nothing else in your browser. The cookie keeps you signed in for up to 30 days. Scripts cannot read it, and it is deleted when you sign out. The account page does not work without it.{{/server}}
 
 {{/no-ads}}
 {{#ads}}
@@ -58,7 +68,7 @@ A cookie is a small file that a website stores in your browser. Our pages set no
 
 A cookie is a small file that a website stores in your browser. A web beacon is a tiny image or a piece of code that reports that a page was opened. Browsers can also keep similar data in local storage.
 
-Our own pages set no cookies. The ads from Google on the guide pages use cookies, web beacons, IP addresses, and other identifiers, as described next. You can delete and block cookies in the settings of your browser. The site works without them.
+{{#no-server}}Our own pages set no cookies.{{/no-server}}{{#server}}Of our own pages, only the account page sets a cookie. It keeps you signed in for up to 30 days. Scripts cannot read it, and it is deleted when you sign out. The account page has no ads and does not work without this cookie.{{/server}} The ads from Google on the guide pages use cookies, web beacons, IP addresses, and other identifiers, as described next. You can delete and block cookies in the settings of your browser. {{#no-server}}The site works without them.{{/no-server}}{{#server}}The rest of the site works without them.{{/server}}
 
 ## Ads from Google AdSense
 
@@ -152,7 +162,7 @@ The guide [See what leaves your computer](/guides/what-leaves-your-computer/) li
 {{#server}}
 ## Kloster models
 
-Kloster models are the models that you use through our server, without a key of your own. This part applies only if you sign in to them in the app.
+Kloster models are the models that you use through our server, without a key of your own. This part applies only if you sign in to them in the app or on the [account page](/account/) of this website.
 
 ### What goes through our server
 
@@ -163,7 +173,7 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 ### What we keep
 
 - **Your account:** your email address, the day you signed up, your plan and credits, and whether the account is blocked.
-- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. A computer stays signed in for up to 90 days.
+- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. The app stays signed in for up to 90 days, and a browser for up to 30 days.
 - **Your use:** for each request, the model, the time, the number of tokens, the cost, and the number that OpenRouter gave it. No texts.
 - **Your payments:** what you bought, the sum, the tax, the currency, the state, the time, and the numbers of the payment, the plan, and the customer at Dodo Payments.
 - **Our own changes:** a note when we change something in your account by hand, for example when we add credits.
@@ -177,9 +187,9 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 
 ### How long we keep it
 
-We keep your account, your use, and your payments as long as the account exists. You can delete it at any time: in the app, open **Settings**, then **Models and keys**, and choose **Delete account** next to Kloster. End your plan first. If you cannot use the app or your account is blocked, write to {{email}} from the address of the account, and we delete it by hand within one month.
+We keep your account, your use, and your payments as long as the account exists. You can delete it at any time: in the app, open **Settings**, then **Account**, and choose **Delete account**, or do it on the [account page](/account/). End your plan first. If you cannot sign in or your account is blocked, write to {{email}} from the address of the account, and we delete it by hand within one month.
 
-When the account is deleted, your email address, your sign-ins on all computers, and your customer number are removed at once, and unused credits are lost. We keep the costs of your requests and your payments without your email address, because we need them for our limits and our books. The number of a payment still leads to you at Dodo Payments, which keeps its own records.
+When the account is deleted, your email address, your sign-ins on all devices, and your customer number are removed at once, and unused credits are lost. We keep the costs of your requests and your payments without your email address, because we need them for our limits and our books. The number of a payment still leads to you at Dodo Payments, which keeps its own records.
 
 The records of signing in disappear after one day, and copies of the database for emergencies after up to 3 days. For 30 days we also keep a scrambled form of your email address. It only stops the same mailbox from getting the free credits for new accounts again and again.
 

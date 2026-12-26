@@ -7,7 +7,7 @@ description: Sayt, undagi matnlar va kod namunalaridan foydalanish qoidalari.
 Bu shartlar saytga tegishli. Saytdan foydalansangiz, ularga rozi boʻlasiz. Rozi boʻlmasangiz, iltimos, saytdan foydalanmang.
 {{/no-server}}
 {{#server}}
-Bu shartlar saytga va dasturdagi Kloster modellariga tegishli. Ulardan foydalansangiz, shu shartlarga rozi boʻlasiz. Rozi boʻlmasangiz, iltimos, saytdan va Kloster modellaridan foydalanmang.
+Bu shartlar saytga, undagi hisobingizga va dasturdagi Kloster modellariga tegishli. Ulardan foydalansangiz, shu shartlarga rozi boʻlasiz. Rozi boʻlmasangiz, iltimos, saytdan va Kloster modellaridan foydalanmang.
 {{/server}}
 
 ## Sayt nima uchun kerak
@@ -36,7 +36,7 @@ Pochta manzilingiz va biz unga yuboradigan kod bilan kirasiz. Pochtangizni oʻqi
 - Tarif har bir toʻlangan oy uchun qoldiq beradi. Oy oxirigacha ishlatilmagani yana bir oy amal qiladi, keyin yoʻqoladi.
 - Kreditlar toʻplami bir marta toʻlanadi va muddati yoʻq.
 - Avval muddati oldinroq tugaydigani ishlatiladi, shuning uchun tarif toʻplamdan oldin sarflanadi.
-- Soʻrov model haqiqatda sarflagan narsaga yarasha turadi. Uzun vazifa qisqasidan qimmatroq. Dastur odatdagi vazifa uchun taxminiy narxlarni koʻrsatadi.
+- Soʻrov model haqiqatda sarflagan narsaga yarasha turadi. Uzun vazifa qisqasidan qimmatroq. Dastur odatdagi vazifa shu model bilan necha baravar qimmat yoki arzon ekanini koʻrsatadi, masalan 0,25x yoki 5x. Bu taxminiy baho.
 - Notoʻgʻri yoki yarmida toʻxtatilgan javob ham pul turadi, chunki model ishni bajargan. Soʻrov narxini bila olmasak, uning uchun toʻlamaysiz.
 - Qoldiq va kreditlar faqat Kloster modellari uchun ishlaydi. Ularni sotish, boshqaga berish yoki pulga almashtirish mumkin emas. Istisnolar «Pulni qaytarish» qismida yozilgan.
 - Bepul qoldiq — sovgʻa. U faqat baʼzi modellar uchun ishlaydi va uni istalgan vaqtda oʻzgartirishimiz yoki toʻxtatishimiz mumkin.
@@ -53,7 +53,7 @@ Modellar xato qiladi. Ular yozgan narsaga tayanishdan oldin uni tekshiring. Mode
 
 Sotuvchi — Dodo Payments. U toʻlovni oʻz sahifasida qabul qiladi, davlatingizda soliq boʻlsa, uni qoʻshadi va chek yuboradi. Xaridga uning [xaridorlar uchun shartlari](https://dodopayments.com/legal/buyer-terms) amal qiladi. Biz Kloster modellarini taqdim etamiz va ular haqidagi savollaringizga javob beramiz.
 
-Tarif uni tugatmaguningizcha har oy uzaytiriladi va qayta toʻlanadi. Uni istalgan vaqtda tugatish mumkin: dasturda Kloster tariflari va kreditlarini oching va **Tarif va cheklarni boshqarish** tugmasini tanlang. Keyingi toʻlov sanasidan tugatsangiz, tarif toʻlangan oy oxirigacha ishlaydi. Bir vaqtda faqat bitta tarif boʻlishi mumkin.
+Tarif uni tugatmaguningizcha har oy uzaytiriladi va qayta toʻlanadi. Uni istalgan vaqtda tugatish mumkin: dasturda **Sozlamalar** → **Hisob** boʻlimida yoki [hisob sahifasida](/account/) **Tarif va cheklarni boshqarish** tugmasini tanlang. Keyingi toʻlov sanasidan tugatsangiz, tarif toʻlangan oy oxirigacha ishlaydi. Bir vaqtda faqat bitta tarif boʻlishi mumkin.
 
 Tarifingiz narxi oʻzgarsa, yangi narxda toʻlashingizdan oldin pochta orqali xabar beramiz. Tarifni shungacha tugatishingiz mumkin.
 

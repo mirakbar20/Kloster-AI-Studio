@@ -39,8 +39,16 @@ the cost has to be limited before a request leaves, not counted afterwards.
   the customer number, but keeps the row with costs and payments: the limits of the month and the books would be wrong
   without them. It refuses while a plan still takes money, and for a blocked account. A keyed hash of the mailbox stays
   for 30 days, so that deleting does not bring new free credits.
-- **Prices before a task.** The model list shows what a usual task costs, and the task field shows the price and
-  what is left for the chosen model. The list is kept for an hour at most, because prices change.
+- **A rate before a task, not a price.** The model list and the task field show how a usual task compares with one that
+  costs $0.37, such as `0.25x` or `5x`, rounded up. The task field also shows what is left for the chosen model. The
+  base is fixed in the app, so a rate changes only with the price or with the level of reasoning. The list is kept for an hour at most.
+- **The level of reasoning is the person's choice.** A menu next to the model offers the levels that the catalogue names
+  for it, and nothing for other models. The server adds the cost of a usual task at each level: the input stays the same,
+  only the output grows or shrinks by an estimate compared with the usual level. What is charged is still the real cost.
+  Nothing is sent for the usual level, so the model decides itself. A task keeps the level it was started with. The
+  same menu, without rates, works for an own OpenRouter key; the other services do not name their levels.
+- **The account has a place of its own** in the settings and at the bottom of the sidebar: email, plan, balance, buying,
+  spending of the month, signing out, and deleting. ADR-0026 describes the same account on the website.
 - **Plans are in dollars, a bought pack is in credits.** One credit is $0.001 of model use, so a pack holds 10,000.
   Credits are only a way to show the balance: the server counts everything in micro-dollars. Somebody without a
   pack never sees them. They cannot be paid out, passed on, or sold, and the rate stays the same for sold packs.

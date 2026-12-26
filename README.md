@@ -49,7 +49,8 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Public website (`apps/site`) in three languages: downloads, guides, legal pages | Built and tested; not online yet, owner details missing          |
 | Server for managed models (`apps/server`): sign-in, credits, limits, owner's page | Built and tested locally with a fake OpenRouter; not deployed |
 | Buying plans and credits through Dodo Payments (ADR-0025) | Tested against a fake shop and by hand in the test mode of Dodo Payments; no real money yet |
-| Kloster as a provider in the app: sign-in by email, credits, price per task     | Tested against the local server; hidden in builds without a server address |
+| Account page on the website (ADR-0026): plan, balance, buying, spending | Tested against the local server; the published site does not have it |
+| Kloster as a provider in the app: sign-in by email, account, model rates        | Tested against the local server; hidden in builds without a server address |
 
 ### Verified toolchain
 
@@ -93,7 +94,8 @@ pnpm format         # Prettier
 
 The first start asks for a project folder, then for a key, and suggests a model from the list that the
 provider reports. Later, open **Settings → Models and keys**, paste a key, and choose **Connect**.
-**Models** below it sends a real test question to one model. Keys are written to the OS credential
+**Models** below it sends a real test question to one model. With OpenRouter, a menu next to the model sets
+how long it thinks, when the model has such levels. Keys are written to the OS credential
 vault and are never returned to the UI, SQLite, or logs.
 
 The interface speaks English, Russian, Uzbek, Spanish, Turkish, and Simplified Chinese, also in the

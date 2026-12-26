@@ -7,7 +7,7 @@ description: The rules for using this website, its text, and its code examples.
 These terms are for this website. By using it, you accept them. If you do not agree, please do not use the site.
 {{/no-server}}
 {{#server}}
-These terms are for this website and for Kloster models in the app. By using them, you accept these terms. If you do not agree, please do not use the site or Kloster models.
+These terms are for this website, for your account on it, and for Kloster models in the app. By using them, you accept these terms. If you do not agree, please do not use the site or Kloster models.
 {{/server}}
 
 ## What the site is for
@@ -36,7 +36,7 @@ You sign in with your email address and a code that we send there. Anyone who ca
 - A plan gives you credits for each month that you paid for. What is left when that month ends works for one more month and is then gone.
 - A pack of credits is paid once and has no end date.
 - Credits that end first are used first, so a plan is used before a pack.
-- A request costs what the model really used. A long task costs more than a short one. The app shows prices for a usual task, and they are estimates.
+- A request costs what the model really used. A long task costs more than a short one. The app shows how much a usual task costs with a model compared with others, such as 0.25x or 5x. This is an estimate.
 - An answer that is wrong or was stopped halfway also costs credits, because the model has done the work. If we cannot find out what a request cost, you pay nothing for it.
 - Credits work only for Kloster models. You cannot sell them, give them to someone else, or exchange them for money. The part "Refunds" describes the exceptions.
 - Free credits are a gift. They work only with some models, and we may change or stop them at any time.
@@ -53,7 +53,7 @@ Models make mistakes. Check what they write before you rely on it. Models can ch
 
 The seller is Dodo Payments. It takes your payment on its own page, adds the tax of your country if there is one, and sends you the receipt. Its [terms for buyers](https://dodopayments.com/legal/buyer-terms) apply to the purchase. We provide Kloster models and answer your questions about them.
 
-A plan renews every month and is paid again until you end it. You can do this at any time: in the app, open the plans and credits of Kloster and choose **Manage plan and receipts**. If you end it at the next payment date, it works until the end of the month that you paid for. You can have one plan at a time.
+A plan renews every month and is paid again until you end it. You can do this at any time: choose **Manage plan and receipts** in the app, under **Settings** and **Account**, or on the [account page](/account/). If you end it at the next payment date, it works until the end of the month that you paid for. You can have one plan at a time.
 
 If the price of your plan changes, we tell you by email before you pay the new price. You can end the plan before that.
 

@@ -2,7 +2,6 @@ import asyncio
 import contextlib
 import json
 import logging
-import smtplib
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -10,30 +9,18 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, Field
 
-from . import accounts, credits, owner, payments
+from . import accounts, owner, payments, web
 from .catalog import Catalog
 from .config import Config
 from .db import Database
 from .errors import Refusal
-from .gateway import MAX_BODY, Gateway, refusal_response
+from .gateway import MAX_BODY, Gateway
 from .mail import Mailer, mailer
-from .plans import CREDIT, DAILY_FREE, FIRST_DAY_GIFT, PACK_PRICE, PACK_VALUE, PLANS
 
 log = logging.getLogger("kloster")
 TIDY_SECONDS = 60
 PAYMENT_SECONDS = 10
-
-
-class CodeRequest(BaseModel):
-    email: str = Field(max_length=300)
-    language: str = Field(default="en", max_length=10)
-
-
-class SignIn(BaseModel):
-    email: str = Field(max_length=300)
-    code: str = Field(max_length=20)
 
 
 async def read_body(request: Request) -> dict[str, Any]:
@@ -49,6 +36,16 @@ async def read_body(request: Request) -> dict[str, Any]:
     if not isinstance(body, dict):
         raise Refusal(400, "request_invalid", "The request is not valid.")
     return body
+
+
+def answer_refusals(app: FastAPI) -> None:
+    @app.exception_handler(Refusal)
+    async def refused(_: Request, refusal: Refusal) -> JSONResponse:
+        return refusal.response()
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, __: RequestValidationError) -> JSONResponse:
+        return Refusal(400, "request_invalid", "The request is not valid.").response()
 
 
 def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
@@ -100,13 +97,7 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
     app.state.database = database
     app.state.shop = shop
 
-    @app.exception_handler(Refusal)
-    async def refused(_: Request, refusal: Refusal) -> JSONResponse:
-        return refusal_response(refusal)
-
-    @app.exception_handler(RequestValidationError)
-    async def invalid(_: Request, __: RequestValidationError) -> JSONResponse:
-        return refusal_response(Refusal(400, "request_invalid", "The request is not valid."))
+    answer_refusals(app)
 
     @app.get("/health")
     def health() -> dict[str, bool]:
@@ -116,35 +107,16 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
 
     @app.get("/v1/plans")
     def plans() -> dict[str, Any]:
-        return {
-            "plans": [vars(plan) for plan in PLANS.values()],
-            "pack": {"price": PACK_PRICE, "credits": PACK_VALUE // CREDIT},
-            "free": {"daily": DAILY_FREE, "gift": FIRST_DAY_GIFT},
-        }
+        return payments.offers()
 
     @app.post("/v1/sign-in/code", status_code=204)
-    def send_code(wanted: CodeRequest, request: Request) -> Response:
-        email = accounts.clean_email(wanted.email)
-        address = accounts.address_of(request, config.address_header)
-        with database.transaction() as conn:
-            code = accounts.new_code(conn, config.secret, email, address)
-        try:
-            sender.send_code(email, code, wanted.language)
-        except (OSError, smtplib.SMTPException) as error:
-            log.error("The mail server failed: %s", type(error).__name__)
-            raise Refusal(502, "mail_failed", "The code could not be sent.") from error
+    def send_code(wanted: accounts.CodeRequest, request: Request) -> Response:
+        accounts.send_code(database, config, sender, wanted, request)
         return Response(status_code=204)
 
     @app.post("/v1/sign-in")
-    def sign_in(answer: SignIn) -> dict[str, str]:
-        email = accounts.clean_email(answer.email)
-        with database.transaction() as conn:
-            right = accounts.check_code(conn, config.secret, email, answer.code)
-        if not right:
-            raise Refusal(400, "code_wrong", "The code is wrong or too old.")
-        with database.transaction() as conn:
-            user_id = accounts.user_for(conn, config.secret, email)
-            return {"token": accounts.open_session(conn, user_id, "app")}
+    def sign_in(answer: accounts.SignIn) -> dict[str, str]:
+        return {"token": accounts.sign_in(database, config, answer, "app")}
 
     @app.post("/v1/sign-out", status_code=204)
     def sign_out(request: Request) -> Response:
@@ -154,22 +126,11 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
 
     @app.get("/v1/account")
     def account(request: Request) -> dict[str, Any]:
-        with database.transaction() as conn:
-            user = accounts.session_user(conn, accounts.bearer(request), "app")
-            return {
-                **credits.balance(conn, user["id"]),
-                "payments": shop.on,
-                "subscription": payments.subscription_of(conn, user["id"]),
-            }
+        return shop.account(accounts.bearer(request), "app")
 
     @app.delete("/v1/account", status_code=204)
     def delete_account(request: Request) -> Response:
-        with database.transaction() as conn:
-            user = accounts.session_user(conn, accounts.bearer(request), "app")
-        if user["blocked"]:
-            # Otherwise they would only have to sign up again. The owner can still delete it.
-            raise Refusal(403, "account_blocked", "This account is blocked.")
-        shop.delete_account(int(user["id"]))
+        shop.delete_own_account(accounts.bearer(request), "app")
         return Response(status_code=204)
 
     @app.get("/v1/models")
@@ -187,4 +148,8 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
 
     app.include_router(payments.router(shop))
     app.include_router(owner.router(config, database, sender, shop))
+    if config.site:
+        site = web.create_web(config, database, sender, shop)
+        answer_refusals(site)
+        app.mount(web.PREFIX, site)
     return app

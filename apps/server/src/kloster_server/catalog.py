@@ -18,6 +18,9 @@ OLDEST_SECONDS = 24 * 3600
 # A usual task of an agent, as the price list on the website counts it.
 TASK_INPUT = 150_000
 TASK_OUTPUT = 5_000
+# How much a model writes at each level of reasoning, compared with the others. An estimate: what is
+# charged is always the real cost.
+REASONING = {"none": 6, "minimal": 7, "low": 8, "medium": 10, "high": 20, "xhigh": 40, "max": 60}
 # What OpenRouter adds when credits are bought.
 FEE = Decimal("1.055")
 # Companies ask different prices for the same model. Dearer ones than this are not used.
@@ -86,12 +89,32 @@ class Model:
         write = max(cache, *(_number(level, "input_cache_write") for level in levels)) * MICRO
         return Price(max(listed.input, write) * PRICE_SPREAD, listed.output * PRICE_SPREAD)
 
-    @property
-    def task_cost(self) -> int:
+    def _cost_of_task(self, output: int) -> int:
         """Counted without the cache and with the usual price, not a time-limited one."""
         base = self.raw["pricing"]
         price = Price(_number(base, "prompt") * MICRO, _number(base, "completion") * MICRO)
-        return math.ceil(price.cost(TASK_INPUT, TASK_OUTPUT) * FEE)
+        return math.ceil(price.cost(TASK_INPUT, output) * FEE)
+
+    @property
+    def task_cost(self) -> int:
+        return self._cost_of_task(TASK_OUTPUT)
+
+    @property
+    def level_costs(self) -> dict[str, int]:
+        """The cost of a usual task at each level of reasoning that the model has."""
+        reasoning = self.raw.get("reasoning")
+        levels = reasoning.get("supported_efforts") if isinstance(reasoning, dict) else None
+        if not isinstance(reasoning, dict) or not isinstance(levels, list):
+            return {}
+        standard = reasoning.get("default_effort")
+        if reasoning.get("default_enabled") is False:
+            standard = "none"
+        usual = REASONING.get(str(standard), REASONING["medium"])
+        return {
+            level: self._cost_of_task(math.ceil(TASK_OUTPUT * REASONING[level] / usual))
+            for level in map(str, levels)
+            if level in REASONING
+        }
 
     @property
     def free(self) -> bool:
@@ -99,7 +122,8 @@ class Model:
 
     def shown(self) -> dict[str, Any]:
         entry = {key: self.raw[key] for key in SHOWN if key in self.raw}
-        return {**entry, "kloster": {"task_cost": self.task_cost, "free": self.free}}
+        kloster = {"task_cost": self.task_cost, "free": self.free, "level_costs": self.level_costs}
+        return {**entry, "kloster": kloster}
 
 
 def parse(data: object) -> dict[str, Model]:

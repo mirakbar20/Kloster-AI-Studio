@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CircleHelp,
+  CircleUser,
   Download,
   Info,
   KeyRound,
@@ -11,6 +12,7 @@ import {
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { ModeTabs } from "@/components/chat/mode-choice";
 import { ModelSelector } from "@/components/chat/model-selector";
+import { AccountSettings } from "@/components/settings/account-settings";
 import { LanguagePicker } from "@/components/settings/language-picker";
 import { McpSettings } from "@/components/settings/mcp-settings";
 import { ProblemReport } from "@/components/settings/problem-report";
@@ -21,6 +23,7 @@ import { UpdateSettings } from "@/components/settings/update-settings";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAppInfo } from "@/hooks/use-app-info";
+import { useKlosterProvider } from "@/hooks/use-kloster";
 import { useSlidingMark } from "@/hooks/use-sliding-mark";
 import { useT } from "@/i18n";
 import { isNewYearSeason } from "@/lib/new-year";
@@ -100,9 +103,10 @@ function SettingsGroup({
 }
 
 export function SettingsView() {
-  const { common, extensions, report, settings: t, updates } = useT();
+  const { common, extensions, kloster, report, settings: t, updates } = useT();
   const appInfo = useAppInfo();
   const desktop = isDesktopRuntime();
+  const klosterOffered = useKlosterProvider() !== undefined;
   const reduceMotion = useUIStore((state) => state.reduceMotion);
   const setReduceMotion = useUIStore((state) => state.setReduceMotion);
   const newYearLook = useUIStore((state) => state.newYearLook);
@@ -118,6 +122,9 @@ export function SettingsView() {
 
   const tabs: { id: SettingsTab; label: string; icon: typeof SlidersHorizontal }[] = [
     { id: "general", label: t.tabGeneral, icon: SlidersHorizontal },
+    ...(klosterOffered
+      ? [{ id: "account" as const, label: kloster.account, icon: CircleUser }]
+      : []),
     { id: "models", label: t.modelsTitle, icon: KeyRound },
     { id: "mcp", label: extensions.mcpTitle, icon: Plug },
     { id: "skills", label: extensions.skillsTitle, icon: BookOpen },
@@ -248,6 +255,16 @@ export function SettingsView() {
                     <Button onClick={resetUiPreferences}>{t.resetAction}</Button>
                   </SettingRow>
                 </div>
+              </SettingsSection>
+            ) : null}
+
+            {activeTab === "account" ? (
+              <SettingsSection
+                title={kloster.account}
+                description={kloster.accountDetail}
+                headingRef={tabHeading}
+              >
+                <AccountSettings />
               </SettingsSection>
             ) : null}
 

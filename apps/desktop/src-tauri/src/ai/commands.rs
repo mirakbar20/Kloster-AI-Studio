@@ -286,8 +286,13 @@ pub async fn list_provider_models(
 ) -> CommandResult<ModelCatalog> {
     // Ollama is asked every time: it answers at once, and people add models there at any moment.
     if provider != ProviderId::Ollama && !refresh.unwrap_or(false) {
-        if let Some((fetched_at, models)) = load_cached_models(&state.db, provider)?
-            .filter(|(fetched_at, _)| provider != ProviderId::Kloster || is_recent(*fetched_at))
+        if let Some((fetched_at, models)) =
+            load_cached_models(&state.db, provider)?.filter(|(fetched_at, models)| match provider {
+                ProviderId::Kloster => is_recent(*fetched_at),
+                // A list saved by an older version of the app has no levels of reasoning yet.
+                ProviderId::Openrouter => models.iter().any(|model| model.reasoning.is_some()),
+                _ => true,
+            })
         {
             return Ok(ModelCatalog {
                 provider,
@@ -324,6 +329,10 @@ fn fit_answer_limit(database: &Database, request: &mut StreamRequest) -> Command
 
     request.settings = Some(GenerationSettings {
         max_tokens: answer_limit(request.provider, requested, maximum),
+        reasoning: request
+            .settings
+            .as_ref()
+            .and_then(|settings| settings.reasoning),
     });
 
     Ok(())
@@ -586,7 +595,7 @@ pub fn cancel_stream(state: tauri::State<'_, AppState>, request_id: String) -> C
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ai::types::{ChatMessage, ChatRole, ToolCall};
+    use crate::ai::types::{ChatMessage, ChatRole, ReasoningLevel, ToolCall};
     use crate::chats::create_chat_shell;
     use crate::db::{Database, now_millis};
     use crate::durable_agent::{
@@ -619,6 +628,7 @@ mod tests {
         let mut request = request_with_content("hello");
         request.settings = Some(GenerationSettings {
             max_tokens: Some(32_000),
+            reasoning: Some(ReasoningLevel::High),
         });
 
         fit_answer_limit(&database, &mut request).expect("unknown model");
@@ -639,10 +649,15 @@ mod tests {
                 chat_capable: None,
                 task_cost: None,
                 free_credits: None,
+                reasoning: None,
             }],
         )
         .expect("cache");
         fit_answer_limit(&database, &mut request).expect("known model");
+        assert_eq!(
+            request.settings.as_ref().and_then(|value| value.reasoning),
+            Some(ReasoningLevel::High)
+        );
         assert_eq!(
             request.settings.and_then(|value| value.max_tokens),
             Some(8_000)

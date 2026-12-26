@@ -40,6 +40,8 @@ Choose OpenRouter and then **Sign in with OpenRouter**. Your browser opens, you 
 
 With OpenRouter, you pay one company and choose among hundreds of models. In the app, the list is sorted by company, and the free models are at the top.
 
+Some models can think for a shorter or a longer time. For them, a menu with levels from low to maximum appears next to the model. A higher level helps with hard tasks, but the answer takes longer and costs more.
+
 - Free models have a daily limit. In December 2026, it was 50 requests a day for an account that has not bought credits. An agent task sends a request for every step, so a longer task can use up the limit.
 - Your code goes to OpenRouter and from there to the company that runs the model. That is one more company than with a key of your own from Anthropic, OpenAI, or Google. Read the rules of both, above all for free models.
 

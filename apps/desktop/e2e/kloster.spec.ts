@@ -12,6 +12,16 @@ const model = (id: string, displayName: string, taskCost: number, freeCredits: b
   chatCapable: true,
   taskCost,
   freeCredits,
+  reasoning: freeCredits
+    ? null
+    : {
+        levels: [
+          { level: "low", taskCost: Math.round(taskCost * 0.9) },
+          { level: "medium", taskCost },
+          { level: "high", taskCost: Math.round(taskCost * 1.6) },
+        ],
+        standard: "medium",
+      },
 });
 const MODELS = [
   model("deepseek/deepseek-v4.1-flash", "DeepSeek: V4.1 Flash", 9_100, true),
@@ -54,6 +64,14 @@ class KlosterBackend extends DurableMockBackend {
           credits: { free: 230_000, paid: 300_000, pack: 300_000 },
           payments: true,
           subscription: null,
+          month: [
+            {
+              model: "anthropic/claude-a-long-name-for-this-test",
+              requests: 1_204,
+              cost: 1_340_000,
+            },
+            { model: "deepseek/deepseek-v4.1-flash", requests: 3, cost: 9_100 },
+          ],
         };
       case "get_kloster_offers":
         return {
@@ -89,7 +107,9 @@ async function keepPicture(page: Page, name: string) {
 }
 
 for (const width of [1440, 390]) {
-  test(`Kloster signs in by email and shows prices and credits at ${width}px`, async ({ page }) => {
+  test(`Kloster signs in by email and shows rates and the account at ${width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 900 });
     await openDurableWorkspace(page, new KlosterBackend(), {
       setupDone: false,
@@ -113,27 +133,41 @@ for (const width of [1440, 390]) {
     );
     await keepPicture(page, `kloster-pick-${width}`);
     await page.getByRole("button", { name: "Работать с этой моделью" }).click();
-    await expect(page.getByText(/за задачу · осталось/)).toBeVisible();
+    await expect(page.getByText(/^0,03x · осталось/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Рассуждение/ })).toHaveCount(0);
     await expectAccessible(page);
     await keepPicture(page, `kloster-task-${width}`);
 
     await page.getByRole("button", { name: /^Модель:/ }).click();
     await page.getByRole("menuitem", { name: /^Beta/ }).click();
-    await expect(
-      page.getByRole("menuitem", { name: /Model 7 Цена задачи, примерно/ }),
-    ).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /Model 7 Скорость расхода 1x/ })).toBeVisible();
     await expectAccessible(page, "[role=menu]");
     await keepPicture(page, `kloster-menu-${width}`);
-    await page.getByRole("menuitem", { name: /Model 7 Цена задачи, примерно/ }).click();
+    await page.getByRole("menuitem", { name: /Model 7 Скорость расхода 1x/ }).click();
     await expect(page.getByText("На задачу может не хватить.")).toBeVisible();
+    await expect(page.getByText(/^1x · осталось/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Рассуждение: Среднее" }).click();
+    await expectAccessible(page, "[role=menu]");
+    await keepPicture(page, `kloster-reasoning-menu-${width}`);
+    await page.getByRole("menuitemradio", { name: /^Высокое/ }).click();
+    await expect(page.getByRole("button", { name: "Рассуждение: Высокое" })).toBeVisible();
+    await expect(page.getByText(/^1,6x · осталось/)).toBeVisible();
+    await expectAccessible(page);
+    await keepPicture(page, `kloster-reasoning-${width}`);
 
     if (width < 768) {
       await page.getByRole("button", { name: "Открыть меню" }).click();
     }
     await page.getByRole("button", { name: "Настройки", exact: true }).click();
     await page.getByRole("button", { name: "Модели и ключи" }).click();
-    await expect(page.getByText(/оплачено · .* бесплатно · 300 кредитов/)).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Войти заново/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Удалить аккаунт" })).toHaveCount(0);
+    await expectAccessible(page);
+    await keepPicture(page, `kloster-models-${width}`);
+    await page.getByRole("button", { name: "Открыть аккаунт" }).click();
+    await expect(page.getByRole("heading", { name: "Аккаунт" })).toBeFocused();
+    await expect(page.getByText("Купленные кредиты")).toBeVisible();
+    await expect(page.getByText("1 204 запроса")).toBeVisible();
     await expectAccessible(page);
     await keepPicture(page, `kloster-settings-${width}`);
 
@@ -154,7 +188,15 @@ for (const width of [1440, 390]) {
     await keepPicture(page, `kloster-delete-${width}`);
     await page.getByRole("button", { name: "Удалить навсегда" }).click();
     await expect(page.getByText("Аккаунт Kloster удалён.")).toBeVisible();
-    await expect(page.getByText(/300 кредитов/)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Подключить: Kloster/ })).toBeVisible();
+    await expect(page.getByText("Купленные кредиты")).toHaveCount(0);
+    await expect(page.getByLabel("Почта")).toBeVisible();
+    if (width < 768) {
+      await page.getByRole("button", { name: "Открыть меню" }).click();
+    }
+    await page
+      .getByRole("complementary", { name: "Основное меню" })
+      .getByRole("button", { name: "Войти" })
+      .click();
+    await expect(page.getByRole("heading", { name: "Аккаунт" })).toBeVisible();
   });
 }

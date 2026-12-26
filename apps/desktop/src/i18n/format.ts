@@ -35,9 +35,17 @@ export function formatBalance(micros: number): string {
 /** One credit of a bought pack in micro-dollars. The server has the same number. */
 const CREDIT = 1_000;
 
-/** Credits that a task needs, rounded up. */
-export function creditPrice(micros: number): number {
-  return Math.ceil(micros / CREDIT);
+/** A usual task of a model at 1x, in micro-dollars. A fixed number, so that rates do not drift. */
+const RATE_BASE = 370_000;
+
+/** How fast a model uses the balance, such as 0.25x or 2x, rounded up. */
+export function formatRate(taskCost: number): string {
+  const rate = taskCost / RATE_BASE;
+  const digits = rate < 1 ? 2 : rate < 10 ? 1 : 0;
+  const step = 10 ** digits;
+  // Without the small number, 0.07 * 100 would become 8.
+  const shown = Math.ceil(rate * step - 1e-9) / step;
+  return `${shown.toLocaleString(locale(), { maximumFractionDigits: digits })}x`;
 }
 
 /** Credits that are left, rounded down. */

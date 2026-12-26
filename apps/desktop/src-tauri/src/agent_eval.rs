@@ -2564,6 +2564,7 @@ mod tests {
             system_instructions: system.map(str::to_string),
             settings: Some(GenerationSettings {
                 max_tokens: Some(1024),
+                reasoning: None,
             }),
             tools,
             provider_turns: Vec::new(),

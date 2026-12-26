@@ -887,6 +887,7 @@ async function driveDurableLoop(
         tools: providerTools(extensions),
         settings: {
           maxTokens: Math.max(currentRun.modelSettings?.maxTokens ?? 0, ANSWER_TOKENS),
+          reasoning: currentRun.modelSettings?.reasoning,
         },
         allowToolFallback: false,
         startStream: (request, onEvent) =>
@@ -1108,7 +1109,7 @@ export async function runDurableProjectAgent(
     mode,
     provider: options.model.provider,
     modelId: options.model.model,
-    modelSettings: { maxTokens: ANSWER_TOKENS },
+    modelSettings: { maxTokens: ANSWER_TOKENS, reasoning: options.model.reasoning },
     loopLimits: loopLimitsForMode(mode),
     contextSnapshot: projectContext,
   });

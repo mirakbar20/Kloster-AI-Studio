@@ -28,6 +28,7 @@ engines not to index it.
 | `installers`         | Systems with a published release: `["windows", "macos", "linux"]`          |
 | `signed`             | Systems whose installer is signed. The page explains the warning of others |
 | `managedModels`      | `true` once the server is online. Until then, keep `false`                 |
+| `accountServer`      | The address of that server, such as `https://api.example.com`, or `null`   |
 | `adsensePublisherId` | The ID from your AdSense account, or `null` for a site without ads         |
 
 The privacy policy, the terms, and the download page follow these values. Without a publisher ID, for
@@ -50,7 +51,9 @@ languages. They are drafts: nobody sees them while the value is `false`. Before 
 3. Change the pages that say that there is no account, no price, or no server in between: the start page
    (`src/text/home.ts`), the download page, and the guides `what-leaves-your-computer`, `connect-an-ai-provider`,
    and `ask-edit-or-agent`.
-4. Set `privacyUpdated` and `termsUpdated` to the new date.
+4. Set `accountServer`. It turns on the account page, which needs a server on the same domain
+   ([ADR-0026](../../docs/adr/0026-account-page-on-the-website.md)).
+5. Set `privacyUpdated` and `termsUpdated` to the new date.
 
 ## Hosting
 

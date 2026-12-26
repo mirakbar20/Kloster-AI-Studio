@@ -1,4 +1,5 @@
 import {
+  CircleUser,
   Download,
   FolderClosed,
   Home,
@@ -15,6 +16,7 @@ import { SidebarRow } from "@/components/layout/sidebar-row";
 import { SidebarTasks } from "@/components/layout/sidebar-tasks";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAiProviders } from "@/hooks/use-ai";
+import { useKlosterAccount, useKlosterProvider } from "@/hooks/use-kloster";
 import { useActiveProject } from "@/hooks/use-projects";
 import { useAvailableUpdate } from "@/hooks/use-updates";
 import { useT, type Messages } from "@/i18n";
@@ -51,6 +53,35 @@ function useModelStatus(t: Messages): { label: string; title?: string } {
     : { label: t.shell.modelNotConnected(name) };
 }
 
+/** Who is signed in to Kloster. A version without a Kloster server has no such row. */
+function AccountRow({ collapsed }: { collapsed: boolean }) {
+  const t = useT();
+  const provider = useKlosterProvider();
+  const signedIn = provider?.configured ?? false;
+  const account = useKlosterAccount(signedIn);
+  const active = useUIStore(
+    (state) => state.view === "settings" && state.settingsSection === "account",
+  );
+  const openSettings = useUIStore((state) => state.openSettings);
+
+  if (!provider) {
+    return null;
+  }
+
+  const email = signedIn ? account.data?.email : undefined;
+
+  return (
+    <SidebarRow
+      icon={CircleUser}
+      label={email ?? (signedIn ? t.kloster.account : t.kloster.signIn)}
+      title={email ? t.kloster.account : undefined}
+      active={active}
+      collapsed={collapsed}
+      onClick={() => openSettings("account")}
+    />
+  );
+}
+
 export function Sidebar() {
   const t = useT();
   const view = useUIStore((state) => state.view);
@@ -65,6 +96,7 @@ export function Sidebar() {
   const update = useAvailableUpdate();
   const work = useWorkPlace();
   const openSettings = useUIStore((state) => state.openSettings);
+  const section = useUIStore((state) => state.settingsSection);
   const collapseLabel = collapsed ? t.shell.expandSidebar : t.shell.collapseSidebar;
 
   return (
@@ -207,10 +239,11 @@ export function Sidebar() {
         <SidebarRow
           icon={Settings2}
           label={t.shell.settings}
-          active={view === "settings"}
+          active={view === "settings" && section !== "account"}
           collapsed={collapsed}
           onClick={() => openSettings("general")}
         />
+        <AccountRow collapsed={collapsed} />
       </div>
     </aside>
   );

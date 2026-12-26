@@ -8,6 +8,7 @@
   "installers": ["windows", "macos", "linux"],
   "signed": [],
   "managedModels": false,
+  "accountServer": null,
   "repositoryUrl": "https://github.com/mirakbar20/Kloster-AI-Studio",
   "privacyUpdated": "2026-12-26",
   "termsUpdated": "2026-12-26"

@@ -23,6 +23,11 @@ $env:KLOSTER_SERVER = "http://127.0.0.1:8787"; pnpm tauri dev
 The Rust host has a test against this server: ask for a code for `rust@example.com` at `/v1/sign-in/code`, set
 `KLOSTER_TEST_SERVER` and `KLOSTER_TEST_CODE`, and run `cargo test kloster_server -- --ignored`.
 
+With the account page of the website: in `apps/site/site.config.json`, set `managedModels` to `true` and `accountServer`
+to `http://localhost:8787` without committing it, set `$env:PORT = "8787"` for the demo, and run
+`pnpm --filter @kloster/site build` and `pnpm --filter @kloster/site preview`. Open `http://localhost:4321/account/`.
+Use `localhost` for both: with `127.0.0.1` the browser does not send the cookie.
+
 ## Try buying with test cards
 
 1. In the dashboard of Dodo Payments, turn on **Test Mode**, open **Developer → API Keys**, and make a key.
@@ -62,15 +67,16 @@ How to put it online with Render: [DEPLOY.md](DEPLOY.md).
 
 ## Addresses
 
-| Address                                                | What it does                                                                       |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `POST /v1/sign-in/code`, `/v1/sign-in`, `/v1/sign-out` | Sign in with a code from an email                                                  |
-| `GET /v1/account`                                      | Plan, credits, and spending of this month                                          |
-| `GET /v1/plans`, `/v1/models`                          | Plans; models with prices, the cost of a usual task, and whether free credits work |
-| `POST /v1/chat/completions`                            | An answer of a model, also streamed, in the format of OpenRouter                   |
-| `DELETE /v1/account`                                   | Deletes the account; costs and payments stay without a name                        |
-| `POST /v1/checkout`, `/v1/portal`                      | A page of Dodo Payments to buy on, or to end a plan and find receipts              |
-| `POST /v1/payments/dodo`                               | Notifications of Dodo Payments, checked by their signature                         |
-| `/owner`                                               | Costs, limits, people, and the stop button                                         |
+| Address                                                | What it does                                                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `POST /v1/sign-in/code`, `/v1/sign-in`, `/v1/sign-out` | Sign in with a code from an email                                                     |
+| `GET /v1/account`                                      | Plan, credits, and spending of this month                                             |
+| `GET /v1/plans`, `/v1/models`                          | Plans; models with prices, the cost of a usual task, also at each level of reasoning, and whether free credits work |
+| `POST /v1/chat/completions`                            | An answer of a model, also streamed, in the format of OpenRouter                      |
+| `DELETE /v1/account`                                   | Deletes the account; costs and payments stay without a name                           |
+| `POST /v1/checkout`, `/v1/portal`                      | A page of Dodo Payments to buy on, or to end a plan and find receipts                 |
+| `POST /v1/payments/dodo`                               | Notifications of Dodo Payments, checked by their signature                            |
+| `/v1/web/…`                                            | The same for the account page of the website, with a cookie; only with `KLOSTER_SITE` |
+| `/owner`                                               | Costs, limits, people, and the stop button                                            |
 
 Money is in micro-dollars: 1,000,000 is one dollar. A refusal is `{"error": {"code", "name", "message"}}`.

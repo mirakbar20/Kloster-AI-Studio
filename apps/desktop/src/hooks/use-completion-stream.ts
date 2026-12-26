@@ -116,7 +116,7 @@ export function useCompletionStream() {
           model,
           messages,
           systemInstructions,
-          settings: { maxTokens: ANSWER_TOKENS },
+          settings: { maxTokens: ANSWER_TOKENS, reasoning: selected.reasoning },
         },
         (event) => {
           if (terminal) {

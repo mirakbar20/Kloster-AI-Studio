@@ -5,7 +5,8 @@ import { PACKAGES } from "../../../scripts/release/packages.mjs";
 import { readDocument } from "./content";
 import { guidesIn } from "./guides";
 import { LANGUAGES, localPath, type Language } from "./languages";
-import { notFoundPages, pages } from "./pages";
+import { paymentResult } from "./client/account-server";
+import { accountPages, notFoundPages, pages } from "./pages";
 import { splitGuide } from "./pages/guides";
 import { renderPath, renderSite } from "./render";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
@@ -29,7 +30,11 @@ const withoutAccount: SiteConfig = {
   adsensePublisherId: null,
   adsenseSlots: { middle: null, end: null },
 };
-const withServer: SiteConfig = { ...launched, managedModels: true };
+const withServer: SiteConfig = {
+  ...launched,
+  managedModels: true,
+  accountServer: "https://api.example.com",
+};
 const unfilled: SiteConfig = {
   ...siteConfig,
   url: null,
@@ -109,7 +114,7 @@ describe.each([
 
 describe("the three languages", () => {
   it("have their own titles and descriptions", () => {
-    const all = [...pages, ...notFoundPages];
+    const all = [...pages, ...accountPages, ...notFoundPages];
     expect(new Set(all.map((page) => page.title)).size).toBe(all.length);
     expect(new Set(all.map((page) => page.description)).size).toBe(all.length);
   });
@@ -219,6 +224,50 @@ describe("the texts about the server and payments", () => {
       }
       expect(legal(files, language, "/terms/"), language).toMatch(/\b14\b/);
     }
+  });
+});
+
+describe("the account page", () => {
+  it("is there only when the server is online", () => {
+    for (const site of [
+      launched,
+      { ...withServer, managedModels: false },
+      { ...withServer, accountServer: null },
+    ]) {
+      for (const [path, html] of htmlOf(render(site))) {
+        expect(path).not.toContain("account/");
+        // A policy without the page must not lead to it. Without an address the site cannot launch.
+        if (site.accountServer !== null || !site.managedModels) {
+          expect(html, path).not.toContain("/account/");
+        }
+      }
+    }
+    expect(missingBeforeLaunch(withServer)).toEqual([]);
+    for (const accountServer of [null, "http://api.example.com", "https://api.example.com/v1"]) {
+      expect(missingBeforeLaunch({ ...withServer, accountServer })).toHaveLength(1);
+    }
+  });
+
+  it("talks only to the server, shows no ads, and stays out of search engines", () => {
+    const files = render(withServer);
+
+    for (const language of languages) {
+      const html = pageIn(files, language, "/account/");
+      expect(html).toContain('data-account="https://api.example.com"');
+      expect(html).toContain("connect-src https://api.example.com");
+      expect(html).toContain('<meta name="robots" content="noindex"/>');
+      expect(html).not.toContain("adsbygoogle");
+      expect(pageIn(files, language, "/")).toContain(`href="${localPath(language, "/account/")}"`);
+      expect(pageIn(files, language, "/")).not.toContain("Content-Security-Policy");
+    }
+    expect(files.get("sitemap.xml")).not.toContain("account");
+  });
+
+  it("reads how a payment ended", () => {
+    expect(paymentResult("")).toBeNull();
+    expect(paymentResult("?payment_id=pay_1&status=succeeded")).toBe("paid");
+    expect(paymentResult("?subscription_id=sub_1&status=active")).toBe("paid");
+    expect(paymentResult("?payment_id=pay_1&status=failed")).toBe("notPaid");
   });
 });
 

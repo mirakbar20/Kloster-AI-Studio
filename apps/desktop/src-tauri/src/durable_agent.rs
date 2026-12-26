@@ -1,3 +1,4 @@
+use crate::ai::types::ReasoningLevel;
 use crate::db::{Database, now_millis};
 use crate::durable_commands::{
     MCP_TOOL_NAME, PreparedCommandOperation, insert_command_operation, mcp_call_summary,
@@ -421,6 +422,8 @@ pub(crate) fn ensure_active_record(record: &RunRecord) -> CommandResult<()> {
 pub struct DurableModelSettings {
     #[serde(default)]
     pub max_tokens: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning: Option<ReasoningLevel>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -6686,6 +6689,7 @@ mod tests {
         for settings in [
             json!({"maxTokens": 1024, "apiKey": "secret"}),
             json!({"maxTokens": 0}),
+            json!({"reasoning": "endless"}),
             json!({"temperature": 3.0}),
             json!({"unsupported": true}),
         ] {

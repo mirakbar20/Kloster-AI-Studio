@@ -23,12 +23,17 @@ export interface SiteConfig {
   signed: SystemId[];
   /** Whether the Kloster server is online. The privacy policy and the terms then cover it and payments. */
   managedModels: boolean;
+  /** The address of that server, such as https://api.example.com. The account page talks to it. */
+  accountServer: string | null;
   repositoryUrl: string;
   privacyUpdated: string;
   termsUpdated: string;
 }
 
 export const siteConfig = values as SiteConfig;
+
+/** Whether there is an account page. */
+export const hasAccounts = (site: SiteConfig) => site.managedModels && Boolean(site.accountServer);
 
 const isHttps = (value: string) => URL.canParse(value) && new URL(value).protocol === "https:";
 
@@ -66,6 +71,14 @@ export function missingBeforeLaunch(site: SiteConfig = siteConfig): string[] {
     );
   } else if (slots.length > 0 && !site.adsensePublisherId) {
     missing.push("adsensePublisherId: ad units need the ID of the account that they belong to");
+  }
+
+  if (
+    site.managedModels &&
+    (!isHttps(site.accountServer ?? "") ||
+      new URL(site.accountServer!).origin !== site.accountServer)
+  ) {
+    missing.push("accountServer: the address of the server, such as https://api.example.com");
   }
 
   if (site.installers.length === 0) {

@@ -212,6 +212,7 @@ pub(crate) fn parse_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 chat_capable: Some(true),
                 task_cost: None,
                 free_credits: None,
+                reasoning: None,
             })
         })
         .collect::<Vec<_>>();

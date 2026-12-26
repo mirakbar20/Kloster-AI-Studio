@@ -1,19 +1,12 @@
 import { MarkFace } from "../../../desktop/src/components/brand/mark-face";
 import type { ReactNode } from "react";
 import { LANGUAGES, localPath, type Language } from "../languages";
-import type { SiteConfig } from "../site";
+import { hasAccounts, type SiteConfig } from "../site";
 import { common } from "../text/common";
 import { NewYearCrew, NewYearLights } from "./new-year";
+import { pageTitle } from "./styles";
 
-export const primaryButton =
-  "inline-flex min-h-11 items-center rounded-lg bg-foreground px-6 py-3 font-semibold text-background transition duration-150 hover:bg-foreground/85 active:scale-[0.97]";
-export const secondaryButton =
-  "inline-flex min-h-11 items-center rounded-lg border border-foreground px-6 py-3 font-semibold text-foreground transition duration-150 hover:bg-foreground hover:text-background active:scale-[0.97]";
-export const pageTitle =
-  "max-w-[20ch] text-balance font-display text-section font-bold sm:text-[4.5rem]";
-export const sectionTitle = "text-balance font-display text-section font-bold";
-export const textLink =
-  "text-foreground underline decoration-ink-subtle underline-offset-4 transition-colors hover:decoration-foreground";
+export { pageTitle, primaryButton, secondaryButton, sectionTitle, textLink } from "./styles";
 
 const headerLink =
   "inline-flex min-h-11 items-center rounded-lg px-3 text-ink-muted transition-colors hover:text-foreground aria-[current]:text-foreground";
@@ -72,6 +65,7 @@ export function Layout({
     { path: "/guides/", label: t.guides },
     { path: "/download/", label: t.download },
     { path: "/about/", label: t.about },
+    ...(hasAccounts(site) ? [{ path: "/account/", label: t.account }] : []),
   ];
   const more = [
     { path: "/contact/", label: t.contact },
@@ -106,7 +100,10 @@ export function Layout({
                   key={link.path}
                   href={localPath(language, link.path)}
                   aria-current={path === link.path ? "page" : undefined}
-                  className={headerLink}
+                  // Four links do not fit on a phone. This one is in the footer too.
+                  className={`${headerLink} ${
+                    main.length > 3 && link.path === "/about/" ? "max-sm:hidden" : ""
+                  }`}
                 >
                   {link.label}
                 </a>

@@ -161,6 +161,7 @@ mod tests {
             system_instructions: Some("Be concise.".to_string()),
             settings: Some(GenerationSettings {
                 max_tokens: Some(2_048),
+                reasoning: None,
             }),
             tools: Some(vec![ToolDefinition {
                 name: "read_file".to_string(),

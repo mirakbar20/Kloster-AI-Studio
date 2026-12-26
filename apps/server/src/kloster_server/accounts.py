@@ -2,26 +2,42 @@
 
 import hashlib
 import hmac
+import logging
 import re
 import secrets
+import smtplib
 from datetime import UTC, datetime, timedelta
 from ipaddress import IPv6Address, ip_address, ip_network
 
 from fastapi import Request
+from pydantic import BaseModel, Field
 
 from . import credits
-from .db import Conn, Row
+from .config import Config
+from .db import Conn, Database, Row
 from .errors import Refusal
+from .mail import Mailer
 from .plans import FIRST_DAY_GIFT, GIFT_DAYS
 
+log = logging.getLogger("kloster")
 CODE_MINUTES = 10
 MAX_ATTEMPTS = 5
 CODES_PER_MAILBOX = 3
 CODES_PER_ADDRESS = 10
 # How long a deleted mailbox is remembered, as a hash, so that it gets no new free credits.
 REMEMBER_DAYS = 30
-SESSION_DAYS = {"app": 90, "owner": 1}
+SESSION_DAYS = {"app": 90, "owner": 1, "web": 30}
 EMAIL = re.compile(r"[^@\s<>\",;:\\]{1,64}@([a-z0-9-]{1,63}\.)+[a-z0-9-]{2,63}")
+
+
+class CodeRequest(BaseModel):
+    email: str = Field(max_length=300)
+    language: str = Field(default="en", max_length=10)
+
+
+class SignIn(BaseModel):
+    email: str = Field(max_length=300)
+    code: str = Field(max_length=20)
 
 
 def address_of(request: Request, header: str) -> str:
@@ -157,6 +173,31 @@ def session_user(conn: Conn, token: str, kind: str) -> Row:
     if user is None:
         raise Refusal(401, "signed_out", "Sign in to Kloster again.")
     return user
+
+
+def send_code(
+    database: Database, config: Config, sender: Mailer, wanted: CodeRequest, request: Request
+) -> None:
+    email = clean_email(wanted.email)
+    address = address_of(request, config.address_header)
+    with database.transaction() as conn:
+        code = new_code(conn, config.secret, email, address)
+    try:
+        sender.send_code(email, code, wanted.language)
+    except (OSError, smtplib.SMTPException) as error:
+        log.error("The mail server failed: %s", type(error).__name__)
+        raise Refusal(502, "mail_failed", "The code could not be sent.") from error
+
+
+def sign_in(database: Database, config: Config, answer: SignIn, kind: str) -> str:
+    """Returns the token of a new session."""
+    email = clean_email(answer.email)
+    with database.transaction() as conn:
+        right = check_code(conn, config.secret, email, answer.code)
+    if not right:
+        raise Refusal(400, "code_wrong", "The code is wrong or too old.")
+    with database.transaction() as conn:
+        return open_session(conn, user_for(conn, config.secret, email), kind)
 
 
 def bearer(request: Request) -> str:

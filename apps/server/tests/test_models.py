@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
-from conftest import CHEAP, DEAR, KEY, World
+from conftest import CHEAP, DEAR, KEY, World, entry
 
 from kloster_server.catalog import Catalog, parse
 from kloster_server.credits import next_month
@@ -21,7 +21,33 @@ def test_catalog(world: World) -> None:
     models = {entry["id"]: entry for entry in world.http.get("/v1/models").json()["data"]}
     assert set(models) == {CHEAP, DEAR}
     assert models[CHEAP]["kloster"]["free"] is True
-    assert models[DEAR]["kloster"] == {"task_cost": 923_125, "free": False}
+    assert models[CHEAP]["kloster"]["level_costs"] == {}
+    assert models[DEAR]["kloster"] == {
+        "task_cost": 923_125,
+        "free": False,
+        "level_costs": {"max": 1_582_500, "high": 1_055_000, "medium": 923_125, "low": 896_750},
+    }
+
+
+def test_levels_of_reasoning_are_compared_with_the_usual_one() -> None:
+    def costs(**reasoning: object) -> dict[str, int]:
+        found = parse({"data": [entry("a/b", "0.000001", "0.000005", reasoning=reasoning)]})
+        return found["a/b"].level_costs
+
+    every = ["max", "xhigh", "high", "medium", "low", "minimal", "none"]
+    # Reasoning that is off by itself makes every level dearer than the usual task.
+    off = costs(supported_efforts=every, default_effort="medium", default_enabled=False)
+    assert off["none"] == 184_625
+    assert list(off.values()) == sorted(off.values(), reverse=True)
+    assert costs(supported_efforts=every, default_effort="max")["max"] == 184_625
+    assert costs(mandatory=False) == {}
+    assert costs(supported_efforts="high") == {}
+
+
+def test_the_level_of_reasoning_reaches_the_model(world: World) -> None:
+    who = world.sign_in()
+    world.ask(who, reasoning={"effort": "high"})
+    assert world.fake.seen[-1]["reasoning"] == {"effort": "high"}
 
 
 def test_streamed_answer_is_passed_on_and_charged(world: World) -> None:

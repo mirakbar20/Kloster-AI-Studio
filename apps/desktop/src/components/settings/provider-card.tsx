@@ -2,9 +2,6 @@ import type { ProviderInfo } from "@kloster/ai-protocol";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ConnectForm } from "@/components/models/connect-form";
-import { KlosterBalance } from "@/components/models/kloster-balance";
-import { KlosterDelete } from "@/components/models/kloster-delete";
-import { KlosterPlans } from "@/components/models/kloster-plans";
 import { ProviderModels } from "@/components/settings/provider-models";
 import { Button } from "@/components/ui/button";
 import { aiKeys } from "@/hooks/use-ai";
@@ -28,7 +25,7 @@ export function ProviderCard({ provider }: { provider: ProviderInfo }) {
   const ownServer = provider.id === "openai-compatible";
   const onThisComputer = provider.id === "ollama";
   const kloster = provider.id === "kloster";
-  const changeLabel = kloster ? t.kloster.signInAgain : t.models.changeKey;
+  const openSettings = useUIStore((state) => state.openSettings);
   const { name } = t.models.providers[provider.id];
 
   const toggle = (part: OpenPart) => {
@@ -49,13 +46,6 @@ export function ProviderCard({ provider }: { provider: ProviderInfo }) {
     await queryClient.invalidateQueries({ queryKey: aiKeys.models(provider.id) });
   };
 
-  const handleDeleted = () => {
-    forgetModel();
-    setError(null);
-    setMessage(t.kloster.deleted);
-    void refreshProvider();
-  };
-
   const handleDisconnect = async () => {
     setBusy(true);
     setError(null);
@@ -63,13 +53,7 @@ export function ProviderCard({ provider }: { provider: ProviderInfo }) {
     try {
       await removeProviderCredentials(provider.id);
       forgetModel();
-      setMessage(
-        onThisComputer
-          ? t.models.ollamaDisconnected
-          : kloster
-            ? t.kloster.signedOut
-            : t.models.disconnected,
-      );
+      setMessage(onThisComputer ? t.models.ollamaDisconnected : t.models.disconnected);
     } catch (removeError) {
       setError(describeError(removeError));
     } finally {
@@ -96,8 +80,6 @@ export function ProviderCard({ provider }: { provider: ProviderInfo }) {
     disconnectQuestion = t.models.disconnectServerConfirm;
   } else if (onThisComputer) {
     disconnectQuestion = t.models.ollamaDisconnectConfirm;
-  } else if (kloster) {
-    disconnectQuestion = t.kloster.signOutConfirm;
   }
 
   return (
@@ -118,7 +100,6 @@ export function ProviderCard({ provider }: { provider: ProviderInfo }) {
           <p className="text-[0.8125rem] leading-5 text-ink-muted">
             {t.models.details[provider.id]}
           </p>
-          {kloster && provider.configured ? <KlosterBalance /> : null}
           {provider.baseUrl && !kloster ? (
             <p className="mt-1 break-all font-mono text-xs text-ink-muted">{provider.baseUrl}</p>
           ) : null}
@@ -135,37 +116,36 @@ export function ProviderCard({ provider }: { provider: ProviderInfo }) {
               >
                 {open === "models" ? t.models.hideModels : t.models.showModels}
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-expanded={open === "disconnect"}
-                aria-label={t.models.disconnectName(name)}
-                disabled={busy}
-                onClick={() => toggle("disconnect")}
-              >
-                {t.models.disconnect}
-              </Button>
+              {kloster ? (
+                <Button size="sm" onClick={() => openSettings("account")}>
+                  {t.kloster.openAccount}
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={open === "disconnect"}
+                  aria-label={t.models.disconnectName(name)}
+                  disabled={busy}
+                  onClick={() => toggle("disconnect")}
+                >
+                  {t.models.disconnect}
+                </Button>
+              )}
             </>
           ) : null}
-          {onThisComputer && provider.configured ? null : (
+          {(onThisComputer || kloster) && provider.configured ? null : (
             <Button
               size="sm"
               aria-expanded={open === "form"}
-              aria-label={`${provider.configured ? changeLabel : t.models.connect}: ${name}`}
+              aria-label={`${provider.configured ? t.models.changeKey : t.models.connect}: ${name}`}
               onClick={() => toggle("form")}
             >
-              {provider.configured ? changeLabel : t.models.connect}
+              {provider.configured ? t.models.changeKey : t.models.connect}
             </Button>
           )}
         </div>
       </div>
-
-      {kloster && provider.configured ? (
-        <>
-          <KlosterPlans />
-          <KlosterDelete onDeleted={handleDeleted} />
-        </>
-      ) : null}
 
       {message ? (
         <p className="mt-3 text-[0.8125rem] leading-5 text-success" role="status">
