@@ -1,9 +1,29 @@
+import { AdPlace } from "../components/ad-place";
 import { Container, pageTitle, sectionTitle, TextPage, textLink } from "../components/layout";
 import { Prose } from "../components/prose";
 import { guidePath, guidesIn, type Guide } from "../guides";
 import { formatDate, localPath, type Language } from "../languages";
 import type { SiteConfig } from "../site";
 import { guideTexts } from "../text/guides";
+
+/** Splits a guide before its middle section, so that an ad never cuts through a section. */
+export function splitGuide(body: string): [string, string] {
+  let inCode = false;
+  let position = 0;
+  const sections: number[] = [];
+
+  for (const line of body.split("\n")) {
+    if (line.trimStart().startsWith("```")) {
+      inCode = !inCode;
+    } else if (!inCode && line.startsWith("## ")) {
+      sections.push(position);
+    }
+    position += line.length + 1;
+  }
+
+  const middle = sections[Math.floor(sections.length / 2)] ?? body.length;
+  return [body.slice(0, middle), body.slice(middle)];
+}
 
 /** Counting words would make Russian and Uzbek look faster to read than they are. */
 const CHARACTERS_PER_MINUTE = 1300;
@@ -58,6 +78,7 @@ export function GuidePage({
   const related = guidesIn(language)
     .filter((other) => other.topic === guide.topic && other.slug !== guide.slug)
     .slice(0, 3);
+  const [start, rest] = splitGuide(guide.body);
   const minutes = Math.max(1, Math.round(guide.body.length / CHARACTERS_PER_MINUTE));
 
   return (
@@ -71,7 +92,10 @@ export function GuidePage({
           </>
         }
       >
-        <Prose text={guide.body} site={site} language={language} />
+        <Prose text={start} site={site} language={language} />
+        <AdPlace place="middle" site={site} language={language} />
+        <Prose text={rest} site={site} language={language} />
+        <AdPlace place="end" site={site} language={language} />
       </TextPage>
       <Container className="mt-20">
         <nav aria-labelledby="related" className="max-w-[42rem] border-t border-line-strong pt-8">

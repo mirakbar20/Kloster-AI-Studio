@@ -6,6 +6,7 @@ import { readDocument } from "./content";
 import { guidesIn } from "./guides";
 import { LANGUAGES, localPath, type Language } from "./languages";
 import { notFoundPages, pages } from "./pages";
+import { splitGuide } from "./pages/guides";
 import { renderPath, renderSite } from "./render";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
 
@@ -19,8 +20,14 @@ const launched: SiteConfig = {
   contactEmail: "hello@example.com",
   hosting: { name: "Example Host", privacyUrl: "https://example.com/privacy" },
   adsensePublisherId: "pub-0000000000000000",
+  adsenseSlots: { middle: "1111111111", end: "2222222222" },
   installers: ["windows", "macos", "linux"],
   signed: [],
+};
+const withoutAccount: SiteConfig = {
+  ...launched,
+  adsensePublisherId: null,
+  adsenseSlots: { middle: null, end: null },
 };
 const unfilled: SiteConfig = {
   ...siteConfig,
@@ -29,6 +36,7 @@ const unfilled: SiteConfig = {
   contactEmail: null,
   hosting: null,
   adsensePublisherId: null,
+  adsenseSlots: { middle: null, end: null },
   installers: [],
   signed: [],
 };
@@ -52,7 +60,7 @@ const textOf = (html: string) =>
 
 describe.each([
   ["launched with ads", launched],
-  ["launched without ads", { ...launched, adsensePublisherId: null }],
+  ["launched without ads", withoutAccount],
   ["signed for Windows only", { ...launched, installers: ["windows"], signed: ["windows"] }],
   ["not launched", unfilled],
 ] satisfies [string, SiteConfig][])("every page, %s", (_, site) => {
@@ -219,11 +227,15 @@ describe("before launch", () => {
   it("names every missing value and accepts a complete configuration", () => {
     expect(missingBeforeLaunch(unfilled)).toHaveLength(5);
     expect(missingBeforeLaunch(launched)).toEqual([]);
-    expect(missingBeforeLaunch({ ...launched, adsensePublisherId: null })).toEqual([]);
+    expect(missingBeforeLaunch(withoutAccount)).toEqual([]);
     expect(missingBeforeLaunch({ ...launched, url: "https://example.com/" })).toHaveLength(1);
     expect(missingBeforeLaunch({ ...launched, url: "http://example.com" })).toHaveLength(1);
     expect(missingBeforeLaunch({ ...launched, contactEmail: "hello" })).toHaveLength(1);
     expect(missingBeforeLaunch({ ...launched, adsensePublisherId: "ca-pub-1" })).toHaveLength(1);
+    expect(
+      missingBeforeLaunch({ ...launched, adsenseSlots: { middle: "1", end: null } }),
+    ).toHaveLength(1);
+    expect(missingBeforeLaunch({ ...launched, adsensePublisherId: null })).toHaveLength(1);
     expect(missingBeforeLaunch({ ...launched, installers: [] })).toHaveLength(1);
   });
 
@@ -265,6 +277,31 @@ describe("after launch", () => {
     );
   });
 
+  it("has two ad places in a guide, and none in Uzbek or without an account", () => {
+    const places = (html: string) =>
+      [...html.matchAll(/data-ad-slot="(\d+)"/g)].map(([, id]) => id);
+    const path = `/guides/${guidesIn("en")[0].slug}/`;
+
+    expect(places(pageIn(files, "en", path))).toEqual(["1111111111", "2222222222"]);
+    expect(places(pageIn(files, "ru", path))).toEqual(["1111111111", "2222222222"]);
+    expect(places(pageIn(files, "uz", path))).toEqual([]);
+    expect(places(pageIn(files, "en", "/"))).toEqual([]);
+    expect(places(pageIn(files, "en", "/download/"))).toEqual([]);
+    expect(places(pageIn(render(withoutAccount), "en", path))).toEqual([]);
+  });
+
+  it("splits a guide before a section and loses nothing", () => {
+    for (const language of languages) {
+      for (const { body, slug } of guidesIn(language)) {
+        const [start, rest] = splitGuide(body);
+        expect(start + rest, slug).toBe(body);
+        expect(rest.startsWith("## "), slug).toBe(true);
+        expect(start.trim(), slug).not.toBe("");
+      }
+    }
+    expect(splitGuide("a\n```\n## code\n```\n")[1]).toBe("");
+  });
+
   it("can be found in every language, except for the error pages", () => {
     const russian = files.get("ru/guides/index.html") ?? "";
     expect(russian).toContain('<link rel="canonical" href="https://example.com/ru/guides/"/>');
@@ -299,7 +336,7 @@ describe("after launch", () => {
       "Google's use of advertising cookies enables it and its partners to serve ads to you",
       "web beacons and IP addresses",
       "described here: Example Person.",
-      "Last updated: 25 December 2026",
+      "Last updated: 26 December 2026",
     ]) {
       expect(text).toContain(statement);
     }
@@ -318,7 +355,7 @@ describe("after launch", () => {
   });
 
   it("does not speak of ads on a site without ads", () => {
-    const withoutAds = render({ ...launched, adsensePublisherId: null });
+    const withoutAds = render(withoutAccount);
 
     for (const language of languages) {
       const html = pageIn(withoutAds, language, "/privacy/");

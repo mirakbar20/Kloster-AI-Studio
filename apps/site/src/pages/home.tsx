@@ -2,10 +2,13 @@ import type { ReactNode } from "react";
 import { ApprovalDemo } from "../components/approval-demo";
 import { DownloadChoice } from "../components/download-choice";
 import { Container, sectionTitle, textLink } from "../components/layout";
+import { NewYearDrift } from "../components/new-year";
 import { guidePath, guidesIn } from "../guides";
 import { localPath, type Language } from "../languages";
 import type { SiteConfig } from "../site";
 import { home } from "../text/home";
+
+const helpers = ["ask", "edit", "agent"];
 
 const keyPages = [
   { name: "Claude", address: "https://platform.claude.com/settings/keys" },
@@ -134,13 +137,21 @@ function Modes({ t }: { t: Text["modes"] }) {
       <thead role="rowgroup" className="block">
         <tr role="row" className={`${row} !border-foreground`}>
           <td role="cell" className="max-md:hidden" />
-          {t.list.map((mode) => (
+          {t.list.map((mode, index) => (
             <th
               key={mode.name}
               role="columnheader"
               scope="col"
               className="text-left font-display text-[1.5rem] font-bold leading-tight sm:text-[2.25rem]"
             >
+              <img
+                src={`/brand/${helpers[index]}.svg`}
+                data-winter={`/brand/winter/${helpers[index]}.svg`}
+                alt=""
+                width="96"
+                height="96"
+                className="mb-3 size-20 object-contain object-left-bottom sm:size-24"
+              />
               {mode.name}
             </th>
           ))}
@@ -182,7 +193,14 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
 
   return (
     <>
-      <Container className="pt-10 sm:pt-16">
+      <div className="relative">
+        <div
+          data-snow
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[75vh] overflow-hidden"
+        />
+      </div>
+      <Container className="relative pt-10 sm:pt-16">
         <div className="grid items-end gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <h1 className="text-balance font-display text-hero font-extrabold">{t.title}</h1>
           <div className="lg:pb-3">
@@ -192,7 +210,8 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
             </div>
           </div>
         </div>
-        <div className="mt-12 sm:mt-16">
+        <div className="relative mt-12 sm:mt-16">
+          <NewYearDrift />
           <ApprovalDemo language={language} />
         </div>
       </Container>

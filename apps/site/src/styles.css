@@ -110,6 +110,23 @@
     overflow-wrap: anywhere;
   }
 
+  /* The space is kept from the start, so that the text does not jump when an ad arrives. */
+  .ad-place {
+    @apply border-y border-line-strong py-3;
+  }
+
+  .ad-place > p {
+    @apply mb-2 text-xs text-ink-muted;
+  }
+
+  .ad-place > ins {
+    @apply block min-h-[17.5rem] no-underline;
+  }
+
+  .ad-place:has(> ins[data-ad-status="unfilled"]) {
+    display: none;
+  }
+
   .prose td code {
     @apply px-1 text-[0.8em];
   }
@@ -141,6 +158,33 @@
 
   .text-balance {
     text-wrap: balance;
+  }
+
+  /* White would not be seen on the light page. */
+  .snowflake {
+    position: absolute;
+    top: 0;
+    border-radius: 999px;
+    background: hsl(203 40% 72%);
+    opacity: 0;
+    animation: snowfall var(--fall) linear var(--delay) 1;
+  }
+}
+
+@keyframes snowfall {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+
+  15%,
+  70% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(75vh);
   }
 }
 

@@ -38,6 +38,14 @@ colors of the app, so an example looks like the program and not like the page.
 Only the example moves: approved lines enter the file within 300 ms, by opacity and transform. Everything
 else is a color change of 150 ms. Reduced motion switches both off.
 
+## New Year
+
+The one exception to the rules on color, decoration, and motion runs from 20 December to 14 January. The pages hold
+hidden parts marked `data-new-year`, and `src/client/new-year.ts` shows them by the visitor's clock, so the site
+returns to normal without a new build. Lights hang under the header, snow lies on the example, the helpers wear caps,
+and the crew stands on the line of the footer. On the start page snow falls once, for less than five seconds, and not
+with reduced motion. Nothing moves the content or takes a click.
+
 ## Do not
 
 - Add gradients, blur, glow, badges, small capital labels above titles, or icons that only decorate.
@@ -47,4 +55,6 @@ else is a color change of 150 ms. Reduced motion switches both off.
 ## Pictures
 
 Screenshots are in `public/images/<language>` and come from the real interface with an example project.
-`share.png` (1200 × 630) shows the start page's title and example.
+`share.png` (1200 × 630) shows the start page's title, the crew, and the example.
+
+The logo is the head of a small helper in a hood. A helper stands only above the name of its mode. Do not use the crew to fill empty space.

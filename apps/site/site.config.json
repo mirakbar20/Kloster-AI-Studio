@@ -3,10 +3,11 @@
   "operatorName": "mirakbar20",
   "contactEmail": "klosteraistudio@gmail.com",
   "hosting": { "name": "Vercel", "privacyUrl": "https://vercel.com/legal/privacy-notice" },
-  "adsensePublisherId": null,
+  "adsensePublisherId": "pub-6363945241741545",
+  "adsenseSlots": { "middle": null, "end": null },
   "installers": ["windows", "macos", "linux"],
   "signed": [],
   "repositoryUrl": "https://github.com/mirakbar20/Kloster-AI-Studio",
-  "privacyUpdated": "2026-12-25",
+  "privacyUpdated": "2026-12-26",
   "termsUpdated": "2026-12-26"
 }

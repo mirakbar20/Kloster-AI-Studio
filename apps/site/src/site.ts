@@ -2,6 +2,9 @@ import values from "../site.config.json";
 
 export type SystemId = "windows" | "macos" | "linux";
 
+/** The two ad places of a guide: between two of its sections and below its text. */
+export type AdPlaceId = "middle" | "end";
+
 export interface SiteConfig {
   /** Public address without a path, such as https://example.com. */
   url: string | null;
@@ -12,6 +15,8 @@ export interface SiteConfig {
   hosting: { name: string; privacyUrl: string } | null;
   /** The AdSense ID, such as pub-0000000000000000. Ads stay off without it. */
   adsensePublisherId: string | null;
+  /** The number of the ad unit for each place. A place without a number is not on the page. */
+  adsenseSlots: Record<AdPlaceId, string | null>;
   /** Systems whose installers are in the newest release on GitHub and passed their tests. */
   installers: SystemId[];
   /** Systems whose installers carry a signature that Windows or macOS accepts. */
@@ -49,6 +54,16 @@ export function missingBeforeLaunch(site: SiteConfig = siteConfig): string[] {
     missing.push(
       "adsensePublisherId: the ID from your AdSense account, such as pub-0000000000000000, or null",
     );
+  }
+
+  const slots = Object.values(site.adsenseSlots).filter((slot) => slot !== null);
+
+  if (slots.some((slot) => !/^\d{10}$/.test(slot))) {
+    missing.push(
+      "adsenseSlots: the ten digits after data-ad-slot in the code of an ad unit, or null",
+    );
+  } else if (slots.length > 0 && !site.adsensePublisherId) {
+    missing.push("adsensePublisherId: ad units need the ID of the account that they belong to");
   }
 
   if (site.installers.length === 0) {

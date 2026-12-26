@@ -24,6 +24,7 @@ engines not to index it.
 | `operatorName`       | The person or company that runs the site. It is shown publicly             |
 | `contactEmail`       | A mailbox that somebody reads. It is shown publicly                        |
 | `hosting`            | `{ "name": "…", "privacyUrl": "https://…" }` of the hosting company        |
+| `adsenseSlots`       | The numbers of your two ad units, or `null` for a place without an ad      |
 | `installers`         | Systems with a published release: `["windows", "macos", "linux"]`          |
 | `signed`             | Systems whose installer is signed. The page explains the warning of others |
 | `adsensePublisherId` | The ID from your AdSense account, or `null` for a site without ads         |
@@ -59,15 +60,18 @@ same headers as `public/_headers`.
 4. Under **Privacy & messaging**, publish the message for European regulations and the one for US
    states. Without the European message, visitors there do not see personalized ads.
 5. Ask for the review. It usually takes a few days and can take several weeks.
-6. After approval, switch on Auto ads. The ad code is only on the guide articles in English and
-   Russian, so no other page can show an ad. AdSense does not support Uzbek. Do not click on your own ads.
+6. After approval, make two **Display ads** under **Ads > By ad unit**, square or responsive. Copy the
+   ten digits after `data-ad-slot` into `adsenseSlots`: `middle` is between two sections of a guide and
+   `end` is below its text. Leave Auto ads off, or Google adds more ads in places of its own choice.
+7. The ad code is only on the guide articles in English and Russian, so no other page can show an ad.
+   AdSense does not support Uzbek. Do not click on your own ads.
 
 The desktop app must stay without AdSense code. Google does not allow it in desktop software.
 
 ## Keep it true
 
 Long texts are in `src/content/<language>`, short ones in `src/text`. The pictures of the app are in
-`public/images/<language>`. `apps/desktop/e2e/site-pictures.spec.ts` takes the pictures of the main window
+`public/images/<language>`. `apps/desktop/e2e/site-pictures.spec.ts` takes the pictures
 again after the app changes; its first lines say how.
 
 The guides describe version 0.2.0. When the app changes, update the text in all three languages and the

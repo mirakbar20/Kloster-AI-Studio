@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { LANGUAGES, localPath, type Language } from "../languages";
 import type { SiteConfig } from "../site";
 import { common } from "../text/common";
+import { NewYearCrew, NewYearLights } from "./new-year";
 
 export const primaryButton =
   "inline-flex min-h-11 items-center rounded-lg bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-150 hover:bg-foreground/85";
@@ -91,7 +92,13 @@ export function Layout({
             href={localPath(language, "/")}
             className="mr-auto flex min-h-11 items-center gap-2.5 font-display text-[1.375rem] font-bold"
           >
-            <img src="/kloster-mark.svg" alt="" width="28" height="28" />
+            <img
+              src="/kloster-mark.svg"
+              data-winter="/brand/winter/mark.svg"
+              alt=""
+              width="28"
+              height="28"
+            />
             Kloster AI Studio
           </a>
           <div className="order-last -mx-3 w-[calc(100%+1.5rem)] lg:order-none lg:w-auto">
@@ -111,9 +118,11 @@ export function Layout({
           <LanguageLinks language={language} path={path} />
         </Container>
       </header>
+      <NewYearLights />
       <main id="content">{children}</main>
       <footer className="mt-28 border-t border-foreground">
-        <Container className="flex flex-col gap-6 py-10 text-sm text-ink-muted md:flex-row md:items-center md:justify-between">
+        <Container className="relative flex flex-col gap-6 py-10 text-sm text-ink-muted md:flex-row md:items-center md:justify-between">
+          <NewYearCrew language={language} />
           <p className="max-w-sm leading-6">
             {t.summary}
             {site.operatorName ? ` ${t.runBy(site.operatorName)}` : null}
