@@ -1148,7 +1148,7 @@ pub fn list_operations(
     database.with_connection(|connection| {
         require_active_run(connection, run_id)?;
         let sql =
-            format!("{COMMAND_SELECT} WHERE o.run_id = ?1 ORDER BY o.created_at ASC, o.id ASC");
+            format!("{COMMAND_SELECT} WHERE o.run_id = ?1 ORDER BY o.created_at ASC, o.rowid ASC");
         let mut statement = connection.prepare(&sql)?;
         let rows = statement
             .query_map(params![run_id], command_from_row)?
@@ -1166,7 +1166,7 @@ pub fn list_pending_operations(
         require_active_run(connection, run_id)?;
         let sql = format!(
             "{COMMAND_SELECT} WHERE o.run_id = ?1 AND o.decision_state = 'pending'
-             ORDER BY o.created_at ASC, o.id ASC"
+             ORDER BY o.created_at ASC, o.rowid ASC"
         );
         let mut statement = connection.prepare(&sql)?;
         let rows = statement
@@ -3083,7 +3083,7 @@ pub(crate) fn recover_commands_for_run(
     let operation_ids: Vec<String> = {
         let mut statement = connection.prepare(
             "SELECT id FROM agent_command_operations
-             WHERE run_id = ?1 ORDER BY created_at, id",
+             WHERE run_id = ?1 ORDER BY created_at, rowid",
         )?;
         let rows = statement.query_map(params![run_id], |row| row.get::<_, String>(0))?;
         rows.collect::<Result<Vec<_>, _>>()?
@@ -3622,7 +3622,7 @@ setInterval(() => {}, 1000);
                 .with_connection(|connection| {
                     let mut statement = connection.prepare(
                         "SELECT event_type FROM agent_command_events
-                         WHERE operation_id = ?1 ORDER BY created_at, id",
+                         WHERE operation_id = ?1 ORDER BY created_at, rowid",
                     )?;
                     let rows = statement
                         .query_map(params![operation_id], |row| row.get::<_, String>(0))?
@@ -3751,6 +3751,28 @@ setInterval(() => {}, 1000);
             .expect("nested cwd");
         assert_eq!(nested.cwd_relative, "sub");
         assert_eq!(nested.risk_level, "low");
+    }
+
+    #[test]
+    fn commands_of_the_same_moment_keep_the_order_of_the_model() {
+        let mut fixture = new_fixture();
+        let proposed: Vec<String> = (0..6)
+            .map(|_| fixture.propose_native("git", &["--version"], "", None).id)
+            .collect();
+        fixture
+            .database
+            .with_connection(|connection| {
+                connection.execute("UPDATE agent_command_operations SET created_at = 1", [])?;
+                Ok(())
+            })
+            .expect("same moment");
+
+        let listed: Vec<String> = list_operations(&fixture.database, &fixture.run_id)
+            .expect("list")
+            .into_iter()
+            .map(|command| command.id)
+            .collect();
+        assert_eq!(listed, proposed);
     }
 
     #[test]

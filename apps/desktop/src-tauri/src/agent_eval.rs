@@ -1588,7 +1588,7 @@ mod tests {
                     "SELECT id, payload_json
                      FROM agent_state_events
                      WHERE run_id = ?1
-                     ORDER BY created_at ASC, id ASC",
+                     ORDER BY created_at ASC, rowid ASC",
                 )?;
                 let event_rows = event_statement.query_map(params![run_id], |row| {
                     Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
@@ -2440,7 +2440,7 @@ mod tests {
                     "SELECT id, event_kind, run_version, payload_json
                      FROM agent_state_events
                      WHERE run_id = ?1
-                     ORDER BY created_at ASC, id ASC",
+                     ORDER BY created_at ASC, rowid ASC",
                 )?;
                 let rows = statement.query_map(params![run_id], |row| {
                     Ok((

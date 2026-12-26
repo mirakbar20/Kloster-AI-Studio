@@ -6600,7 +6600,7 @@ mod tests {
                 let events: Vec<(String, i64)> = connection
                     .prepare(
                         "SELECT event_kind, run_version FROM agent_state_events
-                         WHERE run_id = ?1 ORDER BY created_at, id",
+                         WHERE run_id = ?1 ORDER BY created_at, rowid",
                     )?
                     .query_map(params![run.id], |row| Ok((row.get(0)?, row.get(1)?)))?
                     .collect::<Result<Vec<_>, _>>()?;
@@ -11225,7 +11225,7 @@ mod workstream_e_tests {
             .with_connection(|connection| {
                 let mut statement = connection.prepare(
                     "SELECT event_kind, run_version, payload_json FROM agent_state_events
-                     WHERE run_id = ?1 ORDER BY created_at, id",
+                     WHERE run_id = ?1 ORDER BY created_at, rowid",
                 )?;
                 let rows = statement.query_map(params![run_id], |row| {
                     Ok((
@@ -11244,7 +11244,7 @@ mod workstream_e_tests {
             .with_connection(|connection| {
                 let mut statement = connection.prepare(
                     "SELECT event_type FROM agent_operation_events
-                     WHERE operation_id = ?1 ORDER BY created_at, id",
+                     WHERE operation_id = ?1 ORDER BY created_at, rowid",
                 )?;
                 let rows =
                     statement.query_map(params![operation_id], |row| row.get::<_, String>(0))?;
@@ -11258,7 +11258,7 @@ mod workstream_e_tests {
             .with_connection(|connection| {
                 let mut statement = connection.prepare(
                     "SELECT event_type FROM agent_command_events
-                     WHERE operation_id = ?1 ORDER BY created_at, id",
+                     WHERE operation_id = ?1 ORDER BY created_at, rowid",
                 )?;
                 let rows =
                     statement.query_map(params![operation_id], |row| row.get::<_, String>(0))?;
@@ -12011,7 +12011,7 @@ mod resume_context_freshness_tests {
             .with_connection(|connection| {
                 let mut statement = connection.prepare(
                     "SELECT event_kind, run_version, payload_json FROM agent_state_events
-                     WHERE run_id = ?1 ORDER BY created_at, id",
+                     WHERE run_id = ?1 ORDER BY created_at, rowid",
                 )?;
                 let rows = statement.query_map(params![run_id], |row| {
                     let payload: Option<String> = row.get(2)?;

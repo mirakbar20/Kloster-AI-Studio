@@ -1244,8 +1244,9 @@ pub fn list_operations(
 ) -> CommandResult<Vec<DurableOperationSummary>> {
     database.with_connection(|connection| {
         require_active_run(connection, run_id)?;
-        let sql =
-            format!("{OPERATION_SELECT} WHERE o.run_id = ?1 ORDER BY o.created_at ASC, o.id ASC");
+        let sql = format!(
+            "{OPERATION_SELECT} WHERE o.run_id = ?1 ORDER BY o.created_at ASC, o.rowid ASC"
+        );
         let mut statement = connection.prepare(&sql)?;
         let rows = statement
             .query_map(params![run_id], operation_from_row)?
@@ -1263,7 +1264,7 @@ pub fn list_pending_operations(
         require_active_run(connection, run_id)?;
         let sql = format!(
             "{OPERATION_SELECT} WHERE o.run_id = ?1 AND o.decision_state = 'pending'
-             ORDER BY o.created_at ASC, o.id ASC"
+             ORDER BY o.created_at ASC, o.rowid ASC"
         );
         let mut statement = connection.prepare(&sql)?;
         let rows = statement
@@ -1611,7 +1612,7 @@ pub(crate) fn cancel_approved_unexecuted_for_run(
         let mut statement = transaction.prepare(
             "SELECT id FROM agent_pending_operations
              WHERE run_id = ?1 AND decision_state = 'approved' AND execution_state = 'not_started'
-             ORDER BY created_at ASC, id ASC",
+             ORDER BY created_at ASC, rowid ASC",
         )?;
         let rows = statement.query_map(params![run_id], |row| row.get::<_, String>(0))?;
         rows.collect::<Result<Vec<_>, _>>()?
@@ -2253,7 +2254,7 @@ pub(crate) fn recover_operations_for_run(
 ) -> CommandResult<OperationRecoveryOutcome> {
     let operation_ids: Vec<String> = {
         let mut statement = connection.prepare(
-            "SELECT id FROM agent_pending_operations WHERE run_id = ?1 ORDER BY created_at, id",
+            "SELECT id FROM agent_pending_operations WHERE run_id = ?1 ORDER BY created_at, rowid",
         )?;
         let rows = statement.query_map(params![run_id], |row| row.get::<_, String>(0))?;
         rows.collect::<Result<Vec<_>, _>>()?
@@ -3117,7 +3118,7 @@ mod tests {
                     let events = connection
                         .prepare(
                             "SELECT event_type FROM agent_operation_events
-                             WHERE operation_id = ?1 ORDER BY created_at, id",
+                             WHERE operation_id = ?1 ORDER BY created_at, rowid",
                         )?
                         .query_map(params![operation.id], |row| row.get(0))?
                         .collect::<Result<Vec<_>, _>>()?;
@@ -3780,7 +3781,7 @@ mod tests {
                 let rows = connection
                     .prepare(
                         "SELECT event_type FROM agent_operation_events
-                         WHERE operation_id = ?1 ORDER BY created_at, id",
+                         WHERE operation_id = ?1 ORDER BY created_at, rowid",
                     )?
                     .query_map(params![delete_op.id], |row| row.get(0))?
                     .collect::<Result<Vec<_>, _>>()?;

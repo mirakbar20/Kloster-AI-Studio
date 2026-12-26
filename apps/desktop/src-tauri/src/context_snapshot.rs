@@ -906,7 +906,7 @@ mod tests {
             .with_connection(|connection| {
                 let mut statement = connection.prepare(
                     "SELECT event_kind, run_version, payload_json FROM agent_state_events
-                     WHERE run_id = ?1 ORDER BY created_at, id",
+                     WHERE run_id = ?1 ORDER BY created_at, rowid",
                 )?;
                 let rows = statement.query_map(params![run_id], |row| {
                     let payload: Option<String> = row.get(2)?;

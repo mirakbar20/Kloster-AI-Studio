@@ -500,7 +500,7 @@ fn load_plan_revisions(connection: &Connection, run_id: &str) -> CommandResult<V
         "SELECT payload_json, created_at
          FROM agent_state_events
          WHERE run_id = ?1 AND event_kind = 'plan_recorded'
-         ORDER BY run_version ASC, created_at ASC, id ASC",
+         ORDER BY run_version ASC, created_at ASC, rowid ASC",
     )?;
     let rows = statement
         .query_map(params![run_id], |row| {
@@ -696,11 +696,8 @@ fn build_activity(
     items.extend(load_state_event_items(connection, run_id)?);
     items.extend(load_tool_items(connection, run_id)?);
 
-    items.sort_by(|left, right| {
-        left.timestamp
-            .cmp(&right.timestamp)
-            .then_with(|| left.id.cmp(&right.id))
-    });
+    // Items of the same moment keep the order in which they were recorded.
+    items.sort_by_key(|item| item.timestamp);
     if items.len() > MAX_ACTIVITY_ITEMS {
         items.drain(0..items.len() - MAX_ACTIVITY_ITEMS);
     }
@@ -714,7 +711,7 @@ fn load_operation_items(connection: &Connection, run_id: &str) -> CommandResult<
                 updated_at
          FROM agent_pending_operations
          WHERE run_id = ?1
-         ORDER BY created_at ASC, id ASC",
+         ORDER BY created_at ASC, rowid ASC",
     )?;
     let rows = statement
         .query_map(params![run_id], |row| {
@@ -786,7 +783,7 @@ fn load_command_items(connection: &Connection, run_id: &str) -> CommandResult<Ve
                 execution_error_code, updated_at
          FROM agent_command_operations
          WHERE run_id = ?1
-         ORDER BY created_at ASC, id ASC",
+         ORDER BY created_at ASC, rowid ASC",
     )?;
     let rows = statement
         .query_map(params![run_id], |row| {
@@ -930,7 +927,7 @@ fn load_state_event_items(
         "SELECT id, event_kind, payload_json, created_at
          FROM agent_state_events
          WHERE run_id = ?1
-         ORDER BY created_at ASC, run_version ASC, id ASC",
+         ORDER BY created_at ASC, run_version ASC, rowid ASC",
     )?;
     let rows = statement
         .query_map(params![run_id], |row| {
@@ -1699,7 +1696,7 @@ mod tests {
                 let mut statement = connection.prepare(
                     "SELECT payload_json FROM agent_state_events
                      WHERE run_id = ?1 AND event_kind = 'plan_recorded'
-                     ORDER BY created_at ASC, run_version ASC, id ASC",
+                     ORDER BY created_at ASC, run_version ASC, rowid ASC",
                 )?;
                 let rows = statement
                     .query_map(params![first.run.id], |row| {

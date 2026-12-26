@@ -2268,7 +2268,7 @@ const LOAD_COMMAND_SQL: &str = "SELECT id, run_id, model_request_id, checkpoint_
         pre_execution_fingerprint, result_json
  FROM agent_command_operations
  WHERE run_id = ?1
- ORDER BY created_at ASC, id ASC";
+ ORDER BY created_at ASC, rowid ASC";
 
 fn load_command_rows(
     connection: &Connection,
@@ -2336,7 +2336,7 @@ pub(crate) fn load_run_verification(
         "SELECT decision_state, execution_state, finished_at
          FROM agent_pending_operations
          WHERE run_id = ?1
-         ORDER BY created_at ASC, id ASC",
+         ORDER BY created_at ASC, rowid ASC",
     )?;
     let operations: Vec<OperationAssessmentInput> = operation_statement
         .query_map(params![run_id], |row| {
