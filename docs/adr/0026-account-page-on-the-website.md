@@ -21,6 +21,7 @@ computer, needs the same account in a browser. Until now the website had no acco
   the server only. Search engines do not list it.
 - **Payment pages are opened only on `dodopayments.com`,** as in the app. Dodo Payments leads back to `/account/`. The page
   removes the email and payment number from the address, and shows the balance of the server, never a result it was told.
+- **Plans, balance, and spending are in credits,** as in the app (ADR-0024). Dollars are only the price that is paid.
 - Sign-in is the same code by email. Google and GitHub can be added later.
 
 ## Consequences

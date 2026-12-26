@@ -74,10 +74,12 @@ describe("the account", () => {
     await userEvent.click(await screen.findByRole("button", { name: "ali@example.com, Account" }));
     expect(screen.getByRole("heading", { name: "Account" })).toBeInTheDocument();
     expect(screen.getByText("Free plan")).toBeInTheDocument();
-    expect(screen.getByText("$5.00")).toBeInTheDocument();
-    expect(screen.getByText("$0.03")).toBeInTheDocument();
+    expect(screen.getByText("5,000")).toBeInTheDocument();
+    expect(screen.getByText("30")).toBeInTheDocument();
     expect(screen.getByText("9,500")).toBeInTheDocument();
-    expect(screen.getByText("a/dear").closest("li")).toHaveTextContent("a/dear1 request$1.34");
+    expect(screen.getByText("a/dear").closest("li")).toHaveTextContent(
+      "a/dear1 request1,340 credits",
+    );
   });
 
   it("signs out, forgets the model, and offers to sign in", async () => {

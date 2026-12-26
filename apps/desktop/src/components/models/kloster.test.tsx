@@ -7,7 +7,7 @@ import { KlosterCost } from "@/components/models/kloster-balance";
 import { KlosterDelete } from "@/components/models/kloster-delete";
 import { KlosterPlans } from "@/components/models/kloster-plans";
 import { suggestModel } from "@/components/models/suggest-model";
-import { formatBalance, formatPrice, formatRate } from "@/i18n/format";
+import { creditBalance, creditCost, formatPrice, formatRate } from "@/i18n/format";
 import { resetUIStoreForTests, useUIStore } from "@/stores/ui-store";
 import { renderWithProviders } from "@/test/utils";
 
@@ -103,14 +103,14 @@ describe("Kloster models", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("keeps plans in dollars and shows a bought pack in credits", async () => {
+  it("adds the credits of the plan and of packs", async () => {
     mocks.getKlosterAccount.mockResolvedValue(account(30_000, 14_500_900, 9_500_900));
     choose("b/dear");
     renderWithProviders(<KlosterCost busy={false} />);
-    expect(await screen.findByText("1x · $5.00 + 9,500 credits left")).toBeInTheDocument();
+    expect(await screen.findByText("1x · 14,500 credits left")).toBeInTheDocument();
   });
 
-  it("does not show empty dollars next to credits", async () => {
+  it("names a single credit", async () => {
     mocks.getKlosterAccount.mockResolvedValue(account(0, 1_000, 1_000));
     choose("b/dear");
     renderWithProviders(<KlosterCost busy={false} />);
@@ -122,23 +122,23 @@ describe("Kloster models", () => {
   it("counts free credits only for the cheap models", async () => {
     choose("a/cheap");
     const { unmount } = renderWithProviders(<KlosterCost busy={false} />);
-    expect(await screen.findByText("0.03x · $0.23 left")).toBeInTheDocument();
+    expect(await screen.findByText("0.03x · 230 credits left")).toBeInTheDocument();
     unmount();
 
     choose("b/dear");
     renderWithProviders(<KlosterCost busy={false} />);
-    expect(await screen.findByText(/\$0\.00 left/)).toHaveTextContent(
-      "1x · $0.00 left This may not be enough for a task.",
+    expect(await screen.findByText(/· 0 credits left/)).toHaveTextContent(
+      "1x · 0 credits left This may not be enough for a task.",
     );
   });
 
   it("asks for the balance again after a task and stays away from other services", async () => {
     choose("a/cheap");
     const { rerender } = renderWithProviders(<KlosterCost busy />);
-    await screen.findByText(/\$0\.23 left/);
+    await screen.findByText(/230 credits left/);
     mocks.getKlosterAccount.mockResolvedValue(account(210_000, 0));
     rerender(<KlosterCost busy={false} />);
-    expect(await screen.findByText(/\$0\.21 left/)).toBeInTheDocument();
+    expect(await screen.findByText(/210 credits left/)).toBeInTheDocument();
 
     mocks.getKlosterAccount.mockClear();
     useUIStore
@@ -160,7 +160,7 @@ describe("Kloster models", () => {
           { id: "free", name: "Free", price: 0, credits: 0 },
           { id: "start", name: "Start", price: 5_000_000, credits: 3_000_000 },
         ],
-        pack: { price: 13_000_000, credits: 10_000 },
+        pack: { price: 17_000_000, credits: 10_000 },
       });
     });
 
@@ -179,6 +179,7 @@ describe("Kloster models", () => {
         renderWithProviders(<KlosterPlans />);
         await user.click(await screen.findByRole("button", { name: "Plans and credits" }));
         expect(await screen.findByText("Start · $5.00 a month")).toBeInTheDocument();
+        expect(screen.getByText(/^3,000 credits for models every month/)).toBeInTheDocument();
         expect(screen.queryByText(/^Free/)).toBeNull();
         expect(screen.queryByRole("button", { name: "Manage plan and receipts" })).toBeNull();
 
@@ -246,7 +247,7 @@ describe("Kloster models", () => {
 
     it("says what is lost and waits for the email", async () => {
       await openPanel();
-      expect(screen.getByText(/^You will lose \$5\.00 \+ 9,500 credits\./)).toBeInTheDocument();
+      expect(screen.getByText(/^You will lose 14,500 credits\./)).toBeInTheDocument();
       const button = screen.getByRole("button", { name: "Delete for good" });
       const field = screen.getByLabelText("To confirm, type ali@example.com");
       await userEvent.type(field, "vali@example.com{Enter}");
@@ -279,11 +280,11 @@ describe("Kloster models", () => {
     });
   });
 
-  it("rounds prices up and balances down", () => {
-    expect(formatPrice(9_100)).toBe("$0.010");
-    expect(formatPrice(361_000)).toBe("$0.37");
-    expect(formatPrice(0)).toBe("$0.00");
-    expect(formatBalance(229_999)).toBe("$0.22");
+  it("rounds spent credits up and balances down", () => {
+    expect(creditCost(9_100)).toBe(10);
+    expect(creditCost(0)).toBe(0);
+    expect(creditBalance(229_999)).toBe(229);
+    expect(formatPrice(17_000_000)).toBe("$17.00");
   });
 
   it("shows how fast a model spends instead of a price", () => {

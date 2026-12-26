@@ -1,7 +1,7 @@
 import { MarkFace } from "../../../desktop/src/components/brand/mark-face";
 import type { ReactNode } from "react";
 import { LANGUAGES, localPath, type Language } from "../languages";
-import { hasAccounts, type SiteConfig } from "../site";
+import { hasAccounts, hasPlans, type SiteConfig } from "../site";
 import { common } from "../text/common";
 import { NewYearCrew, NewYearLights } from "./new-year";
 import { pageTitle } from "./styles";
@@ -63,6 +63,7 @@ export function Layout({
   const t = common[language];
   const main = [
     { path: "/guides/", label: t.guides },
+    ...(hasPlans(site) ? [{ path: "/pricing/", label: t.prices }] : []),
     { path: "/download/", label: t.download },
     { path: "/about/", label: t.about },
     ...(hasAccounts(site) ? [{ path: "/account/", label: t.account }] : []),
@@ -71,7 +72,11 @@ export function Layout({
     { path: "/contact/", label: t.contact },
     { path: "/privacy/", label: t.privacy },
     { path: "/terms/", label: t.terms },
+    ...(hasPlans(site) ? [{ path: "/refunds/", label: t.refunds }] : []),
   ];
+
+  // Three links fit on a phone. The others are in the footer, and the account shows the prices too.
+  const wide = main.length > 4 ? ["/about/", "/pricing/"] : main.length > 3 ? ["/about/"] : [];
 
   return (
     <>
@@ -100,10 +105,7 @@ export function Layout({
                   key={link.path}
                   href={localPath(language, link.path)}
                   aria-current={path === link.path ? "page" : undefined}
-                  // Four links do not fit on a phone. This one is in the footer too.
-                  className={`${headerLink} ${
-                    main.length > 3 && link.path === "/about/" ? "max-sm:hidden" : ""
-                  }`}
+                  className={`${headerLink} ${wide.includes(link.path) ? "max-sm:hidden" : ""}`}
                 >
                   {link.label}
                 </a>

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useKlosterAccount, useKlosterOffers } from "@/hooks/use-kloster";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
-import { formatDate, formatNumber, formatPrice } from "@/i18n/format";
+import { creditBalance, formatDate, formatNumber, formatPrice } from "@/i18n/format";
 import { buyFromKloster, openKlosterPortal } from "@/services/kloster";
 
 const WAITING_REFRESH = 5_000;
@@ -74,7 +74,9 @@ export function KlosterPlans() {
             id: offer.id,
             name: offer.name,
             price: t.monthly(formatPrice(offer.price)),
-            detail: t.planGives(formatPrice(offer.credits)),
+            detail: t.planGives(
+              t.credits(creditBalance(offer.credits), formatNumber(creditBalance(offer.credits))),
+            ),
             canBuy: subscription === null,
           })),
         {

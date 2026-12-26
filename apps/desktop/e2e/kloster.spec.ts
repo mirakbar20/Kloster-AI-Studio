@@ -79,7 +79,7 @@ class KlosterBackend extends DurableMockBackend {
             { id: "start", name: "Start", price: 5_000_000, credits: 3_000_000 },
             { id: "ultra", name: "Ultra", price: 500_000_000, credits: 350_000_000 },
           ],
-          pack: { price: 13_000_000, credits: 10_000 },
+          pack: { price: 17_000_000, credits: 10_000 },
         };
       case "buy_from_kloster":
         return null;
@@ -166,7 +166,7 @@ for (const width of [1440, 390]) {
     await keepPicture(page, `kloster-models-${width}`);
     await page.getByRole("button", { name: "Открыть аккаунт" }).click();
     await expect(page.getByRole("heading", { name: "Аккаунт" })).toBeFocused();
-    await expect(page.getByText("Купленные кредиты")).toBeVisible();
+    await expect(page.getByText("Кредиты из пакетов")).toBeVisible();
     await expect(page.getByText("1 204 запроса")).toBeVisible();
     await expectAccessible(page);
     await keepPicture(page, `kloster-settings-${width}`);
@@ -188,7 +188,7 @@ for (const width of [1440, 390]) {
     await keepPicture(page, `kloster-delete-${width}`);
     await page.getByRole("button", { name: "Удалить навсегда" }).click();
     await expect(page.getByText("Аккаунт Kloster удалён.")).toBeVisible();
-    await expect(page.getByText("Купленные кредиты")).toHaveCount(0);
+    await expect(page.getByText("Кредиты из пакетов")).toHaveCount(0);
     await expect(page.getByLabel("Почта")).toBeVisible();
     if (width < 768) {
       await page.getByRole("button", { name: "Открыть меню" }).click();

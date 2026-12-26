@@ -225,7 +225,7 @@ def test_products_cost_what_the_plans_say() -> None:
     pack = product("Pack", PACK_PRICE, monthly=False)["price"]
     assert isinstance(plan, dict) and isinstance(pack, dict)
     assert (plan["price"], plan["payment_frequency_interval"]) == (1500, "Month")
-    assert (pack["price"], pack["type"]) == (1300, "one_time_price")
+    assert (pack["price"], pack["type"]) == (1700, "one_time_price")
 
 
 def test_settings(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -7,6 +7,7 @@
   "adsenseSlots": { "middle": null, "end": null },
   "installers": ["windows", "macos", "linux"],
   "signed": [],
+  "showPlans": false,
   "managedModels": false,
   "accountServer": null,
   "repositoryUrl": "https://github.com/mirakbar20/Kloster-AI-Studio",

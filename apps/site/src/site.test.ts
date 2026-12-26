@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PACKAGES } from "../../../scripts/release/packages.mjs";
@@ -6,14 +6,15 @@ import { readDocument } from "./content";
 import { guidesIn } from "./guides";
 import { LANGUAGES, localPath, type Language } from "./languages";
 import { paymentResult } from "./client/account-server";
-import { accountPages, notFoundPages, pages } from "./pages";
+import { accountPages, notFoundPages, pages, pagesOf } from "./pages";
+import { PACK, PLANS } from "./plans";
 import { splitGuide } from "./pages/guides";
 import { renderPath, renderSite } from "./render";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
 
 const assets = { script: "/assets/client.js", styles: ["/assets/client.css"] };
 const languages = LANGUAGES.map(({ id }) => id);
-const documents = ["about", "contact", "download", "privacy", "terms"];
+const documents = ["about", "contact", "download", "privacy", "refunds", "terms"];
 const launched: SiteConfig = {
   ...siteConfig,
   url: "https://example.com",
@@ -69,6 +70,7 @@ describe.each([
   ["launched without ads", withoutAccount],
   ["signed for Windows only", { ...launched, installers: ["windows"], signed: ["windows"] }],
   ["launched with the server", withServer],
+  ["launched with prices before the server", { ...launched, showPlans: true }],
   ["not launched", unfilled],
 ] satisfies [string, SiteConfig][])("every page, %s", (_, site) => {
   const files = render(site);
@@ -114,7 +116,7 @@ describe.each([
 
 describe("the three languages", () => {
   it("have their own titles and descriptions", () => {
-    const all = [...pages, ...accountPages, ...notFoundPages];
+    const all = [...pagesOf(withServer), ...accountPages, ...notFoundPages];
     expect(new Set(all.map((page) => page.title)).size).toBe(all.length);
     expect(new Set(all.map((page) => page.description)).size).toBe(all.length);
   });
@@ -224,6 +226,83 @@ describe("the texts about the server and payments", () => {
       }
       expect(legal(files, language, "/terms/"), language).toMatch(/\b14\b/);
     }
+  });
+});
+
+describe("the prices", () => {
+  const announced = { ...launched, showPlans: true };
+
+  it("are the ones that the server charges", () => {
+    const source = readFileSync(
+      fileURLToPath(new URL("../../server/src/kloster_server/plans.py", import.meta.url)),
+      "utf8",
+    );
+    const number = (name: string) =>
+      Number(new RegExp(`^${name} = ([\\d_]+)`, "m").exec(source)?.[1].replaceAll("_", ""));
+    const inCredits = (micros: number) => micros / number("CREDIT");
+    const sold = [
+      ...source.matchAll(/Plan\("\w+", "(\w+)", (\d+) \* DOLLAR, (\d+) \* DOLLAR\)/g),
+    ].map(([, name, price, value]) => ({
+      name,
+      price: Number(price),
+      credits: inCredits(Number(value) * number("DOLLAR")),
+    }));
+    expect(PLANS).toEqual(sold);
+    expect(PACK).toEqual({
+      price: number("PACK_PRICE"),
+      credits: inCredits(number("PACK_VALUE") * number("DOLLAR")),
+    });
+  });
+
+  it("make every plan a better offer than the pack", () => {
+    for (const { name, price, credits } of PLANS) {
+      expect(price / credits, name).toBeLessThan(PACK.price / PACK.credits);
+    }
+  });
+
+  it("stay hidden until the owner shows them", () => {
+    expect(siteConfig.showPlans).toBe(false);
+    for (const [path, html] of htmlOf(render({ ...launched, showPlans: false }))) {
+      expect(path).not.toMatch(/pricing|refunds/);
+      expect(html, path).not.toMatch(/\/pricing\/|\/refunds\//);
+    }
+  });
+
+  it("name what a plan holds in credits, and dollars only as the price", () => {
+    const files = render(announced);
+    const prices = [0, ...PLANS.map(({ price }) => price), PACK.price].map((price) => `$${price}`);
+
+    for (const language of languages) {
+      const shown = textOf(pageIn(files, language, "/pricing/")).match(/\$\d+/g);
+      expect([...new Set(shown)], language).toEqual(prices);
+    }
+  });
+
+  it("can be shown before the sale, and say so", () => {
+    const soon = {
+      en: "not on sale yet",
+      ru: "пока не продаются",
+      uz: "hali sotilmayapti",
+    };
+    const before = render(announced);
+    const after = render(withServer);
+
+    for (const language of languages) {
+      for (const path of ["/pricing/", "/refunds/"]) {
+        expect(textOf(pageIn(before, language, path)), path).toContain(soon[language]);
+        expect(pageIn(before, language, path), path).not.toContain("/account/");
+        expect(textOf(pageIn(after, language, path)), path).not.toContain(soon[language]);
+        expect(textOf(pageIn(after, language, path)), path).toMatch(/\b14\b/);
+      }
+      expect(pageIn(before, language, "/terms/")).toContain(
+        `href="${localPath(language, "/refunds/")}"`,
+      );
+      expect(pageIn(after, language, "/pricing/")).toContain(
+        `href="${localPath(language, "/account/")}"`,
+      );
+    }
+    expect(before.get("sitemap.xml")).toContain("<loc>https://example.com/ru/pricing/</loc>");
+    expect(missingBeforeLaunch(announced)).toEqual([]);
   });
 });
 

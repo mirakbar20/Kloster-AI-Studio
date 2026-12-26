@@ -8,7 +8,7 @@ import { aiKeys } from "@/hooks/use-ai";
 import { klosterAccountKey, useKlosterAccount, useKlosterProvider } from "@/hooks/use-kloster";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
-import { creditBalance, formatBalance, formatDate, formatNumber, formatPrice } from "@/i18n/format";
+import { creditBalance, creditCost, formatDate, formatNumber } from "@/i18n/format";
 import { removeProviderCredentials } from "@/services/ai";
 import { useUIStore } from "@/stores/ui-store";
 
@@ -31,8 +31,8 @@ function AccountFacts() {
   const { credits, email, month, plan, planUntil, subscription } = account.data;
   const pack = creditBalance(credits.pack);
   const balance = [
-    [t.paidBalance, formatBalance(credits.paid - credits.pack)],
-    [t.freeBalance, formatBalance(credits.free)],
+    [t.paidBalance, formatNumber(creditBalance(credits.paid - credits.pack))],
+    [t.freeBalance, formatNumber(creditBalance(credits.free))],
     ...(pack > 0 ? [[t.packBalance, formatNumber(pack)]] : []),
   ];
 
@@ -71,8 +71,8 @@ function AccountFacts() {
               <span className="shrink-0 text-ink-muted">
                 {t.requests(requests, formatNumber(requests))}
               </span>
-              <span className="w-16 shrink-0 text-right tabular-nums text-foreground">
-                {formatPrice(cost)}
+              <span className="min-w-24 shrink-0 text-right tabular-nums text-foreground">
+                {t.credits(creditCost(cost), formatNumber(creditCost(cost)))}
               </span>
             </li>
           ))}

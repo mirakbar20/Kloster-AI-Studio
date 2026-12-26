@@ -10,29 +10,18 @@ export function formatNumber(value: number): string {
   return value.toLocaleString(locale());
 }
 
-function dollars(value: number, digits: number): string {
-  return value.toLocaleString(locale(), {
+/** A price in micro-dollars, such as $5.00. */
+export function formatPrice(micros: number): string {
+  return (micros / 1_000_000).toLocaleString(locale(), {
     style: "currency",
     currency: "USD",
     currencyDisplay: "narrowSymbol",
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   });
 }
 
-/** A price in micro-dollars, rounded up so that it never promises too little. */
-export function formatPrice(micros: number): string {
-  const digits = micros > 0 && micros < 10_000 ? 3 : 2;
-  const step = 10 ** (6 - digits);
-  return dollars((Math.ceil(micros / step) * step) / 1_000_000, digits);
-}
-
-/** What is left, rounded down. */
-export function formatBalance(micros: number): string {
-  return dollars(Math.floor(micros / 10_000) / 100, 2);
-}
-
-/** One credit of a bought pack in micro-dollars. The server has the same number. */
+/** One credit in micro-dollars. The server has the same number. */
 const CREDIT = 1_000;
 
 /** A usual task of a model at 1x, in micro-dollars. A fixed number, so that rates do not drift. */
@@ -51,6 +40,11 @@ export function formatRate(taskCost: number): string {
 /** Credits that are left, rounded down. */
 export function creditBalance(micros: number): number {
   return Math.floor(micros / CREDIT);
+}
+
+/** Credits that were spent, rounded up so that they never promise too little. */
+export function creditCost(micros: number): number {
+  return Math.ceil(micros / CREDIT);
 }
 
 export function formatDate(timestamp: number): string {

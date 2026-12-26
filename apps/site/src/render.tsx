@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Layout } from "./components/layout";
 import { LANGUAGES, localPath } from "./languages";
-import { accountPages, accountPagesOf, notFoundPages, pages, type Page } from "./pages";
+import { accountPages, accountPagesOf, notFoundPages, pagesOf, type Page } from "./pages";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
 
 export { missingBeforeLaunch } from "./site";
@@ -106,7 +106,7 @@ function renderPage(page: Page, assets: Assets, site: SiteConfig): string {
 }
 
 function sitemap(site: SiteConfig, origin: string): string {
-  const urls = pages.map(({ language, path, updated }) => {
+  const urls = pagesOf(site).map(({ language, path, updated }) => {
     const lastModified = updated?.(site);
     return `<url><loc>${new URL(localPath(language, path), origin).href}</loc>${
       lastModified ? `<lastmod>${lastModified}</lastmod>` : ""
@@ -117,7 +117,7 @@ function sitemap(site: SiteConfig, origin: string): string {
 }
 
 export function renderSite(assets: Assets, site: SiteConfig = siteConfig): OutputFile[] {
-  const files = [...pages, ...accountPagesOf(site)].map((page) => ({
+  const files = [...pagesOf(site), ...accountPagesOf(site)].map((page) => ({
     path: `${localPath(page.language, page.path).slice(1)}index.html`,
     content: renderPage(page, assets, site),
   }));

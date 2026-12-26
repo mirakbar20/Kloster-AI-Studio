@@ -31,8 +31,8 @@ PLANS = {
 }
 # The name of the pack where plans and the pack are listed together.
 PACK = "pack"
-PACK_PRICE = 13 * DOLLAR
+PACK_PRICE = 17 * DOLLAR
 PACK_VALUE = 10 * DOLLAR
-# Plans are shown in dollars and a bought pack in credits. This is what one credit is worth.
-# The app has the same number. It must never change for packs that are already sold.
+# People see their balance in credits. This is what one credit is worth. The app and the website
+# have the same number. It must never change for what is already sold.
 CREDIT = 1_000

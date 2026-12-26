@@ -21,6 +21,8 @@ export interface SiteConfig {
   installers: SystemId[];
   /** Systems whose installers carry a signature that Windows or macOS accepts. */
   signed: SystemId[];
+  /** Shows the prices and the refund policy before the server is online, marked as not on sale yet. */
+  showPlans: boolean;
   /** Whether the Kloster server is online. The privacy policy and the terms then cover it and payments. */
   managedModels: boolean;
   /** The address of that server, such as https://api.example.com. The account page talks to it. */
@@ -31,6 +33,9 @@ export interface SiteConfig {
 }
 
 export const siteConfig = values as SiteConfig;
+
+/** Whether there are pages with prices and refunds. */
+export const hasPlans = (site: SiteConfig) => site.showPlans || site.managedModels;
 
 /** Whether there is an account page. */
 export const hasAccounts = (site: SiteConfig) => site.managedModels && Boolean(site.accountServer);

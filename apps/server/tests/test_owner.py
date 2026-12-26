@@ -72,7 +72,7 @@ def test_limits_credits_plan_and_block(world: World) -> None:
     balance = world.http.get("/v1/account", headers=who).json()["credits"]
     assert (balance["paid"], balance["pack"]) == (362_000_000, 10_000_000)
     offer = world.http.get("/v1/plans").json()["pack"]
-    assert offer == {"price": 13_000_000, "credits": 10_000}
+    assert offer == {"price": 17_000_000, "credits": 10_000}
 
     world.sql("UPDATE users SET plan_until = now() - interval '1 second' WHERE id = %s", person)
     account = world.http.get("/v1/account", headers=who).json()

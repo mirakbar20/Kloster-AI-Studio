@@ -3,12 +3,16 @@ title: Foydalanish shartlari
 description: Sayt, undagi matnlar va kod namunalaridan foydalanish qoidalari.
 ---
 
-{{#no-server}}
+{{#no-plans}}
 Bu shartlar saytga tegishli. Saytdan foydalansangiz, ularga rozi boʻlasiz. Rozi boʻlmasangiz, iltimos, saytdan foydalanmang.
-{{/no-server}}
-{{#server}}
+{{/no-plans}}
+{{#plans}}
 Bu shartlar saytga, undagi hisobingizga va dasturdagi Kloster modellariga tegishli. Ulardan foydalansangiz, shu shartlarga rozi boʻlasiz. Rozi boʻlmasangiz, iltimos, saytdan va Kloster modellaridan foydalanmang.
-{{/server}}
+{{#no-server}}
+
+Kloster modellari hali ochilmagan. Ular va toʻlov haqidagi qismlar ochilgan kundan boshlab amal qiladi.
+{{/no-server}}
+{{/plans}}
 
 ## Sayt nima uchun kerak
 
@@ -20,9 +24,9 @@ Yonida boshqacha yozilmagan boʻlsa, matnlar, rasmlar va Kloster AI Studio nomi 
 
 ## Dastur
 
-Dastur alohida narsa. {{#no-server}}Undan bepul foydalanish mumkin, tijorat ishlarida ham: uni{{/no-server}}{{#server}}Undan bepul foydalanish mumkin, tijorat ishlarida ham. Faqat Kloster modellari uchun tarif va kreditlar pullik. Dasturni{{/server}} istalgancha oʻz qurilmangizga oʻrnating, kodini GitHubda oʻqing va oʻzingiz uchun yigʻing. U bilan qilgan ishingiz sizniki boʻlib qoladi. Shu bilan birga, u xususiy dasturiy taʼminotdir: Copyright (c) 2026 mirakbar20, barcha huquqlar himoyalangan. Qonun ruxsat bergan holatlar bundan mustasno, uni oldindan yozma ruxsatsiz tarqatish, sotish, oʻzgartirish yoki kodini boshqa mahsulotda ishlatish mumkin emas. Toʻliq shartlar repozitoriyning LICENSE faylida.
+Dastur alohida narsa. {{#no-plans}}Undan bepul foydalanish mumkin, tijorat ishlarida ham: uni{{/no-plans}}{{#plans}}Undan bepul foydalanish mumkin, tijorat ishlarida ham. Faqat Kloster modellari uchun tarif va kreditlar pullik. Dasturni{{/plans}} istalgancha oʻz qurilmangizga oʻrnating, kodini GitHubda oʻqing va oʻzingiz uchun yigʻing. U bilan qilgan ishingiz sizniki boʻlib qoladi. Shu bilan birga, u xususiy dasturiy taʼminotdir: Copyright (c) 2026 mirakbar20, barcha huquqlar himoyalangan. Qonun ruxsat bergan holatlar bundan mustasno, uni oldindan yozma ruxsatsiz tarqatish, sotish, oʻzgartirish yoki kodini boshqa mahsulotda ishlatish mumkin emas. Toʻliq shartlar repozitoriyning LICENSE faylida.
 
-{{#server}}
+{{#plans}}
 ## Kloster modellari
 
 Kloster modellari — oʻz kalitingizsiz, bizning serverimiz orqali foydalanadigan modellar. Oʻz kompaniyangiz yoki modelingizni ulagan boʻlsangiz, bu qism va keyingi ikki qism sizga tegishli emas.
@@ -38,7 +42,7 @@ Pochta manzilingiz va biz unga yuboradigan kod bilan kirasiz. Pochtangizni oʻqi
 - Avval muddati oldinroq tugaydigani ishlatiladi, shuning uchun tarif toʻplamdan oldin sarflanadi.
 - Soʻrov model haqiqatda sarflagan narsaga yarasha turadi. Uzun vazifa qisqasidan qimmatroq. Dastur odatdagi vazifa shu model bilan necha baravar qimmat yoki arzon ekanini koʻrsatadi, masalan 0,25x yoki 5x. Bu taxminiy baho.
 - Notoʻgʻri yoki yarmida toʻxtatilgan javob ham pul turadi, chunki model ishni bajargan. Soʻrov narxini bila olmasak, uning uchun toʻlamaysiz.
-- Qoldiq va kreditlar faqat Kloster modellari uchun ishlaydi. Ularni sotish, boshqaga berish yoki pulga almashtirish mumkin emas. Istisnolar «Pulni qaytarish» qismida yozilgan.
+- Qoldiq va kreditlar faqat Kloster modellari uchun ishlaydi. Ularni sotish, boshqaga berish yoki pulga almashtirish mumkin emas. Istisnolar [pulni qaytarish qoidalarida](/refunds/) yozilgan.
 - Bepul qoldiq — sovgʻa. U faqat baʼzi modellar uchun ishlaydi va uni istalgan vaqtda oʻzgartirishimiz yoki toʻxtatishimiz mumkin.
 
 ### Halol foydalanish
@@ -53,23 +57,15 @@ Modellar xato qiladi. Ular yozgan narsaga tayanishdan oldin uni tekshiring. Mode
 
 Sotuvchi — Dodo Payments. U toʻlovni oʻz sahifasida qabul qiladi, davlatingizda soliq boʻlsa, uni qoʻshadi va chek yuboradi. Xaridga uning [xaridorlar uchun shartlari](https://dodopayments.com/legal/buyer-terms) amal qiladi. Biz Kloster modellarini taqdim etamiz va ular haqidagi savollaringizga javob beramiz.
 
-Tarif uni tugatmaguningizcha har oy uzaytiriladi va qayta toʻlanadi. Uni istalgan vaqtda tugatish mumkin: dasturda **Sozlamalar** → **Hisob** boʻlimida yoki [hisob sahifasida](/account/) **Tarif va cheklarni boshqarish** tugmasini tanlang. Keyingi toʻlov sanasidan tugatsangiz, tarif toʻlangan oy oxirigacha ishlaydi. Bir vaqtda faqat bitta tarif boʻlishi mumkin.
+Tarif uni tugatmaguningizcha har oy uzaytiriladi va qayta toʻlanadi. Uni istalgan vaqtda tugatish mumkin: dasturda **Sozlamalar** → **Hisob** boʻlimida{{#server}} yoki [hisob sahifasida](/account/){{/server}} **Tarif va cheklarni boshqarish** tugmasini tanlang. Keyingi toʻlov sanasidan tugatsangiz, tarif toʻlangan oy oxirigacha ishlaydi. Bir vaqtda faqat bitta tarif boʻlishi mumkin.
 
 Tarifingiz narxi oʻzgarsa, yangi narxda toʻlashingizdan oldin pochta orqali xabar beramiz. Tarifni shungacha tugatishingiz mumkin.
 
 ## Pulni qaytarish
 
-- Toʻlovdan keyin 14 kun ichida soʻrang. Hisobingiz pochtasidan {{email}} manziliga yozing va toʻlov sanasini ayting. Bu tarifning har bir uzaytirilishiga ham tegishli.
-- Shu toʻlovdan hech narsa ishlatmagan boʻlsangiz, pulning hammasini qaytarib olasiz.
-- Bir qismini ishlatgan boʻlsangiz, qancha qolgani va nima notoʻgʻri ketganiga qarab qaror qilamiz.
-- Pul ikki marta yechildimi yoki Kloster modellari bizning aybimiz bilan ishlamadimi? Bir qismini ishlatgan boʻlsangiz ham bizga yozing.
-- Dodo Payments pulni siz toʻlagan karta yoki hisobga qaytaradi.
-- Pul toʻliq qaytarilgach, shu toʻlovning ishlatilmagan qoldigʻi yoʻqoladi, tarif oyi ham tugaydi. Keyingi oy uchun pul yechilmasligi uchun tarifning oʻzini ham tugating.
-- Toʻlovni bankda eʼtiroz bildirib bahsga qoʻysangiz, bank qaror qilguncha uning ishlatilmagan qoldigʻi amal qilmaydi.
+Toʻlovdan keyin 14 kun ichida pulni qaytarishni soʻrash mumkin. Batafsil: [pulni qaytarish qoidalari](/refunds/).
 
-Baʼzi qonunlar sizga koʻproq huquq beradi, masalan xariddan voz kechish huquqini. Bu shartlar ularni cheklamaydi.
-
-{{/server}}
+{{/plans}}
 ## Kafolat yoʻq
 
 Biz diqqat bilan yozamiz, lekin dasturlar oʻzgaradi va biz ham adashamiz. Qoʻllanmalar umumiy maʼlumot beradi, aynan sizning holatingiz uchun maslahat emas. Buyruqni ishga tushirishdan oldin tekshiring va muhim ishlaringizdan nusxa saqlang. Qonun yoʻl qoʻygan darajada, saytdan foydalanish natijasida yetgan zarar uchun javob bermaymiz. Bu qonun sizga bergan va shartnoma bilan bekor qilib boʻlmaydigan huquqlarni cheklamaydi.

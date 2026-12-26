@@ -7,12 +7,14 @@ import { DownloadPage } from "./pages/download";
 import { GuidePage, GuidesPage } from "./pages/guides";
 import { HomePage } from "./pages/home";
 import { DocumentPage, NotFoundPage } from "./pages/information";
-import { hasAccounts, type SiteConfig } from "./site";
+import { PricingPage } from "./pages/pricing";
+import { hasAccounts, hasPlans, type SiteConfig } from "./site";
 import { account } from "./text/account";
 import { common } from "./text/common";
 import { download } from "./text/download";
 import { guideTexts } from "./text/guides";
 import { home } from "./text/home";
+import { pricing } from "./text/pricing";
 
 export interface Page {
   language: Language;
@@ -33,22 +35,26 @@ export interface Page {
 
 const named = (title: string) => `${title} | Kloster AI Studio`;
 
-function pagesIn(language: Language): Page[] {
-  const document = (name: string, updated?: (site: SiteConfig) => string): Page => {
-    const { title, description } = readDocument(language, name);
+function documentPage(
+  language: Language,
+  name: string,
+  updated?: (site: SiteConfig) => string,
+): Page {
+  const { title, description } = readDocument(language, name);
 
-    return {
-      language,
-      path: `/${name}/`,
-      title: named(title),
-      description,
-      updated,
-      render: (site) => (
-        <DocumentPage name={name} site={site} language={language} updated={updated?.(site)} />
-      ),
-    };
+  return {
+    language,
+    path: `/${name}/`,
+    title: named(title),
+    description,
+    updated,
+    render: (site) => (
+      <DocumentPage name={name} site={site} language={language} updated={updated?.(site)} />
+    ),
   };
+}
 
+function pagesIn(language: Language): Page[] {
   return [
     {
       language,
@@ -81,14 +87,29 @@ function pagesIn(language: Language): Page[] {
       description: download[language].description,
       render: (site) => <DownloadPage site={site} language={language} />,
     },
-    document("about"),
-    document("contact"),
-    document("privacy", (site) => site.privacyUpdated),
-    document("terms", (site) => site.termsUpdated),
+    documentPage(language, "about"),
+    documentPage(language, "contact"),
+    documentPage(language, "privacy", (site) => site.privacyUpdated),
+    documentPage(language, "terms", (site) => site.termsUpdated),
   ];
 }
 
 export const pages: Page[] = LANGUAGES.flatMap(({ id }) => pagesIn(id));
+
+/** Only for a site that shows the plans. */
+const planPages: Page[] = LANGUAGES.flatMap(({ id: language }) => [
+  {
+    language,
+    path: "/pricing/",
+    title: named(pricing[language].pageTitle),
+    description: pricing[language].description,
+    render: (site) => <PricingPage site={site} language={language} />,
+  },
+  documentPage(language, "refunds", (site) => site.termsUpdated),
+]);
+
+/** Every page that search engines may find. */
+export const pagesOf = (site: SiteConfig) => (hasPlans(site) ? [...pages, ...planPages] : pages);
 
 /** Only for a site whose server is online. They belong to one person, so search engines skip them. */
 export const accountPages: Page[] = LANGUAGES.map(({ id: language }) => ({

@@ -38,7 +38,7 @@ async function serve(page: Page, signedIn: boolean) {
           { id: "start", name: "Start", price: 5_000_000, credits: 3_000_000 },
           { id: "ultra", name: "Ultra", price: 500_000_000, credits: 350_000_000 },
         ],
-        pack: { price: 13_000_000, credits: 10_000 },
+        pack: { price: 17_000_000, credits: 10_000 },
       },
     }),
     "GET /account": () =>
@@ -117,7 +117,7 @@ for (const { name, width, height } of sizes) {
 
     await expect(page.getByText(EMAIL, { exact: true })).toBeVisible();
     await expect(
-      page.getByRole("row", { name: /claude-with-a-long-name.*1.?204.*1,34/ }),
+      page.getByRole("row", { name: /claude-with-a-long-name.*1.?204.*1.?340/ }),
     ).toBeVisible();
     await expectNoOverflow(page, "/ru/account/");
     await expectAccessible(page);
@@ -145,7 +145,7 @@ for (const { name, width, height } of sizes) {
     await expect(page.getByText(/^Тариф Start\. Следующий платёж: 26 января 2027/)).toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByText("3,00 $", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^3.?000$/)).toBeVisible();
     await expect(page.getByRole("button", { name: /^Купить: / })).toHaveCount(1);
     await expect(page.getByText(/^Сначала завершите тариф/)).toBeVisible();
 

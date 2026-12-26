@@ -26,15 +26,6 @@ const waiting = "disabled:cursor-default disabled:opacity-60";
 
 function formats(language: Language) {
   const { locale } = LANGUAGES.find(({ id }) => id === language)!;
-  const dollars = (value: number, digits: number) =>
-    value.toLocaleString(locale, {
-      style: "currency",
-      currency: "USD",
-      currencyDisplay: "narrowSymbol",
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    });
-
   return {
     number: (value: number) => value.toLocaleString(locale),
     date: (value: string | null) =>
@@ -45,14 +36,18 @@ function formats(language: Language) {
             year: "numeric",
           })
         : "",
+    price: (micros: number) =>
+      (micros / 1_000_000).toLocaleString(locale, {
+        style: "currency",
+        currency: "USD",
+        currencyDisplay: "narrowSymbol",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    /** Rounded down, so that it never promises too much. */
+    credits: (micros: number) => Math.floor(micros / CREDIT).toLocaleString(locale),
     /** Rounded up, so that it never promises too little. */
-    price: (micros: number) => {
-      const digits = micros > 0 && micros < 10_000 ? 3 : 2;
-      const step = 10 ** (6 - digits);
-      return dollars((Math.ceil(micros / step) * step) / 1_000_000, digits);
-    },
-    /** Rounded down. */
-    balance: (micros: number) => dollars(Math.floor(micros / 10_000) / 100, 2),
+    spent: (micros: number) => Math.ceil(micros / CREDIT).toLocaleString(locale),
   };
 }
 
@@ -206,9 +201,9 @@ function Balance({ t, language, account }: { t: Texts; language: Language; accou
   const format = formats(language);
   const { free, paid, pack } = account.credits;
   const parts = [
-    [t.paidBalance, format.balance(paid - pack)],
-    [t.freeBalance, format.balance(free)],
-    ...(pack > 0 ? [[t.credits, format.number(Math.floor(pack / CREDIT))]] : []),
+    [t.paidBalance, format.credits(paid - pack)],
+    [t.freeBalance, format.credits(free)],
+    ...(pack > 0 ? [[t.credits, format.credits(pack)]] : []),
   ];
 
   return (
@@ -281,7 +276,7 @@ function Plans({
         id: offer.id,
         name: offer.name,
         price: t.monthly(format.price(offer.price)),
-        detail: t.planGives(format.price(offer.credits)),
+        detail: t.planGives(format.credits(offer.credits)),
         canBuy: subscription === null,
       })),
     {
@@ -363,7 +358,7 @@ function Spending({ t, language, account }: { t: Texts; language: Language; acco
                 <td className="py-3 pr-4 [overflow-wrap:anywhere]">{model}</td>
                 <td className="py-3 pr-4 text-right tabular-nums">{format.number(requests)}</td>
                 <td className="whitespace-nowrap py-3 text-right tabular-nums">
-                  {format.price(cost)}
+                  {format.spent(cost)}
                 </td>
               </tr>
             ))}
@@ -395,14 +390,7 @@ function Remove({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const { credits, email, subscription } = account;
-  const dollars = credits.paid - credits.pack;
-  const pack = Math.floor(credits.pack / CREDIT);
-  const lost = [
-    dollars > 0 ? format.balance(dollars) : null,
-    pack > 0 ? t.inCredits(pack, format.number(pack)) : null,
-  ]
-    .filter(Boolean)
-    .join(" + ");
+  const left = Math.floor(credits.paid / CREDIT);
   const matches = typed.trim().toLowerCase() === email;
 
   const submit = async (event: FormEvent) => {
@@ -436,8 +424,10 @@ function Remove({
       ) : (
         <form onSubmit={(event) => void submit(event)} noValidate>
           <p className="max-w-xl leading-7">{t.removeDetail}</p>
-          {lost ? (
-            <p className="mt-3 max-w-xl font-semibold leading-7">{t.removeLoses(lost)}</p>
+          {left > 0 ? (
+            <p className="mt-3 max-w-xl font-semibold leading-7">
+              {t.removeLoses(t.inCredits(left, format.number(left)))}
+            </p>
           ) : null}
           <label htmlFor={id} className="mt-5 block break-words font-semibold">
             {t.removeConfirm(email)}

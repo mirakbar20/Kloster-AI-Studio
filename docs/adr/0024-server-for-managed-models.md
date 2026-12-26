@@ -49,10 +49,11 @@ the cost has to be limited before a request leaves, not counted afterwards.
   same menu, without rates, works for an own OpenRouter key; the other services do not name their levels.
 - **The account has a place of its own** in the settings and at the bottom of the sidebar: email, plan, balance, buying,
   spending of the month, signing out, and deleting. ADR-0026 describes the same account on the website.
-- **Plans are in dollars, a bought pack is in credits.** One credit is $0.001 of model use, so a pack holds 10,000.
-  Credits are only a way to show the balance: the server counts everything in micro-dollars. Somebody without a
-  pack never sees them. They cannot be paid out, passed on, or sold, and the rate stays the same for sold packs.
-  A pack has no end date and is used after the money of a plan.
+- **Everything on the account is in credits;** dollars are only the price that is paid. One credit is $0.001 of model
+  use, so a pack holds 10,000 and the Start plan 3,000 a month. Credits are only a way to show the balance: the
+  server counts in micro-dollars. They cannot be paid out, passed on, or sold, and the rate stays the same for
+  what is already sold.
+  A pack has no end date and is used after the credits of a plan.
 - Refusals of the server have names; the app turns them into its own texts in every language. A refusal of
   OpenRouter against our account is shown as "not working right now", never as a problem of the person.
 

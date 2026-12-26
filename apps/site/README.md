@@ -27,6 +27,7 @@ engines not to index it.
 | `adsenseSlots`       | The numbers of your two ad units, or `null` for a place without an ad      |
 | `installers`         | Systems with a published release: `["windows", "macos", "linux"]`          |
 | `signed`             | Systems whose installer is signed. The page explains the warning of others |
+| `showPlans`          | `true` shows prices and the refund policy before the sale. See below       |
 | `managedModels`      | `true` once the server is online. Until then, keep `false`                 |
 | `accountServer`      | The address of that server, such as `https://api.example.com`, or `null`   |
 | `adsensePublisherId` | The ID from your AdSense account, or `null` for a site without ads         |
@@ -38,6 +39,18 @@ Then read the privacy policy, the terms, and all guides yourself, in all three l
 for example an answer to a data request within one month and the deletion of messages after twelve
 months. If a promise is not right for you, change the text. When you change the policy or the terms,
 also change `privacyUpdated` or `termsUpdated`. This text is not legal advice.
+
+### Before `showPlans` becomes `true`
+
+Dodo Payments checks the site before it allows live payments. It looks for what is sold, the prices, the terms, the
+privacy policy, the refund and cancellation policy, and a contact. `showPlans` adds `/pricing/` and `/refunds/` and
+the parts of the terms about plans. All of them say that nothing is on sale yet. The privacy policy does not change,
+because there is still no server.
+
+1. Read the prices, the refund policy, and the terms in all three languages, and show them to a lawyer.
+2. Set `termsUpdated` to the new date.
+
+The prices are in `src/plans.ts`. A test compares them with the server.
 
 ### Before `managedModels` becomes `true`
 

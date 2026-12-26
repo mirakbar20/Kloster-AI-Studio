@@ -1,5 +1,5 @@
 import type { Language } from "./languages";
-import type { SiteConfig } from "./site";
+import { hasPlans, type SiteConfig } from "./site";
 
 const sources = import.meta.glob<string>("./content/**/*.md", {
   query: "?raw",
@@ -61,6 +61,8 @@ export function fillIn(text: string, site: SiteConfig, language: Language): stri
     "windows-unsigned": unsigned("windows"),
     "macos-unsigned": unsigned("macos"),
     linux: site.installers.includes("linux"),
+    plans: hasPlans(site),
+    "no-plans": !hasPlans(site),
     server: site.managedModels,
     "no-server": !site.managedModels,
   };

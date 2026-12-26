@@ -24,6 +24,8 @@ individual in Uzbekistan can apply; the decision is made when the account is ver
   that payment. A partial refund changes nothing. After a dispute that we win, the owner gives the credits again by hand.
 - We store the ids, the item, the sum, the tax, and the state of a payment. Names, cards, and addresses stay with
   Dodo Payments.
+- **A price lives in two places:** `plans.py` is what we show, the product at Dodo Payments is what is charged. A change of
+  `plans.py` does not reach a product that exists, so change it there too before anybody can buy.
 - Without a key and products nothing is offered, and the app shows no prices. `DODO_MODE` is `test` unless it is
   set to `live`.
 

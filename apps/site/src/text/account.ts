@@ -31,10 +31,10 @@ export const account = translations({
     signOut: "Sign out",
     balance: "Balance",
     balanceDetail:
-      "The app uses this balance for Kloster models. Free balance works only with some models.",
-    paidBalance: "Paid",
+      "In credits. The app uses them for Kloster models. Free credits work only with some models.",
+    paidBalance: "From the plan",
     freeBalance: "Free",
-    credits: "Bought credits",
+    credits: "From packs",
     plans: "Plans and credits",
     plansDetail:
       "You pay on the page of Dodo Payments. They get your email. Tax may be added to the price.",
@@ -47,7 +47,8 @@ export const account = translations({
     changePlan: "To take another plan, end the current one first. Credits you paid for stay.",
     manage: "Manage plan and receipts",
     monthly: (sum: string) => `${sum} a month`,
-    planGives: (sum: string) => `${sum} for models every month. What is left works one more month.`,
+    planGives: (credits: string) =>
+      `${credits} credits for models every month. What is left works one more month.`,
     pack: (shown: string) => `${shown} credits`,
     packGives: "Paid once. No end date.",
     buy: "Buy",
@@ -59,7 +60,7 @@ export const account = translations({
     noSpending: "Nothing yet.",
     model: "Model",
     requests: "Requests",
-    cost: "Cost",
+    cost: "Credits",
     remove: "Delete account",
     removeDetail:
       "This deletes your Kloster account for good and signs you out everywhere. The chats on your computer stay. If you sign up again within 30 days, there is no free balance.",
@@ -111,10 +112,10 @@ export const account = translations({
     signOut: "Выйти",
     balance: "Остаток",
     balanceDetail:
-      "Из него приложение оплачивает модели Kloster. Бесплатный остаток подходит не для всех моделей.",
-    paidBalance: "Оплачено",
+      "В кредитах. Ими приложение оплачивает модели Kloster. Бесплатные кредиты подходят не для всех моделей.",
+    paidBalance: "По тарифу",
     freeBalance: "Бесплатно",
-    credits: "Купленные кредиты",
+    credits: "Из пакетов",
     plans: "Тарифы и кредиты",
     plansDetail:
       "Оплата проходит на странице Dodo Payments. Туда передаётся ваша почта. К цене может добавиться налог.",
@@ -126,7 +127,8 @@ export const account = translations({
       "Чтобы взять другой тариф, сначала завершите текущий. Оплаченный остаток сохранится.",
     manage: "Управлять тарифом и чеками",
     monthly: (sum) => `${sum} в месяц`,
-    planGives: (sum) => `${sum} на модели каждый месяц. Остаток действует ещё месяц.`,
+    planGives: (credits) =>
+      `${credits} кредитов на модели каждый месяц. Остаток действует ещё месяц.`,
     pack: (shown) => `${shown} кредитов`,
     packGives: "Один платёж. Срока действия нет.",
     buy: "Купить",
@@ -138,7 +140,7 @@ export const account = translations({
     noSpending: "Пока ничего.",
     model: "Модель",
     requests: "Запросы",
-    cost: "Стоимость",
+    cost: "Кредиты",
     remove: "Удалить аккаунт",
     removeDetail:
       "Аккаунт Kloster удалится навсегда, и вы выйдете из него на всех устройствах. Переписка на компьютере останется. Если зарегистрироваться снова в течение 30 дней, бесплатного остатка не будет.",
@@ -190,10 +192,10 @@ export const account = translations({
     signOut: "Chiqish",
     balance: "Qoldiq",
     balanceDetail:
-      "Dastur Kloster modellari uchun shu qoldiqdan foydalanadi. Bepul qoldiq hamma modelga ham yaramaydi.",
-    paidBalance: "Toʻlangan",
+      "Kreditlarda. Dastur ularni Kloster modellari uchun sarflaydi. Bepul kreditlar hamma modelga ham yaramaydi.",
+    paidBalance: "Tarifdan",
     freeBalance: "Bepul",
-    credits: "Sotib olingan kreditlar",
+    credits: "Toʻplamdan",
     plans: "Tariflar va kreditlar",
     plansDetail:
       "Toʻlov Dodo Payments sahifasida amalga oshadi. Unga pochta manzilingiz beriladi. Narxga soliq qoʻshilishi mumkin.",
@@ -204,7 +206,8 @@ export const account = translations({
     changePlan: "Boshqa tarif olish uchun avval hozirgisini tugating. Toʻlangan qoldiq saqlanadi.",
     manage: "Tarif va cheklarni boshqarish",
     monthly: (sum) => `oyiga ${sum}`,
-    planGives: (sum) => `Har oy modellar uchun ${sum}. Qolgani yana bir oy amal qiladi.`,
+    planGives: (credits) =>
+      `Har oy modellar uchun ${credits} kredit. Qolgani yana bir oy amal qiladi.`,
     pack: (shown) => `${shown} kredit`,
     packGives: "Bir marta toʻlanadi. Muddati yoʻq.",
     buy: "Sotib olish",
@@ -216,7 +219,7 @@ export const account = translations({
     noSpending: "Hozircha hech narsa.",
     model: "Model",
     requests: "Soʻrovlar",
-    cost: "Narxi",
+    cost: "Kredit",
     remove: "Hisobni oʻchirish",
     removeDetail:
       "Kloster hisobingiz butunlay oʻchadi va barcha qurilmalarda undan chiqasiz. Kompyuteringizdagi yozishmalar qoladi. 30 kun ichida qayta roʻyxatdan oʻtsangiz, bepul qoldiq boʻlmaydi.",

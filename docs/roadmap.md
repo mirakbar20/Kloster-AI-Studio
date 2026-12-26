@@ -367,6 +367,8 @@ Remaining:
   and level of reasoning.
 - Done locally, not published (ADR-0026): an Account section in the app and an account page on the website: sign-in, plan,
   balance, buying, spending of the month, deletion.
+- Done locally, not published: pages with the prices and the refund policy. `showPlans` can show them before the sale, because
+  Dodo Payments checks the site first.
 - Done locally: a person deletes the Kloster account in the settings of the app, the owner on the owner's page.
 - Built, test mode only (ADR-0025): plans and packs through Dodo Payments, with buttons in the app.
 - Prepared, not online: files to run the server on Render ([guide](../apps/server/DEPLOY.md)).

@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { useKlosterAccount } from "@/hooks/use-kloster";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
-import { creditBalance, formatBalance, formatNumber } from "@/i18n/format";
+import { creditBalance, formatNumber } from "@/i18n/format";
 import { deleteKlosterAccount } from "@/services/kloster";
 
 /** Deletes the account on the server. The person types the email, because it cannot be undone. */
@@ -24,14 +24,7 @@ export function KlosterDelete({ onDeleted }: { onDeleted: () => void }) {
 
   const { credits, email, subscription } = account.data;
   const paying = subscription !== null && !subscription.ends;
-  const dollars = credits.paid - credits.pack;
-  const pack = creditBalance(credits.pack);
-  const lost = [
-    dollars > 0 ? formatBalance(dollars) : null,
-    pack > 0 ? t.kloster.credits(pack, formatNumber(pack)) : null,
-  ]
-    .filter(Boolean)
-    .join(" + ");
+  const left = creditBalance(credits.paid);
   const matches = typed.trim().toLowerCase() === email;
 
   const toggle = () => {
@@ -81,7 +74,11 @@ export function KlosterDelete({ onDeleted }: { onDeleted: () => void }) {
         ) : (
           <>
             <p>{t.kloster.deleteDetail}</p>
-            {lost ? <p className="text-warning">{t.kloster.deleteLoses(lost)}</p> : null}
+            {left > 0 ? (
+              <p className="text-warning">
+                {t.kloster.deleteLoses(t.kloster.credits(left, formatNumber(left)))}
+              </p>
+            ) : null}
             <form onSubmit={(event) => void handleSubmit(event)} noValidate>
               <label htmlFor={fieldId} className="break-words font-medium text-foreground">
                 {t.kloster.deleteConfirm(email)}
