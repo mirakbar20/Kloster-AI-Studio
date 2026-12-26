@@ -22,7 +22,10 @@ const lead = "text-lg leading-8 text-ink-muted";
 /** A large title with its explanation beside it. */
 function Heading({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="grid items-end gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+    <div
+      data-reveal
+      className="grid items-end gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
+    >
       <h2 className={`max-w-[18ch] ${sectionTitle}`}>{title}</h2>
       {children ? <p className={`max-w-xl ${lead}`}>{children}</p> : null}
     </div>
@@ -35,12 +38,14 @@ function Picture({
   wide,
   phone,
   className = "",
+  reveal,
 }: {
   file: string;
   alt: string;
   wide: [number, number];
   phone: [number, number];
   className?: string;
+  reveal?: boolean;
 }) {
   return (
     <picture>
@@ -56,6 +61,7 @@ function Picture({
         height={wide[1]}
         loading="lazy"
         alt={alt}
+        data-reveal={reveal || undefined}
         className={`h-auto w-full ${className}`}
       />
     </picture>
@@ -83,6 +89,7 @@ function Run({ t }: { t: Text["run"] }) {
         {t.steps.map((step, index) => (
           <li
             key={index}
+            data-reveal
             className="grid gap-y-3 border-t border-line-strong py-5 first:border-t-0 md:grid-cols-2 md:py-0"
           >
             <p
@@ -150,7 +157,8 @@ function Modes({ t }: { t: Text["modes"] }) {
                 alt=""
                 width="96"
                 height="96"
-                className="mb-3 size-20 object-contain object-left-bottom sm:size-24"
+                data-reveal
+                className="helper mb-3 size-20 object-contain object-left-bottom sm:size-24"
               />
               {mode.name}
             </th>
@@ -159,7 +167,7 @@ function Modes({ t }: { t: Text["modes"] }) {
       </thead>
       <tbody role="rowgroup" className="block">
         {rows.map(({ label: name, cells }) => (
-          <tr key={name} role="row" className={row}>
+          <tr key={name} role="row" data-reveal className={row}>
             <th role="rowheader" scope="row" className={label}>
               {name}
             </th>
@@ -202,15 +210,17 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
       </div>
       <Container className="relative pt-10 sm:pt-16">
         <div className="grid items-end gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <h1 className="text-balance font-display text-hero font-extrabold">{t.title}</h1>
-          <div className="lg:pb-3">
+          <h1 className="text-balance font-display text-hero font-extrabold animate-enter">
+            {t.title}
+          </h1>
+          <div className="animate-enter [animation-delay:80ms] lg:pb-3">
             <p className={`max-w-xl ${lead}`}>{t.intro}</p>
             <div className="mt-7">
               <DownloadChoice site={site} language={language} withLink />
             </div>
           </div>
         </div>
-        <div className="relative mt-12 sm:mt-16">
+        <div className="relative mt-12 animate-enter [animation-delay:160ms] sm:mt-16">
           <NewYearDrift />
           <ApprovalDemo language={language} />
         </div>
@@ -228,6 +238,7 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
           <Picture
             file={`${pictures}/app`}
             alt={t.windowAlt}
+            reveal
             wide={[2560, 1520]}
             phone={[780, 1760]}
             className="rounded-xl border border-line-strong"
@@ -255,7 +266,10 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
       <section className={section}>
         <Container>
           <Heading title={t.command.title}>{t.command.lead}</Heading>
-          <div className="app-window mt-12 overflow-hidden rounded-xl bg-surface font-mono text-sm text-foreground sm:text-base">
+          <div
+            data-reveal
+            className="app-window mt-12 overflow-hidden rounded-xl bg-surface font-mono text-sm text-foreground sm:text-base"
+          >
             <div className="border-b border-line-strong px-5 py-6 sm:px-8">
               <p className="font-sans text-sm text-ink-muted">{t.command.cut}</p>
               <p className="mt-3 overflow-hidden text-ellipsis whitespace-nowrap">
@@ -299,7 +313,7 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
                 side: "border-accent max-md:border-t-[3px] md:border-l-[3px] md:pl-8",
               },
             ].map(({ title, items, side }) => (
-              <div key={title} className={`py-6 ${side}`}>
+              <div key={title} data-reveal className={`py-6 ${side}`}>
                 <h3 className="font-display text-entry font-bold">{title}</h3>
                 <ul className="mt-4 divide-y divide-line-strong text-lg leading-7">
                   {items.map((item) => (
@@ -322,7 +336,7 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
             <p className={`mt-5 ${lead}`}>{t.start.lead}</p>
             <ol className="mt-8 space-y-8">
               {t.start.steps.map((step, index) => (
-                <li key={step.title} className="grid grid-cols-[2.5rem_minmax(0,1fr)]">
+                <li key={step.title} data-reveal className="grid grid-cols-[2.5rem_minmax(0,1fr)]">
                   <span aria-hidden="true" className="font-display text-entry font-bold">
                     {index + 1}
                   </span>
@@ -353,7 +367,10 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
               ))}
             </ol>
           </div>
-          <div className="app-window self-center overflow-hidden rounded-xl bg-background sm:p-6">
+          <div
+            data-reveal
+            className="app-window self-center overflow-hidden rounded-xl bg-background sm:p-6"
+          >
             <Picture
               file={`${pictures}/start-2`}
               alt={t.start.alt}
@@ -369,7 +386,7 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
           <Heading title={t.limits.title}>{t.limits.lead}</Heading>
           <dl className="mt-12 grid gap-x-16 border-t border-foreground md:grid-cols-2">
             {limits.map(({ title, text }) => (
-              <div key={title} className="border-b border-line-strong py-6">
+              <div key={title} data-reveal className="border-b border-line-strong py-6">
                 <dt className="font-display text-entry font-bold">{title}</dt>
                 <dd className="mt-2 max-w-xl leading-7 text-ink-muted">{text}</dd>
               </div>
@@ -383,7 +400,7 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
           <h2 className={sectionTitle}>{t.questions.title}</h2>
           <div className="mt-8 divide-y divide-line-strong border-y border-foreground">
             {t.questions.list.map(({ question, answer }) => (
-              <details key={question} className="group">
+              <details key={question} data-reveal className="group">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold leading-6 [&::-webkit-details-marker]:hidden">
                   {question}
                   <svg
@@ -394,7 +411,7 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
                     <path d="m3.5 6 4.5 4.5L12.5 6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </summary>
-                <p className="max-w-xl pb-5 leading-7 text-ink-muted">{answer}</p>
+                <p className="max-w-xl animate-fade-in pb-5 leading-7 text-ink-muted">{answer}</p>
               </details>
             ))}
           </div>
@@ -405,7 +422,7 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
             {guidesIn(language)
               .filter((guide) => guide.topic === "code")
               .map((guide) => (
-                <li key={guide.slug}>
+                <li key={guide.slug} data-reveal>
                   <a
                     className="flex min-h-14 items-center py-4 text-lg font-semibold leading-6 underline-offset-4 hover:underline"
                     href={localPath(language, guidePath(guide))}

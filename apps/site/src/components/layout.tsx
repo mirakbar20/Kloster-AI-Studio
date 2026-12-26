@@ -1,3 +1,4 @@
+import { MarkFace } from "../../../desktop/src/components/brand/mark-face";
 import type { ReactNode } from "react";
 import { LANGUAGES, localPath, type Language } from "../languages";
 import type { SiteConfig } from "../site";
@@ -5,9 +6,9 @@ import { common } from "../text/common";
 import { NewYearCrew, NewYearLights } from "./new-year";
 
 export const primaryButton =
-  "inline-flex min-h-11 items-center rounded-lg bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-150 hover:bg-foreground/85";
+  "inline-flex min-h-11 items-center rounded-lg bg-foreground px-6 py-3 font-semibold text-background transition duration-150 hover:bg-foreground/85 active:scale-[0.97]";
 export const secondaryButton =
-  "inline-flex min-h-11 items-center rounded-lg border border-foreground px-6 py-3 font-semibold text-foreground transition-colors duration-150 hover:bg-foreground hover:text-background";
+  "inline-flex min-h-11 items-center rounded-lg border border-foreground px-6 py-3 font-semibold text-foreground transition duration-150 hover:bg-foreground hover:text-background active:scale-[0.97]";
 export const pageTitle =
   "max-w-[20ch] text-balance font-display text-section font-bold sm:text-[4.5rem]";
 export const sectionTitle = "text-balance font-display text-section font-bold";
@@ -92,13 +93,10 @@ export function Layout({
             href={localPath(language, "/")}
             className="mr-auto flex min-h-11 items-center gap-2.5 font-display text-[1.375rem] font-bold"
           >
-            <img
-              src="/kloster-mark.svg"
-              data-winter="/brand/winter/mark.svg"
-              alt=""
-              width="28"
-              height="28"
-            />
+            <span className="mark size-7">
+              <img src="/brand/mark-base.svg" data-winter="/brand/winter/mark-base.svg" alt="" />
+              <MarkFace />
+            </span>
             Kloster AI Studio
           </a>
           <div className="order-last -mx-3 w-[calc(100%+1.5rem)] lg:order-none lg:w-auto">

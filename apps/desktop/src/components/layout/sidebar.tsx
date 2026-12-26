@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo-mark";
+import { useWorkPlace } from "@/hooks/use-running-work";
 import { SidebarRow } from "@/components/layout/sidebar-row";
 import { SidebarTasks } from "@/components/layout/sidebar-tasks";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -62,6 +63,7 @@ export function Sidebar() {
   const { project } = useActiveProject();
   const modelStatus = useModelStatus(t);
   const update = useAvailableUpdate();
+  const work = useWorkPlace();
   const openSettings = useUIStore((state) => state.openSettings);
   const collapseLabel = collapsed ? t.shell.expandSidebar : t.shell.collapseSidebar;
 
@@ -80,7 +82,7 @@ export function Sidebar() {
           collapsed && "md:justify-center md:px-2",
         )}
       >
-        <LogoMark className="size-7 shrink-0" />
+        <LogoMark mood={work ? "lit" : "rest"} />
         <p
           className={cn(
             "min-w-0 flex-1 truncate text-[0.9375rem] font-semibold text-foreground",
@@ -145,11 +147,15 @@ export function Sidebar() {
               onClick={startNewTask}
               aria-label={t.shell.newTask}
               className={cn(
-                "inline-flex h-10 w-full items-center gap-3 rounded-lg border border-line-strong bg-white/[0.055] px-3 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.09]",
+                "group inline-flex h-10 w-full items-center gap-3 rounded-lg border border-line-strong bg-white/[0.055] px-3 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.09]",
                 collapsed && "md:justify-center md:px-0",
               )}
             >
-              <Plus className="size-[1.125rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <Plus
+                className="size-[1.125rem] shrink-0 transition-transform duration-200 group-hover:rotate-90"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               <span className={cn("min-w-0 truncate", collapsed && "md:hidden")}>
                 {t.shell.newTask}
               </span>

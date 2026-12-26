@@ -116,6 +116,7 @@ test.describe("without JavaScript", () => {
 for (const { id, folder } of languages) {
   for (const { name, width, height } of sizes) {
     test(`the published pages in ${id} fit and are accessible on ${name}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height });
 
       for (const path of ["/", "/download/", "/privacy/", "/terms/"]) {

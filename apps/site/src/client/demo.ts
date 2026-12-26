@@ -17,9 +17,15 @@ export function setUpDemo(demo: HTMLElement): void {
   const say = (element: HTMLElement, step: string) => {
     element.textContent = element.dataset[step] ?? "";
   };
+  const report = (step: Step) => {
+    const text = document.createElement("span");
+    text.className = "animate-fade-in";
+    text.textContent = status.dataset[step] ?? "";
+    status.replaceChildren(text);
+  };
   const show = (step: Step) => {
     demo.dataset.step = step;
-    say(status, step);
+    report(step);
     before.hidden = step === "applied";
     after.hidden = step !== "applied";
     say(next, step === "approved" ? "second" : "first");

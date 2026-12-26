@@ -35,8 +35,12 @@ colors of the app, so an example looks like the program and not like the page.
 
 ## Motion
 
-Only the example moves: approved lines enter the file within 300 ms, by opacity and transform. Everything
-else is a color change of 150 ms. Reduced motion switches both off.
+- The first screen of the start page rises in 500 ms: title, text, example. The proposed lines of the example then
+  come one by one, and approved lines enter the file within 300 ms.
+- Parts further down rise once when the reader reaches them (`data-reveal`, `client/reveal.ts`). The script hides
+  them, so without scripts, with reduced motion, and in print everything is there from the start.
+- The helpers hop once under the pointer, buttons give way when pressed, and pages fade into each other.
+- Only opacity and transform move. Nothing repeats by itself. Reduced motion switches all of it off.
 
 ## New Year
 

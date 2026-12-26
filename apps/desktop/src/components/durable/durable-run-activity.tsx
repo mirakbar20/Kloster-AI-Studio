@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Loader2, ShieldAlert } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { LogoMark } from "@/components/brand/logo-mark";
 import { ActionButton } from "@/components/durable/action-button";
 import { DurableChatVerificationSummary } from "@/components/durable/durable-chat-verification-summary";
 import { completionPresentation } from "@/components/durable/evidence";
@@ -201,7 +202,7 @@ export function DurableRunActivity({
     <section aria-label={t.progress} aria-busy={isLoading ? true : undefined} className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         {headline.mark === "working" ? (
-          <Loader2 className="size-4 shrink-0 animate-spin text-ink-subtle" aria-hidden="true" />
+          <LogoMark className="size-6" mood="working" />
         ) : headline.mark === "decision" ? (
           <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
         ) : null}
@@ -223,7 +224,13 @@ export function DurableRunActivity({
           onClick={() => setDetailsOpen((open) => !open)}
         >
           {t.details}
-          <ChevronDown className={cn("size-3.5 transition-transform duration-150", detailsOpen && "rotate-180")} aria-hidden="true" />
+          <ChevronDown
+            className={cn(
+              "size-3.5 transition-transform duration-150",
+              detailsOpen && "rotate-180",
+            )}
+            aria-hidden="true"
+          />
         </Button>
       </div>
 

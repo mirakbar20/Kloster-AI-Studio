@@ -1,0 +1,98 @@
+/* The helper of the logo, for the app and the site. At rest it blinks twice after it appears and when the
+   pointer comes; only work that goes on keeps it moving. Reduced motion is handled where it is imported. */
+.mark {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.mark > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mark > svg {
+  overflow: visible;
+}
+
+.mark-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mark-blink 150ms ease-in-out 1500ms 2;
+}
+
+:is(a, .mark):hover .mark-eyes {
+  animation: mark-blink-again 150ms ease-in-out 2;
+}
+
+.mark-light {
+  opacity: 0;
+}
+
+.mark:is([data-mood="lit"], [data-mood="working"]) .mark-light {
+  animation: mark-light 1800ms ease-in-out infinite;
+}
+
+.mark[data-mood="working"] .mark-eyes {
+  animation: mark-look 3600ms ease-in-out infinite;
+}
+
+@keyframes mark-blink {
+  50% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes mark-blink-again {
+  50% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes mark-light {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes mark-look {
+  0%,
+  10%,
+  92%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20%,
+  42% {
+    transform: translateX(-11px);
+  }
+
+  52%,
+  76% {
+    transform: translateX(11px);
+  }
+
+  82% {
+    transform: translateX(0);
+  }
+
+  86% {
+    transform: translateX(0) scaleY(0.12);
+  }
+}
+
+/* A helper hops once when the thing it stands for is pointed at or chosen with the keyboard. */
+th:hover > .helper,
+.helper:hover,
+[data-highlighted] > .helper {
+  animation: helper-hop 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes helper-hop {
+  40% {
+    transform: translateY(-7px) rotate(-3deg);
+  }
+}

@@ -43,7 +43,7 @@ function Step({
         )}
         aria-hidden="true"
       >
-        {state === "done" ? <Check className="size-4" /> : index}
+        {state === "done" ? <Check className="size-4 animate-pop" /> : index}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -82,7 +82,10 @@ export function SetupSteps({ project }: { project: Project | null }) {
   ) : null;
 
   return (
-    <ol aria-label={t.home.setup.steps} className="divide-y divide-line border-y border-line">
+    <ol
+      aria-label={t.home.setup.steps}
+      className="stagger divide-y divide-line border-y border-line"
+    >
       <Step
         index={1}
         state={project ? "done" : "current"}

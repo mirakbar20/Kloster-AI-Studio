@@ -21,6 +21,7 @@ import {
   useStagedChange,
   useStagedChanges,
 } from "@/hooks/use-staged-changes";
+import { useSlidingMark } from "@/hooks/use-sliding-mark";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
 import { labelFor } from "@/i18n/label";
@@ -160,6 +161,7 @@ export function RightPanel() {
   const queryClient = useQueryClient();
   const open = useUIStore((state) => state.rightPanelOpen);
   const tab = useUIStore((state) => state.rightPanelTab);
+  const tabGroup = useSlidingMark<HTMLDivElement>(tab);
   const setTab = useUIStore((state) => state.setRightPanelTab);
   const setOpen = useUIStore((state) => state.setRightPanelOpen);
   const setView = useUIStore((state) => state.setView);
@@ -323,9 +325,10 @@ export function RightPanel() {
       >
         <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line pl-2.5 pr-2">
           <div
+            ref={tabGroup}
             role="group"
             aria-label={t.tabsLabel}
-            className="scrollbar-thin flex min-w-0 flex-1 items-center overflow-x-auto"
+            className="scrollbar-thin relative flex min-w-0 flex-1 items-center overflow-x-auto"
           >
             {TABS.map((name) => {
               const badge = badges[name];
@@ -337,17 +340,25 @@ export function RightPanel() {
                   aria-pressed={tab === name}
                   onClick={() => setTab(name)}
                   className={cn(
-                    "inline-flex h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] transition-colors focus-visible:outline-offset-[-2px]",
+                    "relative inline-flex h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] transition-colors focus-visible:outline-offset-[-2px]",
                     tab === name
                       ? "font-medium text-foreground"
                       : "text-ink-muted hover:text-foreground",
                   )}
                 >
+                  {tab === name ? (
+                    <span
+                      data-mark
+                      aria-hidden="true"
+                      className="absolute inset-x-1.5 bottom-0.5 h-0.5 origin-top-left rounded-full bg-foreground"
+                    />
+                  ) : null}
                   {t.tabs[name]}
                   {badge && badge.count > 0 ? (
                     <span
+                      key={badge.count}
                       className={cn(
-                        "text-xs tabular-nums",
+                        "animate-pop text-xs tabular-nums",
                         badge.waiting ? "text-accent" : "text-ink-subtle",
                       )}
                     >

@@ -1,3 +1,4 @@
+import { useSlidingMark } from "@/hooks/use-sliding-mark";
 import { cn } from "@/lib/utils";
 
 export interface SegmentOption<T extends string> {
@@ -21,12 +22,15 @@ export function SegmentedControl<T extends string>({
   ariaLabel,
   className,
 }: SegmentedControlProps<T>) {
+  const group = useSlidingMark<HTMLDivElement>(value);
+
   return (
     <div
+      ref={group}
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-lg border border-line bg-black/20 p-0.5",
+        "relative inline-flex items-center gap-0.5 rounded-lg border border-line bg-black/20 p-0.5",
         className,
       )}
     >
@@ -41,13 +45,18 @@ export function SegmentedControl<T extends string>({
             title={option.hint ?? option.label}
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex h-8 items-center rounded-md px-3 text-[0.8125rem] font-medium transition-colors",
-              active
-                ? "bg-white/[0.08] text-foreground shadow-sm"
-                : "text-ink-muted hover:text-foreground",
+              "relative inline-flex h-8 items-center rounded-md px-3 text-[0.8125rem] font-medium transition-colors",
+              active ? "text-foreground" : "text-ink-muted hover:text-foreground",
             )}
           >
-            {option.label}
+            {active ? (
+              <span
+                data-mark
+                aria-hidden="true"
+                className="absolute inset-0 origin-top-left rounded-md bg-white/[0.08] shadow-sm"
+              />
+            ) : null}
+            <span className="relative">{option.label}</span>
           </button>
         );
       })}

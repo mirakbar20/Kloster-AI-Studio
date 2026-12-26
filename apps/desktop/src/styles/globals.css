@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./mark.css";
 
 @tailwind base;
 @tailwind components;
@@ -86,6 +87,49 @@
     text-wrap: balance;
   }
 
+  /* The rows of a list come one shortly after the other. From the sixth on they come together. */
+  .stagger > * {
+    animation: rise 200ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .stagger > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .stagger > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .stagger > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+
+  .stagger > :nth-child(5) {
+    animation-delay: 160ms;
+  }
+
+  .stagger > :nth-child(n + 6) {
+    animation-delay: 200ms;
+  }
+
+  /* Each new paragraph of an answer fades in once. A small bar shows where the text goes on. */
+  .answer-stream > * {
+    animation: fade-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .answer-stream > p:last-child::after,
+  .answer-stream > :is(ul, ol):last-child > li:last-child::after {
+    content: "";
+    display: inline-block;
+    width: 0.4em;
+    height: 1em;
+    margin-left: 0.25em;
+    border-radius: 1px;
+    background: hsl(var(--accent));
+    vertical-align: -0.15em;
+    animation: answer-caret 1000ms ease-in-out infinite;
+  }
+
   .snowflake {
     position: absolute;
     top: 0;
@@ -93,6 +137,19 @@
     background: #fff;
     opacity: 0;
     animation: snowfall var(--fall) linear var(--delay) 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes answer-caret {
+  50% {
+    opacity: 0.25;
   }
 }
 
@@ -117,6 +174,7 @@
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
@@ -127,6 +185,7 @@
 [data-reduce-motion="true"] *,
 [data-reduce-motion="true"] *::before,
 [data-reduce-motion="true"] *::after {
+  animation-delay: 0s !important;
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   scroll-behavior: auto !important;

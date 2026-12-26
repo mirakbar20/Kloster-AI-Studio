@@ -10,7 +10,7 @@ export function Helper({ mode, className }: { mode: WorkspaceMode; className?: s
     <img
       src={`${folder}/${mode}.svg`}
       alt=""
-      className={cn("size-12 object-contain object-bottom", className)}
+      className={cn("helper size-12 object-contain object-bottom", className)}
     />
   );
 }

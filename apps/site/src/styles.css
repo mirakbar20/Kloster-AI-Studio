@@ -1,4 +1,5 @@
 @import "../../desktop/src/styles/tokens.css";
+@import "../../desktop/src/styles/mark.css";
 
 @tailwind base;
 @tailwind components;
@@ -188,8 +189,23 @@
   }
 }
 
+/* The pages of the site fade into each other where the browser can do it. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 150ms;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

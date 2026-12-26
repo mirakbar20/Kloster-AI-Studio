@@ -1,5 +1,6 @@
-import { FileText, Loader2 } from "lucide-react";
+import { FileText } from "lucide-react";
 import type { ReactNode } from "react";
+import { LogoMark } from "@/components/brand/logo-mark";
 import { Markdown } from "@/components/chat/markdown";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
@@ -185,10 +186,10 @@ export function ChatMessageList({
             <span>{t.writing}</span>
           </p>
           {streaming.text ? (
-            <Markdown content={streaming.text} className="mt-1.5" />
+            <Markdown content={streaming.text} className="answer-stream mt-1.5" />
           ) : (
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-subtle">
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            <p className="mt-1.5 flex items-center gap-2.5 text-sm text-ink-muted">
+              <LogoMark className="size-6" mood="working" />
               {t.waiting}
             </p>
           )}

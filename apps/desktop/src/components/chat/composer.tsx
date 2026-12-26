@@ -285,7 +285,7 @@ export function Composer({
             <AutoPilotControl chatId={chatId} className="shrink-0 px-2.5" />
           </div>
           {isGenerating ? (
-            <Button type="button" className="shrink-0" onClick={onStop}>
+            <Button type="button" className="shrink-0 animate-fade-in" onClick={onStop}>
               {stopLabel ?? t.composer.stopAnswer}
             </Button>
           ) : (
@@ -300,7 +300,7 @@ export function Composer({
               {submitting ? (
                 <Loader2 className="animate-spin" aria-hidden="true" />
               ) : (
-                <ArrowUp aria-hidden="true" />
+                <ArrowUp key={String(canSend)} className="animate-pop" aria-hidden="true" />
               )}
             </Button>
           )}

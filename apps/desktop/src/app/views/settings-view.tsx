@@ -21,6 +21,7 @@ import { UpdateSettings } from "@/components/settings/update-settings";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAppInfo } from "@/hooks/use-app-info";
+import { useSlidingMark } from "@/hooks/use-sliding-mark";
 import { useT } from "@/i18n";
 import { isNewYearSeason } from "@/lib/new-year";
 import { cn } from "@/lib/utils";
@@ -127,6 +128,7 @@ export function SettingsView() {
   ];
   const requested = openedSection && tabs.some((item) => item.id === openedSection);
   const activeTab: SettingsTab = requested ? openedSection : "general";
+  const tabGroup = useSlidingMark<HTMLDivElement>(activeTab);
 
   useEffect(() => {
     const shouldFocus = mounted.current || openedSection !== null;
@@ -166,7 +168,10 @@ export function SettingsView() {
 
         <div className="md:grid md:grid-cols-[11.5rem_minmax(0,1fr)] md:gap-8">
           <nav aria-label={t.tabsLabel} className="md:sticky md:top-8 md:self-start">
-            <div className="scrollbar-thin flex gap-1 overflow-x-auto border-b border-line pb-2 md:flex-col md:border-b-0 md:border-r md:pb-0 md:pr-4">
+            <div
+              ref={tabGroup}
+              className="scrollbar-thin relative flex gap-1 overflow-x-auto border-b border-line pb-2 md:flex-col md:border-b-0 md:border-r md:pb-0 md:pr-4"
+            >
               {tabs.map(({ id, label, icon: Icon }) => {
                 const active = id === activeTab;
                 return (
@@ -176,14 +181,21 @@ export function SettingsView() {
                     aria-current={active ? "page" : undefined}
                     onClick={() => openSettings(id)}
                     className={cn(
-                      "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm transition-colors first:mt-0 md:mt-0.5",
+                      "relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm transition-colors first:mt-0 md:mt-0.5",
                       active
-                        ? "bg-white/[0.07] font-medium text-foreground"
+                        ? "font-medium text-foreground"
                         : "text-ink-muted hover:bg-white/[0.04] hover:text-foreground",
                     )}
                   >
-                    <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                    {label}
+                    {active ? (
+                      <span
+                        data-mark
+                        aria-hidden="true"
+                        className="absolute inset-0 origin-top-left rounded-md bg-white/[0.07]"
+                      />
+                    ) : null}
+                    <Icon className="relative size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="relative">{label}</span>
                   </button>
                 );
               })}

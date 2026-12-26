@@ -56,7 +56,7 @@ export function SetupView() {
             alt=""
             width={newYear ? 226 : 184}
             height="100"
-            className="-mt-10 shrink-0 max-sm:hidden"
+            className="helper -mt-10 shrink-0 max-sm:hidden"
           />
         </div>
         <div className="mt-8">

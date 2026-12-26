@@ -111,7 +111,7 @@ export function KlosterPlans() {
         ) : null}
       </div>
 
-      <div id={listId} hidden={!open}>
+      <div id={listId} hidden={!open} className="animate-fade-in">
         {offers.isError ? (
           <p className="text-danger" role="alert">
             {describeError(offers.error)}

@@ -18,12 +18,19 @@ const config = {
         entry: ["1.75rem", { lineHeight: "1.15" }],
       },
       keyframes: {
+        enter: {
+          from: { opacity: "0", transform: "translateY(16px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
         land: {
           from: { opacity: "0", transform: "translateX(-8px)" },
           to: { opacity: "1", transform: "translateX(0)" },
         },
       },
-      animation: { land: "land 300ms cubic-bezier(0.16, 1, 0.3, 1) both" },
+      animation: {
+        enter: "enter 500ms cubic-bezier(0.16, 1, 0.3, 1) backwards",
+        land: "land 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards",
+      },
     },
   },
 } satisfies Config;

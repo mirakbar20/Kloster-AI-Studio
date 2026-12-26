@@ -106,6 +106,8 @@ def figure(w, h, eyes, mouth, arms, tip="curl", prop="", head=False, small=False
             for x in (-g, g)
         ),
         "flat": "".join(s(f"M{x - e * 0.8} {y}H{x + e * 0.8}", e * 0.9, L) for x in (-g, g)),
+        # mark-face.tsx draws the eyes over this picture, so that they can blink.
+        "none": "",
     }
     o += E[eyes]
     my = fy + r * 0.3
@@ -232,6 +234,12 @@ PICTURES = {
     "brand/winter/agent.svg": lambda: picture("-90 46 200 176", figure(winter=True, **AGENT)),
     "brand/winter/garland.svg": lambda: picture("0 0 240 34", garland()),
     "brand/winter/drift.svg": lambda: picture("0 0 240 16", drift()),
+    "brand/mark-base.svg": lambda: picture(
+        "-70 44 164 164", figure(small=True, **{**HEAD, "eyes": "none"})
+    ),
+    "brand/winter/mark-base.svg": lambda: picture(
+        "-70 44 164 164", figure(small=True, winter=True, **{**HEAD, "eyes": "none"})
+    ),
 }
 
 if __name__ == "__main__":

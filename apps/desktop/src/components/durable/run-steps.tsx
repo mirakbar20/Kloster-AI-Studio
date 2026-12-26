@@ -81,9 +81,12 @@ export function RunSteps({ activity }: { activity: TimelineItem[] }) {
         return (
           <li key={group.key} className="flex animate-rise items-start gap-3">
             {group.failed ? (
-              <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
+              <X className="mt-0.5 size-4 shrink-0 animate-pop text-danger" aria-hidden="true" />
             ) : (
-              <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+              <Check
+                className="mt-0.5 size-4 shrink-0 animate-pop text-success"
+                aria-hidden="true"
+              />
             )}
             <div className="min-w-0 text-sm leading-5">
               <p className="text-foreground">

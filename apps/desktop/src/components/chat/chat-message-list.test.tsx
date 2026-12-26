@@ -23,6 +23,25 @@ function makeMessage(overrides: Partial<ChatMessageRecord>): ChatMessageRecord {
 }
 
 describe("ChatMessageList", () => {
+  it("shows the helper at work until the first words come", () => {
+    const list = (text: string) => (
+      <ChatMessageList
+        messages={[]}
+        streaming={{ text, provider: "openai", model: "m", displayName: "Model" }}
+        retrying={false}
+        onRetry={vi.fn()}
+        onContinue={vi.fn()}
+      />
+    );
+    const { container, rerender } = render(list(""));
+    expect(screen.getByText(/waiting/i)).toBeInTheDocument();
+    expect(container.querySelector('[data-mood="working"]')).not.toBeNull();
+
+    rerender(list("First words"));
+    expect(container.querySelector("[data-mood]")).toBeNull();
+    expect(screen.getByText("First words").parentElement).toHaveClass("answer-stream");
+  });
+
   it("shows a run between the task that started it and the answer that followed", () => {
     const { container } = render(
       <ChatMessageList

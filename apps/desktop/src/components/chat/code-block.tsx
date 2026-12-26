@@ -111,7 +111,7 @@ export function CodeBlock({ code, language = "markup", className }: CodeBlockPro
           className="inline-flex items-center gap-1 text-xs text-ink-subtle transition-colors hover:text-foreground"
         >
           {copied ? (
-            <Check className="size-3 text-success" aria-hidden="true" />
+            <Check className="size-3 animate-pop text-success" aria-hidden="true" />
           ) : (
             <Copy className="size-3" aria-hidden="true" />
           )}

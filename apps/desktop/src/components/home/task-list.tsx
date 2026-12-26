@@ -13,7 +13,7 @@ function TaskSection({ title, children }: { title: string; children: ReactNode }
       <h2 id={headingId} className="text-[0.9375rem] font-semibold leading-6 text-foreground">
         {title}
       </h2>
-      <ul className="mt-3 divide-y divide-line border-y border-line">{children}</ul>
+      <ul className="stagger mt-3 divide-y divide-line border-y border-line">{children}</ul>
     </section>
   );
 }

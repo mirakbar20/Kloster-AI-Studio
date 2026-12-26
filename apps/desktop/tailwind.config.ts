@@ -71,6 +71,10 @@ const config = {
           from: { opacity: "0", transform: "translateY(4px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
+        pop: {
+          from: { opacity: "0", transform: "scale(0.6)" },
+          to: { opacity: "1", transform: "scale(1)" },
+        },
         "fade-out": {
           from: { opacity: "1" },
           to: { opacity: "0" },
@@ -85,6 +89,7 @@ const config = {
         // Only a wait that lasts is worth a spinner.
         "fade-in-late": "fade-in 150ms cubic-bezier(0.16, 1, 0.3, 1) 200ms backwards",
         "fade-out": "fade-out 100ms cubic-bezier(0.7, 0, 0.84, 0) forwards",
+        pop: "pop 150ms cubic-bezier(0.16, 1, 0.3, 1)",
         rise: "rise 200ms cubic-bezier(0.16, 1, 0.3, 1)",
         "slide-in": "slide-in 200ms cubic-bezier(0.16, 1, 0.3, 1)",
       },

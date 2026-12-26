@@ -75,7 +75,7 @@ export function KlosterDelete({ onDeleted }: { onDeleted: () => void }) {
       >
         {t.kloster.deleteAccount}
       </Button>
-      <div id={panelId} hidden={!open} className="mt-2 space-y-3">
+      <div id={panelId} hidden={!open} className="mt-2 animate-fade-in space-y-3">
         {paying ? (
           <p>{t.kloster.deletePlanFirst}</p>
         ) : (

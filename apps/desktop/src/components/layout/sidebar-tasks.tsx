@@ -106,7 +106,7 @@ export function SidebarTasks({ projectId }: { projectId: string | null }) {
         ) : null}
 
         {projectId && visibleChats.length > 0 ? (
-          <ul className="space-y-0.5" aria-label={t.recentTasks}>
+          <ul className="stagger space-y-0.5" aria-label={t.recentTasks}>
             {visibleChats.map((chat) => {
               const active = view === "chat" && chat.id === activeChatId;
 
@@ -135,7 +135,7 @@ export function SidebarTasks({ projectId }: { projectId: string | null }) {
                       <>
                         <span className="sr-only">{t.waitingForYou}</span>
                         <span
-                          className="size-2 shrink-0 rounded-full bg-accent"
+                          className="size-2 shrink-0 animate-pop rounded-full bg-accent"
                           aria-hidden="true"
                         />
                       </>

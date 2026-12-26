@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { expectAccessible, expectNoOverflow, sizes } from "./check";
 import { languages, notFoundPages, pagePaths } from "./paths";
 
@@ -15,6 +15,8 @@ for (const { id, folder } of languages) {
   for (const { name, width, height } of sizes) {
     test(`every page in ${id} fits and is accessible on ${name}`, async ({ page }) => {
       test.slow();
+      // With motion, the parts further down are hidden until the reader reaches them.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height });
 
       for (const path of pagePaths.map((path) => `${folder}${path}`)) {
@@ -110,7 +112,7 @@ test("the New Year look comes and goes with the season", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 31, 12));
   await page.goto("/ru/");
   await expect(page.getByText("С Новым годом!")).toBeVisible();
-  await expect(page.locator("header img")).toHaveAttribute("src", "/brand/winter/mark.svg");
+  await expect(page.locator("header img")).toHaveAttribute("src", "/brand/winter/mark-base.svg");
   await expect(page.locator(".snowflake").first()).toBeAttached();
   await expect(page.locator(".snowflake")).toHaveCount(0, { timeout: 8_000 });
   await expectNoOverflow(page, "/ru/");
@@ -118,7 +120,7 @@ test("the New Year look comes and goes with the season", async ({ page }) => {
 
   await page.clock.setFixedTime(new Date(2027, 0, 15, 12));
   await page.reload();
-  await expect(page.locator("header img")).toHaveAttribute("src", "/kloster-mark.svg");
+  await expect(page.locator("header img")).toHaveAttribute("src", "/brand/mark-base.svg");
   await expect(page.getByText("С Новым годом!")).toBeHidden();
   await expect(page.locator(".snowflake")).toHaveCount(0);
 });
@@ -129,4 +131,43 @@ test("reduced motion keeps the lights and leaves out the snow", async ({ page })
   await page.goto("/");
   await expect(page.getByText("Happy New Year!")).toBeVisible();
   await expect(page.locator(".snowflake")).toHaveCount(0);
+});
+
+const hiddenParts = (page: Page) =>
+  page
+    .locator("[data-reveal]")
+    .evaluateAll((parts) => parts.filter((part) => getComputedStyle(part).opacity === "0").length);
+
+for (const { name, width, height } of sizes) {
+  test(`every part of the start page appears on the way down on ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect.poll(() => hiddenParts(page)).toBeGreaterThan(10);
+
+    const end = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let top = 0; top < end; top += height / 2) {
+      await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), top);
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => setTimeout(done))),
+      );
+    }
+    await expect.poll(() => hiddenParts(page)).toBe(0);
+    await expectNoOverflow(page, "/");
+  });
+}
+
+test("a jump to the end leaves nothing hidden above", async ({ page }) => {
+  await page.goto("/");
+  await expect.poll(() => hiddenParts(page)).toBeGreaterThan(10);
+  await page.evaluate(() =>
+    scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+  );
+  await expect.poll(() => hiddenParts(page)).toBe(0);
+});
+
+test("reduced motion hides no part of the page", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  expect(await hiddenParts(page)).toBe(0);
 });
