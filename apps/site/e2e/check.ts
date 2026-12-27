@@ -7,6 +7,15 @@ export const sizes = [
 ];
 
 export async function expectAccessible(page: Page): Promise<void> {
+  // A text that is still fading in is paler than it will be, so its contrast is not measured yet.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        ({ playState, effect }) =>
+          playState !== "running" || effect?.getComputedTiming().endTime === Infinity,
+      ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

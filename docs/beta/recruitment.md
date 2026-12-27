@@ -28,7 +28,7 @@ that lasts a week.
 1. Finish the owner smoke test from [README](README.md): real key, one Ask question, one Edit change,
    one Agent task. Then sign in with OpenRouter and do the same with a free model, because most testers
    start that way. Do not send a build you have not opened yourself.
-2. Version 0.2.1 is published. The download page of the website always leads to the newest version. Unsigned
+2. Version 0.2.2 is published. The download page of the website always leads to the newest version. Unsigned
    installers will show a Windows or macOS warning; tell testers to download only from you.
 3. Pick the tester page in the tester's language and check that its UI words match the installer.
 4. Copy [roster.csv](roster.csv) to a private spreadsheet (not this public repository) and number

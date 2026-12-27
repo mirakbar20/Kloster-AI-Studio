@@ -855,10 +855,10 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
 - Done, released as `0.2.1` on 27 December 2026: after OpenRouter is connected, the app suggests its free models
   instead of a paid one and says which models cost money. Tested against a local server; the owner signed in with a
   real account on Windows and got an answer.
-- Done, prepared as `0.2.2`, not released yet: approved read-only Git commands and `.cmd` commands on Windows no
-  longer start programs planted in the project ([ADR-0012](adr/0012-security-hardening-after-audit.md)). The
-  new tests ran on Windows only; Linux and macOS run them on GitHub after a push. A release asks the
-  owner before it uses the signing key, once the environment `release` is set up on GitHub.
+- Done, released as `0.2.2` on 28 December 2026: approved read-only Git commands and `.cmd` commands on Windows no
+  longer start programs planted in the project ([ADR-0012](adr/0012-security-hardening-after-audit.md)). The tests
+  passed on Windows, Linux, and macOS. It is the first release whose build the owner allowed in the environment
+  `release` on GitHub.
 - Done, not part of `0.2.2`: the app has the look of the new website: black, square corners, lime for the main action,
   orange only for decisions, JetBrains Mono for the interface and Onest for messages
   ([design](../apps/site/DESIGN.md)). Checked in the browser, not yet in an installed app. After its release, the
