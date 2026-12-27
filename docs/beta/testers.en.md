@@ -7,8 +7,13 @@ somewhere, that is exactly the place we want to know about.
 
 - **Make a copy of your project**, or use one that does not matter. The app changes files only when you
   allow it, but this is still a test version.
-- **You need a key.** The app works with Claude, OpenAI, or Gemini through your own key. You pay that
-  company, so set a monthly limit on its website.
+- **You need a model.** The easiest way: choose OpenRouter in the app and press **Sign in with
+  OpenRouter**. You copy no key. Then choose a model from the group **Free**: the others cost
+  money. You can send about 50 free requests a day, and each step in Agent mode is a request
+  of its own.
+- **Do you have your own key** for Claude, OpenAI, or Gemini? It works better. You pay that company, so set
+  a monthly limit on its website.
+- **Leave Autopilot off for now.** With it, the app changes files and runs commands without asking you.
 - For a project from work, ask first whether you may send its code to the owner of the model.
 
 ## Install
@@ -27,8 +32,8 @@ invited you, or from their link.
 
 Try it without asking us. At each step, note how long it took and what was unclear.
 
-1. Open the app, choose a folder, and connect your key.
-2. In **Ask** mode, ask something about your project.
+1. Open the app, choose a folder, and connect a model.
+2. In **Ask** mode, add a file of your project and ask something about it.
 3. In **Edit** mode, ask for a small change. Read it, approve it, and write it to the file.
 4. In **Agent** mode, give it a bigger task, for example "write a test for this function and run it".
 5. While it works, open Settings or another task, then come back. Is everything still there?

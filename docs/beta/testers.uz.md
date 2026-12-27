@@ -7,8 +7,13 @@ Biror joyda qotib qolsangiz, aynan oʻsha joy bizga kerak.
 
 - **Loyihangizdan nusxa oling** yoki muhim boʻlmagan loyihani tanlang. Dastur fayllarni siz ruxsat berganda
   oʻzgartiradi, lekin bu hali sinov versiyasi.
-- **Kalit kerak.** Dastur Claude, OpenAI yoki Gemini bilan sizning kalitingiz orqali ishlaydi. Pul oʻsha
-  kompaniyaga toʻlanadi, shuning uchun uning saytida oylik chegara qoʻying.
+- **Model kerak.** Eng oson yoʻli: dasturda OpenRouterʼni tanlang va **OpenRouter orqali kirish** ni bosing,
+  kalitni nusxalash shart emas. Keyin **Bepul** guruhidan model tanlang: qolganlari pullik.
+  Kuniga taxminan 50 ta bepul soʻrov yuborish mumkin, Topshiriq usulida esa har bir qadam alohida soʻrov.
+- **Claude, OpenAI yoki Gemini kalitingiz bormi?** U bilan ishlash qulayroq. Pul oʻsha kompaniyaga
+  toʻlanadi, shuning uchun uning saytida oylik chegara qoʻying.
+- **Avtopilotni hozircha yoqmang.** U yoqilsa, dastur fayllarni oʻzgartiradi va buyruqlarni sizdan
+  soʻramasdan ishga tushiradi.
 - Ish loyihasi boʻlsa, kodni model egasiga yuborish mumkinligini oldin soʻrang.
 
 ## Oʻrnatish
@@ -27,8 +32,8 @@ yoki u bergan havoladan oling.
 Bizdan soʻramasdan harakat qiling. Har qadamda qancha vaqt ketganini va nima tushunarsiz boʻlganini yozib
 boring.
 
-1. Dasturni oching, papka tanlang va kalitni ulang.
-2. **Savol** usulida loyihangiz haqida savol bering.
+1. Dasturni oching, papka tanlang va modelni ulang.
+2. **Savol** usulida loyihangizdan fayl qoʻshing va u haqida savol bering.
 3. **Tahrir** usulida kichik oʻzgarish soʻrang. Taklifni oʻqing, tasdiqlang va faylga yozing.
 4. **Topshiriq** usulida kattaroq ish bering, masalan «shu funksiyaga test yoz va ishga tushir».
 5. Ish ketayotganda Sozlamalarga kiring yoki boshqa vazifani oching, keyin qayting. Hammasi joyidami?

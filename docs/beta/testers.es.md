@@ -7,8 +7,14 @@ quedas atascado en algún punto, ese es justo el lugar que queremos conocer.
 
 - **Haz una copia de tu proyecto** o usa uno que no te importe. La aplicación solo cambia archivos
   cuando tú lo permites, pero esta sigue siendo una versión de prueba.
-- **Necesitas una clave.** La aplicación funciona con Claude, OpenAI o Gemini mediante tu propia
-  clave. Tú pagas a esa empresa, así que configura un límite mensual en su sitio web.
+- **Necesitas un modelo.** Lo más fácil: elige OpenRouter en la aplicación y pulsa **Iniciar sesión con
+  OpenRouter**. No hay que copiar ninguna clave. Luego elige un modelo del grupo **Gratis**: los demás son
+  de pago. Puedes enviar unas 50 solicitudes gratis al día, y cada paso del
+  modo Agente es una solicitud.
+- **¿Tienes tu propia clave** de Claude, OpenAI o Gemini? Funciona mejor. Tú pagas a esa empresa, así que
+  configura un límite mensual en su sitio web.
+- **No actives todavía el Piloto automático.** Con él, la aplicación cambia archivos y ejecuta comandos sin
+  preguntarte.
 - Si el proyecto es del trabajo, pregunta primero si puedes enviar su código al proveedor del modelo.
 
 ## Instalación
@@ -27,8 +33,8 @@ la persona que te invitó o desde su enlace.
 
 Hazlo sin preguntarnos. En cada paso, anota cuánto tiempo tardaste y qué te resultó poco claro.
 
-1. Abre la aplicación, elige una carpeta y conecta tu clave.
-2. En el modo **Preguntar**, pregunta algo sobre tu proyecto.
+1. Abre la aplicación, elige una carpeta y conecta un modelo.
+2. En el modo **Preguntar**, agrega un archivo de tu proyecto y pregunta algo sobre él.
 3. En el modo **Editar**, pide un cambio pequeño. Léelo, apruébalo y escríbelo en el archivo.
 4. En el modo **Agente**, dale una tarea más grande, por ejemplo «escribe una prueba para esta función
    y ejecútala».
@@ -38,7 +44,7 @@ Hazlo sin preguntarnos. En cada paso, anota cuánto tiempo tardaste y qué te re
 
 ## Si algo no funciona
 
-1. Abre **Configuración → Informar de un problema**.
+1. Abre **Configuración → Ayuda → Informar de un problema**.
 2. Escribe qué hiciste y qué ocurrió.
 3. Elige **Copiar el informe** y envía el texto a la persona que te invitó.
 

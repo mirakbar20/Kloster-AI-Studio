@@ -7,8 +7,13 @@ ediyoruz. Bir yerde takılırsanız, tam olarak bilmek istediğimiz yer orasıd�
 
 - **Projenizin bir kopyasını alın** ya da önemli olmayan bir proje kullanın. Uygulama dosyaları yalnızca
   siz izin verdiğinizde değiştirir, ancak bu hâlâ bir test sürümüdür.
-- **Bir anahtarınız olmalı.** Uygulama Claude, OpenAI veya Gemini ile kendi anahtarınız üzerinden
-  çalışır. Ödemeyi o şirkete siz yaparsınız; bu yüzden şirketin sitesinde aylık bir limit belirleyin.
+- **Bir model gerekir.** En kolay yol: uygulamada OpenRouter'ı seçip **OpenRouter ile giriş yap** düğmesine
+  basın. Anahtar kopyalamanız gerekmez. Sonra **Ücretsiz** grubundan bir model seçin: diğerleri
+  ücretlidir. Günde yaklaşık 50 ücretsiz istek gönderebilirsiniz ve Ajan modunda her adım ayrı bir istektir.
+- **Claude, OpenAI veya Gemini için kendi anahtarınız var mı?** Onunla daha rahat çalışırsınız. Ödemeyi o
+  şirkete siz yaparsınız; bu yüzden sitesinde aylık bir limit belirleyin.
+- **Otomatik pilotu şimdilik açmayın.** Açıkken uygulama size sormadan dosyaları değiştirir ve komut
+  çalıştırır.
 - İşyeri projesiyse, kodunu model sağlayıcısına göndermeden önce izin isteyin.
 
 ## Kurulum
@@ -27,8 +32,8 @@ kişiden veya onun bağlantısından alın.
 
 Bize sormadan deneyin. Her adımda ne kadar sürdüğünü ve neyin belirsiz olduğunu not edin.
 
-1. Uygulamayı açın, bir klasör seçin ve anahtarınızı bağlayın.
-2. **Soru** modunda projenizle ilgili bir şey sorun.
+1. Uygulamayı açın, bir klasör seçin ve bir model bağlayın.
+2. **Soru** modunda projenizden bir dosya ekleyin ve onunla ilgili bir şey sorun.
 3. **Düzenle** modunda küçük bir değişiklik isteyin. Okuyun, onaylayın ve dosyaya yazın.
 4. **Ajan** modunda daha büyük bir görev verin; örneğin «bu işlev için bir test yaz ve çalıştır».
 5. Çalışırken Ayarlar'ı veya başka bir görevi açın, sonra geri dönün. Her şey yerinde mi?

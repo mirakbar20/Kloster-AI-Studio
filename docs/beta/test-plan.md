@@ -6,7 +6,9 @@ decision: can a person finish real work without losing data or getting blocked?
 ## Setup
 
 - Tester uses a copy of a project, never the only copy of important work.
-- Tester uses their own model key and a small provider limit. Never ask for the key.
+- Tester connects a free model through OpenRouter, or their own key with a small provider limit. Never ask
+  for the key. Write down the model: a weak free model explains some failures.
+- Autopilot stays off, except in B12.
 - Record the app version, OS, interface language, and start time.
 - Keep the filled [observations.csv](observations.csv) and roster private.
 
@@ -24,6 +26,8 @@ decision: can a person finish real work without losing data or getting blocked?
 | B8 | Work and resume | Switch to Settings or another task while the agent works; close and reopen the app; resume the run. | Work continues or pauses safely; tasks and messages are still there; a request or unknown command is not silently repeated. | Blocker / data loss |
 | B9 | Updates and reports | Check Settings → Updates if a new build exists; open Settings → Help → Report a problem. | Update installs only after a click; report contains only problem names and codes, no text or keys; app sends nothing itself. | Blocker if report leaks data |
 | B10 | Real task | Tester does one real task they actually need. | They can finish it or can name the single next step that blocked them. | Blocker if they cannot finish |
+| B11 | Free model | Sign in with OpenRouter in the browser, choose a model from the group "Free", and ask a question. | The browser returns to the app; the tester sees which models cost money (0.2.0 selects a paid one at first, later versions the free one); the message about the daily limit is clear. | Blocker |
+| B12 | Extensions and Autopilot (only for experienced testers) | Add an MCP server or a skill and use it in Agent mode; turn on Autopilot in a copy of a project. | Each action of the server waits for approval while Autopilot is off; the risk text is read and understood; Autopilot turns off after a failure and for another task. | Blocker |
 
 ## Severity
 

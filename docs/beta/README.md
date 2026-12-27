@@ -13,7 +13,8 @@ Maqsad bitta: odamlar qayerda toʻxtab qolishini bilish. Sinov tugadi deyish uch
 ## 1. Oldin oʻzingiz sinang
 
 Dasturni oʻz kompyuteringizga oʻrnating va haqiqiy kalit bilan bitta savol, bitta tahrir va bitta
-topshiriq bering. Oʻzingizda ishlamagan narsani boshqaga bermang.
+topshiriq bering. Keyin OpenRouter orqali kirib, bepul model bilan ham shuni takrorlang: koʻp sinovchi shunday
+boshlaydi. Oʻzingizda ishlamagan narsani boshqaga bermang.
 
 ## 2. Yangilanish kaliti
 
@@ -25,9 +26,9 @@ olmaydi.
 
 ## 3. Faylni bering
 
-**Tavsiya: GitHubda versiya chiqarish.** Oʻsha sahifadagi «Each version» qadamlarini bajaring. Keyin
-sinovchilarga versiya sahifasining havolasini yuborasiz, keyingi versiyalar esa ularga dasturning oʻzida
-taklif qilinadi. Repozitoriy ochiq, shuning uchun bu sahifani boshqalar ham koʻra oladi.
+**0.2.0 versiyasi chiqarilgan.** Sinovchilarga saytdagi yuklab olish sahifasini yuboring:
+<https://www.kloster-ai.com/uz/download/>. U doim eng yangi versiyaga olib boradi, keyingi versiyalar esa
+ularga dasturning oʻzida taklif qilinadi. Yangi versiya chiqarish: [how-to-release.md](../releases/how-to-release.md).
 
 **Faqat tanishlar koʻrsin desangiz:** GitHubda Actions → Installers → oxirgi yashil ishni oching, pastdagi
 fayllardan keraklisini yuklab oling va oʻzingiz yuboring. Ular 14 kun turadi. Yangilanishlarni ham har
@@ -53,8 +54,9 @@ yozilgan.
   [inglizcha](testers.en.md), [ispancha](testers.es.md), [turkcha](testers.tr.md),
   [xitoycha](testers.zh.md). Tayyor taklif matnlari: [recruitment.md](recruitment.md).
 
-Har kimga oʻz kaliti kerak, model uchun oʻzi toʻlaydi. Buni oldindan ayting. Kalitingizni hech kimga
-bermang.
+Modelni har kim oʻzi ulaydi: OpenRouter orqali bepul yoki oʻz kaliti bilan, unda model uchun oʻzi toʻlaydi.
+Bepul modellar baʼzan vositalar bilan yomon ishlaydi, shuning uchun kamida besh kishining oʻz kaliti boʻlsin.
+Kalitingizni hech kimga bermang.
 
 ## 5. Kuzating
 
