@@ -130,7 +130,51 @@ test("reduced motion keeps the lights and leaves out the snow", async ({ page })
   await page.clock.setFixedTime(new Date(2026, 11, 31, 12));
   await page.goto("/");
   await expect(page.getByText("Happy New Year!")).toBeVisible();
+  await expect(page.locator("[data-motion]").first()).toBeHidden();
   await expect(page.locator(".snowflake")).toHaveCount(0);
+});
+
+test("the terminal answers in the language of the page and turns the day", async ({ page }) => {
+  await page.goto("/ru/");
+  const terminal = page.locator("[data-terminal]");
+  const input = terminal.getByRole("textbox", { name: "Команда" });
+
+  await input.fill("KEYS");
+  await input.press("Enter");
+  await expect(terminal.locator("[data-log]")).toContainText("Ключ хранит сама система");
+  await expect(input).toHaveValue("");
+  await terminal.getByRole("button", { name: "sunset" }).click();
+  await expect(terminal.locator("[data-log]")).toContainText("Закат");
+  await input.fill("rm -rf /");
+  await input.press("Enter");
+  await expect(terminal.locator("[data-log]")).toContainText("Нет такой команды");
+  await input.fill("clear");
+  await input.press("Enter");
+  await expect(terminal.locator("[data-log]")).toBeEmpty();
+});
+
+test("the motion of the start page can be stopped", async ({ page }) => {
+  await page.goto("/");
+  const running = () =>
+    page.locator(".tape").evaluate((tape) => getComputedStyle(tape).animationPlayState);
+  expect(await running()).toBe("running");
+  await page.getByRole("button", { name: "Stop the motion" }).first().click();
+  expect(await running()).toBe("paused");
+  await expect(page.getByRole("button", { name: "Start the motion" })).toHaveCount(2);
+  await page.getByRole("button", { name: "Start the motion" }).first().click();
+  expect(await running()).toBe("running");
+});
+
+test("without scripts the start page says everything and offers no dead controls", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Your code\.\s+Your rules\./);
+  await expect(page.locator("[data-terminal] form")).toBeHidden();
+  await expect(page.locator("[data-motion]").first()).toBeHidden();
+  await expect(page.locator("[data-terminal]").getByText("in your folder")).toBeVisible();
+  await page.close();
 });
 
 const hiddenParts = (page: Page) =>

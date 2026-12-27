@@ -18,7 +18,7 @@ export function Switch({ checked, onCheckedChange, disabled, ...props }: SwitchP
       onClick={() => onCheckedChange(!checked)}
       className={cn(
         "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150",
-        checked ? "border-foreground bg-foreground" : "border-line-strong bg-white/[0.08]",
+        checked ? "border-lime bg-lime" : "border-line-strong bg-white/[0.08]",
         disabled && "opacity-50",
       )}
     >

@@ -86,7 +86,7 @@ export function DiffPreview({
         role="region"
         aria-label={relativePath}
         className={cn(
-          "scrollbar-thin min-h-0 flex-1 overflow-auto bg-[#0b0e13]",
+          "scrollbar-thin min-h-0 flex-1 overflow-auto bg-code",
           !tall && "max-h-[360px]",
         )}
         tabIndex={0}

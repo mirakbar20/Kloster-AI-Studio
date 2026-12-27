@@ -19,7 +19,7 @@ export function TextPreview({ label, content, tone = "default" }: TextPreviewPro
         aria-label={label}
         tabIndex={0}
         className={cn(
-          "scrollbar-thin max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md border border-line bg-[#0b0e13] p-2 font-mono text-xs leading-5",
+          "scrollbar-thin max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md border border-line bg-code p-2 font-mono text-xs leading-5",
           tone === "danger" ? "text-danger" : "text-ink-muted",
         )}
       >

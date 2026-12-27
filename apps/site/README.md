@@ -108,7 +108,10 @@ Long texts are in `src/content/<language>`, short ones in `src/text`. The pictur
 `public/images/<language>`. `apps/desktop/e2e/site-pictures.spec.ts` takes the pictures
 again after the app changes; its first lines say how.
 
-The guides describe version 0.2.1. When the app changes, update the text in all three languages and the
+The page "What's new" shows the notes from `docs/releases/notes`. `src/versions.ts` holds the day of each release, and a
+version without a day is not shown. The names of the services in the models section come from the desktop app.
+
+The guides describe version 0.2.2. When the app changes, update the text in all three languages and the
 date in `src/guides.ts`. `src/site.test.ts` checks that the languages have the same headings, commands,
 and links, that the download buttons match the files of a release, the required statements in the
 privacy policy, and that ads stay on guide pages.

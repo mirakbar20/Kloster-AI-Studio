@@ -8,7 +8,7 @@ color on 2026-12-26 from drawn variants.
 | `kloster-mark.svg` | The head for small sizes                                | Browser tab                                          |
 | `mark-base.svg`    | The head without eyes: `mark-face.tsx` draws them on it | Sidebar, first start, chat, site                     |
 | `brand/head.svg`   | The head with a smile                                   | App icon from 64 px, installer                       |
-| `brand/ask.svg`    | Tall and curious, a magnifier                           | Ask: menu of modes, table of modes on the site       |
+| `brand/ask.svg`    | Tall and curious, a magnifier                           | Ask: menu of modes                                   |
 | `brand/edit.svg`   | Round and strict, a pencil                              | Edit: the same places                                |
 | `brand/agent.svg`  | Small and quick, a hammer                               | Agent: the same places                               |
 | `brand/crew.svg`   | All three                                               | First start, installer, the picture for shared links |

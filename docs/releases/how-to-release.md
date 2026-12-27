@@ -87,7 +87,8 @@ the update signature is made.
    `cargo check` there once so that `Cargo.lock` follows. `node scripts/release/cli.mjs version` checks
    that they agree.
 2. Write `docs/releases/notes/<version>.md`: a few plain sentences in Uzbek, Russian, and English.
-   People see them on GitHub and in the app.
+   People see them on GitHub, in the app, and on the website. Add the version to `apps/site/src/versions.ts` with
+   `released: null` and a title in `apps/site/src/text/whats-new.ts`.
 3. Merge to `main`, wait until both workflows are green, and push the tag.
 
    ```bash
@@ -105,7 +106,8 @@ the update signature is made.
    system and try it. Then press "Publish release". From that moment, installed copies offer the new
    version.
 
-6. After the first release, or when a new system or signature is added, tell the website: in
+6. Write the day of the release into `apps/site/src/versions.ts`. The page "What's new" then shows the version.
+7. After the first release, or when a new system or signature is added, tell the website: in
    `apps/site/site.config.json`, `installers` lists the systems with a published file and `signed` the
    systems whose file is signed, for example `"installers": ["windows", "linux"]`. The download buttons
    always lead to the newest version, so other releases need no change there.

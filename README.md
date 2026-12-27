@@ -25,7 +25,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Six interface languages: English, Russian, Uzbek, Spanish, Turkish, Chinese  | Implemented; wording needs a review by native speakers            |
 | First start in three steps: project folder, model, first task                   | Implemented; tested against a mock host, native check pending    |
 | Optional side panel: Project, Changes, Commands, Task, Git                      | Implemented                                                      |
-| Design system: dark graphite tokens, ember for decisions, Inter + JetBrains Mono       | Implemented                                                      |
+| Design system: black, square corners, lime for actions, orange for decisions, JetBrains Mono + Onest | Implemented                                                      |
 | UI preferences (language, sidebar, panel, mode, reduced motion, New Year look)  | Persisted to `localStorage`                                      |
 | Keyboard shortcuts `Ctrl+B`, `Ctrl+Shift+B`, `Ctrl+N`, `Ctrl+,`                 | Implemented                                                      |
 | Composer with Ask / Edit / Agent selector                                       | Ask chat; Edit/Agent stage changes for review                    |

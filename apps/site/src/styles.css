@@ -5,51 +5,131 @@
 @tailwind components;
 @tailwind utilities;
 
-/* The page is light. `.app-window` in tokens.css keeps the colors of the app for its windows. */
+/* The pixel face has no letter ʻ, and its ʼ is as wide as a capital. These two are our own. */
+@font-face {
+  font-family: "Kloster Letters";
+  src: url("./fonts/kloster-letters.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+02BB-02BC;
+}
+
 :root {
-  color-scheme: light;
-  --background: 160 12% 95%;
-  --surface: 0 0% 100%;
-  --surface-raised: 160 10% 98%;
-  --elevated: 165 9% 89%;
-  --border: 168 8% 82%;
-  --border-strong: 172 7% 62%;
-  --foreground: 195 28% 9%;
-  --muted-foreground: 195 10% 30%;
-  --subtle-foreground: 195 7% 39%;
-  --accent-strong: 14 88% 40%;
-  --success: 152 65% 24%;
-  --warning: 32 90% 30%;
-  --danger: 0 65% 42%;
-  --info: 214 70% 40%;
-  --ring: 195 28% 9%;
-  --radius: 0.375rem;
+  color-scheme: dark;
+  --background: 0 0% 8%;
+  --surface: 0 0% 12%;
+  --surface-raised: 0 0% 14%;
+  --elevated: 0 0% 17%;
+  --border: 60 2% 24%;
+  --border-strong: 60 2% 40%;
+  --foreground: 60 15% 94%;
+  --muted-foreground: 60 5% 71%;
+  --subtle-foreground: 60 4% 60%;
+  --lime: 96 100% 75%;
+  --success: 96 100% 75%;
+  --accent: 17 100% 64%;
+  --ring: 17 100% 64%;
+  --radius: 0px;
 }
 
 @layer base {
   html {
-    scroll-padding-top: 1.5rem;
+    scroll-padding-top: 5rem;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply paper font-sans text-foreground antialiased;
     text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background: hsl(var(--info) / 0.3);
+    background: hsl(var(--lime) / 0.35);
   }
 
   :focus-visible {
-    outline: 2px solid hsl(var(--ring) / 0.7);
+    outline: 3px solid hsl(var(--ring));
     outline-offset: 2px;
   }
 }
 
 @layer components {
+  /* The black page with its thin grid. */
+  .paper {
+    background: hsl(var(--background));
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+    background-size: 84px 84px;
+  }
+
+  /* An action is a word in braces. Screen readers get the word only. */
+  .brace {
+    @apply -ml-3 inline-block min-h-11 bg-background px-3 py-3 text-left font-display text-[0.9375rem] uppercase leading-relaxed text-lime transition-colors duration-100;
+  }
+
+  .brace::before {
+    content: "{";
+    content: "{" / "";
+  }
+
+  .brace::after {
+    content: "}";
+    content: "}" / "";
+  }
+
+  .brace:hover {
+    @apply bg-lime text-background;
+  }
+
+  .brace[hidden] {
+    display: none;
+  }
+
+  .brace-decide {
+    @apply text-accent;
+  }
+
+  .brace-decide:hover {
+    @apply bg-accent text-background;
+  }
+
+  .on-lime :focus-visible {
+    outline-color: hsl(var(--background));
+  }
+
+  .on-lime figure :focus-visible {
+    outline-color: hsl(var(--ring));
+  }
+
+  .tape {
+    animation: tape 38s linear infinite;
+  }
+
+  [data-still] .tape {
+    animation-play-state: paused;
+  }
+
+  /* The world behind the start page. Until it is drawn, the page keeps its own grid. */
+  .world {
+    @apply pointer-events-none fixed inset-0 -z-10 opacity-0;
+  }
+
+  .world[data-ready] {
+    opacity: 1;
+  }
+
+  .world canvas {
+    image-rendering: pixelated;
+  }
+
+  .world::after {
+    content: "";
+    @apply paper absolute inset-0;
+    background-color: transparent;
+  }
+
   .prose {
-    @apply max-w-[42rem] text-[1.0625rem] leading-[1.75] text-ink-muted;
+    @apply max-w-[42rem] font-read text-[1.0625rem] leading-[1.75] text-ink-muted;
   }
 
   .prose > * + * {
@@ -57,7 +137,7 @@
   }
 
   .prose h2 {
-    @apply text-balance font-display text-[2rem] font-bold leading-[1.1] text-foreground;
+    @apply text-balance font-display text-[1.125rem] uppercase leading-[1.5] text-foreground sm:text-[1.375rem];
     margin-top: 3rem;
   }
 
@@ -78,11 +158,11 @@
 
   .prose a {
     @apply text-foreground underline underline-offset-4;
-    text-decoration-color: hsl(var(--subtle-foreground));
+    text-decoration-color: hsl(var(--lime));
   }
 
   .prose a:hover {
-    text-decoration-color: currentcolor;
+    color: hsl(var(--lime));
   }
 
   .prose ul,
@@ -103,11 +183,11 @@
   }
 
   .prose blockquote {
-    @apply border-l-2 border-foreground py-1 pl-5 text-foreground;
+    @apply border-l-2 border-lime py-1 pl-5 text-foreground;
   }
 
   .prose code {
-    @apply rounded bg-elevated px-1.5 py-0.5 font-mono text-[0.875em] text-foreground;
+    @apply bg-elevated px-1.5 py-0.5 font-mono text-[0.875em] text-foreground;
     overflow-wrap: anywhere;
   }
 
@@ -133,7 +213,7 @@
   }
 
   .prose pre {
-    @apply scrollbar-thin overflow-x-auto rounded-lg border border-line-strong bg-surface px-5 py-4 text-sm leading-6;
+    @apply scrollbar-thin overflow-x-auto border border-line-strong bg-surface px-5 py-4 text-sm leading-6;
   }
 
   .prose pre code {
@@ -161,14 +241,18 @@
     text-wrap: balance;
   }
 
-  /* White would not be seen on the light page. */
   .snowflake {
     position: absolute;
     top: 0;
-    border-radius: 999px;
-    background: hsl(203 40% 72%);
+    background: hsl(var(--foreground));
     opacity: 0;
     animation: snowfall var(--fall) linear var(--delay) 1;
+  }
+}
+
+@keyframes tape {
+  to {
+    transform: translateX(-50%);
   }
 }
 
@@ -208,5 +292,16 @@
     animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .tape {
+    animation: none !important;
+  }
+}
+
+/* Without scripts there is no world, so nothing keeps space for it. */
+@media (scripting: none) {
+  .sky-space {
+    min-height: 0 !important;
   }
 }

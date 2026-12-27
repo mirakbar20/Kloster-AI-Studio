@@ -57,7 +57,7 @@ export function ApprovalDemo({ language }: { language: Language }) {
 
   return (
     <figure data-demo data-step="pending" className="group/demo">
-      <div className="app-window grid overflow-hidden rounded-xl bg-surface text-foreground md:grid-cols-[minmax(0,1fr)_3px_minmax(0,1fr)]">
+      <div className="grid overflow-hidden bg-surface text-foreground md:grid-cols-[minmax(0,1fr)_3px_minmax(0,1fr)]">
         <section aria-label={t.change} className="flex min-w-0 flex-col">
           <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-line px-4 py-2 text-sm">
             <h3 className="font-medium">{t.change}</h3>
@@ -80,13 +80,13 @@ export function ApprovalDemo({ language }: { language: Language }) {
             <Line number={6}>{before[2]}</Line>
             <Line number={7}>{before[3]}</Line>
           </div>
-          <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
+          <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-line px-2 py-3">
             <button
               type="button"
               data-demo-next
               data-first={t.approve}
               data-second={t.write}
-              className="min-h-11 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition duration-150 active:scale-[0.97] hover:bg-accent-strong group-data-[step=applied]/demo:hidden group-data-[step=rejected]/demo:hidden"
+              className="brace brace-decide ml-0 bg-transparent group-data-[step=applied]/demo:hidden group-data-[step=rejected]/demo:hidden"
             >
               {t.approve}
             </button>
@@ -95,14 +95,14 @@ export function ApprovalDemo({ language }: { language: Language }) {
               data-demo-reject
               data-first={t.reject}
               data-second={t.doNotWrite}
-              className="min-h-11 rounded-lg border border-line-strong bg-elevated px-4 text-sm font-medium transition duration-150 active:scale-[0.97] hover:bg-line-strong group-data-[step=applied]/demo:hidden group-data-[step=rejected]/demo:hidden"
+              className="min-h-11 px-4 underline decoration-line-strong underline-offset-4 transition-colors duration-100 hover:text-lime group-data-[step=applied]/demo:hidden group-data-[step=rejected]/demo:hidden"
             >
               {t.reject}
             </button>
             <button
               type="button"
               data-demo-reset
-              className="hidden min-h-11 rounded-lg border border-line-strong bg-elevated px-4 text-sm font-medium transition duration-150 active:scale-[0.97] hover:bg-line-strong group-data-[step=applied]/demo:block group-data-[step=rejected]/demo:block"
+              className="hidden min-h-11 px-4 underline decoration-line-strong underline-offset-4 transition-colors duration-100 hover:text-lime group-data-[step=applied]/demo:block group-data-[step=rejected]/demo:block"
             >
               {t.again}
             </button>
@@ -153,7 +153,7 @@ export function ApprovalDemo({ language }: { language: Language }) {
           </p>
         </section>
       </div>
-      <figcaption className="mt-3 text-sm text-ink-muted">{t.caption}</figcaption>
+      <figcaption className="mt-4 text-sm">{t.caption}</figcaption>
     </figure>
   );
 }

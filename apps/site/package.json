@@ -16,7 +16,7 @@
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/onest": "^5.3.2",
-    "@fontsource-variable/sofia-sans-condensed": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-markdown": "^10.1.0",

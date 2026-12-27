@@ -8,6 +8,7 @@ import { GuidePage, GuidesPage } from "./pages/guides";
 import { HomePage } from "./pages/home";
 import { DocumentPage, NotFoundPage } from "./pages/information";
 import { PricingPage } from "./pages/pricing";
+import { WhatsNewPage } from "./pages/whats-new";
 import { hasAccounts, hasPlans, type SiteConfig } from "./site";
 import { account } from "./text/account";
 import { common } from "./text/common";
@@ -15,6 +16,8 @@ import { download } from "./text/download";
 import { guideTexts } from "./text/guides";
 import { home } from "./text/home";
 import { pricing } from "./text/pricing";
+import { whatsNew } from "./text/whats-new";
+import { releasedVersions } from "./versions";
 
 export interface Page {
   language: Language;
@@ -86,6 +89,14 @@ function pagesIn(language: Language): Page[] {
       title: named(download[language].pageTitle),
       description: download[language].description,
       render: (site) => <DownloadPage site={site} language={language} />,
+    },
+    {
+      language,
+      path: "/whats-new/",
+      title: named(whatsNew[language].pageTitle),
+      description: whatsNew[language].description,
+      render: (site) => <WhatsNewPage site={site} language={language} />,
+      updated: () => releasedVersions[0].released,
     },
     documentPage(language, "about"),
     documentPage(language, "contact"),

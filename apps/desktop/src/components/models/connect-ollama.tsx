@@ -34,7 +34,7 @@ export function ConnectOllama({ onConnected, onCancel }: ConnectOllamaProps) {
     <div className="space-y-4">
       <p className="text-sm leading-6 text-ink-muted">{t.models.ollamaNote}</p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="decision" size="lg" disabled={busy} onClick={() => void handleConnect()}>
+        <Button variant="primary" size="lg" disabled={busy} onClick={() => void handleConnect()}>
           {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
           {busy ? t.models.connecting : t.models.ollamaConnect}
         </Button>

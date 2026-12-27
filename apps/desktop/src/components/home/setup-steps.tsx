@@ -94,7 +94,7 @@ export function SetupSteps({ project }: { project: Project | null }) {
         mono={project !== null}
         action={
           <Button
-            variant={project ? "secondary" : "decision"}
+            variant={project ? "secondary" : "primary"}
             size="lg"
             disabled={addProject.isPending}
             onClick={chooseFolder}

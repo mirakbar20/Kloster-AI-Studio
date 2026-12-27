@@ -117,7 +117,7 @@ export function Sidebar() {
         <LogoMark mood={work ? "lit" : "rest"} />
         <p
           className={cn(
-            "min-w-0 flex-1 truncate text-[0.9375rem] font-semibold text-foreground",
+            "min-w-0 flex-1 truncate font-display text-[0.6875rem] uppercase text-foreground",
             collapsed && "md:hidden",
           )}
         >

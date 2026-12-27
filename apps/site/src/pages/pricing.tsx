@@ -39,13 +39,13 @@ export function PricingPage({ site, language }: { site: SiteConfig; language: La
         <p className="mt-6 max-w-[42rem] text-lg font-semibold leading-8">{t.soon}</p>
       )}
 
-      <ul className="mt-12 divide-y divide-line-strong border-y border-foreground">
+      <ul className="mt-12 divide-y divide-line-strong border-y-2 border-lime">
         {rows.map(({ name, price, gives }) => (
           <li
             key={name}
             className="grid gap-x-8 gap-y-2 py-6 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,4fr)] md:items-baseline"
           >
-            <h2 className="font-display text-entry font-bold">{name}</h2>
+            <h2 className="text-entry font-bold">{name}</h2>
             <p className="text-lg font-semibold">{price}</p>
             <p className="leading-7 text-ink-muted">{gives}</p>
           </li>

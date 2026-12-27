@@ -57,7 +57,7 @@ export function OpenrouterSignInButton({ disabled, onConnected }: OpenrouterSign
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          variant="decision"
+          variant="primary"
           size="lg"
           disabled={disabled || waiting}
           onClick={() => void handleSignIn()}

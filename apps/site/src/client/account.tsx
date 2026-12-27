@@ -19,9 +19,9 @@ const REFRESHES = 24;
 type Texts = (typeof texts)[Language];
 
 const field =
-  "min-h-11 w-full min-w-0 flex-1 basis-60 rounded-lg border border-line-strong bg-surface px-4 text-base text-foreground";
+  "min-h-11 w-full min-w-0 flex-1 basis-60 border border-line-strong bg-surface px-4 text-base text-foreground";
 const quietButton =
-  "inline-flex min-h-11 items-center rounded-lg px-3 -mx-3 text-foreground underline decoration-ink-subtle underline-offset-4 transition-colors hover:decoration-foreground disabled:opacity-60";
+  "inline-flex min-h-11 items-center px-3 -mx-3 text-foreground underline decoration-ink-subtle underline-offset-4 transition-colors hover:decoration-foreground disabled:opacity-60";
 const waiting = "disabled:cursor-default disabled:opacity-60";
 
 function formats(language: Language) {
@@ -212,7 +212,7 @@ function Balance({ t, language, account }: { t: Texts; language: Language; accou
         {parts.map(([name, value]) => (
           <div key={name}>
             <dt className="text-ink-muted">{name}</dt>
-            <dd className="font-display text-section font-bold tabular-nums">{value}</dd>
+            <dd className="font-display text-section tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>

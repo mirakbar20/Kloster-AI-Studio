@@ -58,7 +58,7 @@ function UserMessage({ message, latest }: { message: ChatMessageRecord; latest: 
     <article aria-label={t.you} className={cn("flex flex-col items-end", latest && "animate-rise")}>
       <div className="max-w-[85%] rounded-xl bg-white/[0.06] px-4 py-3">
         {message.content ? (
-          <p className="whitespace-pre-wrap break-words text-[0.9375rem] leading-6 text-foreground">
+          <p className="whitespace-pre-wrap break-words font-read text-[0.9375rem] leading-6 tracking-normal text-foreground">
             {message.content}
           </p>
         ) : (

@@ -98,7 +98,7 @@ export function CodeBlock({ code, language = "markup", className }: CodeBlockPro
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-lg border border-line bg-[#0b0e13]",
+        "group relative overflow-hidden rounded-lg border border-line bg-code",
         className,
       )}
     >
@@ -118,7 +118,7 @@ export function CodeBlock({ code, language = "markup", className }: CodeBlockPro
           {copied ? t.copied : t.copy}
         </button>
       </div>
-      <Highlight theme={themes.nightOwl} code={code} language={safeLanguage}>
+      <Highlight theme={themes.gruvboxMaterialDark} code={code} language={safeLanguage}>
         {({ tokens, getLineProps, getTokenProps }) => (
           <pre className="scrollbar-thin overflow-x-auto p-3.5 font-mono text-[0.8125rem] leading-6">
             {tokens.map((line, lineIndex) => (

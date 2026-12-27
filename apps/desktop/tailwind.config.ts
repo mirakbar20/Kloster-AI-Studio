@@ -28,6 +28,8 @@ const config = {
         success: "hsl(var(--success) / <alpha-value>)",
         warning: "hsl(var(--warning) / <alpha-value>)",
         danger: "hsl(var(--danger) / <alpha-value>)",
+        code: "hsl(var(--code) / <alpha-value>)",
+        lime: "hsl(var(--lime) / <alpha-value>)",
         info: "hsl(var(--info) / <alpha-value>)",
         line: {
           DEFAULT: "hsl(var(--border) / <alpha-value>)",
@@ -38,7 +40,10 @@ const config = {
         DEFAULT: "hsl(var(--border) / <alpha-value>)",
       },
       fontFamily: {
-        sans: ["Inter Variable", "ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"],
+        // JetBrains Mono has no letter ʻ, so Onest fills it in. Other scripts come from the system.
+        sans: ["JetBrains Mono Variable", "Onest Variable", "system-ui", "Segoe UI", "sans-serif"],
+        read: ["Onest Variable", "system-ui", "Segoe UI", "sans-serif"],
+        display: ['"Press Start 2P"', "JetBrains Mono Variable", "monospace"],
         mono: [
           "JetBrains Mono Variable",
           "ui-monospace",
@@ -48,11 +53,13 @@ const config = {
         ],
       },
       borderRadius: {
-        sm: "calc(var(--radius) - 5px)",
-        md: "calc(var(--radius) - 3px)",
-        lg: "var(--radius)",
-        xl: "calc(var(--radius) + 4px)",
-        "2xl": "calc(var(--radius) + 10px)",
+        sm: "0",
+        DEFAULT: "0",
+        md: "0",
+        lg: "0",
+        xl: "0",
+        "2xl": "0",
+        full: "0",
       },
       boxShadow: {
         panel: "0 18px 60px -24px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.02)",

@@ -160,7 +160,7 @@ function KeyForm({ provider, onConnected, onCancel }: ConnectFormProps) {
           />
           <Button
             type="submit"
-            variant={signsIn ? "outline" : "decision"}
+            variant={signsIn ? "outline" : "primary"}
             size="lg"
             disabled={busy}
           >

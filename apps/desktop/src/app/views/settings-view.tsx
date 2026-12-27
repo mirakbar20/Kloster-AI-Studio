@@ -173,7 +173,7 @@ export function SettingsView() {
           {t.title}
         </h1>
 
-        <div className="md:grid md:grid-cols-[11.5rem_minmax(0,1fr)] md:gap-8">
+        <div className="md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-8">
           <nav aria-label={t.tabsLabel} className="md:sticky md:top-8 md:self-start">
             <div
               ref={tabGroup}

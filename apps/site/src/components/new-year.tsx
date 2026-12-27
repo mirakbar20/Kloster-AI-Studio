@@ -26,7 +26,7 @@ export function NewYearCrew({ language }: { language: Language }) {
         loading="lazy"
         className="-mb-1"
       />
-      <p className="pb-3 font-display text-entry font-bold leading-none">
+      <p className="pb-3 font-display text-[0.75rem] sm:text-[0.875rem] uppercase leading-relaxed">
         {common[language].happyNewYear}
       </p>
     </div>

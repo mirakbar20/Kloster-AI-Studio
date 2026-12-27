@@ -64,7 +64,7 @@ function Document({
             ))
           : null}
         <link rel="icon" type="image/svg+xml" href="/kloster-mark.svg" />
-        <meta name="theme-color" content="#f1f4f3" />
+        <meta name="theme-color" content="#141414" />
         <meta property="og:locale" content={OPEN_GRAPH_LOCALES[page.language]} />
         <meta property="og:type" content={page.article ? "article" : "website"} />
         <meta property="og:site_name" content="Kloster AI Studio" />

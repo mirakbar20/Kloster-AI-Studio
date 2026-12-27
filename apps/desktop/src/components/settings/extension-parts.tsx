@@ -44,7 +44,7 @@ export function FormActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button type="submit" variant="decision" disabled={busy}>
+      <Button type="submit" variant="primary" disabled={busy}>
         {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
         {label}
       </Button>

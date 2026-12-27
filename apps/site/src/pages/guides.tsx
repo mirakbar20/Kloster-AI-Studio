@@ -44,7 +44,7 @@ export function GuidesPage({ language }: { language: Language }) {
             <h2 className={sectionTitle}>{t.topics[topic].name}</h2>
             <p className="mt-4 max-w-sm leading-7 text-ink-muted">{t.topics[topic].text}</p>
           </div>
-          <ul className="divide-y divide-line-strong border-y border-foreground">
+          <ul className="divide-y divide-line-strong border-y-2 border-lime">
             {guidesIn(language)
               .filter((guide) => guide.topic === topic)
               .map((guide) => (

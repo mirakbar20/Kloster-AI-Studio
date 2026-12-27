@@ -26,4 +26,4 @@ Kloster AI Studio — приложение для тех, кто хочет по
 
 ## Названия и шрифты
 
-OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama, Windows, macOS и другие названия принадлежат их владельцам. Мы не связаны с этими компаниями. На сайте используются шрифты Sofia Sans Condensed, Onest и JetBrains Mono, все по лицензии SIL Open Font License.
+OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama, Windows, macOS и другие названия принадлежат их владельцам. Мы не связаны с этими компаниями. На сайте используются шрифты Press Start 2P, Onest и JetBrains Mono, все по лицензии SIL Open Font License.

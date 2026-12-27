@@ -3,13 +3,14 @@ import type { ReactNode } from "react";
 import { LANGUAGES, localPath, type Language } from "../languages";
 import { hasAccounts, hasPlans, type SiteConfig } from "../site";
 import { common } from "../text/common";
+import { whatsNew } from "../text/whats-new";
 import { NewYearCrew, NewYearLights } from "./new-year";
 import { pageTitle } from "./styles";
 
 export { pageTitle, primaryButton, secondaryButton, sectionTitle, textLink } from "./styles";
 
 const headerLink =
-  "inline-flex min-h-11 items-center rounded-lg px-3 text-ink-muted transition-colors hover:text-foreground aria-[current]:text-foreground";
+  "inline-flex min-h-11 items-center whitespace-nowrap px-3 text-ink-muted transition-colors duration-100 hover:text-lime aria-[current]:text-foreground";
 
 export function Container({
   className = "",
@@ -28,7 +29,7 @@ function LanguageLinks({ language, path }: { language: Language; path: string })
   return (
     <nav
       aria-label={common[language].languageMenu}
-      className="-mr-2 flex text-sm sm:-mr-3 lg:border-l lg:border-line lg:pl-3"
+      className="-mr-2 flex text-sm sm:-mr-3 xl:border-l xl:border-line-strong xl:pl-3"
     >
       {LANGUAGES.map(({ id, name }) => (
         <a
@@ -65,6 +66,7 @@ export function Layout({
     { path: "/guides/", label: t.guides },
     ...(hasPlans(site) ? [{ path: "/pricing/", label: t.prices }] : []),
     { path: "/download/", label: t.download },
+    { path: "/whats-new/", label: whatsNew[language].pageTitle },
     { path: "/about/", label: t.about },
     ...(hasAccounts(site) ? [{ path: "/account/", label: t.account }] : []),
   ];
@@ -76,30 +78,36 @@ export function Layout({
   ];
 
   // Three links fit on a phone. The others are in the footer, and the account shows the prices too.
-  const wide = main.length > 4 ? ["/about/", "/pricing/"] : main.length > 3 ? ["/about/"] : [];
+  const wide = [
+    "/whats-new/",
+    ...(hasPlans(site) ? ["/about/"] : []),
+    ...(hasAccounts(site) ? ["/pricing/"] : []),
+  ];
 
   return (
     <>
       <a
         href="#content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-10 focus:rounded-lg focus:bg-elevated focus:px-4 focus:py-3"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-30 focus:bg-elevated focus:px-4 focus:py-3"
       >
         {t.skip}
       </a>
-      <header>
-        <Container className="flex min-h-16 flex-wrap items-center gap-x-6 py-3">
+      <header className="relative z-20 border-b-2 border-lime bg-background xl:sticky xl:top-0">
+        <Container className="flex min-h-14 flex-wrap items-center gap-x-6 py-1.5">
           <a
             href={localPath(language, "/")}
-            className="mr-auto flex min-h-11 items-center gap-2.5 font-display text-[1.375rem] font-bold"
+            className="mr-auto flex min-h-11 items-center gap-2.5 font-display text-[0.8125rem] uppercase"
           >
             <span className="mark size-7">
               <img src="/brand/mark-base.svg" data-winter="/brand/winter/mark-base.svg" alt="" />
               <MarkFace />
             </span>
-            Kloster AI Studio
+            <span>
+              Kloster<span className="max-sm:sr-only"> AI Studio</span>
+            </span>
           </a>
-          <div className="order-last -mx-3 w-[calc(100%+1.5rem)] lg:order-none lg:w-auto">
-            <nav aria-label={t.mainMenu} className="flex text-[0.9375rem]">
+          <div className="order-last -mx-3 w-[calc(100%+1.5rem)] xl:order-none xl:w-auto">
+            <nav aria-label={t.mainMenu} className="flex text-[0.8125rem] sm:text-[0.9375rem]">
               {main.map((link) => (
                 <a
                   key={link.path}
@@ -117,7 +125,9 @@ export function Layout({
       </header>
       <NewYearLights />
       <main id="content">{children}</main>
-      <footer className="mt-28 border-t border-foreground">
+      <footer
+        className={`relative border-t-2 border-lime bg-background ${path === "/" ? "" : "mt-28"}`}
+      >
         <Container className="relative flex flex-col gap-6 py-10 text-sm text-ink-muted md:flex-row md:items-center md:justify-between">
           <NewYearCrew language={language} />
           <p className="max-w-sm leading-6">
@@ -130,7 +140,7 @@ export function Layout({
                 <li key={link.path}>
                   <a
                     href={localPath(language, link.path)}
-                    className="inline-flex min-h-11 items-center px-3 transition-colors hover:text-foreground"
+                    className="inline-flex min-h-11 items-center px-3 transition-colors duration-100 hover:text-lime"
                   >
                     {link.label}
                   </a>
@@ -139,7 +149,7 @@ export function Layout({
               <li>
                 <a
                   href={site.repositoryUrl}
-                  className="inline-flex min-h-11 items-center px-3 transition-colors hover:text-foreground"
+                  className="inline-flex min-h-11 items-center px-3 transition-colors duration-100 hover:text-lime"
                 >
                   GitHub
                 </a>

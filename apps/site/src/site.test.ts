@@ -11,6 +11,8 @@ import { PACK, PLANS } from "./plans";
 import { splitGuide } from "./pages/guides";
 import { renderPath, renderSite } from "./render";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
+import { whatsNew } from "./text/whats-new";
+import { notesOf, releasedVersions, VERSIONS } from "./versions";
 
 const assets = { script: "/assets/client.js", styles: ["/assets/client.css"] };
 const languages = LANGUAGES.map(({ id }) => id);
@@ -186,6 +188,37 @@ describe("the three languages", () => {
       expect(content, path).toContain(`<html lang="${language}"`);
     }
     expect(renderPath("/uz/", assets).found).toBe(true);
+  });
+});
+
+describe("the page with the versions", () => {
+  const folder = fileURLToPath(new URL("../../../docs/releases/notes", import.meta.url));
+
+  it("knows every version that has notes, the newest first", () => {
+    const files = readdirSync(folder).map((file) => file.replace(/\.md$/, ""));
+    const newestFirst = files.sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
+    expect(VERSIONS.map(({ version }) => version)).toEqual(newestFirst);
+  });
+
+  it("has a title and the same number of points in every language", () => {
+    for (const { version } of VERSIONS) {
+      const points = languages.map((language) => {
+        expect(whatsNew[language].titles[version], `${language} ${version}`).toBeTruthy();
+        return notesOf(version, language).match(/^- /gm)?.length ?? 0;
+      });
+      expect(new Set(points).size, version).toBe(1);
+    }
+  });
+
+  it("shows only versions that are out", () => {
+    const files = render(launched);
+
+    for (const language of languages) {
+      const html = pageIn(files, language, "/whats-new/");
+      expect([...html.matchAll(/<article[^>]* id="v([^"]+)"/g)].map(([, id]) => id)).toEqual(
+        releasedVersions.map(({ version }) => version),
+      );
+    }
   });
 });
 

@@ -20,20 +20,15 @@
     @apply bg-background text-foreground antialiased;
     margin: 0;
     overflow: hidden;
-    font-family:
-      "Inter Variable",
-      ui-sans-serif,
-      system-ui,
-      -apple-system,
-      "Segoe UI",
-      sans-serif;
-    font-feature-settings: "cv11", "ss01";
+    @apply font-sans;
+    font-variant-ligatures: none;
+    letter-spacing: -0.02em;
     text-rendering: optimizeLegibility;
     overscroll-behavior: none;
   }
 
   ::selection {
-    background: hsl(var(--info) / 0.3);
+    background: hsl(var(--lime) / 0.3);
     color: hsl(var(--foreground));
   }
 
@@ -56,7 +51,7 @@
 @layer utilities {
   .select-arrow {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a8b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b8b1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 0.75rem center;
     background-repeat: no-repeat;
     background-size: 1rem;
@@ -78,7 +73,6 @@
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
     background-color: hsl(var(--border-strong));
-    border-radius: 999px;
     border: 2px solid transparent;
     background-clip: content-box;
   }
@@ -124,7 +118,6 @@
     width: 0.4em;
     height: 1em;
     margin-left: 0.25em;
-    border-radius: 1px;
     background: hsl(var(--accent));
     vertical-align: -0.15em;
     animation: answer-caret 1000ms ease-in-out infinite;
@@ -133,7 +126,6 @@
   .snowflake {
     position: absolute;
     top: 0;
-    border-radius: 999px;
     background: #fff;
     opacity: 0;
     animation: snowfall var(--fall) linear var(--delay) 1;

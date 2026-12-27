@@ -14,6 +14,7 @@ export const pagePaths = [
   "/",
   "/guides/",
   "/download/",
+  "/whats-new/",
   "/about/",
   "/contact/",
   "/privacy/",

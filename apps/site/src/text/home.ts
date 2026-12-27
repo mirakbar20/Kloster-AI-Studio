@@ -5,7 +5,8 @@ export const home = translations({
     pageTitle: "Kloster AI Studio: an AI coding app that asks first",
     description:
       "A desktop app for coding with AI. It works in the folder you choose, with your own key, and shows every file change and command before anything happens.",
-    title: "The coding agent that asks first",
+    title: ["Your code.", "Your rules."],
+    motion: { stop: "Stop the motion", start: "Start the motion" },
     intro:
       "Kloster AI Studio is a desktop app. It works in the project folder that you choose, with your own AI key, and shows you every change and every command first.",
     windowAlt:
@@ -31,60 +32,108 @@ export const home = translations({
       ],
       noKey: "No key? Use a model on your own computer",
     },
-    run: {
-      title: "How a task goes",
-      lead: "The model reads, plans, and proposes. Nothing is written or run until you decide.",
-      model: "The model",
-      you: "You",
-      steps: [
-        { you: "Write the task: “Check the login form.”" },
-        { model: "Reads the project and makes a plan" },
-        {
-          model: "Proposes a change to login-form.ts",
-          you: "Approve the change, then write it to the file",
-        },
-        { model: "Proposes the command pnpm test", you: "Approve the command and run it" },
-        {
-          model: "Reads the output and sums up the work",
-          you: "Look at the result in your project",
-        },
+    rule: {
+      title: "Not a line without you",
+      lead: "Press the buttons. The app works in the same two steps: you approve a change, then you write it to the file. Until then, the file on the disk stays as it was.",
+    },
+    terminal: {
+      title: "The terminal of this page",
+      name: "terminal of the site",
+      hello: "Hello!",
+      command: "Command",
+      facts: [
+        ["Key", "in the password vault of your system"],
+        ["Code", "in your folder"],
+        ["Models", "Claude, ChatGPT, Gemini, OpenRouter, Ollama, or your own server"],
+        ["Request", "straight to the company you chose"],
+        ["Ads", "none in the app"],
+        ["Languages", "English, Russian, Uzbek"],
+        ["Systems", "Windows, macOS, Linux"],
       ],
-      autopilot:
-        "Autopilot can take over your column. It works for one open task, and only after you accept the risk and turn it on.",
+      answers: {
+        help: "keys      where your key is\nmcp       servers and skills\nmorning   the day begins\nnoon      the sun is high\nsunset    the lights go on\nnight     northern lights\nget       download\nclear     clear the screen",
+        keys: "Windows, macOS, or Linux keeps the key itself. The app never shows it again.",
+        mcp: "MCP servers and skills work in Edit and Agent. Each call to a server waits for your approval.",
+        morning: "Good morning.",
+        noon: "It is noon.",
+        sunset: "Sunset. The lights are on in the cloister.",
+        night: "Good night.",
+        get: "The button is below.",
+        unknown: "There is no such command. Type help.",
+      },
+    },
+    final: {
+      title: "The computer is yours again",
+      button: "Download Kloster",
+      systems: "Windows, macOS, and Linux",
     },
     modes: {
       title: "Three modes, one rule",
       lead: "Choose how much the model may look at and propose. By default, none of them writes a file or runs a command without you. Only Autopilot does, and you have to turn it on yourself.",
       facts: {
         reads: "Reads",
-        changes: "Proposes file changes",
-        commands: "Proposes commands",
-        extensions: "Uses MCP servers and skills",
         rounds: "Works for",
       },
-      yes: "Yes",
-      no: "No",
       list: [
         {
           name: "Ask",
+          text: "Ask about code that you attach yourself. The model answers and touches nothing.",
           example: "“Why does this test fail on Windows?”",
           reads: "Files you attach",
           rounds: "One answer",
         },
         {
           name: "Edit",
+          text: "One clear change. You see every line first, then you decide.",
           example: "“Add a loading state to the orders page.”",
           reads: "The project folder",
           rounds: "Up to 10 rounds",
         },
         {
           name: "Agent",
+          text: "Work in several steps. The model reads the project and proposes. Files and commands wait for you.",
           example: "“Move the date helpers into one file and keep all imports working.”",
           reads: "The project folder, with a plan",
           rounds: "Up to 25 rounds",
         },
       ],
       link: "Which mode fits your task",
+    },
+    models: {
+      title: "You choose the model",
+      lead: "The app has no model of its own. You connect one in one of these ways, and you can change it at any time.",
+      facts: { key: "Key", price: "Price" },
+      list: [
+        {
+          name: "Straight from the company",
+          models: "Claude, ChatGPT, Gemini" as string | null,
+          text: "Requests go to Anthropic, OpenAI, or Google, with nobody in between.",
+          key: "From the page of the company",
+          price: "You pay the company for what you use",
+        },
+        {
+          name: "Many companies at once",
+          models: "OpenRouter" as string | null,
+          text: "Hundreds of models after one sign-in. Your requests go through OpenRouter to the company that runs the model.",
+          key: "You sign in in the browser",
+          price: "Some models are free, with a daily limit",
+        },
+        {
+          name: "On your own computer",
+          models: "Ollama, LM Studio" as string | null,
+          text: "Requests do not leave the computer. Small models make more mistakes and need patience.",
+          key: "Not needed",
+          price: "Free",
+        },
+        {
+          name: "Another server",
+          models: null as string | null,
+          text: "The addresses of these services are ready. You can also enter your own server if it is compatible with the OpenAI API. One can be connected at a time.",
+          key: "From the service, or none for your own server",
+          price: "Set by the service",
+        },
+      ],
+      link: "How to connect a model, step by step",
     },
     command: {
       title: "You see the whole command, also the part that hides",
@@ -158,11 +207,6 @@ export const home = translations({
             "The app is free. With your own key, you need no account, and your AI provider charges you for what you use.",
         },
         {
-          question: "Which models can I use?",
-          answer:
-            "Models from OpenAI, Anthropic, and Google Gemini, models of many companies through OpenRouter, models on your own computer through Ollama, and any server that is compatible with the OpenAI API.",
-        },
-        {
           question: "Can it use my MCP servers and skills?",
           answer:
             "Yes, in Edit and Agent. Add a server by hand or paste the mcpServers text from another app. Each call to a server waits for your approval, like a command. Servers that need an OAuth sign-in do not work yet.",
@@ -189,7 +233,8 @@ export const home = translations({
     pageTitle: "Kloster AI Studio: ИИ для кода, который сначала спрашивает",
     description:
       "Приложение для работы с кодом вместе с ИИ. Работает в выбранной папке, с вашим ключом, и показывает каждое изменение и каждую команду до того, как что-то произойдёт.",
-    title: "ИИ для кода, который сначала спрашивает",
+    title: ["Ваш код.", "Ваши правила."],
+    motion: { stop: "Остановить движение", start: "Включить движение" },
     intro:
       "Kloster AI Studio — приложение для компьютера. Оно работает в папке проекта, которую вы выбрали, с вашим ключом ИИ и сначала показывает каждое изменение и каждую команду.",
     windowAlt:
@@ -215,57 +260,108 @@ export const home = translations({
       ],
       noKey: "Нет ключа? Подключите модель на своём компьютере",
     },
-    run: {
-      title: "Как идёт задача",
-      lead: "Модель читает, планирует и предлагает. Ничего не записывается и не запускается, пока вы не решите.",
-      model: "Модель",
-      you: "Вы",
-      steps: [
-        { you: "Пишете задачу: «Проверь форму входа»" },
-        { model: "Читает проект и составляет план" },
-        {
-          model: "Предлагает изменение в login-form.ts",
-          you: "Одобряете изменение, потом записываете его в файл",
-        },
-        { model: "Предлагает команду pnpm test", you: "Одобряете команду и запускаете её" },
-        { model: "Читает вывод и подводит итог", you: "Смотрите результат в своём проекте" },
+    rule: {
+      title: "Без вас ни строчки",
+      lead: "Нажмите на кнопки. Приложение работает в те же два шага: вы одобряете изменение, потом записываете его в файл. До этого файл на диске прежний.",
+    },
+    terminal: {
+      title: "Терминал этой страницы",
+      name: "терминал сайта",
+      hello: "Привет!",
+      command: "Команда",
+      facts: [
+        ["Ключ", "в хранилище паролей системы"],
+        ["Код", "в вашей папке"],
+        ["Модели", "Claude, ChatGPT, Gemini, OpenRouter, Ollama или свой сервер"],
+        ["Запрос", "напрямую выбранной компании"],
+        ["Реклама", "в приложении её нет"],
+        ["Языки", "русский, узбекский, английский"],
+        ["Системы", "Windows, macOS, Linux"],
       ],
-      autopilot:
-        "Вашу колонку может взять на себя автопилот. Он работает в одной открытой задаче и только после того, как вы приняли риск и включили его.",
+      answers: {
+        help: "keys      где лежит ваш ключ\nmcp       серверы и скиллы\nmorning   утро\nnoon      день\nsunset    закат\nnight     северное сияние\nget       скачать\nclear     очистить экран",
+        keys: "Ключ хранит сама система: Windows, macOS или Linux. Приложение его больше не показывает.",
+        mcp: "Серверы MCP и скиллы работают в режимах «Правка» и «Задание». Каждый вызов сервера ждёт вашего одобрения.",
+        morning: "Утро.",
+        noon: "День.",
+        sunset: "Закат. В монастыре зажгли свет.",
+        night: "Ночь.",
+        get: "Кнопка ниже.",
+        unknown: "Нет такой команды. Наберите help.",
+      },
+    },
+    final: {
+      title: "Компьютер снова ваш",
+      button: "Скачать Kloster",
+      systems: "Windows, macOS и Linux",
     },
     modes: {
       title: "Три режима, одно правило",
       lead: "Вы выбираете, сколько модель может смотреть и предлагать. По умолчанию ни в одном режиме она не запишет файл и не запустит команду без вас. Так делает только автопилот, и включить его можете только вы.",
       facts: {
         reads: "Что читает",
-        changes: "Предлагает изменения в файлах",
-        commands: "Предлагает команды",
-        extensions: "Использует серверы MCP и скиллы",
         rounds: "Сколько работает",
       },
-      yes: "Да",
-      no: "Нет",
       list: [
         {
           name: "Вопрос",
+          text: "Спросите о коде, который добавили сами. Модель отвечает и ничего не трогает.",
           example: "«Почему этот тест падает в Windows?»",
           reads: "Файлы, которые вы добавили",
           rounds: "Один ответ",
         },
         {
           name: "Правка",
+          text: "Одно понятное изменение. Сначала вы видите каждую строку, потом решаете.",
           example: "«Добавь индикатор загрузки на страницу заказов».",
           reads: "Папку проекта",
           rounds: "До 10 шагов",
         },
         {
           name: "Задание",
+          text: "Работа в несколько шагов. Модель читает проект и предлагает. Файлы и команды ждут вашего решения.",
           example: "«Собери функции для дат в один файл, чтобы все импорты работали».",
           reads: "Папку проекта, по плану",
           rounds: "До 25 шагов",
         },
       ],
       link: "Какой режим подходит для вашей задачи",
+    },
+    models: {
+      title: "Модель выбираете вы",
+      lead: "Своей модели в приложении нет. Подключите её одним из этих способов, а поменять можно в любой момент.",
+      facts: { key: "Ключ", price: "Цена" },
+      list: [
+        {
+          name: "Напрямую у компании",
+          models: "Claude, ChatGPT, Gemini",
+          text: "Запросы идут в Anthropic, OpenAI или Google без посредников.",
+          key: "На странице компании",
+          price: "Платите компании за то, что израсходовали",
+        },
+        {
+          name: "Много компаний сразу",
+          models: "OpenRouter",
+          text: "Сотни моделей после одного входа. Запросы идут через OpenRouter в компанию, у которой работает модель.",
+          key: "Вход через браузер",
+          price: "Часть моделей бесплатна, но с дневным пределом",
+        },
+        {
+          name: "На вашем компьютере",
+          models: "Ollama, LM Studio",
+          text: "Запросы не покидают компьютер. Маленькие модели чаще ошибаются и отвечают не сразу.",
+          key: "Не нужен",
+          price: "Бесплатно",
+        },
+        {
+          name: "Другой сервер",
+          models: null,
+          text: "Адреса этих служб уже готовы. Можно указать и свой сервер, если он совместим с API OpenAI. Одновременно подключается один.",
+          key: "У самой службы, а своему серверу можно без ключа",
+          price: "Её назначает служба",
+        },
+      ],
+      link: "Как подключить модель, по шагам",
     },
     command: {
       title: "Вы видите команду целиком, даже то, что прячется",
@@ -339,11 +435,6 @@ export const home = translations({
             "Приложение бесплатное. Со своим ключом аккаунт не нужен, а за использование модели вы платите её владельцу.",
         },
         {
-          question: "Какие модели можно подключить?",
-          answer:
-            "Модели OpenAI, Anthropic и Google Gemini, модели многих компаний через OpenRouter, модели на вашем компьютере через Ollama, а также любой сервер, совместимый с API OpenAI.",
-        },
-        {
           question: "Можно ли подключить свои серверы MCP и скиллы?",
           answer:
             "Да, в режимах «Правка» и «Задание». Добавьте сервер вручную или вставьте текст mcpServers из другого приложения. Каждый вызов сервера ждёт вашего одобрения, как команда. Серверы, которым нужен вход через OAuth, пока не работают.",
@@ -370,7 +461,8 @@ export const home = translations({
     pageTitle: "Kloster AI Studio: avval soʻraydigan kod yordamchisi",
     description:
       "Kod ustida sunʼiy intellekt bilan ishlash uchun dastur. Siz tanlagan papkada, sizning kalitingiz bilan ishlaydi va har bir oʻzgarish hamda buyruqni oldindan koʻrsatadi.",
-    title: "Avval soʻraydigan kod yordamchisi",
+    title: ["Kod sizniki.", "Qoida ham."],
+    motion: { stop: "Harakatni toʻxtatish", start: "Harakatni yoqish" },
     intro:
       "Kloster AI Studio kompyuterda ishlaydi. U siz tanlagan loyiha papkasida, sizning AI kalitingiz bilan ishlaydi va har bir oʻzgarish hamda buyruqni avval sizga koʻrsatadi.",
     windowAlt:
@@ -396,54 +488,66 @@ export const home = translations({
       ],
       noKey: "Kalit yoʻqmi? Oʻz kompyuteringizdagi modelni ulang",
     },
-    run: {
-      title: "Vazifa qanday bajariladi",
-      lead: "Model oʻqiydi, reja tuzadi va taklif qiladi. Siz qaror qilmaguningizcha hech narsa yozilmaydi va ishga tushmaydi.",
-      model: "Model",
-      you: "Siz",
-      steps: [
-        { you: "Vazifani yozasiz: «Kirish formasini tekshir»" },
-        { model: "Loyihani oʻqiydi va reja tuzadi" },
-        {
-          model: "login-form.ts uchun oʻzgarish taklif qiladi",
-          you: "Oʻzgarishni tasdiqlaysiz, keyin faylga yozasiz",
-        },
-        {
-          model: "pnpm test buyrugʻini taklif qiladi",
-          you: "Buyruqni tasdiqlaysiz va ishga tushirasiz",
-        },
-        { model: "Natijani oʻqiydi va xulosa yozadi", you: "Natijani loyihangizda koʻrasiz" },
+    rule: {
+      title: "Sizsiz bir qator ham yozilmaydi",
+      lead: "Tugmalarni bosing. Dastur ham shu ikki qadamda ishlaydi: oʻzgarishni tasdiqlaysiz, keyin faylga yozasiz. Ungacha diskdagi fayl oʻzgarmaydi.",
+    },
+    terminal: {
+      title: "Shu sahifaning terminali",
+      name: "sayt terminali",
+      hello: "Salom!",
+      command: "Buyruq",
+      facts: [
+        ["Kalit", "tizimning parollar omborida"],
+        ["Kod", "sizning papkangizda"],
+        ["Modellar", "Claude, ChatGPT, Gemini, OpenRouter, Ollama yoki oʻz serveringiz"],
+        ["Soʻrov", "toʻgʻridan-toʻgʻri siz tanlagan kompaniyaga"],
+        ["Reklama", "dasturda yoʻq"],
+        ["Tillar", "oʻzbekcha, ruscha, inglizcha"],
+        ["Tizimlar", "Windows, macOS, Linux"],
       ],
-      autopilot:
-        "Sizning ustuningizni avtopilot oʻz zimmasiga olishi mumkin. U bitta ochiq vazifada va faqat siz xavfni qabul qilib, uni yoqqaningizdan keyin ishlaydi.",
+      answers: {
+        help: "keys      kalitingiz qayerda\nmcp       serverlar va skilllar\nmorning   tong\nnoon      kun oʻrtasi\nsunset    shom\nnight     qutb yogʻdusi\nget       yuklab olish\nclear     ekranni tozalash",
+        keys: "Kalitni tizimning oʻzi saqlaydi: Windows, macOS yoki Linux. Dastur uni boshqa koʻrsatmaydi.",
+        mcp: "MCP serverlari va skilllar Tahrir va Topshiriq usullarida ishlaydi. Serverga har bir murojaat tasdigʻingizni kutadi.",
+        morning: "Tong.",
+        noon: "Kun oʻrtasi.",
+        sunset: "Shom. Monastirda chiroqlar yondi.",
+        night: "Tun.",
+        get: "Tugma pastda.",
+        unknown: "Bunday buyruq yoʻq. help deb yozing.",
+      },
+    },
+    final: {
+      title: "Kompyuter yana sizniki",
+      button: "Klosterni yuklab olish",
+      systems: "Windows, macOS va Linux",
     },
     modes: {
       title: "Uch xil usul, bitta qoida",
       lead: "Model qancha narsani koʻrishi va taklif qilishini siz tanlaysiz. Odatda hech biri sizsiz fayl yozmaydi va buyruq ishga tushirmaydi. Buni faqat avtopilot qiladi, uni esa oʻzingiz yoqasiz.",
       facts: {
         reads: "Nimani oʻqiydi",
-        changes: "Fayllarga oʻzgarish taklif qiladi",
-        commands: "Buyruq taklif qiladi",
-        extensions: "MCP serverlari va skilllardan foydalanadi",
         rounds: "Qancha ishlaydi",
       },
-      yes: "Ha",
-      no: "Yoʻq",
       list: [
         {
           name: "Savol",
+          text: "Oʻzingiz qoʻshgan kod haqida soʻrang. Model javob beradi va hech narsaga tegmaydi.",
           example: "«Bu test nega Windowsda oʻtmayapti?»",
           reads: "Siz qoʻshgan fayllarni",
           rounds: "Bitta javob",
         },
         {
           name: "Tahrir",
+          text: "Bitta tushunarli oʻzgarish. Avval har bir qatorni koʻrasiz, keyin qaror qilasiz.",
           example: "«Buyurtmalar sahifasiga yuklanish belgisini qoʻsh.»",
           reads: "Loyiha papkasini",
           rounds: "Koʻpi bilan 10 qadam",
         },
         {
           name: "Topshiriq",
+          text: "Bir necha qadamli ish. Model loyihani oʻqiydi va taklif qiladi. Fayllar va buyruqlar qaroringizni kutadi.",
           example:
             "«Sana bilan ishlaydigan funksiyalarni bitta faylga yigʻ, importlar buzilmasin.»",
           reads: "Loyiha papkasini, reja boʻyicha",
@@ -451,6 +555,42 @@ export const home = translations({
         },
       ],
       link: "Vazifangizga qaysi usul mos keladi",
+    },
+    models: {
+      title: "Modelni siz tanlaysiz",
+      lead: "Dasturning oʻz modeli yoʻq. Uni shu yoʻllardan biri bilan ulaysiz va istalgan payt almashtirasiz.",
+      facts: { key: "Kalit", price: "Narxi" },
+      list: [
+        {
+          name: "Toʻgʻridan-toʻgʻri kompaniyadan",
+          models: "Claude, ChatGPT, Gemini",
+          text: "Soʻrovlar Anthropic, OpenAI yoki Googlega vositachisiz boradi.",
+          key: "Kompaniya sahifasidan",
+          price: "Qancha ishlatsangiz, kompaniyaga shuncha toʻlaysiz",
+        },
+        {
+          name: "Birdaniga koʻp kompaniya",
+          models: "OpenRouter",
+          text: "Bir marta kirib, yuzlab modeldan tanlaysiz. Soʻrovlar OpenRouter orqali model ishlayotgan kompaniyaga boradi.",
+          key: "Brauzer orqali kirasiz",
+          price: "Baʼzi modellar bepul, kunlik chegarasi bor",
+        },
+        {
+          name: "Oʻz kompyuteringizda",
+          models: "Ollama, LM Studio",
+          text: "Soʻrovlar kompyuterdan chiqmaydi. Kichik modellar koʻproq xato qiladi va sekinroq javob beradi.",
+          key: "Kerak emas",
+          price: "Bepul",
+        },
+        {
+          name: "Boshqa server",
+          models: null,
+          text: "Bu xizmatlarning manzillari tayyor. OpenAI API bilan mos boʻlsa, oʻz serveringizni ham kiritishingiz mumkin. Bir vaqtda bittasi ulanadi.",
+          key: "Xizmatning oʻzidan, oʻz serveringizga kalitsiz ham boʻladi",
+          price: "Xizmat belgilaydi",
+        },
+      ],
+      link: "Modelni ulash, qadamma-qadam",
     },
     command: {
       title: "Buyruqni toʻliq koʻrasiz, yashiringan qismini ham",
@@ -522,11 +662,6 @@ export const home = translations({
           question: "Narxi qancha?",
           answer:
             "Dastur bepul. Oʻz kalitingiz bilan hisob ochish shart emas, modeldan foydalanganingiz uchun uning egasiga toʻlaysiz.",
-        },
-        {
-          question: "Qaysi modellarni ulasa boʻladi?",
-          answer:
-            "OpenAI, Anthropic va Google Gemini modellarini, OpenRouter orqali koʻp kompaniyalarning modellarini, Ollama orqali kompyuteringizdagi modellarni, shuningdek OpenAI API bilan mos har qanday serverni.",
         },
         {
           question: "MCP serverlarim va skilllarimni ulasa boʻladimi?",

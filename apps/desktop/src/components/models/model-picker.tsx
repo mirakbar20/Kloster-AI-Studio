@@ -87,7 +87,7 @@ export function ModelPicker({ provider, autoFocus = false, onOtherKey }: ModelPi
           {model ? null : <option value="">{t.pickModelNone}</option>}
           <ModelOptions models={models} />
         </Select>
-        <Button type="submit" variant="decision" size="lg" disabled={!model}>
+        <Button type="submit" variant="primary" size="lg" disabled={!model}>
           {t.useModel}
         </Button>
         {otherKey}

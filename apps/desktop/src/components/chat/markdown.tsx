@@ -33,7 +33,7 @@ const components: Components = {
       href={href}
       target="_blank"
       rel="noreferrer noopener"
-      className="text-info underline-offset-4 hover:underline"
+      className="text-foreground underline decoration-lime underline-offset-4 hover:text-lime"
     >
       {children}
     </a>
@@ -80,7 +80,7 @@ export const Markdown = memo(function Markdown({
   className?: string;
 }) {
   return (
-    <div className={cn("text-sm leading-7 text-ink", className)}>
+    <div className={cn("font-read text-[0.9375rem] leading-7 tracking-normal text-ink", className)}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {content}
       </ReactMarkdown>

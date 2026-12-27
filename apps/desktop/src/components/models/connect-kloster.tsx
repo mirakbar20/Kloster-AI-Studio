@@ -112,7 +112,7 @@ export function ConnectKloster({ onConnected, onCancel }: ConnectKlosterProps) {
               className="h-11 min-w-0 flex-1 basis-60"
             />
           )}
-          <Button type="submit" variant="decision" size="lg" disabled={busy}>
+          <Button type="submit" variant="primary" size="lg" disabled={busy}>
             {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
             {label}
           </Button>
