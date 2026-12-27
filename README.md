@@ -295,7 +295,8 @@ secret values stay in the OS vault. After that they run with the user's rights a
 Known gaps: the installers are unsigned; the local database is not encrypted (on Linux and macOS it is
 readable only by the current user); file-change approvals are confirmed in the app window, not in a
 system dialog; approved `git` commands other than a plain `status`, `diff`, `log`, or `show` still run
-with the repository's own Git configuration.
+with the repository's own Git configuration. On Linux, another program of the same user can cut the app off
+from the password vault (RUSTSEC-2026-0724 in `zbus`), until the `keyring` library moves to the fixed version.
 Autopilot deliberately bypasses per-step approvals after a risk acceptance; it is not persisted and
 turns off when the app closes.
 

@@ -95,9 +95,11 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           cargo install cargo-audit --locked
+          # RUSTSEC-2026-0724: on Linux another program of the same user can cut the app off from the password vault.
+          # The fix is in zbus 6.9, and keyring 4 still needs zbus 5. Remove this when keyring moves to zbus 6.
           # The list of known problems is downloaded from GitHub, and that sometimes breaks off.
           for try in 1 2 3; do
-            cargo audit --file apps/desktop/src-tauri/Cargo.lock && exit 0
+            cargo audit --ignore RUSTSEC-2026-0724 --file apps/desktop/src-tauri/Cargo.lock && exit 0
             sleep 20
           done
           exit 1
