@@ -43,6 +43,8 @@ export const errors = translations({
         "Kloster models are paused for now. Try again later or use a key of your own.",
       kloster_month_limit:
         "Kloster models have reached their limit for this month. Use a key of your own.",
+      kloster_own_limit:
+        "You have reached the limit that you set for this month. Change it on the account page of the website or choose a model for free credits.",
       kloster_free_limit:
         "The free credits for everyone are used up this month. Choose a model from another service.",
       kloster_plan_needed:
@@ -181,6 +183,8 @@ export const errors = translations({
       kloster_paused:
         "Модели Kloster временно остановлены. Попробуйте позже или подключите свой ключ.",
       kloster_month_limit: "Модели Kloster исчерпали лимит на этот месяц. Подключите свой ключ.",
+      kloster_own_limit:
+        "Вы дошли до своего лимита на этот месяц. Измените его на странице аккаунта на сайте или выберите модель за бесплатный остаток.",
       kloster_free_limit:
         "Общий бесплатный лимит на этот месяц закончился. Выберите модель другого сервиса.",
       kloster_plan_needed:
@@ -323,6 +327,8 @@ export const errors = translations({
       kloster_paused:
         "Kloster modellari vaqtincha toʻxtatilgan. Keyinroq urinib koʻring yoki oʻz kalitingizni ulang.",
       kloster_month_limit: "Kloster modellari bu oylik chegaraga yetdi. Oʻz kalitingizni ulang.",
+      kloster_own_limit:
+        "Bu oy uchun oʻzingiz qoʻygan chegaraga yetdingiz. Uni saytdagi hisob sahifasida oʻzgartiring yoki bepul mablagʻga ishlaydigan model tanlang.",
       kloster_free_limit: "Bu oy hamma uchun bepul mablagʻ tugadi. Boshqa xizmat modelini tanlang.",
       kloster_plan_needed:
         "Bepul mablagʻ bu modelga ishlamaydi. “Bepul mablagʻga” guruhidan model tanlang.",

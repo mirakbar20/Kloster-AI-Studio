@@ -174,6 +174,8 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 
 - **Your account:** your email address, the day you signed up, your plan and credits, and whether the account is blocked.
 - **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. The app stays signed in for up to 90 days, and a browser for up to 30 days.
+- **Your devices:** for each place where you are signed in, whether it is the app or a browser, the name of the system and of the browser, the day you signed in, and the day of the last use. You see the list on the account page and can sign out each device. The record is deleted when you sign out there, or after the sign-in has ended.
+- **Your settings:** the limit you set for a month, whether we may write to you when credits run out, the language for emails, and which of these emails were sent.
 - **Your use:** for each request, the model, the time, the number of tokens, the cost, and the number that OpenRouter gave it. No texts.
 - **Your payments:** what you bought, the sum, the tax, the currency, the state, the time, and the numbers of the payment, the plan, and the customer at Dodo Payments.
 - **Our own changes:** a note when we change something in your account by hand, for example when we add credits.
@@ -182,7 +184,7 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 
 - **Render** runs our server and its database in Frankfurt, Germany. The connection to it passes through Cloudflare. Both see your IP address. [Privacy policy of Render](https://render.com/privacy)
 - **OpenRouter** passes your tasks on to the models. [Privacy policy of OpenRouter](https://openrouter.ai/privacy)
-- **Resend** sends the emails with the codes. It gets your email address and the email. [Privacy policy of Resend](https://resend.com/legal/privacy-policy)
+- **Resend** sends the emails with the codes, and the ones that say that your credits or your limit are almost used up. You can turn the second kind off on the account page. It gets your email address and the email. [Privacy policy of Resend](https://resend.com/legal/privacy-policy)
 - **Dodo Payments** sells you plans and credits. We give it your email address and an order number. You enter your card and your address on its page, and we do not store them. [Privacy policy of Dodo Payments](https://dodopayments.com/legal/privacy-policy)
 
 ### How long we keep it

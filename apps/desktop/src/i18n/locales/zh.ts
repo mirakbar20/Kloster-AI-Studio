@@ -266,6 +266,8 @@ export const zh: Messages = {
       kloster_blocked: "此 Kloster 账户已被封禁。请联系支持。",
       kloster_paused: "Kloster 模型暂时停用。请稍后重试或使用自己的密钥。",
       kloster_month_limit: "Kloster 模型已达到本月上限。请使用自己的密钥。",
+      kloster_own_limit:
+        "您已达到自己设置的本月上限。请在网站的账户页面修改，或选择可用免费额度的模型。",
       kloster_free_limit: "本月面向所有人的免费额度已用完。请选择其他服务的模型。",
       kloster_plan_needed: "免费额度不适用于此模型。请从“可用免费额度”组中选择模型。",
       kloster_credits_used_up: "额度不足以完成此请求。请选择更便宜的模型或等到明天。",

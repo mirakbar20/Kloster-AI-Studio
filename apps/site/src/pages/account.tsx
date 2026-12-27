@@ -10,8 +10,7 @@ export function AccountPage({ site, language }: { site: SiteConfig; language: La
   return (
     <Container className="pt-12 sm:pt-20">
       <h1 className={pageTitle}>{t.title}</h1>
-      <p className="mt-6 max-w-[42rem] text-lg leading-8 text-ink-muted">{t.intro}</p>
-      <div className="mt-12" data-account={site.accountServer}>
+      <div className="mt-10" data-account={site.accountServer}>
         <noscript>{t.needsScript}</noscript>
       </div>
     </Container>

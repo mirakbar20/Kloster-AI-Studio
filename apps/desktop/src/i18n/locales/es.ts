@@ -261,6 +261,8 @@ export const es: Messages = {
         "Los modelos de Kloster están en pausa. Inténtalo más tarde o usa tu propia clave.",
       kloster_month_limit:
         "Los modelos de Kloster llegaron al límite de este mes. Usa tu propia clave.",
+      kloster_own_limit:
+        "Has alcanzado el límite que fijaste para este mes. Cámbialo en la página de tu cuenta del sitio web o elige un modelo para el saldo gratuito.",
       kloster_free_limit:
         "El saldo gratuito para todos se agotó este mes. Elige un modelo de otro servicio.",
       kloster_plan_needed:

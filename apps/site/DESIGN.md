@@ -33,6 +33,9 @@ Text never stands directly on the landscape. It has a black or gray panel, or th
 - An action is a word in braces (`.brace`). The braces come from CSS, so screen readers do not say them.
 - The start page alternates between the world (first screen, modes, terminal) and calm black parts with the facts.
 - Other pages have the grid and no landscape: people come there to read.
+- The account page is a tool: a menu on the left (a wrapping row on phones, the open part on lime), plain tables with
+  thin rules, and solid or outlined buttons. The chart has one color, lime, without a legend. Its numbers stand in a line
+  above it and in a table below it, so that nothing depends on the pointer.
 
 ## The world
 

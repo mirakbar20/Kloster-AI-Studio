@@ -136,6 +136,10 @@ pub fn refusal(body: &str) -> Option<CommandError> {
             "kloster_month_limit",
             "Kloster models have reached the limit of this month.",
         ),
+        "own_limit" => (
+            "kloster_own_limit",
+            "The limit that you set for this month is reached.",
+        ),
         "free_limit" => (
             "kloster_free_limit",
             "The free credits for everyone are used up this month.",
@@ -233,7 +237,8 @@ pub async fn sign_in(
         token: String,
     }
 
-    let body = json!({ "email": email, "code": code });
+    // The account page of the website lists the signed-in devices, and this tells them apart.
+    let body = json!({ "email": email, "code": code, "system": std::env::consts::OS });
     let text = answer(http.post(format!("{base_url}/sign-in")).json(&body), None).await?;
 
     serde_json::from_str::<SignedIn>(&text)
@@ -354,6 +359,7 @@ mod tests {
             refusal(&body.to_string()).map(|error| error.code)
         };
         assert_eq!(code("plan_needed").as_deref(), Some("kloster_plan_needed"));
+        assert_eq!(code("own_limit").as_deref(), Some("kloster_own_limit"));
         assert_eq!(code("model_busy").as_deref(), Some("provider_rate_limited"));
         assert_eq!(
             code("plan_running").as_deref(),

@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from . import accounts, owner, payments, web
+from . import accounts, notices, owner, payments, web
 from .catalog import Catalog
 from .config import Config
 from .db import Database
@@ -65,6 +65,7 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
             try:
                 await gateway.tidy()
                 await asyncio.to_thread(forget_old)
+                await asyncio.to_thread(notices.send_waiting, database, sender)
             except Exception:
                 log.exception("Tidying up failed")
             await asyncio.sleep(TIDY_SECONDS)
@@ -126,7 +127,9 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
 
     @app.get("/v1/account")
     def account(request: Request) -> dict[str, Any]:
-        return shop.account(accounts.bearer(request), "app")
+        token = accounts.bearer(request)
+        accounts.note_use(database, token)
+        return shop.account(token, "app")
 
     @app.delete("/v1/account", status_code=204)
     def delete_account(request: Request) -> Response:
@@ -138,6 +141,7 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
         return {"data": [model.shown() for model in (await catalog.models()).values()]}
 
     def signed_in(token: str) -> int:
+        accounts.note_use(database, token)
         with database.transaction() as conn:
             return int(accounts.session_user(conn, token, "app")["id"])
 

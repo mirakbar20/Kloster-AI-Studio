@@ -5,6 +5,8 @@ export interface Account {
   plan_until: string | null;
   credits: { free: number; paid: number; pack: number };
   payments: boolean;
+  /** The limit that the person set for paid credits, what is spent of it, and whether to write. */
+  limit: { month: number | null; spent: number; mail: boolean };
   subscription: {
     plan: string;
     status: string;
@@ -17,6 +19,51 @@ export interface Account {
 export interface Offers {
   plans: { id: string; name: string; price: number; credits: number }[];
   pack: { price: number; credits: number };
+}
+
+/** The days are those of the person. Days and models without requests are left out. */
+export interface Usage {
+  today: string;
+  days: 7 | 30 | 90;
+  rows: { day: string; model: string; requests: number; cost: number }[];
+}
+
+export interface RequestRow {
+  created_at: string;
+  model: string;
+  counting: boolean;
+  cost: number;
+  input_tokens: number | null;
+  output_tokens: number | null;
+}
+
+export interface Money {
+  payments: {
+    created_at: string;
+    item: string;
+    amount: number;
+    currency: string;
+    status: "paid" | "refunded" | "disputed";
+  }[];
+  credits: {
+    created_at: string;
+    kind: string;
+    plan: string | null;
+    amount: number;
+    left: number;
+    expires_at: string | null;
+    ended: boolean;
+  }[];
+}
+
+export interface Device {
+  name: string;
+  kind: "app" | "web";
+  system: string;
+  browser: string;
+  created_at: string;
+  last_day: string;
+  current: boolean;
 }
 
 /** The name of a refusal of the server, or `offline` when it did not answer. */
@@ -71,6 +118,20 @@ export function accountServer(address: string) {
     signOut: () => ask("POST", "/sign-out"),
     account: () => ask("GET", "/account") as Promise<Account>,
     offers: () => ask("GET", "/plans") as Promise<Offers>,
+    usage: (days: Usage["days"]) =>
+      ask("GET", `/usage?days=${days}&offset=${-new Date().getTimezoneOffset()}`) as Promise<Usage>,
+    requests: (before?: string) =>
+      ask("GET", `/requests${before ? `?before=${encodeURIComponent(before)}` : ""}`) as Promise<{
+        rows: RequestRow[];
+        more: boolean;
+      }>,
+    money: () => ask("GET", "/money") as Promise<Money>,
+    devices: () => ask("GET", "/devices") as Promise<{ devices: Device[] }>,
+    /** Without a name, it signs out every device but this one. */
+    signOutDevice: (name?: string) =>
+      ask("DELETE", `/devices${name ? `/${encodeURIComponent(name)}` : ""}`),
+    saveSettings: (limit: number | null, mail: boolean, language: string) =>
+      ask("POST", "/settings", { month_limit: limit, mail, language }),
     remove: () => ask("DELETE", "/account"),
     checkout: (item: string, language: string) => paymentPage("/checkout", { item, language }),
     portal: (language: string) => paymentPage("/portal", { language }),

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { expectAccessible, expectNoOverflow, sizes } from "./check";
 import { languages, publishedSite } from "./paths";
@@ -7,6 +8,33 @@ test.use({ baseURL: publishedSite });
 const EMAIL = "a.long.address.for.this.test@example.com";
 const PAYMENT_PAGE = "https://test.checkout.dodopayments.com/session/cks_1";
 
+const LONG_MODEL = "anthropic/claude-with-a-long-name";
+
+const device = (name: string, kind: string, system: string, browser: string, current: boolean) => ({
+  name,
+  kind,
+  system,
+  browser,
+  current,
+  created_at: "2026-12-01T10:00:00Z",
+  last_day: "2026-12-27",
+});
+const payment = (day: string, item: string, amount: number, status: string) => ({
+  created_at: `${day}T10:00:00Z`,
+  item,
+  amount,
+  currency: "USD",
+  status,
+});
+const grant = (
+  kind: string,
+  plan: string | null,
+  amount: number,
+  left: number,
+  expires_at: string | null,
+  ended: boolean,
+) => ({ created_at: "2026-11-26T10:00:00Z", kind, plan, amount, left, expires_at, ended });
+
 /** Stands in for the server. The real one has its own tests for cookies and origins. */
 async function serve(page: Page, signedIn: boolean) {
   const state = {
@@ -14,6 +42,13 @@ async function serve(page: Page, signedIn: boolean) {
     paid: 0,
     subscription: null as object | null,
     asked: [] as { path: string; body: unknown }[],
+    query: new URLSearchParams(),
+    limit: { month: 1_000_000 as number | null, spent: 210_000, mail: true },
+    devices: [
+      device("this", "web", "windows", "edge", true),
+      device("laptop", "app", "macos", "", false),
+      device("phone", "web", "", "", false),
+    ],
   };
   const refuse = (status: number, name: string) => ({ status, json: { error: { name } } });
   const answers: Record<string, () => { status: number; json?: unknown }> = {
@@ -51,14 +86,76 @@ async function serve(page: Page, signedIn: boolean) {
               plan_until: null,
               credits: { free: 230_000, paid: state.paid + 300_000, pack: 300_000 },
               payments: true,
+              limit: state.limit,
               subscription: state.subscription,
-              month: [
-                { model: "anthropic/claude-with-a-long-name", requests: 1204, cost: 1_340_000 },
-                { model: "deepseek/deepseek-v4.1-flash", requests: 3, cost: 9_100 },
-              ],
+              month: [],
             },
           }
         : refuse(401, "signed_out"),
+    "POST /settings": () => {
+      const wanted = state.asked.at(-1)!.body as { month_limit: number | null; mail: boolean };
+      state.limit = { ...state.limit, month: wanted.month_limit, mail: wanted.mail };
+      return { status: 204 };
+    },
+    "GET /usage": () => {
+      const days = Number(state.query.get("days"));
+      const row = (back: number, model: string, requests: number, cost: number) => ({
+        day: new Date(Date.UTC(2026, 11, 28 - back)).toISOString().slice(0, 10),
+        model,
+        requests,
+        cost,
+      });
+      return {
+        status: 200,
+        json: {
+          today: "2026-12-28",
+          days,
+          rows: [
+            ...(days > 7 ? [row(20, LONG_MODEL, 1_100, 1_200_000)] : []),
+            row(3, LONG_MODEL, 104, 140_000),
+            row(0, LONG_MODEL, 20, 60_500),
+            row(0, "deepseek/deepseek-v4.1-flash", 3, 9_100),
+          ],
+        },
+      };
+    },
+    "GET /requests": () => {
+      const older = state.query.has("before");
+      return {
+        status: 200,
+        json: {
+          more: !older,
+          rows: Array.from({ length: older ? 2 : 4 }, (_, index) => ({
+            created_at: `2026-12-${older ? 20 : 27}T10:00:0${9 - index}.123456Z`,
+            model: index ? "deepseek/deepseek-v4.1-flash" : LONG_MODEL,
+            counting: !older && index === 0,
+            cost: index * 1_200,
+            input_tokens: index ? 41_000 : null,
+            output_tokens: index ? 900 : null,
+          })),
+        },
+      };
+    },
+    "GET /money": () => ({
+      status: 200,
+      json: {
+        payments: [
+          payment("2026-12-20", "pack", 1_904, "refunded"),
+          payment("2026-11-26", "start", 560, "paid"),
+        ],
+        credits: [
+          grant("pack", null, 10_000_000, 300_000, null, false),
+          grant("plan", "start", 3_000_000, 1_000, "2027-01-26T10:00:00Z", false),
+          grant("owner", null, 1_000_000, 0, null, false),
+          grant("gift", null, 200_000, 90_000, "2026-12-01T10:00:00Z", true),
+        ],
+      },
+    }),
+    "GET /devices": () => ({ status: 200, json: { devices: state.devices } }),
+    "DELETE /devices": () => {
+      state.devices = state.devices.filter(({ current }) => current);
+      return { status: 204 };
+    },
     "DELETE /account": () => {
       state.signedIn = false;
       return { status: 204 };
@@ -68,9 +165,17 @@ async function serve(page: Page, signedIn: boolean) {
 
   await page.route("http://localhost:8787/v1/web/**", async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname.replace("/v1/web", "");
+    const address = new URL(request.url());
+    const path = address.pathname.replace("/v1/web", "");
+    state.query = address.searchParams;
     state.asked.push({ path, body: request.postDataJSON() });
-    const { status, json } = answers[`${request.method()} ${path}`]();
+    const named = /^\/devices\/(.+)$/.exec(path);
+    if (named) {
+      state.devices = state.devices.filter(({ name }) => name !== named[1]);
+    }
+    const { status, json } = named
+      ? { status: 204, json: undefined }
+      : answers[`${request.method()} ${path}`]();
     await route.fulfill({
       status,
       contentType: "application/json",
@@ -116,9 +221,7 @@ for (const { name, width, height } of sizes) {
     await page.keyboard.press("Enter");
 
     await expect(page.getByText(EMAIL, { exact: true })).toBeVisible();
-    await expect(
-      page.getByRole("row", { name: /claude-with-a-long-name.*1.?204.*1.?340/ }),
-    ).toBeVisible();
+    await expect(page.getByText(/^За 7 дней: 210 кредитов, 127 запросов\.$/)).toBeVisible();
     await expectNoOverflow(page, "/ru/account/");
     await expectAccessible(page);
     if (process.env.UI_PICTURES) {
@@ -128,6 +231,7 @@ for (const { name, width, height } of sizes) {
       });
     }
 
+    await page.getByRole("link", { name: "Тариф и кредиты" }).click();
     await page.getByRole("button", { name: "Купить: Start" }).click();
     await expect(page).toHaveURL(PAYMENT_PAGE);
     expect(server.asked.at(-1)?.body).toEqual({ item: "start", language: "ru" });
@@ -142,11 +246,13 @@ for (const { name, width, height } of sizes) {
       ends: false,
       next_payment: "2027-01-26T10:00:00Z",
     };
-    await expect(page.getByText(/^Тариф Start\. Следующий платёж: 26 января 2027/)).toBeVisible({
+    await expect(page.getByText(/^Тариф Start\. Следующий платёж: 26 января 2027\./)).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(/^3.?000$/)).toBeVisible();
+    await page.getByRole("link", { name: "Тариф и кредиты" }).click();
     await expect(page.getByRole("button", { name: /^Купить: / })).toHaveCount(1);
+    await page.getByRole("link", { name: "Настройки" }).click();
     await expect(page.getByText(/^Сначала завершите тариф/)).toBeVisible();
 
     server.subscription = { ...server.subscription, ends: true };
@@ -163,15 +269,128 @@ for (const { name, width, height } of sizes) {
   });
 }
 
+/** What is there only when the part has come from the server. */
+const SIGNS: Record<string, RegExp> = {
+  overview: /210/,
+  usage: /41.?900/,
+  credits: /10.?000/,
+  payments: /19[.,]04/,
+  settings: /macOS/,
+};
+
+test("a person looks at the use of a time and takes it along", async ({ page }) => {
+  await serve(page, true);
+  await page.goto("/account/#usage");
+  await expect(page.getByText("In 30 days: 1,410 credits, 1,227 requests.")).toBeVisible();
+  await expect(page.getByRole("row", { name: /long-name 1,224 1,401/ })).toBeVisible();
+  await page.locator('[data-day="2026-12-25"]').hover();
+  await expect(page.getByText("25 December: 140 credits, 104 requests.")).toBeVisible();
+  // The line of 1,000 credits crosses the column of 1,200, so the scale and the columns agree.
+  const line = (await page.getByText("1,000", { exact: true }).locator("..").boundingBox())!;
+  const column = (await page.locator('[data-day="2026-12-08"] > div').boundingBox())!;
+  const floor = column.y + column.height;
+  expect((floor - line.y) / column.height).toBeCloseTo(1_000 / 1_200, 1);
+  await page.getByText("Show the days as a table").click();
+  await expect(page.getByRole("row", { name: "28 December 23 70" })).toBeVisible();
+
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save as a table (CSV)" }).click();
+  const file = await waiting;
+  expect(file.suggestedFilename()).toBe("kloster-2026-12-28.csv");
+  expect(await readFile(await file.path(), "utf8")).toContain(`2026-12-28,"${LONG_MODEL}",20,60.5`);
+
+  await page.getByRole("button", { name: "7 days" }).click();
+  await expect(page.getByText("In 7 days: 210 credits, 127 requests.")).toBeVisible();
+  const list = page.getByRole("table", { name: "Requests" });
+  await expect(list.getByRole("row")).toHaveCount(5);
+  await page.getByRole("button", { name: "Show more" }).click();
+  await expect(list.getByRole("row")).toHaveCount(7);
+  await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0);
+});
+
+test("a person sets a limit for the month", async ({ page }) => {
+  const server = await serve(page, true);
+  await page.goto("/account/");
+  await expect(page.getByText("Limit for this month: 210 of 1,000 credits spent.")).toBeVisible();
+  await page.getByRole("link", { name: "Change the limit" }).click();
+  const limit = page.getByLabel("Most credits in a month");
+  await expect(limit).toHaveValue("1,000");
+
+  await limit.fill("a lot");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Write a whole number, for example 1000.")).toBeVisible();
+  await expectAccessible(page);
+  await limit.fill("200");
+  await page.getByLabel(/^Email me when/).uncheck();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  expect(server.asked.filter(({ path }) => path === "/settings").at(-1)!.body).toEqual({
+    month_limit: 200_000,
+    mail: false,
+    language: "en",
+  });
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(
+    page.getByText(/^Your limit of 200 credits is reached\. Paid credits work again on 1 /),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Change the limit" }).click();
+  await limit.fill("");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByRole("link", { name: "Change the limit" })).toHaveCount(0);
+});
+
+test("a person signs out other devices and goes back through the parts", async ({ page }) => {
+  const server = await serve(page, true);
+  await page.goto("/account/");
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByText("Edge, Windows")).toBeVisible();
+  await page.getByRole("button", { name: /^Sign out: Kloster app, macOS/ }).click();
+  await expect(page.getByText("Done. Signed out.")).toBeVisible();
+  await expect(page.getByText("Kloster app, macOS")).toHaveCount(0);
+  expect(server.asked.some(({ path }) => path === "/devices/laptop")).toBe(true);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Balance" })).toBeVisible();
+
+  server.signedIn = false;
+  await page.route("**/v1/web/money", (route) =>
+    route.fulfill({
+      status: 401,
+      json: { error: { name: "signed_out" } },
+      headers: {
+        "Access-Control-Allow-Origin": publishedSite,
+        "Access-Control-Allow-Credentials": "true",
+      },
+    }),
+  );
+  await page.getByRole("link", { name: "Payments" }).click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
+
 for (const { id, folder } of languages) {
   test(`the account page in ${id} fits a phone and signs out`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
     const server = await serve(page, true);
     await page.goto(`${folder}/account/`);
-    await expect(page.getByRole("table")).toBeVisible();
-    await expectNoOverflow(page, id);
-    await expectAccessible(page);
+    const menu = page.getByRole("navigation").filter({ has: page.locator('[href="#usage"]') });
+    for (const part of ["overview", "usage", "credits", "payments", "settings"]) {
+      await menu.locator(`[href="#${part}"]`).click();
+      await expect(menu.locator("[aria-current]")).toHaveAttribute("href", `#${part}`);
+      await expect(
+        page.locator("section, table, li").filter({ hasText: SIGNS[part] }),
+      ).not.toHaveCount(0);
+      await expectNoOverflow(page, `${id} ${part}`);
+      await expectAccessible(page);
+      if (process.env.UI_PICTURES) {
+        await page.screenshot({
+          path: `${process.env.UI_PICTURES}/account-${id}-${part}-390.png`,
+          fullPage: true,
+        });
+      }
+    }
     await page.getByRole("button", { name: /^(Sign out|Выйти|Chiqish)$/ }).click();
     await expect(page.getByRole("textbox")).toBeVisible();
     expect(server.asked.at(-1)?.path).toBe("/sign-out");
@@ -199,8 +418,8 @@ test("the account page opens no foreign payment page", async ({ page }) => {
       },
     }),
   );
-  await page.goto("/account/");
+  await page.goto("/account/#credits");
   await page.getByRole("button", { name: "Buy: Start" }).click();
   await expect(page.getByRole("alert")).toContainText("could not be opened");
-  await expect(page).toHaveURL("/account/");
+  await expect(page).toHaveURL("/account/#credits");
 });

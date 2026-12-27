@@ -366,7 +366,9 @@ Remaining:
   page, tested against a fake OpenRouter. The provider "Kloster" in the app: sign-in, credits, a rate for each model
   and level of reasoning.
 - Done locally, not published (ADR-0026): an Account section in the app and an account page on the website: sign-in, plan,
-  balance, buying, spending of the month, deletion.
+  balance, buying, spending of the month, deletion. The page also has usage by day and model with a chart and a table to
+  save, the requests, payments, where credits came from, signed-in devices, a limit for the month, and emails when credits
+  run out.
 - Done locally, not published: pages with the prices and the refund policy. `showPlans` can show them before the sale, because
   Dodo Payments checks the site first.
 - Done locally: a person deletes the Kloster account in the settings of the app, the owner on the owner's page.

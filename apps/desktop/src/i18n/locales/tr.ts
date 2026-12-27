@@ -260,6 +260,8 @@ export const tr: Messages = {
       kloster_paused:
         "Kloster modelleri şimdilik durduruldu. Daha sonra deneyin ya da kendi anahtarınızı kullanın.",
       kloster_month_limit: "Kloster modelleri bu ayki sınıra ulaştı. Kendi anahtarınızı kullanın.",
+      kloster_own_limit:
+        "Bu ay için belirlediğiniz sınıra ulaştınız. Web sitesindeki hesap sayfanızdan değiştirin veya ücretsiz bakiyeyle çalışan bir model seçin.",
       kloster_free_limit:
         "Herkes için ücretsiz bakiye bu ay bitti. Başka bir hizmetin modelini seçin.",
       kloster_plan_needed:

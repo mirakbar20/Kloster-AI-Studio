@@ -77,6 +77,9 @@ How to put it online with Render: [DEPLOY.md](DEPLOY.md).
 | `POST /v1/checkout`, `/v1/portal`                      | A page of Dodo Payments to buy on, or to end a plan and find receipts                 |
 | `POST /v1/payments/dodo`                               | Notifications of Dodo Payments, checked by their signature                            |
 | `/v1/web/…`                                            | The same for the account page of the website, with a cookie; only with `KLOSTER_SITE` |
+| `GET /v1/web/usage`, `/requests`, `/money`            | Use by day and model, the requests without texts, payments and credits                |
+| `GET`, `DELETE /v1/web/devices`                        | Where the person is signed in, and signing out there                                  |
+| `POST /v1/web/settings`                                | The limit for a month, and whether to write when credits run out                      |
 | `/owner`                                               | Costs, limits, people, and the stop button                                            |
 
 Money is in micro-dollars: 1,000,000 is one dollar. A refusal is `{"error": {"code", "name", "message"}}`.

@@ -174,6 +174,8 @@ Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pocht
 
 - **Hisobingiz:** pochta manzilingiz, roʻyxatdan oʻtgan kuningiz, tarifingiz, qoldigʻingiz va hisob bloklangan boʻlsa, shu haqdagi belgi.
 - **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
+- **Qurilmalaringiz:** kirgan har bir joyingiz uchun bu dastur yoki brauzer ekani, tizim va brauzer nomi, kirgan kuningiz va oxirgi foydalangan kuningiz. Roʻyxat hisob sahifasida koʻrinadi, u yerda har bir qurilmani uzish mumkin. Yozuv oʻsha qurilmada chiqqaningizda yoki uni uzganingizda, yoxud kirish muddati tugagandan keyin oʻchiriladi.
+- **Sozlamalaringiz:** oʻzingiz qoʻygan oylik chegara, kreditlar tugayotganda sizga yozish mumkinmi, xatlar tili va shu xatlardan qaysilari yuborilgani.
 - **Foydalanishingiz:** har bir soʻrov uchun model, vaqt, tokenlar soni, narx va OpenRouter bergan raqam. Matnlarsiz.
 - **Toʻlovlaringiz:** nima sotib olganingiz, summa, soliq, valyuta, holat, vaqt hamda toʻlov, obuna va xaridorning Dodo Payments tizimidagi raqamlari.
 - **Oʻzimiz kiritgan oʻzgarishlar:** hisobingizda qoʻlda nimani oʻzgartirganimiz haqidagi yozuv, masalan kredit qoʻshganimiz.
@@ -182,7 +184,7 @@ Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pocht
 
 - **Render** serverimizni va uning bazasini Germaniyaning Frankfurt shahrida ishlatadi. Unga ulanish Cloudflare orqali oʻtadi. Ikkala kompaniya ham IP manzilingizni koʻradi. [Render maxfiylik siyosati](https://render.com/privacy)
 - **OpenRouter** vazifalaringizni modellarga uzatadi. [OpenRouter maxfiylik siyosati](https://openrouter.ai/privacy)
-- **Resend** kodli xatlarni yuboradi. U pochta manzilingizni va xatning oʻzini oladi. [Resend maxfiylik siyosati](https://resend.com/legal/privacy-policy)
+- **Resend** kodli xatlarni hamda kreditlaringiz yoki chegarangiz deyarli tugagani haqidagi xatlarni yuboradi. Ikkinchisini hisob sahifasida oʻchirib qoʻyish mumkin. Resend pochta manzilingizni va xatning oʻzini oladi. [Resend maxfiylik siyosati](https://resend.com/legal/privacy-policy)
 - **Dodo Payments** sizga tarif va kreditlarni sotadi. Biz unga pochta manzilingizni va buyurtma raqamini beramiz. Karta va manzilingizni uning sahifasida kiritasiz, biz ularni saqlamaymiz. [Dodo Payments maxfiylik siyosati](https://dodopayments.com/legal/privacy-policy)
 
 ### Qancha vaqt saqlaymiz

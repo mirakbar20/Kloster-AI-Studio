@@ -226,9 +226,16 @@ class FakeDodo:
 class Mail:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str, str]] = []
+        self.notices: list[tuple[str, str, int, str]] = []
+        self.broken = False
 
     def send_code(self, email: str, code: str, language: str) -> None:
         self.sent.append((email, code, language))
+
+    def send_notice(self, email: str, kind: str, left: int, language: str) -> None:
+        if self.broken:
+            raise OSError("No mail server.")
+        self.notices.append((email, kind, left, language))
 
 
 class Running:
@@ -289,6 +296,7 @@ class World:
         app.state.gateway.price_delays = (0.05, 0.2)
         self.gateway = app.state.gateway
         self.shop = app.state.shop
+        self.database = app.state.database
         self.dodo = FakeDodo()
         self.running = Running(app, port)
         self.http = httpx.Client(base_url=self.running.url, timeout=30)
@@ -397,6 +405,8 @@ def world(session_world: World) -> Iterator[World]:
     session_world.fake.reset()
     session_world.dodo.reset()
     session_world.mail.sent.clear()
+    session_world.mail.notices.clear()
+    session_world.mail.broken = False
     session_world.http.cookies.clear()
     session_world.sql(
         "TRUNCATE users, login_codes, owner_actions, deleted_mailboxes RESTART IDENTITY CASCADE"
