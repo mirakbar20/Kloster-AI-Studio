@@ -26,7 +26,7 @@ olmaydi.
 
 ## 3. Faylni bering
 
-**0.2.0 versiyasi chiqarilgan.** Sinovchilarga saytdagi yuklab olish sahifasini yuboring:
+**0.2.1 versiyasi chiqarilgan.** Sinovchilarga saytdagi yuklab olish sahifasini yuboring:
 <https://www.kloster-ai.com/uz/download/>. U doim eng yangi versiyaga olib boradi, keyingi versiyalar esa
 ularga dasturning oʻzida taklif qilinadi. Yangi versiya chiqarish: [how-to-release.md](../releases/how-to-release.md).
 

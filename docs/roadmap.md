@@ -852,7 +852,7 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
   with a real Ollama, and signing in with a real OpenRouter account.
 - Done, part of `0.2.0`: a New Year look in the app and on the website, on by itself from 20 December to
   14 January, with a switch in the app ([brand](design/brand.md)).
-- Done, prepared as `0.2.1`, not released yet: after OpenRouter is connected, the app suggests its free models
+- Done, released as `0.2.1` on 27 December 2026: after OpenRouter is connected, the app suggests its free models
   instead of a paid one and says which models cost money. Tested against a local server; the owner signed in with a
   real account on Windows and got an answer.
 - Done: two ad places on the English and Russian guides, switched off until the owner has an approved AdSense
