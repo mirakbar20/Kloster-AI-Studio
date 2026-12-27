@@ -72,4 +72,4 @@ Buyruqlar loyiha papkasi bilan cheklanmagan. Avtopilotni faqat oʻzingiz ishonad
 
 ## Narxi qancha
 
-0.2.0 versiyasida Kloster hisobi ham, Klosterga toʻlov ham yoʻq. Oʻz kalitingizni ulaysiz va model egasi tokenlar uchun oʻz narxi boʻyicha pul oladi. Koʻp fayl oʻqilsa, koʻp token ketadi, shuning uchun aniq yozilgan vazifa arzonroq tushadi.
+Dastur bepul. Oʻz kalitingiz bilan hisob ochish shart emas, model egasi tokenlar uchun oʻz narxi boʻyicha pul oladi. Koʻp fayl oʻqilsa, koʻp token ketadi, shuning uchun aniq yozilgan vazifa arzonroq tushadi.

@@ -79,4 +79,4 @@ Yangi versiya chiqqanda dasturning oʻzi aytadi va «Yangilash va qayta ochish»
 
 ## Narxi qancha
 
-0.2.0 versiyasi bepul, hisob ochish shart emas. Modeldan foydalanganingiz uchun uning egasiga, oʻsha yerdagi narxlar boʻyicha toʻlaysiz.
+Dastur bepul. Oʻz kalitingiz bilan hisob ochish shart emas, modeldan foydalanganingiz uchun uning egasiga, oʻsha yerdagi narxlar boʻyicha toʻlaysiz.

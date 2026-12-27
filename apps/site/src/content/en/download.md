@@ -79,4 +79,4 @@ The app tells you when a new version is out and installs it when you press "Upda
 
 ## What it costs
 
-Version 0.2.0 has no price and no account. Your AI provider charges you for what you use, at its own prices.
+The app is free. With your own key, you need no account, and your AI provider charges you for what you use, at its own prices.

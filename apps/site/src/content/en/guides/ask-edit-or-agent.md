@@ -72,4 +72,4 @@ Commands are not limited to the project folder. Use Autopilot only in a project 
 
 ## What it costs
 
-There is no Kloster account and no Kloster fee in version 0.2.0. You connect your own key, and your provider charges you for tokens at its own prices. Reading many files uses many tokens, so a precise task is also a cheaper one.
+The app is free. With your own key, you need no account, and your provider charges you for tokens at its own prices. Reading many files uses many tokens, so a precise task is also a cheaper one.

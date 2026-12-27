@@ -10,7 +10,7 @@ export const home = translations({
       "Kloster AI Studio is a desktop app. It works in the project folder that you choose, with your own AI key, and shows you every change and every command first.",
     windowAlt:
       "The app window with the task “Check the login form”. The proposed change to login-form.ts has one removed line and seven added lines, and below it are the buttons Approve change and Reject.",
-    windowCaption: "The desktop app, version 0.2.0, with an example project.",
+    windowCaption: "The desktop app, version 0.2.1, with an example project.",
     start: {
       title: "Start in three steps",
       lead: "The app leads you through them when you open it for the first time.",
@@ -120,7 +120,7 @@ export const home = translations({
     },
     limits: {
       title: "What it does not do yet",
-      lead: "This is version 0.2.0. Know these limits before you use it for real work.",
+      lead: "This is version 0.2.1. Know these limits before you use it for real work.",
       unpublished: {
         title: "There is no public installer.",
         text: "The installers work in our tests, but they are not out yet. For now, you build the app yourself.",
@@ -155,7 +155,7 @@ export const home = translations({
         {
           question: "What does it cost?",
           answer:
-            "Version 0.2.0 has no price and no account. You connect your own key, and your AI provider charges you for what you use.",
+            "The app is free. With your own key, you need no account, and your AI provider charges you for what you use.",
         },
         {
           question: "Which models can I use?",
@@ -194,7 +194,7 @@ export const home = translations({
       "Kloster AI Studio — приложение для компьютера. Оно работает в папке проекта, которую вы выбрали, с вашим ключом ИИ и сначала показывает каждое изменение и каждую команду.",
     windowAlt:
       "Окно приложения с задачей «Проверка формы входа». В предложенном изменении файла login-form.ts одна строка удалена и семь добавлены, под ним кнопки «Одобрить изменение» и «Отклонить».",
-    windowCaption: "Приложение, версия 0.2.0, с примером проекта.",
+    windowCaption: "Приложение, версия 0.2.1, с примером проекта.",
     start: {
       title: "Начать можно за три шага",
       lead: "При первом запуске приложение само проведёт вас по ним.",
@@ -301,7 +301,7 @@ export const home = translations({
     },
     limits: {
       title: "Чего приложение пока не умеет",
-      lead: "Это версия 0.2.0. Узнайте об ограничениях до того, как использовать её в настоящей работе.",
+      lead: "Это версия 0.2.1. Узнайте об ограничениях до того, как использовать её в настоящей работе.",
       unpublished: {
         title: "Готового установщика пока нет.",
         text: "Установщики работают в наших тестах, но ещё не вышли. Пока приложение нужно собрать самому.",
@@ -336,7 +336,7 @@ export const home = translations({
         {
           question: "Сколько это стоит?",
           answer:
-            "Версия 0.2.0 бесплатна, аккаунт не нужен. Вы подключаете свой ключ и платите владельцу модели за то, что использовали.",
+            "Приложение бесплатное. Со своим ключом аккаунт не нужен, а за использование модели вы платите её владельцу.",
         },
         {
           question: "Какие модели можно подключить?",
@@ -375,7 +375,7 @@ export const home = translations({
       "Kloster AI Studio kompyuterda ishlaydi. U siz tanlagan loyiha papkasida, sizning AI kalitingiz bilan ishlaydi va har bir oʻzgarish hamda buyruqni avval sizga koʻrsatadi.",
     windowAlt:
       "Dastur oynasida «Kirish formasini tekshirish» vazifasi. login-form.ts uchun taklif qilingan oʻzgarishda bir qator oʻchirilgan, yetti qator qoʻshilgan, pastida «Oʻzgarishni tasdiqlash» va «Rad etish» tugmalari bor.",
-    windowCaption: "Dasturning 0.2.0 versiyasi, misol uchun olingan loyiha bilan.",
+    windowCaption: "Dasturning 0.2.1 versiyasi, misol uchun olingan loyiha bilan.",
     start: {
       title: "Uch qadamda boshlang",
       lead: "Birinchi marta ochganingizda dasturning oʻzi shu qadamlardan olib oʻtadi.",
@@ -486,7 +486,7 @@ export const home = translations({
     },
     limits: {
       title: "Hozircha nimalar yoʻq",
-      lead: "Bu 0.2.0 versiyasi. Haqiqiy ishda foydalanishdan oldin shu cheklovlarni bilib oling.",
+      lead: "Bu 0.2.1 versiyasi. Haqiqiy ishda foydalanishdan oldin shu cheklovlarni bilib oling.",
       unpublished: {
         title: "Tayyor oʻrnatgich hali yoʻq.",
         text: "Oʻrnatgichlar sinovlarimizda ishlayapti, lekin hali chiqarilmagan. Hozircha dasturni oʻzingiz yigʻishingiz kerak.",
@@ -521,7 +521,7 @@ export const home = translations({
         {
           question: "Narxi qancha?",
           answer:
-            "0.2.0 versiyasi bepul, hisob ochish shart emas. Oʻz kalitingizni ulaysiz va ishlatganingiz uchun model egasiga toʻlaysiz.",
+            "Dastur bepul. Oʻz kalitingiz bilan hisob ochish shart emas, modeldan foydalanganingiz uchun uning egasiga toʻlaysiz.",
         },
         {
           question: "Qaysi modellarni ulasa boʻladi?",

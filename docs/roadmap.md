@@ -837,7 +837,7 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
   approvals/limits, update checks, support/report, privacy facts, and About; the Autopilot switch
   moved out of Settings to the task toolbar. In-app sponsor placement is proposed above the Composer
   in [design note](design/in-app-sponsor-slot.md), pending an ad policy decision.
-- Done, prepared as `0.2.0` and not released yet: Autopilot is tied to one task and turns off after a
+- Done, released as `0.2.0` on 27 December 2026: Autopilot is tied to one task and turns off after a
   failed, stopped, or unknown outcome; edits keep Windows line ends; `finish` beside other calls no
   longer ends a run; repeated call ids and `"error": null` from compatible servers are accepted; a run
   can continue right after the app closed unexpectedly.
@@ -845,12 +845,16 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
   Edit and Agent ([ADR-0021](adr/0021-mcp-servers-and-skills.md)). Tried with a server on the official SDK over
   stdio and HTTP; OAuth sign-in for servers is not supported.
 - Done, part of `0.2.0`: OpenRouter as a fifth provider, with long lists of models grouped by company
-  ([ADR-0022](adr/0022-openrouter.md)). Tested against a local server; a live task with a real key is open.
+  ([ADR-0022](adr/0022-openrouter.md)). Tested against a local server; a first answer with a real account came on
+  27 December 2026.
 - Done, part of `0.2.0`: Ollama as a sixth provider through its own API, signing in to OpenRouter in the browser,
   and ready addresses of seven services and LM Studio ([ADR-0023](adr/0023-ways-to-connect-a-model.md)). Tried
-  with a real Ollama; signing in with a real OpenRouter account is open.
+  with a real Ollama, and signing in with a real OpenRouter account.
 - Done, part of `0.2.0`: a New Year look in the app and on the website, on by itself from 20 December to
   14 January, with a switch in the app ([brand](design/brand.md)).
+- Done, prepared as `0.2.1`, not released yet: after OpenRouter is connected, the app suggests its free models
+  instead of a paid one and says which models cost money. Tested against a local server; the owner signed in with a
+  real account on Windows and got an answer.
 - Done: two ad places on the English and Russian guides, switched off until the owner has an approved AdSense
   account and enters its numbers in `site.config.json`.
 - Open: native-speaker review of all six interface languages and the Windows installer, review of

@@ -49,6 +49,9 @@ because there is still no server.
 
 1. Read the prices, the refund policy, and the terms in all three languages, and show them to a lawyer.
 2. Set `termsUpdated` to the new date.
+3. Read the [acceptance policy](https://docs.dodopayments.com/miscellaneous/merchant-acceptance) of Dodo Payments
+   again. In December 2026 it turned away products that cannot be used right after the payment, and the resale of AI
+   models without permission. A failed review can be appealed once. So ask them first, or wait for the server.
 
 The prices are in `src/plans.ts`. A test compares them with the server.
 
@@ -105,7 +108,7 @@ Long texts are in `src/content/<language>`, short ones in `src/text`. The pictur
 `public/images/<language>`. `apps/desktop/e2e/site-pictures.spec.ts` takes the pictures
 again after the app changes; its first lines say how.
 
-The guides describe version 0.2.0. When the app changes, update the text in all three languages and the
+The guides describe version 0.2.1. When the app changes, update the text in all three languages and the
 date in `src/guides.ts`. `src/site.test.ts` checks that the languages have the same headings, commands,
 and links, that the download buttons match the files of a release, the required statements in the
 privacy policy, and that ads stay on guide pages.

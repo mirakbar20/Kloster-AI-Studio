@@ -330,7 +330,7 @@ Detailed acceptance criteria and next tasks: [docs/roadmap.md](docs/roadmap.md).
 - [Architecture](docs/architecture.md)
 - [Roadmap](docs/roadmap.md)
 - [How to release a version](docs/releases/how-to-release.md)
-- Release notes: [0.2.0](docs/releases/notes/0.2.0.md), [0.1.0](docs/releases/notes/0.1.0.md)
+- Release notes: [0.2.1](docs/releases/notes/0.2.1.md), [0.2.0](docs/releases/notes/0.2.0.md), [0.1.0](docs/releases/notes/0.1.0.md)
 - [Agent conventions](AGENTS.md)
 - [ADR index](docs/adr/)
 - UI captures: [docs/assets/ui/](docs/assets/ui/)
