@@ -380,6 +380,12 @@ fn classify_git(arguments: &[String]) -> &'static str {
     }
 }
 
+/// `git status`, `diff`, `log`, or `show` with only read-only flags. `git.rs` hardens these when they
+/// run, so the low label stays true in a repository that configures its own programs.
+pub(crate) fn is_read_only_git(program: &str, arguments: &[String]) -> bool {
+    normalized_name(program) == "git" && classify_git(arguments) == "low"
+}
+
 pub(crate) fn classify_risk(program: &str, arguments: &[String]) -> &'static str {
     let name = normalized_name(program);
     let base = name.split('.').next().unwrap_or(&name);
@@ -392,15 +398,13 @@ pub(crate) fn classify_risk(program: &str, arguments: &[String]) -> &'static str
         return "high";
     }
 
-    // Only a bare version query is harmless; `node -e <code> --version` still runs the code.
-    if let [only] = arguments {
-        if matches!(only.as_str(), "--version" | "-V") {
-            return "low";
-        }
-    }
-
+    // A version query of another tool can still run project code: `rust-toolchain.toml` picks the
+    // `cargo` that answers, and `.yarnrc.yml` picks the `yarn`.
     if name == "git" {
-        return classify_git(arguments);
+        return match arguments {
+            [only] if only == "--version" => "low",
+            _ => classify_git(arguments),
+        };
     }
 
     "medium"
@@ -458,10 +462,43 @@ mod tests {
             &["git", "diff", "--cached", "--", "src/app.ts"],
             &["git", "log", "--oneline", "-20"],
             &["git", "--version"],
+        ] {
+            assert_eq!(risk(command), "low", "{command:?}");
+        }
+    }
+
+    #[test]
+    fn a_version_query_is_not_low_risk_when_the_project_can_choose_the_program() {
+        for command in [
+            &["cargo", "--version"][..],
+            &["rustc", "-V"],
+            &["yarn", "--version"],
+            &["pnpm", "--version"],
             &["node", "--version"],
             &["python3", "-V"],
         ] {
-            assert_eq!(risk(command), "low", "{command:?}");
+            assert_eq!(risk(command), "medium", "{command:?}");
+        }
+    }
+
+    #[test]
+    fn only_read_only_git_commands_are_hardened() {
+        for command in [&["git", "status"][..], &["GIT.exe", "diff", "--stat"]] {
+            assert!(
+                is_read_only_git(command[0], &arguments(&command[1..])),
+                "{command:?}"
+            );
+        }
+        for command in [
+            &["git", "--version"][..],
+            &["git", "commit", "-m", "x"],
+            &["git", "log", "--ext-diff"],
+            &["cargo", "status"],
+        ] {
+            assert!(
+                !is_read_only_git(command[0], &arguments(&command[1..])),
+                "{command:?}"
+            );
         }
     }
 

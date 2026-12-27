@@ -50,4 +50,4 @@ Git boʻlimi shoxni, holatni va oʻzgarishlarni koʻrsatadi. Har bir murojaatdan
 
 Yordamchi faqat siz tizim oynasida tanlagan papkani oʻqiy oladi. Papkadan tashqariga olib chiqadigan havolalar ochilmaydi, odatda maxfiy maʼlumot turadigan fayllar esa unga koʻrinmaydi. U oʻzgarish va buyruq taklif qila oladi, har biri sizni kutadi. Bunday loyihada avtopilotni yoqmang: u ularni soʻramasdan tasdiqlaydi.
 
-Bu yerda bitta cheklov muhim: suhbatda `git` buyrugʻini tasdiqlasangiz, u terminaldagi kabi repozitoriyning oʻz sozlamalari bilan ishlaydi. Ishonmaydigan loyihada koʻrish uchun Git boʻlimidan foydalaning, Git buyruqlarini esa rad eting.
+Suhbatda oddiy `git status`, `git diff`, `git log` yoki `git show` buyrugʻini tasdiqlasangiz ham, xuddi shu himoya ishlaydi. Bu yerda bitta cheklov muhim: boshqa Git buyruqlari, masalan `git commit` yoki `git checkout`, terminaldagi kabi repozitoriyning oʻz sozlamalari va huklari bilan ishlaydi. Ishonmaydigan loyihada ularni rad eting.

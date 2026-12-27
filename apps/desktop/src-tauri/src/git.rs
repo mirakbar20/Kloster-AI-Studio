@@ -41,6 +41,20 @@ const HARDENED_DIFF_ARGUMENTS: &[&str] = &[
     "--submodule=short",
 ];
 
+/// Extra overrides for an approved read-only command, whose flags are not fixed by the app: a format
+/// or a setting can ask for signatures, and a status summary starts Git inside every submodule.
+const HARDENED_COMMAND_CONFIG: &[&str] = &[
+    "core.fsmonitor=false",
+    "core.hooksPath=/dev/null",
+    "diff.autoRefreshIndex=false",
+    "status.submoduleSummary=false",
+    "log.showSignature=false",
+    "gpg.program=",
+    "gpg.openpgp.program=",
+    "gpg.x509.program=",
+    "gpg.ssh.program=",
+];
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GitStatusEntry {
@@ -104,6 +118,13 @@ fn read_capped<R: Read>(mut reader: R, cap: usize) -> (String, bool) {
     (String::from_utf8_lossy(&collected).into_owned(), truncated)
 }
 
+pub(crate) fn forbid_network(command: &mut Command) {
+    command
+        .env("GIT_ALLOW_PROTOCOL", "none")
+        .env("GIT_NO_LAZY_FETCH", "1")
+        .env("GIT_TERMINAL_PROMPT", "0");
+}
+
 fn run_git(root: &Path, arguments: &[&str]) -> CommandResult<GitCommandOutput> {
     let program = resolve_program("git").map_err(|_| {
         CommandError::new(
@@ -124,10 +145,8 @@ fn run_git(root: &Path, arguments: &[&str]) -> CommandResult<GitCommandOutput> {
     let mut command = Command::new(path);
     command.args(arguments);
     apply_safe_environment(&mut command);
+    forbid_network(&mut command);
     command
-        .env("GIT_ALLOW_PROTOCOL", "none")
-        .env("GIT_NO_LAZY_FETCH", "1")
-        .env("GIT_TERMINAL_PROMPT", "0")
         .current_dir(root)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -283,6 +302,33 @@ fn run_hardened_git(
     }
     hardened.extend_from_slice(arguments);
     run_git(root, &hardened)
+}
+
+/// The arguments an approved read-only command really runs with. They only add overrides, so that
+/// nothing the repository configures can start a program.
+pub(crate) fn harden_read_only_arguments(
+    cwd: &Path,
+    arguments: &[String],
+) -> CommandResult<Vec<String>> {
+    let Some((subcommand, rest)) = arguments.split_first() else {
+        return Ok(Vec::new());
+    };
+    let overrides = filter_overrides(cwd)?;
+    let mut hardened = vec!["--no-pager".to_string(), "--no-optional-locks".to_string()];
+    for value in HARDENED_COMMAND_CONFIG
+        .iter()
+        .map(|value| value.to_string())
+        .chain(overrides)
+    {
+        hardened.extend(["-c".to_string(), value]);
+    }
+    hardened.extend([subcommand.clone(), "--ignore-submodules=dirty".to_string()]);
+    if subcommand != "status" {
+        hardened
+            .extend(["--no-ext-diff", "--no-textconv", "--submodule=short"].map(str::to_string));
+    }
+    hardened.extend_from_slice(rest);
+    Ok(hardened)
 }
 
 fn parse_branch_ab(line: &str) -> (Option<u32>, Option<u32>) {
@@ -579,6 +625,7 @@ pub fn get_git_diff(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::process::build_process;
 
     #[test]
     fn parses_porcelain_v2_status() {
@@ -719,6 +766,48 @@ mod tests {
             )
         }
 
+        /// Runs an approved command the way the app does and returns what it printed.
+        fn run_approved(&self, arguments: &[&str]) -> String {
+            let arguments = arguments
+                .iter()
+                .map(|value| value.to_string())
+                .collect::<Vec<_>>();
+            let (mut process, _) =
+                build_process("git", &arguments, &self.root, 30).expect("approved command");
+            let output = process.output().expect("run approved command");
+            assert!(
+                output.status.success(),
+                "git {arguments:?}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            String::from_utf8_lossy(&output.stdout).into_owned()
+        }
+
+        /// Proves that plain Git would run the payload, so that a passing test means something.
+        fn assert_plain_git_is_exploitable(&self, arguments: &[&str]) {
+            let _ = std::fs::remove_file(&self.marker);
+            let _ = Command::new("git")
+                .arg("--no-pager")
+                .args(arguments)
+                .current_dir(&self.root)
+                .output()
+                .expect("plain git");
+            assert!(
+                self.marker.exists(),
+                "the fixture does not attack git {arguments:?}"
+            );
+            std::fs::remove_file(&self.marker).expect("reset marker");
+        }
+
+        fn assert_approved_command_runs_nothing(&self, arguments: &[&str]) -> String {
+            let output = self.run_approved(arguments);
+            assert!(
+                !self.marker.exists(),
+                "git {arguments:?} executed repository code"
+            );
+            output
+        }
+
         fn assert_inspection_runs_nothing(&self, path: &str) {
             let status = git_status(&self.root).expect("status");
             assert!(status.is_repo);
@@ -761,6 +850,118 @@ mod tests {
     }
 
     #[test]
+    fn approved_read_only_commands_ignore_fsmonitor_and_diff_programs() {
+        let hostile = Hostile::new();
+        std::fs::write(hostile.root.join("a.txt"), "changed content\n").expect("change");
+        git(
+            &hostile.root,
+            &["config", "core.fsmonitor", &hostile.payload()],
+        );
+        hostile.assert_plain_git_is_exploitable(&["status"]);
+        assert!(
+            hostile
+                .assert_approved_command_runs_nothing(&["status", "--short"])
+                .contains("M a.txt")
+        );
+
+        git(&hostile.root, &["config", "--unset", "core.fsmonitor"]);
+        git(
+            &hostile.root,
+            &["config", "diff.external", &hostile.payload()],
+        );
+        hostile.assert_plain_git_is_exploitable(&["diff"]);
+        assert!(
+            hostile
+                .assert_approved_command_runs_nothing(&["diff", "--", "a.txt"])
+                .contains("+changed content")
+        );
+
+        git(&hostile.root, &["config", "--unset", "diff.external"]);
+        git(
+            &hostile.root,
+            &["config", "diff.x.textconv", &hostile.payload()],
+        );
+        std::fs::write(hostile.root.join(".gitattributes"), "*.txt diff=x\n").expect("attributes");
+        for command in [&["diff"][..], &["log", "-p"], &["show"]] {
+            hostile.assert_plain_git_is_exploitable(command);
+            hostile.assert_approved_command_runs_nothing(command);
+        }
+    }
+
+    #[test]
+    fn approved_read_only_commands_ignore_content_filters() {
+        // Plain Git refreshes the index, after which the file is no longer compared, so every run
+        // gets its own repository.
+        let attacked = || {
+            let hostile = Hostile::new();
+            git(
+                &hostile.root,
+                &["config", "filter.x.clean", &hostile.payload()],
+            );
+            std::fs::write(hostile.root.join(".gitattributes"), "*.txt filter=x\n")
+                .expect("attributes");
+            make_stat_dirty(&hostile.root.join("a.txt"));
+            hostile
+        };
+        for command in [&["status"][..], &["diff"]] {
+            attacked().assert_plain_git_is_exploitable(command);
+            attacked().assert_approved_command_runs_nothing(command);
+        }
+    }
+
+    #[test]
+    fn approved_read_only_commands_never_check_signatures() {
+        let hostile = Hostile::new();
+        let read = |arguments: &[&str]| {
+            let output = Command::new("git")
+                .args(arguments)
+                .current_dir(&hostile.root)
+                .output()
+                .expect("read fixture");
+            String::from_utf8_lossy(&output.stdout).trim().to_string()
+        };
+        let commit = format!(
+            "tree {}\nauthor F <f@example.com> 1700000000 +0000\n\
+             committer F <f@example.com> 1700000000 +0000\n\
+             gpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----\n\nsigned\n",
+            read(&["rev-parse", "HEAD^{tree}"])
+        );
+        let file = hostile.root.join(".git/signed-commit");
+        std::fs::write(&file, commit).expect("commit object");
+        let id = read(&["hash-object", "-t", "commit", "-w", ".git/signed-commit"]);
+        git(&hostile.root, &["update-ref", "HEAD", &id]);
+
+        // Git starts this one directly and not through a shell, so it has to be a script file.
+        let program = hostile.root.join("verify.sh");
+        std::fs::write(
+            &program,
+            format!(
+                "#!/bin/sh\ntouch '{}'\n",
+                hostile.marker.to_string_lossy().replace('\\', "/")
+            ),
+        )
+        .expect("program");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))
+                .expect("chmod");
+        }
+        let program = program.to_string_lossy().replace('\\', "/");
+        git(&hostile.root, &["config", "gpg.program", &program]);
+        git(&hostile.root, &["config", "log.showSignature", "true"]);
+
+        for command in [&["log", "-1"][..], &["log", "-1", "--format=%G? %s"]] {
+            hostile.assert_plain_git_is_exploitable(command);
+            assert!(
+                hostile
+                    .assert_approved_command_runs_nothing(command)
+                    .contains("signed")
+            );
+        }
+    }
+
+    #[test]
     fn a_filter_that_cannot_be_overridden_stops_the_inspection() {
         let hostile = Hostile::new();
         git(
@@ -780,6 +981,10 @@ mod tests {
             git_diff(&hostile.root, "a.txt").expect_err("diff").code,
             "git_config_unsafe"
         );
+        let refused = build_process("git", &["status".to_string()], &hostile.root, 30)
+            .err()
+            .expect("approved command");
+        assert_eq!(refused.code, "git_config_unsafe");
         assert!(!hostile.marker.exists());
     }
 
@@ -842,6 +1047,13 @@ mod tests {
         make_stat_dirty(&submodule.join("s.txt"));
 
         hostile.assert_inspection_runs_nothing("sub");
+        git(
+            &hostile.root,
+            &["config", "status.submoduleSummary", "true"],
+        );
+        for command in [&["status"][..], &["diff"], &["log", "-p"]] {
+            hostile.assert_approved_command_runs_nothing(command);
+        }
         let status = git_status(&hostile.root).expect("status");
         assert!(status.entries.iter().any(|entry| entry.path == "sub"));
     }

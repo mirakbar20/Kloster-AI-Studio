@@ -32,8 +32,23 @@ the requested file, so `*` can no longer include a hidden `.env`.
 ### Risk and shell rules
 
 Shells are refused as direct programs and behind launchers such as `env`, `xargs`, or `busybox`.
-Low risk is an allowlist of read-only forms. Inline code, `npx`-style downloads, package changes, and
+Low risk is an allowlist of read-only Git forms and `git --version`. A version query of another tool is
+medium, because a project can choose the program that answers (`rust-toolchain.toml`, `.yarnrc.yml`).
+Inline code, `npx`-style downloads, package changes, and
 Git options that run programs are high. The label is advice for the reader, not a security boundary.
+
+### Approved commands do not start programs planted in the project
+
+Added on 27 December 2026, after a comparison with the published advisories of similar tools.
+
+- An approved `git status`, `diff`, `log`, or `show` with only read-only flags runs with overrides that
+  the app adds: no fsmonitor, hooks, filters, external diff, text conversion, signature programs, pager,
+  or network, and no Git process inside a submodule. The approval shows the command without them. If a
+  filter cannot be overridden, the command stops with `git_config_unsafe`.
+- On Windows, commands and MCP servers run with `NoDefaultCurrentDirectoryInExePath`, so `cmd.exe` does
+  not look for a bare program name in the project folder first. A script that relies on this has to
+  write `.\gradlew` and not `gradlew`.
+- Empty and relative entries of `PATH` are skipped when a program is looked up.
 
 ### Provider endpoints
 
@@ -67,5 +82,5 @@ tests on Linux and Windows. Dependabot proposes grouped monthly updates.
   history. Full-disk encryption protects this data today.
 - **File approvals** are confirmed only in the renderer. A dialog per file would make multi-file
   changes impractical; path, sensitive-file, and hash checks still apply.
-- **Approved commands** are not sandboxed. An approved `git` command uses the repository's own Git
-  configuration.
+- **Approved commands** are not sandboxed. Any other approved `git` command, such as `commit` or
+  `checkout`, uses the repository's own Git configuration and hooks, and build tools run project code.

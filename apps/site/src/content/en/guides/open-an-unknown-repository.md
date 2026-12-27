@@ -50,4 +50,4 @@ The Git tab shows the branch, the status, and the diff. Before each call, the ap
 
 The assistant can read only the folder that you chose in your system's folder dialog. Links that lead out of that folder are refused, and files that usually hold secrets are hidden from it. It can propose changes and commands, and each one waits for you. Keep Autopilot off in such a project, because it approves them without asking.
 
-One limit matters here: if you approve a `git` command from the chat, it runs with the repository's own settings, like it would in your terminal. In a project that you do not trust, use the Git tab for looking and reject Git commands.
+The same protection applies when you approve a simple `git status`, `git diff`, `git log`, or `git show` in the chat. One limit matters here: other Git commands, such as `git commit` or `git checkout`, run with the repository's own settings and hooks, like they would in your terminal. In a project that you do not trust, reject them.

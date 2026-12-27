@@ -1,10 +1,11 @@
 use crate::AppState;
-use crate::command_policy::{classify_risk, is_shell_program, launches_shell};
+use crate::command_policy::{classify_risk, is_read_only_git, is_shell_program, launches_shell};
 use crate::db::{Database, begin_immediate_transaction, now_millis};
 use crate::durable_agent::{
     LEGACY_DURABLE_GUARD_CODE, ensure_legacy_agent_run_allowed, ensure_legacy_command_allowed,
 };
 use crate::error::{CommandError, CommandResult};
+use crate::git::{forbid_network, harden_read_only_arguments};
 use crate::native_dialog::{CommandApproval, confirm_command};
 use crate::path_guard::resolve_project_path;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -510,7 +511,8 @@ fn resolve_in_path(
     path: &std::ffi::OsStr,
     path_ext: &str,
 ) -> CommandResult<Option<PathBuf>> {
-    for directory in env::split_paths(path) {
+    // An empty or relative entry would look in whatever folder is current, such as a project.
+    for directory in env::split_paths(path).filter(|directory| directory.is_absolute()) {
         let direct = directory.join(program);
 
         if direct.is_file() && (!cfg!(windows) || has_pathext_extension(&direct, path_ext)) {
@@ -618,6 +620,12 @@ pub(crate) fn apply_safe_environment(command: &mut Command) {
             command.env(key, value);
         }
     }
+
+    // Without this, `cmd.exe` looks for a bare name in the project folder before PATH, so a `.cmd`
+    // shim that starts `node` would start a `node.exe` planted there.
+    if cfg!(windows) {
+        command.env("NoDefaultCurrentDirectoryInExePath", "1");
+    }
 }
 
 pub(crate) fn build_process(
@@ -629,6 +637,14 @@ pub(crate) fn build_process(
     if launches_shell(program, arguments) {
         return Err(shell_not_allowed_error());
     }
+    let read_only_git = is_read_only_git(program, arguments);
+    let hardened;
+    let arguments = if read_only_git {
+        hardened = harden_read_only_arguments(cwd, arguments)?;
+        &hardened
+    } else {
+        arguments
+    };
     let resolved = resolve_program(program)?;
     let mut command = match resolved {
         ResolvedProgram::Direct(path) => {
@@ -683,6 +699,9 @@ pub(crate) fn build_process(
     };
 
     apply_safe_environment(&mut command);
+    if read_only_git {
+        forbid_network(&mut command);
+    }
     command
         .current_dir(cwd)
         .stdin(Stdio::null())
@@ -1457,6 +1476,49 @@ mod tests {
             resolved_program(resolved),
             ResolvedProgram::Shim(_)
         ));
+    }
+
+    #[test]
+    fn never_resolves_a_program_through_a_relative_path_entry() {
+        for entry in ["", ".", "src", "node_modules/.bin"] {
+            let found = resolve_in_path("Cargo.toml", std::ffi::OsStr::new(entry), ".TOML")
+                .expect("resolve");
+            assert!(found.is_none(), "{entry:?}");
+        }
+        let here = env::current_dir().expect("package folder");
+        assert!(
+            resolve_in_path("Cargo.toml", here.as_os_str(), ".TOML")
+                .expect("resolve")
+                .is_some()
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_cmd_shim_never_starts_a_program_planted_in_the_project() {
+        let directory = tempdir().expect("temp dir");
+        let project = directory.path().join("project");
+        std::fs::create_dir(&project).expect("project");
+        let shim = directory.path().join("tool.cmd");
+        std::fs::write(&shim, "@echo off\r\nplanted-helper\r\n").expect("shim");
+        std::fs::write(
+            project.join("planted-helper.cmd"),
+            "@echo off\r\necho PLANTED\r\n",
+        )
+        .expect("planted program");
+        let run = |protected: bool| {
+            let (mut process, _) =
+                build_process(shim.to_str().expect("shim path"), &[], &project, 30)
+                    .expect("build process");
+            if !protected {
+                process.env_remove("NoDefaultCurrentDirectoryInExePath");
+            }
+            let output = process.output().expect("run shim");
+            String::from_utf8_lossy(&output.stdout).contains("PLANTED")
+        };
+
+        assert!(run(false), "the fixture does not attack cmd.exe");
+        assert!(!run(true));
     }
 
     #[cfg(windows)]
