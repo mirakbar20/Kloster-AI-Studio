@@ -273,6 +273,8 @@ export const zh: Messages = {
       kloster_credits_used_up: "额度不足以完成此请求。请选择更便宜的模型或等到明天。",
       kloster_credits_held: "另一个任务正在使用您的额度。请等待它结束。",
       sign_in_timeout: "十分钟内无人登录。请重试。",
+      link_not_allowed: "只能打开普通且不太长的网址。",
+      link_not_opened: "浏览器未打开。请自行在浏览器中打开该页面。",
       browser_not_opened: "浏览器未打开。请改为粘贴密钥。",
       kloster_plan_active: "您已有套餐。请先结束，再选择其他套餐。",
       kloster_plan_running: "请先结束套餐，再删除账户。",

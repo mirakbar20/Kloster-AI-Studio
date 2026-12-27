@@ -2,6 +2,7 @@ mod agent;
 mod ai;
 mod chats;
 mod command_policy;
+mod command_queue;
 mod context_budget;
 mod context_snapshot;
 mod db;
@@ -14,6 +15,7 @@ mod error;
 mod files;
 mod git;
 mod interface_language;
+mod links;
 mod mcp_client;
 mod mcp_servers;
 mod messages;
@@ -35,12 +37,16 @@ mod agent_eval;
 
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 pub use db::Database;
 
 use ai::AiRuntime;
 use error::CommandResult;
 use tauri::Manager;
+
+/// How long closing the app waits for commands that are still being carried out.
+const CLOSING_PATIENCE: Duration = Duration::from_secs(10);
 
 pub struct AppState {
     pub db: Arc<Database>,
@@ -73,6 +79,120 @@ fn open_state(folder: &Path) -> CommandResult<AppState> {
     })
 }
 
+fn handle_command(invoke: tauri::ipc::Invoke) -> bool {
+    let handler: fn(tauri::ipc::Invoke) -> bool = tauri::generate_handler![
+        interface_language::set_interface_language,
+        links::open_link,
+        projects::add_project,
+        projects::list_projects,
+        projects::mark_project_opened,
+        projects::remove_project,
+        projects::rename_project,
+        files::list_directory,
+        files::read_file_preview,
+        files::read_project_attachment,
+        files::search_project_files,
+        files::get_project_info,
+        git::get_git_status,
+        git::get_git_diff,
+        chats::create_chat,
+        chats::delete_chat,
+        chats::list_chats,
+        chats::rename_chat,
+        mcp_servers::list_mcp_servers,
+        mcp_servers::save_mcp_server,
+        mcp_servers::check_mcp_server,
+        mcp_servers::set_mcp_server_enabled,
+        mcp_servers::remove_mcp_server,
+        skills::list_skills,
+        skills::get_skill_instructions,
+        skills::save_skill,
+        skills::import_skills,
+        skills::set_skill_enabled,
+        skills::remove_skill,
+        messages::append_message,
+        messages::delete_message,
+        messages::list_messages,
+        messages::search_messages,
+        ai::commands::cancel_stream,
+        ai::commands::buy_from_kloster,
+        ai::commands::delete_kloster_account,
+        ai::commands::get_kloster_account,
+        ai::commands::get_kloster_offers,
+        ai::commands::open_kloster_portal,
+        ai::commands::list_ai_providers,
+        ai::commands::send_kloster_code,
+        ai::commands::sign_in_to_kloster,
+        ai::commands::list_provider_models,
+        ai::commands::remove_provider_credentials,
+        ai::commands::save_provider_base_url,
+        ai::commands::save_provider_key,
+        ai::commands::sign_in_to_openrouter,
+        ai::commands::stream_completion,
+        ai::commands::stream_durable_completion,
+        ai::commands::test_provider,
+        context_snapshot::build_project_context_snapshot,
+        context_snapshot::refresh_durable_run_context,
+        agent::append_agent_step,
+        agent::create_agent_run,
+        agent::list_agent_runs,
+        agent::list_agent_steps,
+        agent::update_agent_run,
+        durable_agent::create_durable_agent_run,
+        durable_agent::get_durable_agent_run,
+        durable_agent::acquire_agent_lease,
+        durable_agent::renew_agent_lease,
+        durable_agent::release_agent_lease,
+        durable_agent::allocate_model_request,
+        durable_agent::commit_model_response,
+        durable_agent::consume_durable_tool_call,
+        durable_agent::fail_model_request,
+        durable_agent::suspend_agent_model_request,
+        durable_agent::cancel_agent_run,
+        durable_agent::recover_agent_run,
+        durable_agent::list_durable_agent_runs,
+        durable_agent::get_durable_run_messages,
+        durable_agent::resume_agent_run,
+        durable_projection::get_durable_run_timeline,
+        durable_projection::list_durable_attention,
+        durable_commands::list_durable_commands,
+        durable_commands::list_pending_durable_commands,
+        durable_commands::get_durable_command,
+        durable_commands::approve_durable_command,
+        durable_commands::reject_durable_command,
+        durable_commands::cancel_durable_command,
+        durable_commands::execute_durable_command,
+        durable_commands::acknowledge_durable_command_unknown,
+        durable_commands::verify_durable_command_unknown,
+        durable_operations::list_durable_operations,
+        durable_operations::list_pending_durable_operations,
+        durable_operations::get_durable_operation,
+        durable_operations::approve_durable_operation,
+        durable_operations::reject_durable_operation,
+        durable_operations::cancel_durable_operation,
+        durable_operations::execute_durable_operation,
+        durable_operations::reconcile_unknown_file_operation,
+        staged_changes::stage_file_change,
+        staged_changes::list_staged_changes,
+        staged_changes::get_staged_change,
+        staged_changes::apply_staged_change,
+        staged_changes::reject_staged_change,
+        process::propose_terminal_command,
+        process::approve_terminal_command,
+        process::cancel_terminal_command,
+        process::reject_terminal_command,
+        process::list_terminal_commands,
+        process::get_terminal_command,
+        problems::record_problem,
+        problems::get_problem_report,
+        problems::clear_problems,
+        updates::get_update_info,
+        updates::check_for_update,
+        updates::install_update,
+    ];
+    handler(invoke)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     match single_instance::acquire_application_lock() {
@@ -89,6 +209,10 @@ pub fn run() {
         }
     }
 
+    let commands = Arc::new(
+        command_queue::CommandQueue::start().expect("error while starting the command thread"),
+    );
+    let commands_of_the_window = Arc::clone(&commands);
     let context = tauri::generate_context!();
     let mut builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
     if updates::has_update_key(context.config()) {
@@ -109,122 +233,18 @@ pub fn run() {
 
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            interface_language::set_interface_language,
-            projects::add_project,
-            projects::list_projects,
-            projects::mark_project_opened,
-            projects::remove_project,
-            projects::rename_project,
-            files::list_directory,
-            files::read_file_preview,
-            files::read_project_attachment,
-            files::search_project_files,
-            files::get_project_info,
-            git::get_git_status,
-            git::get_git_diff,
-            chats::create_chat,
-            chats::delete_chat,
-            chats::list_chats,
-            chats::rename_chat,
-            mcp_servers::list_mcp_servers,
-            mcp_servers::save_mcp_server,
-            mcp_servers::check_mcp_server,
-            mcp_servers::set_mcp_server_enabled,
-            mcp_servers::remove_mcp_server,
-            skills::list_skills,
-            skills::get_skill_instructions,
-            skills::save_skill,
-            skills::import_skills,
-            skills::set_skill_enabled,
-            skills::remove_skill,
-            messages::append_message,
-            messages::delete_message,
-            messages::list_messages,
-            messages::search_messages,
-            ai::commands::cancel_stream,
-            ai::commands::buy_from_kloster,
-            ai::commands::delete_kloster_account,
-            ai::commands::get_kloster_account,
-            ai::commands::get_kloster_offers,
-            ai::commands::open_kloster_portal,
-            ai::commands::list_ai_providers,
-            ai::commands::send_kloster_code,
-            ai::commands::sign_in_to_kloster,
-            ai::commands::list_provider_models,
-            ai::commands::remove_provider_credentials,
-            ai::commands::save_provider_base_url,
-            ai::commands::save_provider_key,
-            ai::commands::sign_in_to_openrouter,
-            ai::commands::stream_completion,
-            ai::commands::stream_durable_completion,
-            ai::commands::test_provider,
-            context_snapshot::build_project_context_snapshot,
-            context_snapshot::refresh_durable_run_context,
-            agent::append_agent_step,
-            agent::create_agent_run,
-            agent::list_agent_runs,
-            agent::list_agent_steps,
-            agent::update_agent_run,
-            durable_agent::create_durable_agent_run,
-            durable_agent::get_durable_agent_run,
-            durable_agent::acquire_agent_lease,
-            durable_agent::renew_agent_lease,
-            durable_agent::release_agent_lease,
-            durable_agent::allocate_model_request,
-            durable_agent::commit_model_response,
-            durable_agent::consume_durable_tool_call,
-            durable_agent::fail_model_request,
-            durable_agent::suspend_agent_model_request,
-            durable_agent::cancel_agent_run,
-            durable_agent::recover_agent_run,
-            durable_agent::list_durable_agent_runs,
-            durable_agent::get_durable_run_messages,
-            durable_agent::resume_agent_run,
-            durable_projection::get_durable_run_timeline,
-            durable_projection::list_durable_attention,
-            durable_commands::list_durable_commands,
-            durable_commands::list_pending_durable_commands,
-            durable_commands::get_durable_command,
-            durable_commands::approve_durable_command,
-            durable_commands::reject_durable_command,
-            durable_commands::cancel_durable_command,
-            durable_commands::execute_durable_command,
-            durable_commands::acknowledge_durable_command_unknown,
-            durable_commands::verify_durable_command_unknown,
-            durable_operations::list_durable_operations,
-            durable_operations::list_pending_durable_operations,
-            durable_operations::get_durable_operation,
-            durable_operations::approve_durable_operation,
-            durable_operations::reject_durable_operation,
-            durable_operations::cancel_durable_operation,
-            durable_operations::execute_durable_operation,
-            durable_operations::reconcile_unknown_file_operation,
-            staged_changes::stage_file_change,
-            staged_changes::list_staged_changes,
-            staged_changes::get_staged_change,
-            staged_changes::apply_staged_change,
-            staged_changes::reject_staged_change,
-            process::propose_terminal_command,
-            process::approve_terminal_command,
-            process::cancel_terminal_command,
-            process::reject_terminal_command,
-            process::list_terminal_commands,
-            process::get_terminal_command,
-            problems::record_problem,
-            problems::get_problem_report,
-            problems::clear_problems,
-            updates::get_update_info,
-            updates::check_for_update,
-            updates::install_update,
-        ])
+        .invoke_handler(move |invoke| {
+            commands_of_the_window.handle(invoke, handle_command);
+            true
+        })
         .build(context)
         .expect("error while running Kloster AI Studio")
-        .run(|app, event| {
-            if matches!(event, tauri::RunEvent::Exit)
-                && let Some(state) = app.try_state::<AppState>()
-            {
-                state.mcp().close_all();
+        .run(move |app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                commands.finish(CLOSING_PATIENCE);
+                if let Some(state) = app.try_state::<AppState>() {
+                    state.mcp().close_all();
+                }
             }
         });
 }

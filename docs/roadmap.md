@@ -865,6 +865,8 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
   orange only for decisions, JetBrains Mono for the interface and Onest for messages
   ([design](../apps/site/DESIGN.md)). Checked in the browser, not yet in an installed app. After its release, the
   screenshots on the website must be renewed.
+- Done, not part of `0.2.2`: a search, Git, or a busy database no longer freeze the window, and links in answers open in
+  the browser after a question ([ADR-0027](adr/0027-commands-off-the-window-thread-and-links.md)).
 - Done: two ad places on the English and Russian guides, switched off until the owner has an approved AdSense
   account and enters its numbers in `site.config.json`.
 - Open: native-speaker review of all six interface languages and the Windows installer, review of

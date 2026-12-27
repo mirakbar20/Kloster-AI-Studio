@@ -1,6 +1,7 @@
 import { memo } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { AnswerLink } from "@/components/chat/answer-link";
 import { CodeBlock } from "@/components/chat/code-block";
 import { cn } from "@/lib/utils";
 
@@ -28,16 +29,7 @@ const components: Components = {
     </ol>
   ),
   li: ({ children }) => <li className="pl-0.5">{children}</li>,
-  a: ({ href, children }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer noopener"
-      className="text-foreground underline decoration-lime underline-offset-4 hover:text-lime"
-    >
-      {children}
-    </a>
-  ),
+  a: ({ href, children }) => <AnswerLink href={href}>{children}</AnswerLink>,
   code: ({ className, children }) => {
     const match = /language-([\w+-]+)/.exec(className ?? "");
     const text = String(children).replace(/\n$/, "");

@@ -3,10 +3,10 @@
 
 use super::config::{ensure_key_transport, normalize_base_url};
 use super::errors::{http_error, network_error};
-use super::openrouter_sign_in::open_page;
 use super::transport::{read_error_text, read_limited_text};
 use super::types::ProviderId;
 use crate::error::{CommandError, CommandResult};
+use crate::links::open_page;
 use reqwest::{Client, RequestBuilder, StatusCode};
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};

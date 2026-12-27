@@ -7,6 +7,7 @@ use super::transport::{read_error_text, read_limited_text};
 use super::types::ProviderId;
 use crate::error::{CommandError, CommandResult};
 use crate::interface_language::current_language;
+use crate::links::open_page;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use secrecy::SecretString;
@@ -216,46 +217,6 @@ pub(crate) fn open_in_browser(page: &Url) -> CommandResult<()> {
             "browser_not_opened",
             "Could not open the browser. Paste a key instead.",
         ))
-    }
-}
-
-#[cfg(windows)]
-pub(crate) fn open_page(address: &str) -> bool {
-    use windows_sys::Win32::UI::Shell::ShellExecuteW;
-    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-
-    let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<_>>();
-    let (verb, address) = (wide("open"), wide(address));
-
-    // SAFETY: both texts end with a zero and outlive the call; the other pointers may be null.
-    let result = unsafe {
-        ShellExecuteW(
-            std::ptr::null_mut(),
-            verb.as_ptr(),
-            address.as_ptr(),
-            std::ptr::null(),
-            std::ptr::null(),
-            SW_SHOWNORMAL,
-        )
-    };
-    // Values above 32 mean success.
-    result as isize > 32
-}
-
-#[cfg(not(windows))]
-pub(crate) fn open_page(address: &str) -> bool {
-    let program = if cfg!(target_os = "macos") {
-        "/usr/bin/open"
-    } else {
-        "xdg-open"
-    };
-
-    match std::process::Command::new(program).arg(address).spawn() {
-        Ok(mut child) => {
-            std::thread::spawn(move || child.wait());
-            true
-        }
-        Err(_) => false,
     }
 }
 

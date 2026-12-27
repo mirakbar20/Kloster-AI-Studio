@@ -270,6 +270,8 @@ export const tr: Messages = {
         "Bu istek için bakiye yetmiyor. Daha ucuz bir model seçin veya yarına kadar bekleyin.",
       kloster_credits_held: "Bakiyenizi başka bir görev kullanıyor. Bitmesini bekleyin.",
       sign_in_timeout: "On dakika içinde kimse giriş yapmadı. Yeniden deneyin.",
+      link_not_allowed: "Yalnızca çok uzun olmayan sıradan web adresleri açılabilir.",
+      link_not_opened: "Tarayıcı açılmadı. Sayfayı tarayıcıda kendiniz açın.",
       browser_not_opened: "Tarayıcı açılmadı. Bunun yerine bir anahtar yapıştırın.",
       kloster_plan_active:
         "Zaten bir planınız var. Önce onu sonlandırın, sonra başka bir plan alın.",

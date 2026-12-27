@@ -271,6 +271,9 @@ export const es: Messages = {
         "No hay saldo suficiente para esta solicitud. Elige un modelo más barato o espera hasta mañana.",
       kloster_credits_held: "Otra tarea está usando tu saldo. Espera a que termine.",
       sign_in_timeout: "Nadie inició sesión en diez minutos. Inténtalo de nuevo.",
+      link_not_allowed:
+        "Solo se pueden abrir direcciones web normales que no sean demasiado largas.",
+      link_not_opened: "El navegador no se abrió. Abre la página tú mismo.",
       browser_not_opened: "El navegador no se abrió. Pega una clave.",
       kloster_plan_active: "Ya tienes un plan. Termínalo primero y luego elige otro.",
       kloster_plan_running: "Termina primero tu plan y luego elimina la cuenta.",
