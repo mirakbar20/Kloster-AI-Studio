@@ -33,5 +33,5 @@ and refuses a longer task.
 - Small local models make more mistakes, and a large context needs more memory. The interface says that they are
   weaker and slower; lack of memory has its own error text.
 - Checked with a real Ollama 0.40.22 and `qwen3.5:4b`: a task of 8,866 tokens and a tool call. Signing in was
-  checked against a local server, and the known services only by their answer to a wrong key. A real account of
-  each is still to be tried.
+  checked against a local server and, on 27 December 2026, by the owner with a real OpenRouter account on Windows.
+  The known services were checked only by their answer to a wrong key. A real account of each is still to be tried.

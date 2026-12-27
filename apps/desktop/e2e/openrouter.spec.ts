@@ -8,7 +8,9 @@ const IDS = ["anthropic", "openai", "google", "openrouter", "ollama", "openai-co
 const MODELS = [
   { id: "alpha/writer", displayName: "Alpha: Writer" },
   { id: "alpha/writer:free", displayName: "Alpha: Writer (free)" },
+  { id: "anthropic/claude-sonnet-9", displayName: "Anthropic: Claude Sonnet 9" },
   { id: "openrouter/auto", displayName: "Auto Router" },
+  { id: "openrouter/free", displayName: "Free Models Router" },
   ...Array.from({ length: 70 }, (_, index) => ({
     id: `beta/model-${index}`,
     displayName: `Beta: Model ${index}`,
@@ -41,7 +43,12 @@ class ManyModels extends DurableMockBackend {
         return null;
       }
       case "test_provider":
-        return { provider: "openrouter", ok: this.keySaved, modelCount: 73, message: "" };
+        return {
+          provider: "openrouter",
+          ok: this.keySaved,
+          modelCount: MODELS.length,
+          message: "",
+        };
       case "list_provider_models":
         return { provider: "openrouter", models: MODELS, fetchedAt: 1, cached: false };
       default:
@@ -89,7 +96,11 @@ for (const width of [1440, 390]) {
     await page.getByRole("button", { name: "Connect", exact: true }).click();
 
     const list = page.getByLabel("Model", { exact: true });
-    await expect(list.locator("optgroup")).toHaveCount(4);
+    await expect(list.locator("optgroup")).toHaveCount(5);
+    await expect(list).toHaveValue("openrouter/free");
+    await expect(page.getByText("paid from your OpenRouter balance")).toBeVisible();
+    await expectAccessible(page);
+    await keepPicture(page, `model-${width}`);
     await expect(list.locator("optgroup").first()).toHaveAttribute("label", "Free");
     await list.selectOption("alpha/writer:free");
     await page.getByRole("button", { name: "Use this model" }).click();

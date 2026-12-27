@@ -15,6 +15,9 @@ only by hand as an "own server", where any key passed the check and names, limit
 - **Models.** The list keeps the reported names, context sizes, and answer limits. Models that do not write text
   and `:batch` variants, which answer within a day, are left out. A list of more than 60 models is shown by
   company, with the free ones first.
+- **First choice.** The app suggests `openrouter/free`, which passes each request to a free model. A new account has
+  no money, so a paid model would refuse the first question. Without that entry the person chooses. (Until 0.2.0
+  the newest Claude Sonnet was suggested.)
 - **Requests.** Chat Completions. Chat is streamed; answers with tools come in one piece, like those of custom
   servers, so that `reasoning_details` arrive complete. They go back unchanged with the original call ids and are
   dropped once if the service refuses them, as for the other providers.
@@ -27,4 +30,5 @@ only by hand as an "own server", where any key passed the check and names, limit
 
 - Code goes to OpenRouter and to the company behind the model. The guides on the website say so.
 - An answer with tools shows no text until it is complete.
-- Verified against a local server only. A task with a real key is still to be done.
+- Verified against a local server. On 27 December 2026 the owner signed in with a real account on Windows and got an
+  answer.

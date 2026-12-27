@@ -41,14 +41,15 @@ describe("suggestModel", () => {
         model("gemini-7-flash"),
       ])?.id,
     ).toBe("gemini-8-flash");
-    expect(
-      suggestModel("openrouter", [
-        model("~anthropic/claude-sonnet-latest"),
-        model("anthropic/claude-sonnet-8.5"),
-        model("anthropic/claude-sonnet-8"),
-        model("another/claude-sonnet-9"),
-      ])?.id,
-    ).toBe("anthropic/claude-sonnet-8.5");
+  });
+
+  it("never suggests a paid model of OpenRouter", () => {
+    const paid = [model("anthropic/claude-sonnet-8.5"), model("openrouter/auto")];
+
+    expect(suggestModel("openrouter", [...paid, model("openrouter/free")])?.id).toBe(
+      "openrouter/free",
+    );
+    expect(suggestModel("openrouter", paid)).toBeNull();
   });
 
   it("takes the only model of a server and otherwise leaves the choice to the user", () => {

@@ -575,6 +575,8 @@ export const es: Messages = {
     pickModel: "Modelo",
     pickModelNone: "Elige un modelo",
     pickModelNote: "Puedes cambiarlo en cualquier momento.",
+    openrouterNote:
+      "Los modelos del grupo \u00ABGratis\u00BB no cuestan nada, pero OpenRouter los limita por d\u00EDa. Los dem\u00E1s se pagan con tu saldo de OpenRouter.",
     useModel: "Usar este modelo",
     anotherKey: "Usar otra clave",
     loading: "Cargando modelos\u2026",

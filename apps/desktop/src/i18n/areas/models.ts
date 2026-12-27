@@ -67,6 +67,8 @@ export const models = translations({
     pickModel: "Model",
     pickModelNone: "Choose a model",
     pickModelNote: "You can change it at any time.",
+    openrouterNote:
+      "Models in the group “Free” cost nothing, but OpenRouter limits them per day. The others are paid from your OpenRouter balance.",
     useModel: "Use this model",
     anotherKey: "Use another key",
     loading: "Loading models…",
@@ -160,6 +162,8 @@ export const models = translations({
     pickModel: "Модель",
     pickModelNone: "Выберите модель",
     pickModelNote: "Её можно сменить в любое время.",
+    openrouterNote:
+      "Модели из группы «Бесплатные» ничего не стоят, но OpenRouter ограничивает их число запросов в день. Остальные оплачиваются с вашего счёта OpenRouter.",
     useModel: "Работать с этой моделью",
     anotherKey: "Ввести другой ключ",
     loading: "Загружаем модели…",
@@ -258,6 +262,8 @@ export const models = translations({
     pickModel: "Model",
     pickModelNone: "Modelni tanlang",
     pickModelNote: "Uni istalgan vaqtda almashtirishingiz mumkin.",
+    openrouterNote:
+      "«Bepul» guruhidagi modellar pul turmaydi, lekin OpenRouter ularga kunlik chegara qoʻygan. Qolganlari uchun OpenRouter hisobingizdan toʻlanadi.",
     useModel: "Shu model bilan ishlash",
     anotherKey: "Boshqa kalit kiritish",
     loading: "Modellar yuklanmoqda…",

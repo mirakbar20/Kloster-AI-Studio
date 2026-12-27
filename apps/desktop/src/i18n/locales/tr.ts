@@ -585,6 +585,8 @@ export const tr: Messages = {
     pickModel: "Model",
     pickModelNone: "Bir model se\u00E7in",
     pickModelNote: "Her zaman de\u011Fi\u015Ftirebilirsiniz.",
+    openrouterNote:
+      "\u00AB\u00DCcretsiz\u00BB grubundaki modeller para istemez, ancak OpenRouter bunlara g\u00FCnl\u00FCk s\u0131n\u0131r koyar. Di\u011Ferleri OpenRouter bakiyenizden \u00F6denir.",
     useModel: "Bu modeli kullan\u0131n",
     anotherKey: "Farkl\u0131 bir anahtar kullan\u0131n",
     loading: "Model y\u00FCkleniyor...",

@@ -10,7 +10,9 @@ const GENERAL_FAMILY: Partial<Record<ProviderId, RegExp>> = {
   // A new account has only free credits, and they work for the cheap models.
   kloster: /^deepseek\/deepseek-v[\d.]+-flash$/i,
   openai: /(^|\/)gpt-\d+(\.\d+)?$/i,
-  openrouter: /^anthropic\/claude-sonnet-[\d.]+$/i,
+  // A new account has no money, so a paid model would refuse the first question. This entry of the
+  // list passes each request to a free model.
+  openrouter: /^openrouter\/free$/,
 };
 
 function versionOf(id: string): number[] {
