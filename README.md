@@ -268,6 +268,8 @@ it. See [its README](apps/server/README.md) and [ADR-0024](docs/adr/0024-server-
 
 ## Security posture
 
+Found a vulnerability? Report it privately, as [SECURITY.md](SECURITY.md) describes.
+
 Implemented now: BYOK keys live in the OS credential vault behind Rust commands and are never
 returned to the renderer; provider HTTP/SSE transport and error redaction run in Rust; Tauri exposes
 `core:default` plus `dialog:allow-open` for the attachment picker only; adding a project and approving
@@ -292,7 +294,8 @@ secret values stay in the OS vault. After that they run with the user's rights a
 
 Known gaps: the installers are unsigned; the local database is not encrypted (on Linux and macOS it is
 readable only by the current user); file-change approvals are confirmed in the app window, not in a
-system dialog; approved `git` commands still run with the repository's own Git configuration.
+system dialog; approved `git` commands other than a plain `status`, `diff`, `log`, or `show` still run
+with the repository's own Git configuration.
 Autopilot deliberately bypasses per-step approvals after a risk acceptance; it is not persisted and
 turns off when the app closes.
 
@@ -331,6 +334,7 @@ Detailed acceptance criteria and next tasks: [docs/roadmap.md](docs/roadmap.md).
 - [Roadmap](docs/roadmap.md)
 - [How to release a version](docs/releases/how-to-release.md)
 - Release notes: [0.2.1](docs/releases/notes/0.2.1.md), [0.2.0](docs/releases/notes/0.2.0.md), [0.1.0](docs/releases/notes/0.1.0.md)
+- [Security and how to report a vulnerability](SECURITY.md)
 - [Agent conventions](AGENTS.md)
 - [ADR index](docs/adr/)
 - UI captures: [docs/assets/ui/](docs/assets/ui/)

@@ -17,7 +17,7 @@ itself.
 2. Copy `kloster-update.key` and the password to two safe places, for example a password manager and
    a USB stick. **If you lose them, installed copies can never update again.** Never send them to
    anyone, and never put them into the repository or a chat.
-3. On GitHub, open Settings → Secrets and variables → Actions, and add two secrets:
+3. On GitHub, open Settings → Environments → `release` (see the next part) and add two environment secrets:
    - `TAURI_SIGNING_PRIVATE_KEY`: the content of `kloster-update.key`
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password
 4. The file `kloster-update.key.pub` is public. Its content goes into
@@ -27,16 +27,34 @@ From then on a tag without the secret stops with an error, so a release cannot g
 updates by mistake.
 
 The first key for this repository is already generated: its public key is in `tauri.conf.json`, and
-the private key and password are stored by the owner and in the two GitHub Actions secrets. Generate
+the private key and password are stored by the owner and in the two GitHub secrets. Generate
 a new key only when rotating it; installed copies signed with the old key cannot update to a build
 signed with a new key.
+
+## Once: only the owner lets a release use the keys
+
+The build of a tag runs in the GitHub environment `release` and stops until the owner allows it. Without
+this, anyone who can push to the repository could sign an update. Do the steps in this order:
+
+1. Settings → Environments → New environment, with the name `release`.
+2. Tick "Required reviewers" and add only the owner's account. Leave "Prevent self-review" off, because
+   the owner also pushes the tag. Take the tick off "Allow administrators to bypass".
+3. Under "Deployment branches and tags", choose "Selected branches and tags" and add a **tag** rule `v*`.
+4. Add the signing secrets as environment secrets. GitHub never shows a saved secret, so take the values
+   from your own safe copy.
+5. Release one version. When it is signed and an old copy has updated to it, delete the secrets with the
+   same names under Settings → Secrets and variables → Actions. **As long as they are there, the
+   environment protects nothing.** Never delete them before you have found your own copy of the key.
+
+The steps that others wrote (`uses:` in the workflows) are fixed to one exact commit, with the version in
+a comment. Dependabot proposes newer ones. `scripts/release/workflows.test.mjs` checks both rules.
 
 ## Once: a signature for macOS
 
 Needs the Apple Developer Program (99 $ a year). Without it, macOS says that it cannot check the app,
 and the person has to allow it in System Settings → Privacy & Security.
 
-Add these secrets; the workflow then signs and notarizes by itself:
+Add these secrets to the environment `release`; the workflow then signs and notarizes by itself:
 
 | Secret                       | What it is                                                    |
 | ---------------------------- | ------------------------------------------------------------- |
@@ -80,11 +98,14 @@ the update signature is made.
    git push origin v0.2.0
    ```
 
-4. When the workflow is done, open the draft under Releases. Download the installer for your own
+4. The workflow asks for permission: open its run, press "Review deployments", check that the tag is the one
+   you pushed, tick `release`, and approve. It asks twice, because the build for Apple chips starts later.
+   Reject a run that you did not start.
+5. When the workflow is done, open the draft under Releases. Download the installer for your own
    system and try it. Then press "Publish release". From that moment, installed copies offer the new
    version.
 
-5. After the first release, or when a new system or signature is added, tell the website: in
+6. After the first release, or when a new system or signature is added, tell the website: in
    `apps/site/site.config.json`, `installers` lists the systems with a published file and `signed` the
    systems whose file is signed, for example `"installers": ["windows", "linux"]`. The download buttons
    always lead to the newest version, so other releases need no change there.

@@ -18,15 +18,17 @@ jobs:
   build:
     name: Build
     runs-on: ${{ inputs.build-on }}
+    # The signing keys are secrets of this environment, and it waits for the owner. Only a tag asks for it.
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
     timeout-minutes: 60
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
       - name: Install Linux system libraries
@@ -74,7 +76,7 @@ jobs:
           node scripts/release/cli.mjs collect --target ${{ inputs.target }} --out packages \
             --bundle apps/desktop/src-tauri/target/${{ inputs.triple }}/release/bundle
           ls -l packages
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installers-${{ inputs.target }}
           path: packages/
@@ -91,13 +93,13 @@ jobs:
       matrix:
         os: ${{ fromJSON(inputs.try-on) }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: installers-${{ inputs.target }}
           path: packages
@@ -118,7 +120,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb xdotool imagemagick dbus-x11
           ./scripts/release/smoke/linux.sh packages pictures
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: pictures-${{ inputs.target }}-${{ matrix.os }}
