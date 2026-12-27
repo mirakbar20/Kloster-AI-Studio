@@ -1391,7 +1391,7 @@ async fn timeout_while_waiting_for_headers_returns_provider_timeout() {
     let response = compatible_tool_response();
     let server = thread::spawn(move || {
         let mut stream = accept_connection(&listener);
-        let _ = read_http_request(&mut stream);
+        // On a slow computer the client can give up before it sends anything, so nothing is read here.
         let _ = release_rx.recv_timeout(Duration::from_secs(2));
         write_ignored(&mut stream, &json_reply(&response));
     });
