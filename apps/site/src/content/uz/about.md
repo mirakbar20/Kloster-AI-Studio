@@ -9,7 +9,21 @@ Kod yordamchilari tez ishlaydi, shu tezlik tufayli ular yozganini oʻqimay qoʻy
 
 ## Uni kim yaratadi
 
-Dastur va saytni yaratuvchi: {{operator}}. Kod [GitHubda]({{repository}}) ochiq turadi, qabul qilingan qarorlar va maʼlum zaif joylar ham oʻsha yerda yozilgan. Saytdagi har bir vaʼda qanday bajarilishini oʻsha yerda oʻqish mumkin.
+Salom, men Kloster. Bu mening internetdagi, TikTok va Instagramdagi taxallusim, dastur nomi ham shundan olingan. Men Oʻzbekistondanman, Toshkent shahridan. Toʻrt yildan beri dasturlash bilan shugʻullanaman va hali ham oʻrganyapman, chunki hozir hamma narsa tez rivojlanyapti.
+
+Boshqa dasturlarda menga limitlar yoqmadi. Bitta katta topshiriq berasiz va ikkita xabardan keyin limit tugaydi. Yosh dasturchi boʻlsangiz, oʻrganmoqchi yoki oʻz mahsulotingizni chiqarmoqchi boʻlsangiz-u, pulingiz boʻlmasa, bu ayniqsa ogʻir. Kutishga toʻgʻri keladi, 3–4 kunda bitadigan loyiha esa bir-ikki oyga choʻziladi. Yaqin-yaqingacha oʻzim ham bunday dasturlarning birortasiga obuna sotib ololmasdim.
+
+Hozircha loyihani yolgʻiz oʻzim yuritaman. Gʻoya ham meniki, dasturni ham oʻzim ishlab chiqaman.
+
+## Keyin nima qilmoqchiman
+
+Qimmat obunalarga pul toʻlay olmaydigan odamlar uchun ham dasturlash osonlashishini xohlayman. Ish boshida loyiha qilish, oʻz biznesini ochish yoki ishini avtomatlashtirish uchun hech boʻlmasa bepul yoʻl boʻlsin.
+
+Keyinchalik AI bilan cheklanib qolmay, maʼlumotlar bazalari va serverlarni ham qoʻshmoqchiman. Loyiha muvaffaqiyatli boʻladimi yoki yoʻqmi, hali bilmay turib, unga oyiga 15 yoki 19 dollar toʻlash ogʻir. Bu men uchun ham katta muammo. Hozircha bu faqat reja, dasturda bunday imkoniyat yoʻq.
+
+## Ochiq kod
+
+Kod [GitHubda]({{repository}}) ochiq turadi, qabul qilingan qarorlar va maʼlum zaif joylar ham oʻsha yerda yozilgan. Saytdagi har bir vaʼda qanday bajarilishini oʻsha yerda oʻqish mumkin.
 
 ## Qoʻllanmalar qanday yoziladi
 
