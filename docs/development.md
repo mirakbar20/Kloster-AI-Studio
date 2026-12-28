@@ -10,7 +10,7 @@ how to install it, see the [README](../README.md).
 | Tauri 2 + React 19 + TypeScript 6 + Vite 8 application                                               | Configured, compiled, and launched natively                                                 |
 | Desktop shell: window config, strict CSP, minimal `core:default` capability set                      | Verified in dev and packaged app                                                            |
 | Responsive workspace UI: sidebar, top bar, home, projects, chat shell, settings                      | Implemented                                                                                 |
-| Six interface languages: English, Russian, Uzbek, Spanish, Turkish, Chinese                          | Implemented; wording needs a review by native speakers                                      |
+| Eleven interface languages, five of them new after 0.2.3 (ADR-0031)                                 | Implemented; wording needs a review by native speakers                                      |
 | First start in three steps: project folder, model, first task                                        | Implemented; tested against a mock host, native check pending                               |
 | Optional side panel: Project, Changes, Commands, Task, Git                                           | Implemented                                                                                 |
 | Design system: black, square corners, lime for actions, orange for decisions, JetBrains Mono + Onest | Implemented                                                                                 |
@@ -40,7 +40,7 @@ how to install it, see the [README](../README.md).
 | Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)                             | Built and tried in CI on fresh machines; published, unsigned                                |
 | Updates from GitHub Releases, installed only on request                                              | Live since 0.1.0; update files are signed with our own key                                  |
 | Problem report copied or emailed to `klosteraistudio@gmail.com`; app sends nothing                   | Implemented; tested against a mock host, native check on Linux                              |
-| Public website (`apps/site`) in six languages: downloads, guides, legal pages | Online at https://www.kloster-ai.com                             |
+| Public website (`apps/site`) in eleven languages, five not published yet: downloads, guides, legal pages | Online at https://www.kloster-ai.com                             |
 | Server for managed models (`apps/server`): sign-in, credits, limits, owner's page                    | Built and tested locally with a fake OpenRouter; not deployed                               |
 | Buying plans and credits through Dodo Payments (ADR-0025)                                            | Tested against a fake shop and by hand in the test mode of Dodo Payments; no real money yet |
 | Account page on the website (ADR-0026): plan, balance, buying, usage, payments, devices, own limit   | Tested against the local server; the published site does not have it                        |
@@ -148,7 +148,7 @@ apps/desktop/                 Tauri + React desktop application
   src/
     app/                      App shell, views, error boundary
     components/               UI primitives, layout, chat, project, and settings components
-    i18n/                     Interface texts in six languages: en, ru, uz, es, tr, zh
+    i18n/                     Interface texts in eleven languages
     hooks/                    App info, shortcuts, projects, files, chats, AI providers
     lib/                      Utilities and workspace configuration
     services/                 Async application services and typed invoke wrappers
@@ -158,7 +158,7 @@ apps/desktop/                 Tauri + React desktop application
     types/                    Shared workspace types
   src-tauri/ai/               BYOK vault, model catalog, HTTP/SSE provider transport
   src-tauri/                  Rust host, SQLite, window config, capabilities
-apps/site/                    Public website: downloads, guides, legal pages in six languages
+apps/site/                    Public website: downloads, guides, legal pages in eleven languages
 docs/                         Architecture, ADRs, roadmap, UI captures
 packages/ai-protocol/         Shared TypeScript AI request/event/capability contracts
 ```
@@ -169,7 +169,7 @@ it. See [its README](../apps/server/README.md) and [ADR-0024](adr/0024-server-fo
 ## Testing and verification
 
 - `pnpm --filter @kloster/desktop test` — 66 Vitest files, 637 tests: UI store behavior and
-  persistence, texts in all six languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
+  persistence, texts in all eleven languages, the first start, composer gating/attachments/model selection, sensitive-file handling, view
   navigation, error boundaries, loading/empty/error states, project registry/file preview flows,
   shared TS/Rust context accounting and snapshot contracts, durable runner/agent workflows
   including lease heartbeat, cancellation, recovery, snapshot refresh, critical-state compaction,
@@ -179,7 +179,7 @@ it. See [its README](../apps/server/README.md) and [ADR-0024](adr/0024-server-fo
   language change, a new version of the app, work without the internet, desktop navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
   including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
 - `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, the same
-  content in six languages, download addresses, the button for each system, required privacy
+  content in eleven languages, download addresses, the button for each system, required privacy
   statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every page.
 - `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 441 active Rust tests (plus 1
   ignored credential-vault test): migrations (including v1→v12 upgrades), canonical path grants,
@@ -219,7 +219,7 @@ it. See [its README](../apps/server/README.md) and [ADR-0024](adr/0024-server-fo
   and an accepted staged change writes only after explicit approval.
 - `pnpm --filter @kloster/desktop lint`, `typecheck`, and `build` all pass.
 - The production frontend lazy-loads Projects, Settings, and Chat: the main JS bundle includes the
-  texts of six languages, and the Chat chunk is loaded separately. The app loads both from disk.
+  texts of eleven languages, and the Chat chunk is loaded separately. The app loads both from disk.
 - `pnpm --filter @kloster/desktop tauri build --bundles nsis` produced a 4.30 MiB Windows installer.
   A silent install to a temporary directory, launch (native window titled Kloster AI Studio), and
   silent uninstall all passed. The installer is unsigned.
@@ -234,7 +234,7 @@ it. See [its README](../apps/server/README.md) and [ADR-0024](adr/0024-server-fo
 
 ## Known limitations
 
-- The Russian, Uzbek, Spanish, Turkish, and Chinese texts, also those of the Windows installer, were
+- The texts of all languages except English, also those of the Windows installer, were
   not yet reviewed by native speakers.
 - Ask chat, Edit mode, and Agent mode are available. Edit/Agent changes are staged and require an
   explicit diff approval before they touch disk.

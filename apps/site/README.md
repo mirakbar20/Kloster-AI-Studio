@@ -36,7 +36,7 @@ engines not to index it.
 The privacy policy, the terms, and the download page follow these values. Without a publisher ID, for
 example, they do not speak of ads.
 
-Then read the privacy policy, the terms, and all guides yourself, in all six languages. They promise things in your name,
+Then read the privacy policy, the terms, and all guides yourself, in all eleven languages. They promise things in your name,
 for example an answer to a data request within one month and the deletion of messages after twelve
 months. If a promise is not right for you, change the text. When you change the policy or the terms,
 also change `privacyUpdated` or `termsUpdated`. This text is not legal advice.
@@ -48,7 +48,7 @@ privacy policy, the refund and cancellation policy, and a contact. `showPlans` a
 the parts of the terms about plans. All of them say that nothing is on sale yet. The privacy policy does not change,
 because there is still no server.
 
-1. Read the prices, the refund policy, and the terms in all six languages, and show them to a lawyer.
+1. Read the prices, the refund policy, and the terms in all eleven languages, and show them to a lawyer.
 2. Set `termsUpdated` to the new date.
 3. Read the [acceptance policy](https://docs.dodopayments.com/miscellaneous/merchant-acceptance) of Dodo Payments
    again. In December 2026 it turned away products that cannot be used right after the payment, and the resale of AI
@@ -112,7 +112,7 @@ again after the app changes; its first lines say how.
 The page "What's new" shows the notes from `docs/releases/notes`. `src/versions.ts` holds the day of each release, and a
 version without a day is not shown. The names of the services in the models section come from the desktop app.
 
-The guides describe version 0.2.3. When the app changes, update the text in all six languages and the
+The guides describe version 0.2.3. When the app changes, update the text in all eleven languages and the
 date in `src/guides.ts`. `src/site.test.ts` checks that the languages have the same headings, commands,
 and links, that the download buttons match the files of a release, the required statements in the
 privacy policy, and that ads stay on guide pages.

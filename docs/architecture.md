@@ -817,7 +817,7 @@ src/components/models/   Connecting a model, shared by first start and Settings
 src/components/settings/ Language, model connections, and preferences
 src/components/projects/ Project registry, file tree, read-only preview pane
 src/hooks/               Shortcuts, app info, projects, files, chats, messages, AI, agent, changes, commands
-src/i18n/                Interface texts in six languages, dates, number forms, error texts
+src/i18n/                Interface texts in eleven languages, dates, number forms, error texts
 src/stores/              Persisted UI preferences, active project/chat, selected model
 src/services/            Typed invoke wrappers: projects, files, chats, messages, AI, agent, changes, commands
 src/styles/              Design tokens and base layers
@@ -827,7 +827,7 @@ src-tauri/src/ai/        BYOK vault, model catalogs, HTTP/SSE provider transport
 src-tauri/src/agent.rs   Agent run/step persistence commands
 src-tauri/src/staged_changes.rs  Staged writes, hash conflicts, approval, atomic apply
 src-tauri/src/process.rs  Command proposals, approval, execution, output, timeout/cancel, history
-src-tauri/src/native_dialog.rs  System dialogs for commands and folders, in six languages
+src-tauri/src/native_dialog.rs  System dialogs for commands and folders, in eleven languages
 src-tauri/src/           Dialog grants, path validation, messages, search, SQLite, attachments
 src-tauri/                Tauri host, window config, CSP, capability allowlist
 ```
@@ -916,3 +916,4 @@ local-first.
 - [ADR-0028](adr/0028-sign-in-with-google-and-github.md) — signing in to Kloster with Google and GitHub through our server.
 - [ADR-0029](adr/0029-website-in-six-languages.md) — the website in the six languages of the app.
 - [ADR-0030](adr/0030-gaps-closed-before-the-beta.md) — undo, project rules, pictures, web pages, and several tasks at once.
+- [ADR-0031](adr/0031-five-more-languages.md) — German, French, Brazilian Portuguese, Japanese, and Korean.

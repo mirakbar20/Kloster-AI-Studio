@@ -17,7 +17,7 @@ decision: can a person finish real work without losing data or getting blocked?
 | ID | Area | What the tester does | What to observe | If it fails |
 | --- | --- | --- | --- | --- |
 | B1 | Install and first start | Install on Windows, macOS, or Linux; pick a folder; connect a model; open the first task. | Warning screens, missing language, folder picker problems, key never shown again, settings survive restart. | Blocker |
-| B2 | Language | Switch between two of the six interface languages and reopen the app. | Text fits buttons and dialogs at 100% and 125%; system dialogs use the same language. | Confusing |
+| B2 | Language | Switch between two of the eleven interface languages and reopen the app. | Text fits buttons and dialogs at 100% and 125%; system dialogs use the same language. | Confusing |
 | B3 | Ask | In Ask mode ask one question about the project and attach up to four project files. | Answer arrives, project context is relevant, files outside the project are rejected. | Blocker |
 | B4 | Edit and approval | In Edit mode ask for a small change, review the diff, reject one proposal, then approve and write another. | File is unchanged before writing; only the intended file changes; conflict or stale base stops the write. | Blocker / data loss |
 | B5 | Agent and context | In Agent mode ask it to inspect the project or make a small test change. | Run and steps are visible; provider receives project context; approval is required before every file change or command. | Blocker |

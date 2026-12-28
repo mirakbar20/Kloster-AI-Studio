@@ -42,6 +42,12 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Korean lines break between words, not inside them. */
+  :lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
   ::selection {
     background: hsl(var(--lime) / 0.35);
   }
@@ -69,6 +75,13 @@
   .prose h2:lang(zh, ja, ko) {
     font-weight: 700;
     font-synthesis: none;
+  }
+
+  /* The space of the pixel font is as wide as a letter, too wide between Korean words. */
+  .font-display:lang(ko),
+  .brace:lang(ko),
+  .prose h2:lang(ko) {
+    word-spacing: -0.6em;
   }
 
   /* An action is a word in braces. Screen readers get the word only. */
@@ -146,7 +159,7 @@
   }
 
   .prose h2 {
-    @apply text-balance font-display text-[1.125rem] uppercase leading-[1.5] text-foreground sm:text-[1.375rem];
+    @apply hyphens-auto text-balance break-words font-display text-[1.125rem] uppercase leading-[1.5] text-foreground sm:text-[1.375rem];
     margin-top: 3rem;
   }
 

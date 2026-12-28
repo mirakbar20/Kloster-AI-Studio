@@ -39,6 +39,11 @@ const START_HEIGHT: Record<Language, [number, number]> = {
   es: [986, 1110],
   tr: [946, 1110],
   zh: [866, 1174],
+  de: [986, 1150],
+  fr: [986, 1150],
+  pt: [906, 1150],
+  ja: [906, 1150],
+  ko: [906, 1150],
 };
 
 function Picture({

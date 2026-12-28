@@ -48,6 +48,10 @@ Eine App aus unserem Installationsprogramm fragt GitHub, ob es eine neue Version
 
 Du kannst die Suche in den Einstellungen unter „Updates“ ausschalten. Eine Kopie, die du aus dem Quellcode gebaut hast, sucht nie.
 
+## Was mit Links passiert
+
+Ein Link in einer Antwort öffnet sich in deinem Browser, aber erst, nachdem du es erlaubt hast. Zuerst zeigt dein System die Website und die ganze Adresse. Lies sie: Ein Modell könnte einen Teil deines Projekts in die Adresse schreiben, und die Website würde ihn bekommen.
+
 ## Was zurückgehalten wird
 
 Dateien, in denen meist Geheimnisse stehen, werden dem Modell nicht gezeigt und lassen sich nicht anhängen. Bekannte Tokenformate werden aus der Ausgabe von Befehlen entfernt. Beides sind Sicherheitsnetze mit Löchern. [Passwörter und Schlüssel aus KI-Prompts heraushalten](/guides/keep-secrets-out-of-prompts/) erklärt, was sie nicht fangen.

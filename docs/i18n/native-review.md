@@ -10,8 +10,10 @@ page tells the reviewer what to check and where to change it.
 | --- | --- | --- |
 | Desktop interface | English, Russian, Uzbek | Existing texts; `countsUnclear` and several wording passages added. Needs native review. |
 | Desktop interface | Spanish, Turkish, Simplified Chinese | Machine-assisted first pass, with manual fixes to common actions, Settings, problem report, and approval/command wording. Needs full native review. |
-| Host system dialogs | All six | English, Russian, Uzbek, Spanish, Turkish, Chinese written in `interface_language.rs`; lines fit the dialog width tests. Needs native review on the real Windows/macOS dialogs. |
-| Windows installer | All six | NSIS built-in texts for English, Russian, Spanish, Turkish, Simplified Chinese; custom `installer/Uzbek.nsh`. Uzbek is scanned for Cyrillic and wrong apostrophes; native review and one real install per language are still needed. |
+| Everything: app, dialogs, installer, website with its legal pages, emails, README | German, French, Brazilian Portuguese, Japanese, Korean | Machine-assisted first pass (ADR-0031). Needs full native review. The Windows installer uses the built-in NSIS texts; it was not yet built and opened in these languages. |
+| README | Uzbek, Spanish, Turkish, Simplified Chinese | Machine-assisted first pass. Needs native review. |
+| Host system dialogs | All eleven | Written in `interface_language.rs`; lines fit the dialog width tests. Needs native review on the real Windows/macOS dialogs. |
+| Windows installer | First six | NSIS built-in texts for English, Russian, Spanish, Turkish, Simplified Chinese; custom `installer/Uzbek.nsh`. Uzbek is scanned for Cyrillic and wrong apostrophes; native review and one real install per language are still needed. |
 | Beta pages | English, Russian, Uzbek, Spanish, Turkish, Simplified Chinese | `docs/beta/testers.*.md`; Spanish, Turkish, and Chinese added for this round. Needs native review. |
 | Website terms | English, Russian, Uzbek | Updated for the proprietary license. Needs native review. |
 | Website guides and home | English, Russian, Uzbek | Needs native review. |
@@ -62,7 +64,7 @@ The website uses the new names and pictures since 0.2.3. These names changed:
 ## Where the texts live
 
 - Base interface areas: `apps/desktop/src/i18n/areas/*.ts` (`en`, `ru`, `uz` are side by side).
-- New interface locales: `apps/desktop/src/i18n/locales/es.ts`, `tr.ts`, `zh.ts` (full `Messages`
+- New interface locales: `apps/desktop/src/i18n/locales/*.ts` (full `Messages`
   objects; missing keys or wrong function signatures fail TypeScript).
 - Language names and system locale mapping: `apps/desktop/src/i18n/language.ts`.
 - Host dialogs: `apps/desktop/src-tauri/src/interface_language.rs` and the strings used in
@@ -70,9 +72,21 @@ The website uses the new names and pictures since 0.2.3. These names changed:
 - Windows installer: `apps/desktop/src-tauri/installer/Uzbek.nsh` and the `nsis.languages` list in
   `apps/desktop/src-tauri/tauri.conf.json`.
 - Beta pages: `docs/beta/testers.*.md`, `docs/beta/recruitment.md`, `docs/beta/test-plan.md`.
-- Website terms: `apps/site/src/content/{en,ru,uz,es,tr,zh}/terms.md`.
+- Website terms: `apps/site/src/content/<language>/terms.md`. Website texts: `apps/site/src/text/*.ts`.
+- README: `README.md` and `README.<language>.md`. The headings are pictures from `scripts/brand/readme.mjs`.
 
 ## Terminology to keep consistent
+
+The five newest languages address the reader so: German "du", French "vous", Portuguese "você", Japanese です／ます,
+Korean 합니다/세요.
+
+| | German | French | Portuguese | Japanese | Korean |
+| --- | --- | --- | --- | --- | --- |
+| Ask / Edit / Agent | Fragen / Bearbeiten / Agent | Question / Édition / Agent | Perguntar / Editar / Agente | 質問 / 編集 / エージェント | 질문 / 편집 / 에이전트 |
+| Task | Aufgabe | tâche | tarefa | タスク | 작업 |
+| Change | Änderung | modification | mudança | 変更 | 변경 |
+| Command | Befehl | commande | comando | コマンド | 명령 |
+| Autopilot | Autopilot | pilote automatique | piloto automático | オートパイロット | 자동 실행 |
 
 | Concept | Guidance |
 | --- | --- |
@@ -112,3 +126,8 @@ Do not mark a language done from machine translation alone.
 | Español | | | | |
 | Türkçe | | | | |
 | 简体中文 | | | | |
+| Deutsch | | | | |
+| Français | | | | |
+| Português (Brasil) | | | | |
+| 日本語 | | | | |
+| 한국어 | | | | |

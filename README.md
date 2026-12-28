@@ -6,7 +6,17 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.ru.md">Русский</a>
+  <a href="README.uz.md">Oʻzbekcha</a> ·
+  <a href="README.ru.md">Русский</a> ·
+  <b>English</b> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="README.fr.md">Français</a> ·
+  <a href="README.pt.md">Português (Brasil)</a> ·
+  <a href="README.tr.md">Türkçe</a> ·
+  <a href="README.zh.md">简体中文</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.ko.md">한국어</a>
 </p>
 
 <p align="center">
@@ -70,7 +80,7 @@ start. The [download page](https://www.kloster-ai.com/download/) says what you w
 - Run commands, such as tests, after you approve each one, and show their output.
 - Show the Git branch and the changed files.
 - Use your MCP servers and skills in Edit and Agent.
-- Speak English, Russian, Uzbek, Spanish, Turkish, and Chinese.
+- Speak eleven languages. They are listed at the top of this page.
 - Update itself when you ask it to (except the `.deb` version).
 
 <h2><a name="data" href="#data"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/en/data-phone.png"><img src="docs/assets/readme/en/data.png" width="100%" alt="Your data"></picture></a></h2>

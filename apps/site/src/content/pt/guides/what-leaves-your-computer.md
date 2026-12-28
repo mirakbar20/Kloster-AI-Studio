@@ -48,6 +48,10 @@ Um aplicativo instalado com o nosso instalador pergunta ao GitHub se há uma nov
 
 Você pode desligar a verificação nas Configurações, em “Atualizações”. Uma cópia que você compilou a partir do código-fonte nunca verifica.
 
+## O que acontece com os links
+
+Um link em uma resposta abre no seu navegador, mas só depois que você permite. Primeiro, o seu sistema mostra o site e o endereço inteiro. Leia: um modelo poderia colocar uma parte do seu projeto no endereço, e o site a receberia.
+
 ## O que fica retido
 
 Arquivos que costumam ter segredos não são mostrados ao modelo e não podem ser anexados. Formatos conhecidos de token são removidos da saída dos comandos. As duas coisas são redes de segurança com furos. [Mantenha senhas e chaves fora dos prompts de IA](/guides/keep-secrets-out-of-prompts/) explica o que elas não pegam.

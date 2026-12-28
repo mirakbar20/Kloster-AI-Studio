@@ -27,7 +27,7 @@ Le code source est public sur [GitHub]({{repository}}), avec les choix de concep
 
 ## Comment les guides sont faits
 
-Les guides décrivent la version 0.2.2, et ce qu’ils disent de l’application a été vérifié dans son code source. Les conseils généraux sont séparés de ce que fait l’application, pour que vous puissiez les utiliser avec n’importe quel autre outil. Si vous trouvez une erreur, [dites-le-nous](/contact/). Nous corrigeons le texte et changeons la date en haut.
+Les guides décrivent la version 0.2.3, et ce qu’ils disent de l’application a été vérifié dans son code source. Les conseils généraux sont séparés de ce que fait l’application, pour que vous puissiez les utiliser avec n’importe quel autre outil. Si vous trouvez une erreur, [dites-le-nous](/contact/). Nous corrigeons le texte et changeons la date en haut.
 
 ## Comment ce site est financé
 

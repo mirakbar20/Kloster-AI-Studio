@@ -42,7 +42,7 @@ function LanguageLinks({ language, path }: { language: Language; path: string })
             className="size-2 -translate-y-0.5 rotate-45 border-b-2 border-r-2 border-current group-open:translate-y-0.5 group-open:-rotate-[135deg]"
           />
         </summary>
-        <ul className="absolute right-3 top-full z-30 min-w-40 border-2 border-lime bg-background">
+        <ul className="absolute right-3 top-full z-30 grid w-max grid-cols-2 border-2 border-lime bg-background">
           {LANGUAGES.map(({ id, name }) => (
             <li key={id}>
               <a

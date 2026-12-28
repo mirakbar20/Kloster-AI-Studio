@@ -311,7 +311,7 @@ for (const [language, title] of [
     { name: "start-2-phone", width: 390, side: 8 },
   ]) {
     test(`${name} in ${language}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 1000 });
+      await page.setViewportSize({ width, height: width < 640 ? 1060 : 1000 });
       await openDurableWorkspace(page, new NewComputer(), {
         setupDone: false,
         selectedModel: null,

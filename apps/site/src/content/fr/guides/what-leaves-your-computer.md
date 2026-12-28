@@ -48,6 +48,10 @@ Une application installée avec notre installateur demande à GitHub s’il y a 
 
 Vous pouvez désactiver la recherche dans les Réglages, sous « Mises à jour ». Une copie que vous avez compilée à partir du code source ne cherche jamais.
 
+## Ce qui se passe avec les liens
+
+Un lien dans une réponse s’ouvre dans votre navigateur, mais seulement après votre accord. D’abord, votre système affiche le site et l’adresse entière. Lisez-la : un modèle pourrait mettre une partie de votre projet dans l’adresse, et le site la recevrait.
+
 ## Ce qui est retenu
 
 Les fichiers qui contiennent d’habitude des secrets ne sont pas montrés au modèle et ne peuvent pas être joints. Les formats de tokens connus sont retirés de la sortie des commandes. Les deux sont des filets de sécurité qui ont des trous. [Garder les mots de passe et les clés hors des prompts](/guides/keep-secrets-out-of-prompts/) explique ce qui leur échappe.

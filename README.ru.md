@@ -6,7 +6,17 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>Русский</b>
+  <a href="README.uz.md">Oʻzbekcha</a> ·
+  <b>Русский</b> ·
+  <a href="README.md">English</a> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="README.fr.md">Français</a> ·
+  <a href="README.pt.md">Português (Brasil)</a> ·
+  <a href="README.tr.md">Türkçe</a> ·
+  <a href="README.zh.md">简体中文</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.ko.md">한국어</a>
 </p>
 
 <p align="center">
@@ -72,7 +82,7 @@ Windows 10 или 11 · Mac с чипом Apple · Mac с чипом Intel · Ub
 - Запускает команды, например тесты, после вашего одобрения каждой и показывает их вывод.
 - Показывает ветку Git и изменённые файлы.
 - Работает с вашими серверами MCP и скиллами в режимах «Правка» и «Задание».
-- Говорит на русском, узбекском, английском, испанском, турецком и китайском.
+- Говорит на одиннадцати языках. Они перечислены в начале этой страницы.
 - Обновляется, когда вы об этом попросите (кроме версии `.deb`).
 
 <h2><a name="data" href="#data"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/ru/data-phone.png"><img src="docs/assets/readme/ru/data.png" width="100%" alt="Ваши данные"></picture></a></h2>
