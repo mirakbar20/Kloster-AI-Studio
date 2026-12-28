@@ -69,7 +69,9 @@ def main() -> None:
         print(f"Payments: {'test mode' if world.shop.on else 'off'}", flush=True)
         print(f"Open {world.running.url}/owner and sign in as {OWNER}", flush=True)
         try:
-            world.running.thread.join()
+            # On Windows, Ctrl+C does not end a wait without a time.
+            while world.running.thread.is_alive():
+                world.running.thread.join(1)
         except KeyboardInterrupt:
             world.running.stop()
         finally:
