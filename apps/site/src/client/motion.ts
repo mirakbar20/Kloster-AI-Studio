@@ -13,7 +13,8 @@ export function setUpMotionButtons(): void {
       const still = document.documentElement.toggleAttribute("data-still");
 
       for (const each of buttons) {
-        each.textContent = (still ? each.dataset.start : each.dataset.stop) ?? "";
+        const label = each.querySelector("[data-label]") ?? each;
+        label.textContent = (still ? each.dataset.start : each.dataset.stop) ?? "";
       }
     });
   }

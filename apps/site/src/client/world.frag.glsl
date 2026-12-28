@@ -147,9 +147,10 @@ void main() {
 
     // The cloister stands on the middle row. Its windows light up in the evening.
     if (layer == 1) {
-      float left = floor(size.x * 0.5 + min(0.5, aspect * 0.27) * size.y);
-      float ground = floor(ridge((left - size.x * 0.5) / size.y + pointer * 0.052 + 3.7, 1) * size.y);
       float unit = max(1.0, floor(min(size.y, size.x * 1.3) / 105.0));
+      // It is 34 units wide. On a phone it moves in from the edge, so that all of it is in the picture.
+      float left = floor(min(size.x * 0.5 + min(0.5, aspect * 0.27) * size.y, size.x - 38.0 * unit));
+      float ground = floor(ridge((left - size.x * 0.5) / size.y + pointer * 0.052 + 3.7, 1) * size.y);
       vec2 p = floor((cell - vec2(left, ground - 3.0)) / unit);
       vec3 wall = rgb(0xf2e6c9) * tint, side = rgb(0xc9b490) * tint, roof = rgb(0xc2573a) * tint;
       vec3 window = day > 1.7 ? rgb(0xffa04f) : rgb(0x2c3a3c);
