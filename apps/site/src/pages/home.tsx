@@ -71,7 +71,7 @@ function AppWindow({ children, reveal }: { children: ReactNode; reveal?: boolean
     >
       <div
         aria-hidden="true"
-        className="flex min-h-10 items-center justify-between gap-4 bg-lime px-3 font-display text-[0.6875rem] uppercase text-background sm:text-[0.8125rem]"
+        className="flex min-h-10 items-center justify-between gap-4 bg-lime px-3 font-display text-xs uppercase text-background sm:text-[0.8125rem]"
       >
         <span lang="en">Kloster AI Studio</span>
         <svg
@@ -255,7 +255,16 @@ function Terminal({ t, motion }: { t: Text["terminal"]; motion: Text["motion"] }
   );
 }
 
-function MotionButton({ t, className }: { t: Text["motion"]; className: string }) {
+/** On a phone, the `small` button is only a sign, so that it does not cover the text. */
+function MotionButton({
+  t,
+  className,
+  small = false,
+}: {
+  t: Text["motion"];
+  className: string;
+  small?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -265,7 +274,20 @@ function MotionButton({ t, className }: { t: Text["motion"]; className: string }
       hidden
       className={className}
     >
-      {t.stop}
+      {small ? (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 12 12"
+          shapeRendering="crispEdges"
+          className="mx-auto size-4 fill-current sm:hidden"
+        >
+          <path d="M2 1h3v10H2zM7 1h3v10H7z" className="[[data-still]_&]:hidden" />
+          <path d="M3 1h2v2h2v2h2v2H7v2H5v2H3z" className="hidden [[data-still]_&]:inline" />
+        </svg>
+      ) : null}
+      <span data-label className={small ? "max-sm:sr-only" : undefined}>
+        {t.stop}
+      </span>
     </button>
   );
 }
@@ -293,7 +315,7 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
       </div>
 
       <div data-sky>
-        <section data-day="0" className="sky-space relative min-h-[170vh] pb-24 pt-10 lg:pt-24">
+        <section data-day="0" className="sky-space relative min-h-[170vh] pb-24 pt-14 lg:pt-24">
           <div
             data-snow
             aria-hidden="true"
@@ -312,7 +334,8 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
                 ))}
               </h1>
               <div className="animate-enter [animation-delay:80ms] lg:pt-2">
-                <p className="leading-7">{t.intro}</p>
+                <p className="leading-7 max-sm:hidden">{t.intro}</p>
+                <p className="leading-7 sm:hidden">{t.introShort}</p>
                 <div className="mt-5">
                   <DownloadChoice site={site} language={language} withLink />
                 </div>
@@ -324,7 +347,8 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
         <div className="pointer-events-none sticky bottom-0 z-10 flex justify-end">
           <MotionButton
             t={t.motion}
-            className="pointer-events-auto min-h-11 bg-background px-4 text-sm text-ink-muted transition-colors duration-100 hover:text-lime"
+            small
+            className="pointer-events-auto min-h-11 min-w-11 bg-background sm:px-4 text-sm text-ink-muted transition-colors duration-100 hover:text-lime"
           />
         </div>
       </div>
@@ -375,13 +399,18 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
               <div className="break-words px-5 py-6 leading-8 sm:px-8">
                 <p className="mb-3 text-sm text-ink-muted">{t.command.whole}</p>
                 <p>node</p>
-                <p>
-                  <span className="mr-3 text-ink-subtle">1</span>scripts/check.js
+                <p className="flex gap-3">
+                  <span className="text-ink-subtle">1</span>scripts/check.js
                 </p>
-                <p>
-                  <span className="mr-3 text-ink-subtle">2</span>
-                  <Marker>{t.command.spaces}</Marker>
-                  <span className="break-all">--upload=https://example.com</span>
+                <p className="flex gap-3">
+                  <span className="text-ink-subtle">2</span>
+                  <span className="min-w-0">
+                    <Marker>{t.command.spaces}</Marker>
+                    <wbr />
+                    --upload=
+                    <wbr />
+                    https://example.com
+                  </span>
                 </p>
               </div>
             </div>

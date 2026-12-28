@@ -50,6 +50,9 @@ The terminal is a toy with true answers. Its texts are in `src/text/home.ts`, an
 
 - The clouds, the northern lights, the tape with the names of the modes, and the sign in the terminal move all the
   time. So there is a button that stops them (WCAG 2.2.2), on the first screens and in the terminal.
+- On a phone, the button that stops the motion is only a sign, so that it does not cover the text, and the cloister
+  moves in from the right edge so that all of it is visible. The first screen has a shorter text there, and the land
+  lies lower, so that the landscape is visible without scrolling.
 - With reduced motion, everything stands still from the start. The time of day still follows the scroll position.
 - Parts further down rise once when the reader reaches them (`data-reveal`, `client/reveal.ts`). The script hides
   them, so without scripts, with reduced motion, and in print everything is there from the start.

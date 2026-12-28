@@ -18,7 +18,10 @@ export function DownloadChoice({
 }: {
   site: SiteConfig;
   language: Language;
-  /** Adds a link to the list of all versions, for pages that do not contain it. */
+  /**
+   * For the start page: adds a link to the list of all versions. On a phone, only the button is left,
+   * so that the landscape is in the first screen; the header leads to the list.
+   */
   withLink?: boolean;
 }) {
   const t = download[language];
@@ -36,7 +39,7 @@ export function DownloadChoice({
   }
 
   const allVersions = withLink ? (
-    <a className={textLink} href={list}>
+    <a className={`${textLink} max-sm:hidden`} href={list}>
       {t.allVersions}
     </a>
   ) : null;
@@ -91,7 +94,9 @@ export function DownloadChoice({
     ),
     phone: (
       <>
-        <p className="mb-4 max-w-md leading-7 text-foreground">{t.phone}</p>
+        <p className={`mb-4 max-w-md leading-7 text-foreground ${withLink ? "max-sm:hidden" : ""}`}>
+          {t.phone}
+        </p>
         <Offer
           buttons={
             <button

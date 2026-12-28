@@ -74,7 +74,10 @@ test.describe("a phone", () => {
       });
     });
     await page.goto("/ru/");
-    await expect(page.getByText("Kloster работает на компьютере.")).toBeVisible();
+    await expect(page.getByText("ИИ работает в вашем проекте")).toBeVisible();
+    // The landscape is in the first screen: the text leaves a third of it free.
+    const text = await page.locator("[data-above-sky]").boundingBox();
+    expect(text!.y + text!.height).toBeLessThan(page.viewportSize()!.height * 0.67);
     await expect(page.locator('a[href*="/releases/latest/download/"]:visible')).toHaveCount(0);
     await page.getByRole("button", { name: "Отправить себе ссылку" }).click();
     expect(await page.evaluate(() => (window as unknown as { shared: unknown }).shared)).toEqual([

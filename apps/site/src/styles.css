@@ -72,7 +72,7 @@
 
   /* An action is a word in braces. Screen readers get the word only. */
   .brace {
-    @apply -ml-3 inline-block min-h-11 bg-background px-3 py-3 text-left font-display text-[0.9375rem] uppercase leading-relaxed text-lime transition-colors duration-100;
+    @apply -ml-3 inline-block min-h-11 bg-background px-3 py-3 text-left font-display text-sm uppercase sm:text-[0.9375rem] leading-relaxed text-lime transition-colors duration-100;
   }
 
   .brace::before {
