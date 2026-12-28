@@ -1,7 +1,7 @@
 import type { KlosterAccount, ModelInfo } from "@kloster/ai-protocol";
 import { useQuery } from "@tanstack/react-query";
 import { useAiProviders } from "@/hooks/use-ai";
-import { getKlosterAccount, getKlosterOffers } from "@/services/kloster";
+import { getKlosterAccount, getKlosterOffers, listKlosterWays } from "@/services/kloster";
 import { isDesktopRuntime } from "@/services/tauri";
 
 export const klosterAccountKey = ["ai", "kloster", "account"] as const;
@@ -18,6 +18,17 @@ export function useKlosterAccount(enabled: boolean, refresh: number | false = fa
     enabled: isDesktopRuntime() && enabled,
     staleTime: 10_000,
     refetchInterval: refresh,
+    retry: false,
+  });
+}
+
+/** Without an answer, a code from an email still works. */
+export function useKlosterWays() {
+  return useQuery({
+    queryKey: ["ai", "kloster", "ways"],
+    queryFn: listKlosterWays,
+    enabled: isDesktopRuntime(),
+    staleTime: 60_000,
     retry: false,
   });
 }

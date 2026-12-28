@@ -34,6 +34,10 @@ export const errors = translations({
         "There is not enough free memory for this model. Close other programs or choose a smaller model.",
       sign_in_failed: "Signing in did not work. Try again or paste a key.",
       kloster_email_invalid: "This does not look like an email address.",
+      kloster_sign_in_failed: "Signing in did not work. Try again or use a code from an email.",
+      kloster_email_unverified:
+        "Your email is not confirmed there. Confirm it, or use a code from an email.",
+      kloster_browser_not_opened: "Could not open the browser. Use a code from an email.",
       kloster_code_wrong: "The code is wrong or too old. Check it or get a new one.",
       kloster_too_many_codes: "Too many codes were sent. Try again in an hour.",
       kloster_mail_failed: "The code could not be sent. Try again later.",
@@ -43,6 +47,8 @@ export const errors = translations({
         "Kloster models are paused for now. Try again later or use a key of your own.",
       kloster_month_limit:
         "Kloster models have reached their limit for this month. Use a key of your own.",
+      kloster_own_limit:
+        "You have reached the limit that you set for this month. Change it on the account page of the website or choose a model for free credits.",
       kloster_free_limit:
         "The free credits for everyone are used up this month. Choose a model from another service.",
       kloster_plan_needed:
@@ -51,6 +57,8 @@ export const errors = translations({
         "There are not enough credits for this request. Choose a cheaper model or wait until tomorrow.",
       kloster_credits_held: "Another task is still using your credits. Wait until it ends.",
       sign_in_timeout: "Nobody signed in within ten minutes. Try again.",
+      link_not_allowed: "Only ordinary web addresses that are not too long can be opened.",
+      link_not_opened: "The browser did not open. Open the page there yourself.",
       browser_not_opened: "The browser did not open. Paste a key instead.",
       kloster_plan_active: "There is a plan already. End it first, then take another one.",
       kloster_plan_running: "End your plan first, then delete the account.",
@@ -173,6 +181,11 @@ export const errors = translations({
         "Для этой модели не хватает свободной памяти. Закройте другие программы или выберите модель поменьше.",
       sign_in_failed: "Войти не получилось. Попробуйте ещё раз или вставьте ключ.",
       kloster_email_invalid: "Это не похоже на адрес почты.",
+      kloster_sign_in_failed:
+        "Войти не получилось. Попробуйте ещё раз или войдите по коду из письма.",
+      kloster_email_unverified:
+        "Ваша почта там не подтверждена. Подтвердите её или войдите по коду из письма.",
+      kloster_browser_not_opened: "Не удалось открыть браузер. Войдите по коду из письма.",
       kloster_code_wrong: "Код неверный или устарел. Проверьте его или получите новый.",
       kloster_too_many_codes: "Отправлено слишком много кодов. Попробуйте через час.",
       kloster_mail_failed: "Не удалось отправить код. Попробуйте позже.",
@@ -181,6 +194,8 @@ export const errors = translations({
       kloster_paused:
         "Модели Kloster временно остановлены. Попробуйте позже или подключите свой ключ.",
       kloster_month_limit: "Модели Kloster исчерпали лимит на этот месяц. Подключите свой ключ.",
+      kloster_own_limit:
+        "Вы дошли до своего лимита на этот месяц. Измените его на странице аккаунта на сайте или выберите модель за бесплатный остаток.",
       kloster_free_limit:
         "Общий бесплатный лимит на этот месяц закончился. Выберите модель другого сервиса.",
       kloster_plan_needed:
@@ -189,6 +204,8 @@ export const errors = translations({
         "На этот запрос не хватает остатка. Выберите модель дешевле или подождите до завтра.",
       kloster_credits_held: "Остаток пока занят другой задачей. Дождитесь, когда она закончится.",
       sign_in_timeout: "За десять минут никто не вошёл. Попробуйте ещё раз.",
+      link_not_allowed: "Можно открыть только обычный адрес сайта, и не слишком длинный.",
+      link_not_opened: "Браузер не открылся. Откройте страницу в нём сами.",
       browser_not_opened: "Браузер не открылся. Вставьте ключ вручную.",
       kloster_plan_active: "У вас уже есть тариф. Сначала завершите его, потом возьмите другой.",
       kloster_plan_running: "Сначала завершите тариф, потом удалите аккаунт.",
@@ -315,6 +332,10 @@ export const errors = translations({
         "Bu model uchun boʻsh xotira yetarli emas. Boshqa dasturlarni yoping yoki kichikroq model tanlang.",
       sign_in_failed: "Kirib boʻlmadi. Qayta urinib koʻring yoki kalitni qoʻying.",
       kloster_email_invalid: "Bu pochta manziliga oʻxshamaydi.",
+      kloster_sign_in_failed: "Kirib boʻlmadi. Qayta urining yoki xatdagi kod bilan kiring.",
+      kloster_email_unverified:
+        "Pochtangiz u yerda tasdiqlanmagan. Uni tasdiqlang yoki xatdagi kod bilan kiring.",
+      kloster_browser_not_opened: "Brauzerni ochib boʻlmadi. Xatdagi kod bilan kiring.",
       kloster_code_wrong: "Kod notoʻgʻri yoki eskirgan. Uni tekshiring yoki yangisini oling.",
       kloster_too_many_codes: "Juda koʻp kod yuborildi. Bir soatdan keyin urinib koʻring.",
       kloster_mail_failed: "Kodni yuborib boʻlmadi. Keyinroq urinib koʻring.",
@@ -323,6 +344,8 @@ export const errors = translations({
       kloster_paused:
         "Kloster modellari vaqtincha toʻxtatilgan. Keyinroq urinib koʻring yoki oʻz kalitingizni ulang.",
       kloster_month_limit: "Kloster modellari bu oylik chegaraga yetdi. Oʻz kalitingizni ulang.",
+      kloster_own_limit:
+        "Bu oy uchun oʻzingiz qoʻygan chegaraga yetdingiz. Uni saytdagi hisob sahifasida oʻzgartiring yoki bepul mablagʻga ishlaydigan model tanlang.",
       kloster_free_limit: "Bu oy hamma uchun bepul mablagʻ tugadi. Boshqa xizmat modelini tanlang.",
       kloster_plan_needed:
         "Bepul mablagʻ bu modelga ishlamaydi. “Bepul mablagʻga” guruhidan model tanlang.",
@@ -330,6 +353,8 @@ export const errors = translations({
         "Bu soʻrovga mablagʻ yetmaydi. Arzonroq model tanlang yoki ertagacha kuting.",
       kloster_credits_held: "Mablagʻingizni boshqa vazifa ishlatyapti. U tugashini kuting.",
       sign_in_timeout: "Oʻn daqiqa ichida hech kim kirmadi. Qayta urinib koʻring.",
+      link_not_allowed: "Faqat oddiy va juda uzun boʻlmagan sayt manzilini ochish mumkin.",
+      link_not_opened: "Brauzer ochilmadi. Sahifani brauzerda oʻzingiz oching.",
       browser_not_opened: "Brauzer ochilmadi. Kalitni oʻzingiz qoʻying.",
       kloster_plan_active: "Sizda tarif bor. Avval uni tugating, keyin boshqasini oling.",
       kloster_plan_running: "Avval tarifni tugating, keyin hisobni oʻchiring.",

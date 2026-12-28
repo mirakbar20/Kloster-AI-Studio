@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 import pixeltable_pgserver
-from conftest import CHEAP, DEAR, OWNER, FakeOpenRouter, Running, World
+from conftest import CHEAP, DEAR, OWNER, FakeOpenRouter, FakeProviders, Running, World
 
 from kloster_server.config import SOLD
 
@@ -43,9 +43,21 @@ def main() -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         database = pixeltable_pgserver.get_server(Path(folder))
         fake = FakeOpenRouter()
+        # The buttons of Google and GitHub sign in as this invented person at once.
+        providers = FakeProviders()
+        providers.person["email"] = "google-or-github@example.com"
         site = os.environ.get("KLOSTER_SITE", "http://localhost:4321")
         port = int(os.environ.get("PORT", "0"))
-        world = World(database.get_uri(), fake, Running(fake.app).url, port, site=site, **shop())
+        world = World(
+            database.get_uri(),
+            fake,
+            Running(fake.app).url,
+            port,
+            site=site,
+            provider_url=Running(providers.app).url,
+            host="localhost",
+            **shop(),
+        )
         for name, dollars, model in (("ali", 0, CHEAP), ("vera", 70, DEAR), ("john", 10, DEAR)):
             who = world.sign_in(f"{name}@example.com")
             if dollars:
@@ -57,7 +69,9 @@ def main() -> None:
         print(f"Payments: {'test mode' if world.shop.on else 'off'}", flush=True)
         print(f"Open {world.running.url}/owner and sign in as {OWNER}", flush=True)
         try:
-            world.running.thread.join()
+            # On Windows, Ctrl+C does not end a wait without a time.
+            while world.running.thread.is_alive():
+                world.running.thread.join(1)
         except KeyboardInterrupt:
             world.running.stop()
         finally:

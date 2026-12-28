@@ -53,7 +53,13 @@ pub(crate) struct DialogTexts {
     pub(crate) choose_skill_folder: &'static str,
     pub(crate) replace_skills_question: &'static str,
     pub(crate) replace_skills_note: &'static str,
+    pub(crate) link_question: &'static str,
+    pub(crate) link_note: &'static str,
+    pub(crate) link_site: &'static str,
+    pub(crate) link_address: &'static str,
+    pub(crate) link_open: &'static str,
     pub(crate) signed_in_page: &'static str,
+    pub(crate) not_signed_in_page: &'static str,
 }
 
 const EN: DialogTexts = DialogTexts {
@@ -80,7 +86,13 @@ const EN: DialogTexts = DialogTexts {
     choose_skill_folder: "Choose a skill folder",
     replace_skills_question: "Replace these skills?",
     replace_skills_note: "Skills with these names are already here. Their text and files will be replaced. If you cancel, only new skills are added.",
+    link_question: "Open this link?",
+    link_note: "The link comes from an answer of the model. The page opens in\nyour browser, and the site sees the whole address.",
+    link_site: "Site",
+    link_address: "Address",
+    link_open: "Open",
     signed_in_page: "Done. You can close this page and go back to Kloster AI Studio.",
+    not_signed_in_page: "You are not signed in. Close this page and go back to Kloster AI Studio.",
 };
 
 const RU: DialogTexts = DialogTexts {
@@ -107,7 +119,13 @@ const RU: DialogTexts = DialogTexts {
     choose_skill_folder: "Выберите папку скилла",
     replace_skills_question: "Заменить эти скиллы?",
     replace_skills_note: "Скиллы с такими названиями уже есть. Их текст и файлы будут заменены. Если отменить, добавятся только новые.",
+    link_question: "Открыть эту ссылку?",
+    link_note: "Ссылка взята из ответа модели. Страница откроется в вашем\nбраузере, и сайт увидит весь адрес.",
+    link_site: "Сайт",
+    link_address: "Адрес",
+    link_open: "Открыть",
     signed_in_page: "Готово. Закройте эту страницу и вернитесь в Kloster AI Studio.",
+    not_signed_in_page: "Вход не выполнен. Закройте эту страницу и вернитесь в Kloster AI Studio.",
 };
 
 const UZ: DialogTexts = DialogTexts {
@@ -134,7 +152,13 @@ const UZ: DialogTexts = DialogTexts {
     choose_skill_folder: "Skill papkasini tanlang",
     replace_skills_question: "Bu skilllar almashtirilsinmi?",
     replace_skills_note: "Bunday nomli skilllar allaqachon bor. Ularning matni va fayllari almashtiriladi. Bekor qilsangiz, faqat yangilari qoʻshiladi.",
+    link_question: "Bu havola ochilsinmi?",
+    link_note: "Havola model javobidan olingan. Sahifa brauzeringizda ochiladi\nva sayt butun manzilni koʻradi.",
+    link_site: "Sayt",
+    link_address: "Manzil",
+    link_open: "Ochish",
     signed_in_page: "Tayyor. Bu sahifani yoping va Kloster AI Studio dasturiga qayting.",
+    not_signed_in_page: "Kirish amalga oshmadi. Bu sahifani yoping va Kloster AI Studio dasturiga qayting.",
 };
 
 const ES: DialogTexts = DialogTexts {
@@ -161,7 +185,13 @@ const ES: DialogTexts = DialogTexts {
     choose_skill_folder: "Elige una carpeta de habilidad",
     replace_skills_question: "¿Reemplazar estas habilidades?",
     replace_skills_note: "Ya hay habilidades con estos nombres. Se reemplazarán su texto y sus archivos. Si cancelas, solo se añaden las nuevas.",
+    link_question: "¿Abrir este enlace?",
+    link_note: "El enlace viene de una respuesta del modelo. La página se abre\nen tu navegador y el sitio ve la dirección completa.",
+    link_site: "Sitio",
+    link_address: "Dirección",
+    link_open: "Abrir",
     signed_in_page: "Listo. Puedes cerrar esta página y volver a Kloster AI Studio.",
+    not_signed_in_page: "No has iniciado sesión. Cierra esta página y vuelve a Kloster AI Studio.",
 };
 
 const TR: DialogTexts = DialogTexts {
@@ -188,7 +218,13 @@ const TR: DialogTexts = DialogTexts {
     choose_skill_folder: "Bir beceri klasörü seçin",
     replace_skills_question: "Bu beceriler değiştirilsin mi?",
     replace_skills_note: "Bu adlarda beceriler zaten var. Metinleri ve dosyaları değiştirilecek. İptal ederseniz yalnızca yeniler eklenir.",
+    link_question: "Bu bağlantı açılsın mı?",
+    link_note: "Bağlantı modelin yanıtından geliyor. Sayfa tarayıcınızda açılır\nve site adresin tamamını görür.",
+    link_site: "Site",
+    link_address: "Adres",
+    link_open: "Aç",
     signed_in_page: "Tamam. Bu sayfayı kapatıp Kloster AI Studio'ya dönebilirsiniz.",
+    not_signed_in_page: "Giriş yapılmadı. Bu sayfayı kapatıp Kloster AI Studio'ya dönün.",
 };
 
 const ZH: DialogTexts = DialogTexts {
@@ -215,7 +251,13 @@ const ZH: DialogTexts = DialogTexts {
     choose_skill_folder: "选择技能文件夹",
     replace_skills_question: "替换这些技能？",
     replace_skills_note: "已有同名技能，其文字和文件将被替换。如果取消，只添加新技能。",
+    link_question: "打开此链接？",
+    link_note: "此链接来自模型的回答。页面将在您的浏览器中打开，网站会看到完整地址。",
+    link_site: "网站",
+    link_address: "地址",
+    link_open: "打开",
     signed_in_page: "完成。请关闭此页面并返回 Kloster AI Studio。",
+    not_signed_in_page: "未登录。请关闭此页面并返回 Kloster AI Studio。",
 };
 
 impl Language {

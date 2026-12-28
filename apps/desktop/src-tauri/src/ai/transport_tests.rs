@@ -2087,6 +2087,72 @@ async fn kloster_mock_provider_completes_agent_tool_flow() {
     run_full_flow(ProviderId::Kloster).await;
 }
 
+/// The real server from `apps/server` with its stand-in for Google and GitHub, which agrees at once.
+/// The client plays the browser: it keeps the cookie and follows every address.
+#[tokio::test]
+#[ignore = "needs the running server; see apps/server/README.md"]
+async fn kloster_server_signs_in_through_the_browser() {
+    let base_url = format!(
+        "{}/v1",
+        std::env::var("KLOSTER_TEST_SERVER").expect("address")
+    );
+    let client = reqwest::Client::new();
+    let ways = super::kloster::ways(&client, &base_url)
+        .await
+        .expect("ways");
+    assert_eq!(ways.len(), 2);
+
+    for way in ways {
+        let key = super::kloster::sign_in_in_browser(
+            &client,
+            &base_url,
+            (way, "ru"),
+            &Cancellation::new(),
+            Duration::from_secs(20),
+            |page| {
+                let page = page.clone();
+                tokio::spawn(async move { walk(page).await });
+                Ok(())
+            },
+        )
+        .await
+        .expect("sign in");
+        let account = super::kloster::account(&client, &base_url, &key)
+            .await
+            .expect("account");
+        assert_eq!(account.email, "google-or-github@example.com");
+    }
+}
+
+async fn walk(mut page: url::Url) {
+    let browser = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .expect("browser");
+    let mut cookie = String::new();
+    loop {
+        let answer = browser
+            .get(page.clone())
+            .header("Cookie", &cookie)
+            .send()
+            .await
+            .expect("page");
+        if let Some(set) = answer.headers().get("set-cookie") {
+            cookie = set
+                .to_str()
+                .expect("cookie")
+                .split(';')
+                .next()
+                .expect("pair")
+                .to_string();
+        }
+        let Some(next) = answer.headers().get("location") else {
+            return;
+        };
+        page = page.join(next.to_str().expect("address")).expect("url");
+    }
+}
+
 /// The real server from `apps/server` with its fake OpenRouter:
 /// `KLOSTER_TEST_SERVER` is its address and `KLOSTER_TEST_CODE` a code sent to `rust@example.com`.
 #[tokio::test]

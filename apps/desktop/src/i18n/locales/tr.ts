@@ -252,6 +252,10 @@ export const tr: Messages = {
         "Bu model için yeterli boş bellek yok. Diğer programları kapatın veya daha küçük bir model seçin.",
       sign_in_failed: "Giriş yapılamadı. Yeniden deneyin veya bir anahtar yapıştırın.",
       kloster_email_invalid: "Bu bir e-posta adresine benzemiyor.",
+      kloster_sign_in_failed: "Giriş yapılamadı. Yeniden deneyin veya e-postadaki kodu kullanın.",
+      kloster_email_unverified:
+        "E-postanız orada onaylanmamış. Onaylayın veya e-postadaki kodu kullanın.",
+      kloster_browser_not_opened: "Tarayıcı açılamadı. E-postadaki kodu kullanın.",
       kloster_code_wrong: "Kod yanlış veya süresi dolmuş. Kontrol edin ya da yeni bir kod alın.",
       kloster_too_many_codes: "Çok fazla kod gönderildi. Bir saat sonra yeniden deneyin.",
       kloster_mail_failed: "Kod gönderilemedi. Daha sonra yeniden deneyin.",
@@ -260,6 +264,8 @@ export const tr: Messages = {
       kloster_paused:
         "Kloster modelleri şimdilik durduruldu. Daha sonra deneyin ya da kendi anahtarınızı kullanın.",
       kloster_month_limit: "Kloster modelleri bu ayki sınıra ulaştı. Kendi anahtarınızı kullanın.",
+      kloster_own_limit:
+        "Bu ay için belirlediğiniz sınıra ulaştınız. Web sitesindeki hesap sayfanızdan değiştirin veya ücretsiz bakiyeyle çalışan bir model seçin.",
       kloster_free_limit:
         "Herkes için ücretsiz bakiye bu ay bitti. Başka bir hizmetin modelini seçin.",
       kloster_plan_needed:
@@ -268,6 +274,8 @@ export const tr: Messages = {
         "Bu istek için bakiye yetmiyor. Daha ucuz bir model seçin veya yarına kadar bekleyin.",
       kloster_credits_held: "Bakiyenizi başka bir görev kullanıyor. Bitmesini bekleyin.",
       sign_in_timeout: "On dakika içinde kimse giriş yapmadı. Yeniden deneyin.",
+      link_not_allowed: "Yalnızca çok uzun olmayan sıradan web adresleri açılabilir.",
+      link_not_opened: "Tarayıcı açılmadı. Sayfayı tarayıcıda kendiniz açın.",
       browser_not_opened: "Tarayıcı açılmadı. Bunun yerine bir anahtar yapıştırın.",
       kloster_plan_active:
         "Zaten bir planınız var. Önce onu sonlandırın, sonra başka bir plan alın.",
@@ -452,6 +460,8 @@ export const tr: Messages = {
     freeGroup: "Ücretsiz bakiyeyle",
     connectDetail: "Kloster'a e-postanızla giriş yapın veya kendi anahtarınızı kullanın.",
     note: "Anahtar gerekmez. E-postanızı girin, size bir kod gönderelim.",
+    continueWith: (name: string) => `${name} ile devam et`,
+    orByEmail: "Ya da e-postanızı girin, size bir kod gönderelim.",
     email: "E-posta",
     enterEmail: "E-postanızı girin.",
     getCode: "Kod al",

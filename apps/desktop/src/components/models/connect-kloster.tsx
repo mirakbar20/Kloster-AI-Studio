@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
+import { KlosterWays } from "@/components/models/kloster-ways";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConnectProvider } from "@/hooks/use-connect-provider";
-import { klosterAccountKey } from "@/hooks/use-kloster";
+import { klosterAccountKey, useKlosterWays } from "@/hooks/use-kloster";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
 import { sendKlosterCode, signInToKloster } from "@/services/kloster";
@@ -15,7 +16,7 @@ interface ConnectKlosterProps {
   onCancel?: () => void;
 }
 
-/** An email, then the code that was sent to it. */
+/** Google or GitHub, or an email and then the code that was sent to it. */
 export function ConnectKloster({ onConnected, onCancel }: ConnectKlosterProps) {
   const t = useT();
   const connect = useConnectProvider();
@@ -26,6 +27,8 @@ export function ConnectKloster({ onConnected, onCancel }: ConnectKlosterProps) {
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [inBrowser, setInBrowser] = useState(false);
+  const ways = useKlosterWays().data ?? [];
   const [error, setError] = useState<string | null>(null);
 
   const run = async (work: () => Promise<void>) => {
@@ -39,6 +42,18 @@ export function ConnectKloster({ onConnected, onCancel }: ConnectKlosterProps) {
     } finally {
       setBusy(false);
     }
+  };
+
+  /** The token is in the vault already. */
+  const finish = async () => {
+    queryClient.removeQueries({ queryKey: klosterAccountKey });
+    const result = await connect({ provider: "kloster", apiKey: "" });
+
+    if (!result.ok) {
+      throw result.error;
+    }
+
+    onConnected(result);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -66,14 +81,7 @@ export function ConnectKloster({ onConnected, onCancel }: ConnectKlosterProps) {
 
     void run(async () => {
       await signInToKloster(sentTo, code.trim());
-      queryClient.removeQueries({ queryKey: klosterAccountKey });
-      const result = await connect({ provider: "kloster", apiKey: "" });
-
-      if (!result.ok) {
-        throw result.error;
-      }
-
-      onConnected(result);
+      await finish();
     });
   };
 
@@ -81,8 +89,15 @@ export function ConnectKloster({ onConnected, onCancel }: ConnectKlosterProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      {ways.length > 0 && sentTo === null ? (
+        <KlosterWays ways={ways} disabled={busy} onSignedIn={finish} onWaiting={setInBrowser} />
+      ) : null}
       <p className="text-sm leading-6 text-ink-muted" role="status">
-        {sentTo === null ? t.kloster.note : t.kloster.codeSent(sentTo)}
+        {sentTo !== null
+          ? t.kloster.codeSent(sentTo)
+          : ways.length > 0
+            ? t.kloster.orByEmail
+            : t.kloster.note}
       </p>
       <div>
         <label htmlFor={fieldId} className="text-sm font-medium text-foreground">
@@ -112,7 +127,7 @@ export function ConnectKloster({ onConnected, onCancel }: ConnectKlosterProps) {
               className="h-11 min-w-0 flex-1 basis-60"
             />
           )}
-          <Button type="submit" variant="primary" size="lg" disabled={busy}>
+          <Button type="submit" variant="primary" size="lg" disabled={busy || inBrowser}>
             {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
             {label}
           </Button>

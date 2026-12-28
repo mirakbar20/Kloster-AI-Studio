@@ -40,6 +40,25 @@ everybody as a new person.
 `accountServer` to `https://api.kloster-ai.com` in the settings of the website, together with `managedModels`. The address
 of Render itself (`….onrender.com`) does not work here: the cookie needs the same domain as the website.
 
+## Signing in with Google and GitHub
+
+Optional. Without these steps people sign in with a code from an email. The website has to be online with its privacy
+policy first: Google shows links to it. Make both apps with the accounts of the project, not with personal ones, and
+type the secrets only into Render.
+
+1. **Google.** In the [Google Cloud console](https://console.cloud.google.com), make a project and open **Google Auth
+   Platform**. Audience: **External**. Branding: the name, `https://www.kloster-ai.com`, the addresses of the privacy
+   policy and the terms, and the domain `kloster-ai.com`. Data access: only `openid` and `.../auth/userinfo.email`.
+   Then **Clients → Create client → Web application** with this redirect address:
+   `https://api.kloster-ai.com/v1/sign-in/with/google/callback`. At the end, publish the app under **Audience**;
+   before that only the test people you list can sign in.
+2. **GitHub.** In **Settings → Developer settings → OAuth Apps → New OAuth App**, set the home page
+   `https://www.kloster-ai.com` and the callback `https://api.kloster-ai.com/v1/sign-in/with/github/callback`. Then
+   make a client secret.
+3. In Render, add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, and `GITHUB_CLIENT_SECRET`.
+   `KLOSTER_ADDRESS` is set in `render.yaml`. The buttons appear by themselves after the restart.
+4. Try each button on the website and in the app, once with an email that has an account already.
+
 ## Payments
 
 Add them after the server works. In Dodo Payments, make a notification address

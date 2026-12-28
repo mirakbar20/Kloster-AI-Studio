@@ -10,6 +10,29 @@ export async function signInToKloster(email: string, code: string): Promise<void
   return invokeDesktop<void>("sign_in_to_kloster", { email, code });
 }
 
+/** Companies that can say who a person is, instead of a code from an email. */
+export type Way = "google" | "github";
+
+/** The ones that the server is set up for. */
+export async function listKlosterWays(): Promise<Way[]> {
+  return invokeDesktop<Way[]>("list_kloster_ways");
+}
+
+export interface KlosterSignIn {
+  /** Settles when the token is in the OS vault, or when signing in failed or was cancelled. */
+  done: Promise<void>;
+  cancel: () => Promise<boolean>;
+}
+
+export function startKlosterSignIn(way: Way, language: string): KlosterSignIn {
+  const requestId = crypto.randomUUID();
+
+  return {
+    done: invokeDesktop<void>("sign_in_to_kloster_in_browser", { requestId, way, language }),
+    cancel: () => invokeDesktop<boolean>("cancel_stream", { requestId }),
+  };
+}
+
 export async function getKlosterAccount(): Promise<KlosterAccount> {
   return invokeDesktop<KlosterAccount>("get_kloster_account");
 }

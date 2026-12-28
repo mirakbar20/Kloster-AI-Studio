@@ -1,4 +1,7 @@
-"""Signing in with a code from an email. Codes and tokens are stored only as hashes."""
+"""Accounts, and signing in with a code from an email.
+
+Codes and tokens are stored only as hashes.
+"""
 
 import hashlib
 import hmac
@@ -16,7 +19,7 @@ from . import credits
 from .config import Config
 from .db import Conn, Database, Row
 from .errors import Refusal
-from .mail import Mailer
+from .mail import Mailer, known_language
 from .plans import FIRST_DAY_GIFT, GIFT_DAYS
 
 log = logging.getLogger("kloster")
@@ -27,6 +30,27 @@ CODES_PER_ADDRESS = 10
 # How long a deleted mailbox is remembered, as a hash, so that it gets no new free credits.
 REMEMBER_DAYS = 30
 SESSION_DAYS = {"app": 90, "owner": 1, "web": 30}
+SYSTEMS = ("windows", "macos", "linux", "android", "ios")
+# The first match wins: Edge, Opera, and Yandex also call themselves Chrome, and Chrome calls itself
+# Safari. Android calls itself Linux, and an iPhone says that it is like a Mac.
+SYSTEM_MARKS = (
+    ("Android", "android"),
+    ("iPhone", "ios"),
+    ("iPad", "ios"),
+    ("Windows", "windows"),
+    ("Mac OS X", "macos"),
+    ("Linux", "linux"),
+)
+BROWSER_MARKS = (
+    ("YaBrowser/", "yandex"),
+    ("OPR/", "opera"),
+    ("Edg", "edge"),
+    ("Firefox/", "firefox"),
+    ("FxiOS/", "firefox"),
+    ("Chrome/", "chrome"),
+    ("CriOS/", "chrome"),
+    ("Safari/", "safari"),
+)
 EMAIL = re.compile(r"[^@\s<>\",;:\\]{1,64}@([a-z0-9-]{1,63}\.)+[a-z0-9-]{2,63}")
 
 
@@ -38,6 +62,8 @@ class CodeRequest(BaseModel):
 class SignIn(BaseModel):
     email: str = Field(max_length=300)
     code: str = Field(max_length=20)
+    # The app names the system it runs on. A browser tells it in its own header.
+    system: str = Field(default="", max_length=20)
 
 
 def address_of(request: Request, header: str) -> str:
@@ -72,7 +98,7 @@ def _code_hash(secret: str, email: str, code: str) -> str:
     return hmac.new(secret.encode(), f"{email}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
-def _token_hash(token: str) -> str:
+def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -82,13 +108,14 @@ def _mailbox_hash(secret: str, mailbox: str) -> str:
 
 def forget_old(conn: Conn) -> None:
     conn.execute("DELETE FROM login_codes WHERE created_at < now() - interval '1 day'")
+    conn.execute("DELETE FROM app_codes WHERE created_at < now() - interval '1 hour'")
     conn.execute(
         "DELETE FROM deleted_mailboxes WHERE created_at < now() - make_interval(days => %s)",
         (REMEMBER_DAYS,),
     )
 
 
-def new_code(conn: Conn, secret: str, email: str, address: str) -> str:
+def new_code(conn: Conn, secret: str, email: str, address: str, language: str = "en") -> str:
     mailbox = mailbox_of(email)
     conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 1))", (mailbox,))
     conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 2))", (address,))
@@ -105,8 +132,9 @@ def new_code(conn: Conn, secret: str, email: str, address: str) -> str:
         raise Refusal(429, "too_many_codes", "Too many codes were asked for. Try again later.")
     code = f"{secrets.randbelow(1_000_000):06d}"
     conn.execute(
-        "INSERT INTO login_codes (email, mailbox, address, code_hash) VALUES (%s, %s, %s, %s)",
-        (email, mailbox, address, _code_hash(secret, email, code)),
+        """INSERT INTO login_codes (email, mailbox, address, code_hash, language)
+           VALUES (%s, %s, %s, %s, %s)""",
+        (email, mailbox, address, _code_hash(secret, email, code), known_language(language)),
     )
     return code
 
@@ -149,16 +177,28 @@ def user_for(conn: Conn, secret: str, email: str) -> int:
     return int(user["id"])
 
 
-def open_session(conn: Conn, user_id: int, kind: str) -> str:
+def device_of(system: str, browser: str) -> tuple[str, str]:
+    """The system and the browser as words from our own list. What was sent is never kept."""
+    if system in SYSTEMS:
+        return system, ""
+    return (
+        next((name for mark, name in SYSTEM_MARKS if mark in browser), ""),
+        next((name for mark, name in BROWSER_MARKS if mark in browser), ""),
+    )
+
+
+def open_session(conn: Conn, user_id: int, kind: str, device: tuple[str, str] = ("", "")) -> str:
     token = f"kl_{secrets.token_urlsafe(32)}"
     conn.execute("DELETE FROM sessions WHERE expires_at < now()")
     conn.execute(
-        "INSERT INTO sessions (token_hash, user_id, kind, expires_at) VALUES (%s, %s, %s, %s)",
+        """INSERT INTO sessions (token_hash, user_id, kind, expires_at, system, browser)
+           VALUES (%s, %s, %s, %s, %s, %s)""",
         (
-            _token_hash(token),
+            token_hash(token),
             user_id,
             kind,
             datetime.now(UTC) + timedelta(days=SESSION_DAYS[kind]),
+            *device,
         ),
     )
     return token
@@ -168,11 +208,22 @@ def session_user(conn: Conn, token: str, kind: str) -> Row:
     user = conn.execute(
         """SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
            WHERE s.token_hash = %s AND s.kind = %s AND s.expires_at > now()""",
-        (_token_hash(token), kind),
+        (token_hash(token), kind),
     ).fetchone()
     if user is None:
         raise Refusal(401, "signed_out", "Sign in to Kloster again.")
     return user
+
+
+def note_use(database: Database, token: str) -> None:
+    """Remembers the day a device was used. Its own transaction, so that it never waits for the lock
+    of a person while it holds the row that deleting the account wants to remove."""
+    with database.transaction() as conn:
+        conn.execute(
+            """UPDATE sessions SET last_day = CURRENT_DATE
+               WHERE token_hash = %s AND last_day < CURRENT_DATE""",
+            (token_hash(token),),
+        )
 
 
 def send_code(
@@ -181,7 +232,7 @@ def send_code(
     email = clean_email(wanted.email)
     address = address_of(request, config.address_header)
     with database.transaction() as conn:
-        code = new_code(conn, config.secret, email, address)
+        code = new_code(conn, config.secret, email, address, wanted.language)
     try:
         sender.send_code(email, code, wanted.language)
     except (OSError, smtplib.SMTPException) as error:
@@ -189,7 +240,9 @@ def send_code(
         raise Refusal(502, "mail_failed", "The code could not be sent.") from error
 
 
-def sign_in(database: Database, config: Config, answer: SignIn, kind: str) -> str:
+def sign_in(
+    database: Database, config: Config, answer: SignIn, kind: str, browser: str = ""
+) -> str:
     """Returns the token of a new session."""
     email = clean_email(answer.email)
     with database.transaction() as conn:
@@ -197,7 +250,14 @@ def sign_in(database: Database, config: Config, answer: SignIn, kind: str) -> st
     if not right:
         raise Refusal(400, "code_wrong", "The code is wrong or too old.")
     with database.transaction() as conn:
-        return open_session(conn, user_for(conn, config.secret, email), kind)
+        user_id = user_for(conn, config.secret, email)
+        conn.execute(
+            """UPDATE users SET language = c.language FROM
+                 (SELECT language FROM login_codes WHERE email = %s ORDER BY id DESC LIMIT 1) c
+               WHERE users.id = %s""",
+            (email, user_id),
+        )
+        return open_session(conn, user_id, kind, device_of(answer.system, browser))
 
 
 def bearer(request: Request) -> str:
@@ -208,7 +268,7 @@ def bearer(request: Request) -> str:
 
 
 def close_session(conn: Conn, token: str) -> None:
-    conn.execute("DELETE FROM sessions WHERE token_hash = %s", (_token_hash(token),))
+    conn.execute("DELETE FROM sessions WHERE token_hash = %s", (token_hash(token),))
 
 
 def lock_for_deletion(conn: Conn, user_id: int) -> Row:
@@ -238,6 +298,9 @@ def erase(conn: Conn, secret: str, user: Row) -> None:
         (_mailbox_hash(secret, user["mailbox"]),),
     )
     conn.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
+    conn.execute("DELETE FROM identities WHERE user_id = %s", (user_id,))
+    conn.execute("DELETE FROM app_codes WHERE user_id = %s", (user_id,))
+    conn.execute("DELETE FROM notices WHERE user_id = %s", (user_id,))
     conn.execute(
         """UPDATE grants SET expires_at = now()
            WHERE user_id = %s AND (expires_at IS NULL OR expires_at > now())""",
@@ -259,6 +322,7 @@ def erase(conn: Conn, secret: str, user: Row) -> None:
     )
     conn.execute(
         """UPDATE users SET email = %s, mailbox = %s, free_credits = false, plan = 'free',
-                  plan_until = NULL, deleted_at = now() WHERE id = %s""",
+                  plan_until = NULL, month_limit = NULL, language = 'en',
+                  deleted_at = now() WHERE id = %s""",
         (nobody, nobody, user_id),
     )

@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::WebviewWindow;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tokio::sync::oneshot;
+use url::Url;
 
 // System dialogs neither wrap long words nor scroll, so an unwrapped or very tall text would push
 // part of the command and the buttons off the screen.
@@ -197,6 +198,18 @@ fn mcp_text(approval: &McpApproval<'_>, language: Language) -> String {
     format!("{}\n\n{}", texts.mcp_rights, lines.join("\n"))
 }
 
+fn link_text(page: &Url, language: Language) -> String {
+    let texts = language.dialog_texts();
+    let mut lines = Vec::new();
+    for (label, value) in [
+        (texts.link_site, page.host_str().unwrap_or_default()),
+        (texts.link_address, page.as_str()),
+    ] {
+        push_wrapped(&mut lines, &format!("{label}: {}", visible_text(value)));
+    }
+    format!("{}\n\n{}", texts.link_note, lines.join("\n"))
+}
+
 fn approval_text(approval: &CommandApproval<'_>, language: Language) -> String {
     let texts = language.dialog_texts();
     let mut lines = program_lines(approval.program, approval.arguments, language);
@@ -275,7 +288,24 @@ pub(crate) async fn confirm_skill_replacement(
     confirm(window, texts.replace_skills_question, text).await
 }
 
+pub(crate) async fn confirm_link(window: &WebviewWindow, page: &Url) -> CommandResult<()> {
+    let language = current_language();
+    let texts = language.dialog_texts();
+    let text = link_text(page, language);
+    confirm_with(window, texts.link_question, text, texts.link_open).await
+}
+
 async fn confirm(window: &WebviewWindow, question: &str, text: String) -> CommandResult<()> {
+    let allow = current_language().dialog_texts().allow;
+    confirm_with(window, question, text, allow).await
+}
+
+async fn confirm_with(
+    window: &WebviewWindow,
+    question: &str,
+    text: String,
+    agree: &str,
+) -> CommandResult<()> {
     let _slot = DialogSlot::claim()?;
     let (sender, receiver) = oneshot::channel();
     let texts = current_language().dialog_texts();
@@ -286,7 +316,7 @@ async fn confirm(window: &WebviewWindow, question: &str, text: String) -> Comman
         .title(question)
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
-            texts.allow.to_string(),
+            agree.to_string(),
             texts.cancel.to_string(),
         ))
         .parent(window)
@@ -480,6 +510,22 @@ mod tests {
                     "{text}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn the_whole_address_of_a_link_is_shown() {
+        let address = format!("https://example.com/?q={}end", "a".repeat(1_170));
+        let page = Url::parse(&address).expect("page");
+        for language in LANGUAGES {
+            let shown = link_text(&page, language);
+            assert!(shown.contains(": example.com\n"), "{shown}");
+            assert!(
+                shown
+                    .replace(&format!("\n{CONTINUATION}"), "")
+                    .contains(&address)
+            );
+            assert!(shown.lines().count() <= 34, "{shown}");
         }
     }
 

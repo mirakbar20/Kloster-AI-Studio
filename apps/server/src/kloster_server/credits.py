@@ -37,6 +37,13 @@ class Usage:
     output_tokens: int | None = None
 
 
+@dataclass(frozen=True)
+class RunningOut:
+    # What the email is about: the same thing is told once.
+    about: str
+    left: int
+
+
 def one(conn: Conn, query: Any, values: tuple[object, ...] = ()) -> Row:
     row = conn.execute(query, values).fetchone()
     if row is None:
@@ -123,6 +130,67 @@ def month_totals(conn: Conn) -> tuple[int, int]:
     return int(total), int(free)
 
 
+def month_of(conn: Conn, user_id: int) -> tuple[int, int]:
+    """Paid credits of this month that are used up, and those that are still held as well.
+
+    Free credits are not in it: the limit of a person is there to protect their money.
+    """
+    row = one(
+        conn,
+        f"""SELECT COALESCE(sum(p.spent), 0)::bigint AS spent,
+                   COALESCE(sum(p.held) FILTER (WHERE r.status IN ('open', 'pending')), 0)::bigint
+                     AS held
+            FROM requests r JOIN parts p ON p.request_id = r.id JOIN grants g ON g.id = p.grant_id
+            WHERE r.user_id = %s AND NOT g.free AND r.created_at >= {THIS_MONTH}""",  # noqa: S608
+        (user_id,),
+    )
+    return int(row["spent"]), int(row["held"])
+
+
+def running_out(conn: Conn, user_id: int) -> dict[str, RunningOut]:
+    """What is almost used up: less than a tenth is left of the newest paid credits, or of the limit
+    that the person set."""
+    found = {}
+    newest = conn.execute(
+        "SELECT id, amount FROM grants WHERE user_id = %s AND NOT free ORDER BY id DESC LIMIT 1",
+        (user_id,),
+    ).fetchone()
+    left = int(
+        one(
+            conn,
+            """SELECT COALESCE(sum(amount - spent), 0)::bigint AS sum FROM grants
+               WHERE user_id = %s AND NOT free AND (expires_at IS NULL OR expires_at > now())""",
+            (user_id,),
+        )["sum"]
+    )
+    if newest is not None and left * 10 < newest["amount"]:
+        found["low"] = RunningOut(str(newest["id"]), left)
+    limit = one(conn, "SELECT month_limit FROM users WHERE id = %s", (user_id,))["month_limit"]
+    if limit is not None:
+        left = max(0, limit - month_of(conn, user_id)[0])
+        if left * 10 < limit:
+            found["limit"] = RunningOut(f"{datetime.now(UTC):%Y-%m}:{limit}", left)
+    return found
+
+
+def _note_running_out(conn: Conn, user_id: int, request_id: int) -> None:
+    """Writes down the emails to send. Only a request that cost paid credits can cause one."""
+    paid = conn.execute(
+        """SELECT 1 FROM parts p JOIN grants g ON g.id = p.grant_id JOIN users u ON u.id = %s
+           WHERE p.request_id = %s AND p.spent > 0 AND NOT g.free
+             AND u.mail AND u.deleted_at IS NULL LIMIT 1""",
+        (user_id, request_id),
+    ).fetchone()
+    if paid is None:
+        return
+    for kind, state in running_out(conn, user_id).items():
+        conn.execute(
+            """INSERT INTO notices (user_id, kind, about) VALUES (%s, %s, %s)
+               ON CONFLICT (user_id, kind, about) DO NOTHING""",
+            (user_id, kind, state.about),
+        )
+
+
 def _usable(conn: Conn, user_id: int, *, with_free: bool) -> list[Row]:
     """Credits that can be used now. Those that end first go first."""
     return conn.execute(
@@ -178,12 +246,22 @@ def hold(
     grants = _usable(conn, user_id, with_free=free_model)
     own = sum(int(grant["left"]) for grant in grants)
     free_room = max(0, controls["free_limit"] - free_total)
+    spent = held = 0
+    paid_room = sum(int(grant["left"]) for grant in grants if not grant["free"])
+    limit = user["month_limit"]
+    if limit is not None:
+        spent, held = month_of(conn, user_id)
+        paid_room = min(paid_room, max(0, limit - spent - held))
+    paid_most = paid_room
     parts: list[tuple[int, int]] = []
     for grant in grants:
         left = int(grant["left"])
         if grant["free"]:
             left = min(left, free_room)
             free_room -= left
+        else:
+            left = min(left, paid_room)
+            paid_room -= left
         if left > 0:
             parts.append((grant["id"], left))
     credits = sum(left for _, left in parts)
@@ -196,6 +274,12 @@ def hold(
             raise Refusal(
                 503, "month_limit", "Kloster models have reached the limit of this month."
             )
+        paid = sum(int(grant["left"]) for grant in grants if not grant["free"])
+        if limit is not None and credits - paid_most + paid >= least:
+            # A request that still runs holds more than it will cost.
+            if held and credits - paid_most + min(paid, max(0, limit - spent)) >= least:
+                raise Refusal(429, "credits_held", "Another request is still using the credits.")
+            raise Refusal(402, "own_limit", "The limit that you set for this month is reached.")
         if own >= least:
             raise Refusal(
                 402, "free_limit", "The free credits for everyone are used up this month."
@@ -287,6 +371,7 @@ def settle(conn: Conn, request_id: int, usage: Usage) -> None:
             request_id,
         ),
     )
+    _note_running_out(conn, request["user_id"], request_id)
 
 
 def close(conn: Conn, request_id: int, status: str) -> None:
@@ -336,6 +421,11 @@ def balance(conn: Conn, user_id: int) -> dict[str, Any]:
             "paid": sum(int(row["left"]) for row in rows if not row["free"]),
             # The part of the paid ones that came from packs.
             "pack": sum(int(row["left"]) for row in rows if row["kind"] == "pack"),
+        },
+        "limit": {
+            "month": user["month_limit"],
+            "spent": month_of(conn, user_id)[0],
+            "mail": user["mail"],
         },
         "grants": rows,
         "month": models,

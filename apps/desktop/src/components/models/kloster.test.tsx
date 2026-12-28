@@ -14,6 +14,8 @@ import { renderWithProviders } from "@/test/utils";
 const mocks = vi.hoisted(() => ({
   sendKlosterCode: vi.fn(),
   signInToKloster: vi.fn(),
+  listKlosterWays: vi.fn(),
+  startKlosterSignIn: vi.fn(),
   getKlosterAccount: vi.fn(),
   getKlosterOffers: vi.fn(),
   buyFromKloster: vi.fn(),
@@ -64,6 +66,7 @@ describe("Kloster models", () => {
     resetUIStoreForTests();
     mocks.sendKlosterCode.mockResolvedValue(undefined);
     mocks.signInToKloster.mockResolvedValue(undefined);
+    mocks.listKlosterWays.mockResolvedValue([]);
     mocks.testProvider.mockResolvedValue({ ok: true, modelCount: 2, message: "" });
     mocks.getKlosterAccount.mockResolvedValue(account(230_000, 0));
     mocks.listProviderModels.mockResolvedValue({
@@ -101,6 +104,65 @@ describe("Kloster models", () => {
     await userEvent.click(screen.getByRole("button", { name: "Another email" }));
     expect(screen.getByLabelText("Email")).toHaveValue("ali@example.com");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  describe("Google and GitHub", () => {
+    const start = (done: Promise<void>) => {
+      const cancel = vi.fn().mockResolvedValue(true);
+      mocks.startKlosterSignIn.mockReturnValue({ done, cancel });
+      return cancel;
+    };
+
+    beforeEach(() => {
+      mocks.listKlosterWays.mockResolvedValue(["google", "github"]);
+    });
+
+    it("sign in in the browser", async () => {
+      start(Promise.resolve());
+      renderWithProviders(<ConnectKloster onConnected={onConnected} />);
+      await userEvent.click(await screen.findByRole("button", { name: "Continue with GitHub" }));
+      await waitFor(() => expect(onConnected).toHaveBeenCalled());
+      expect(mocks.startKlosterSignIn).toHaveBeenCalledWith("github", "en");
+      expect(mocks.saveProviderKey).not.toHaveBeenCalled();
+    });
+
+    it("can be cancelled without an error, and leaving the form cancels too", async () => {
+      let refuse: (problem: unknown) => void = () => undefined;
+      const cancel = start(new Promise((_, reject) => (refuse = reject)));
+      const { unmount } = renderWithProviders(<ConnectKloster onConnected={onConnected} />);
+      await userEvent.click(await screen.findByRole("button", { name: "Continue with Google" }));
+      expect(screen.getByText("Finish signing in in your browser…")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Get a code" })).toBeDisabled();
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(cancel).toHaveBeenCalledOnce();
+      refuse({ code: "sign_in_cancelled", message: "raw" });
+      await waitFor(() => expect(screen.getByRole("button", { name: "Get a code" })).toBeEnabled());
+      expect(screen.queryByRole("alert")).toBeNull();
+
+      const again = start(new Promise(() => undefined));
+      await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+      unmount();
+      expect(again).toHaveBeenCalledOnce();
+      expect(onConnected).not.toHaveBeenCalled();
+    });
+
+    it("explain what went wrong", async () => {
+      mocks.startKlosterSignIn.mockImplementation(() => ({
+        done: Promise.reject({ code: "kloster_email_unverified", message: "raw" }),
+        cancel: vi.fn(),
+      }));
+      renderWithProviders(<ConnectKloster onConnected={onConnected} />);
+      await userEvent.click(await screen.findByRole("button", { name: "Continue with Google" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(/^Your email is not confirmed/);
+    });
+
+    it("are not needed for a code from an email", async () => {
+      mocks.listKlosterWays.mockRejectedValue({ code: "provider_unavailable", message: "raw" });
+      renderWithProviders(<ConnectKloster onConnected={onConnected} />);
+      await waitFor(() => expect(mocks.listKlosterWays).toHaveBeenCalled());
+      expect(screen.queryByRole("button", { name: /^Continue/ })).toBeNull();
+      expect(screen.getByText(/^No key is needed/)).toBeInTheDocument();
+    });
   });
 
   it("adds the credits of the plan and of packs", async () => {

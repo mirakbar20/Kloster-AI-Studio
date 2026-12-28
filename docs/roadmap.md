@@ -366,7 +366,12 @@ Remaining:
   page, tested against a fake OpenRouter. The provider "Kloster" in the app: sign-in, credits, a rate for each model
   and level of reasoning.
 - Done locally, not published (ADR-0026): an Account section in the app and an account page on the website: sign-in, plan,
-  balance, buying, spending of the month, deletion.
+  balance, buying, spending of the month, deletion. The page also has usage by day and model with a chart and a table to
+  save, the requests, payments, where credits came from, signed-in devices, a limit for the month, and emails when credits
+  run out.
+- Done locally, not published ([ADR-0028](adr/0028-sign-in-with-google-and-github.md)): signing in with Google and GitHub on the
+  account page and in the app. Tested with stand-ins for both companies. Open: the owner's apps at Google and GitHub, and
+  a try with the real ones.
 - Done locally, not published: pages with the prices and the refund policy. `showPlans` can show them before the sale, because
   Dodo Payments checks the site first.
 - Done locally: a person deletes the Kloster account in the settings of the app, the owner on the owner's page.
@@ -863,6 +868,8 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
   orange only for decisions, JetBrains Mono for the interface and Onest for messages
   ([design](../apps/site/DESIGN.md)). Checked in the browser, not yet in an installed app. After its release, the
   screenshots on the website must be renewed.
+- Done, not part of `0.2.2`: a search, Git, or a busy database no longer freeze the window, and links in answers open in
+  the browser after a question ([ADR-0027](adr/0027-commands-off-the-window-thread-and-links.md)).
 - Done: two ad places on the English and Russian guides, switched off until the owner has an approved AdSense
   account and enters its numbers in `site.config.json`.
 - Open: native-speaker review of all six interface languages and the Windows installer, review of

@@ -1,10 +1,11 @@
 use super::answer_limit::answer_limit;
+use super::browser_sign_in::SIGN_IN_TIME;
 use super::catalog::{fetch_models, load_cached_models, store_cached_models};
 use super::config::{
     SavedBaseUrl, change_base_url, clear_provider_cache, ensure_key_transport, ollama_connected,
     resolve_base_url, save_base_url, set_ollama_connected, stored_base_url,
 };
-use super::openrouter_sign_in::{SIGN_IN_TIME, open_in_browser, sign_in};
+use super::openrouter_sign_in::{open_in_browser, sign_in};
 use super::turn_store::{TurnRecord, load_turns};
 use super::types::{
     AiEvent, GenerationSettings, ModelCatalog, ProviderId, ProviderInfo, ProviderTestResult,
@@ -148,6 +149,42 @@ pub async fn sign_in_to_kloster(
     let token = kloster::sign_in(&state.ai.http, base_url, &email, &code).await?;
 
     vault::set_provider_key(provider, token.expose_secret())?;
+    clear_provider_cache(&state.db, provider)
+}
+
+/// Which of Google and GitHub the server is set up for.
+#[tauri::command]
+pub async fn list_kloster_ways(
+    state: tauri::State<'_, AppState>,
+) -> CommandResult<Vec<kloster::Way>> {
+    kloster::ways(&state.ai.http, kloster::required_base_url()?).await
+}
+
+/// Signs in with Google or GitHub in the browser and saves the token. `cancel_stream` with the same
+/// id ends it.
+#[tauri::command]
+pub async fn sign_in_to_kloster_in_browser(
+    state: tauri::State<'_, AppState>,
+    request_id: String,
+    way: kloster::Way,
+    language: String,
+) -> CommandResult<()> {
+    validate_request_id(&request_id)?;
+    let provider = ProviderId::Kloster;
+    let base_url = kloster::required_base_url()?;
+    let cancellation = state.ai.begin_stream(&request_id)?;
+    let result = kloster::sign_in_in_browser(
+        &state.ai.http,
+        base_url,
+        (way, &language),
+        &cancellation,
+        SIGN_IN_TIME,
+        kloster::open_sign_in_page,
+    )
+    .await;
+    state.ai.finish_stream(&request_id);
+
+    vault::set_provider_key(provider, result?.expose_secret())?;
     clear_provider_cache(&state.db, provider)
 }
 

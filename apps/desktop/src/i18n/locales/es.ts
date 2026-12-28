@@ -252,6 +252,11 @@ export const es: Messages = {
         "No hay suficiente memoria libre para este modelo. Cierra otros programas o elige un modelo más pequeño.",
       sign_in_failed: "No se pudo iniciar sesión. Inténtalo de nuevo o pega una clave.",
       kloster_email_invalid: "Esto no parece un correo electrónico.",
+      kloster_sign_in_failed:
+        "No se pudo iniciar sesión. Inténtalo de nuevo o usa un código por correo.",
+      kloster_email_unverified:
+        "Tu correo no está confirmado allí. Confírmalo o usa un código por correo.",
+      kloster_browser_not_opened: "No se pudo abrir el navegador. Usa un código por correo.",
       kloster_code_wrong: "El código es incorrecto o ha caducado. Revísalo o pide otro.",
       kloster_too_many_codes: "Se enviaron demasiados códigos. Inténtalo dentro de una hora.",
       kloster_mail_failed: "No se pudo enviar el código. Inténtalo más tarde.",
@@ -261,6 +266,8 @@ export const es: Messages = {
         "Los modelos de Kloster están en pausa. Inténtalo más tarde o usa tu propia clave.",
       kloster_month_limit:
         "Los modelos de Kloster llegaron al límite de este mes. Usa tu propia clave.",
+      kloster_own_limit:
+        "Has alcanzado el límite que fijaste para este mes. Cámbialo en la página de tu cuenta del sitio web o elige un modelo para el saldo gratuito.",
       kloster_free_limit:
         "El saldo gratuito para todos se agotó este mes. Elige un modelo de otro servicio.",
       kloster_plan_needed:
@@ -269,6 +276,9 @@ export const es: Messages = {
         "No hay saldo suficiente para esta solicitud. Elige un modelo más barato o espera hasta mañana.",
       kloster_credits_held: "Otra tarea está usando tu saldo. Espera a que termine.",
       sign_in_timeout: "Nadie inició sesión en diez minutos. Inténtalo de nuevo.",
+      link_not_allowed:
+        "Solo se pueden abrir direcciones web normales que no sean demasiado largas.",
+      link_not_opened: "El navegador no se abrió. Abre la página tú mismo.",
       browser_not_opened: "El navegador no se abrió. Pega una clave.",
       kloster_plan_active: "Ya tienes un plan. Termínalo primero y luego elige otro.",
       kloster_plan_running: "Termina primero tu plan y luego elimina la cuenta.",
@@ -445,6 +455,8 @@ export const es: Messages = {
     freeGroup: "Con saldo gratuito",
     connectDetail: "Inicia sesión en Kloster con tu correo o usa tu propia clave.",
     note: "No necesitas una clave. Escribe tu correo y te enviaremos un código.",
+    continueWith: (name: string) => `Continuar con ${name}`,
+    orByEmail: "O escribe tu correo y te enviaremos un código.",
     email: "Correo electrónico",
     enterEmail: "Escribe tu correo.",
     getCode: "Recibir un código",

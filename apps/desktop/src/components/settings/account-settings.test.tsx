@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   getKlosterOffers: vi.fn(),
   sendKlosterCode: vi.fn(),
   signInToKloster: vi.fn(),
+  listKlosterWays: vi.fn(),
   deleteKlosterAccount: vi.fn(),
 }));
 
@@ -56,6 +57,7 @@ describe("the account", () => {
     resetUIStoreForTests();
     offer(true);
     mocks.getKlosterAccount.mockResolvedValue(account);
+    mocks.listKlosterWays.mockResolvedValue([]);
     mocks.removeProviderCredentials.mockResolvedValue(undefined);
   });
 

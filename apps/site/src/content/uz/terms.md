@@ -33,7 +33,7 @@ Kloster modellari — oʻz kalitingizsiz, bizning serverimiz orqali foydalanadig
 
 ### Hisobingiz
 
-Pochta manzilingiz va biz unga yuboradigan kod bilan kirasiz. Pochtangizni oʻqiy oladigan odam qoldigʻingizni ishlata oladi, shuning uchun uni ehtiyot qiling. Yoshingiz kamida 16 da boʻlishi kerak. Sotib olish uchun 18 yoshga toʻlgan boʻlishingiz yoki ota-ona yoki vasiy ruxsatini olishingiz kerak.
+Pochta manzilingiz va biz unga yuboradigan kod bilan yoki Google yoxud GitHub orqali kirasiz. Pochtangizni oʻqiy oladigan yoki oʻsha hisobdan foydalana oladigan odam qoldigʻingizni ishlata oladi, shuning uchun ularni ehtiyot qiling. Yoshingiz kamida 16 da boʻlishi kerak. Sotib olish uchun 18 yoshga toʻlgan boʻlishingiz yoki ota-ona yoki vasiy ruxsatini olishingiz kerak.
 
 ### Qoldiq va kreditlar
 

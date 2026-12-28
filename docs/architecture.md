@@ -143,6 +143,9 @@ flowchart LR
   and `startup.rs` explains in a system dialog why the app cannot open its data (ADR-0018). The person
   can copy the report or open a prefilled email to `klosteraistudio@gmail.com`; the app sends nothing
   itself.
+- `command_queue.rs` runs the commands of the renderer on another thread than the window, in the order they came;
+  eight reads of the project run beside it (ADR-0027).
+- `links.rs` opens a web address from an answer in the browser after a system dialog has shown all of it.
 - Tauri capabilities stay minimal: `core:default` plus `dialog:allow-open`. Application commands are
   typed and validated server-side; new plugin permissions require an explicit capability change.
 
@@ -894,3 +897,6 @@ local-first.
 - [ADR-0023](adr/0023-ways-to-connect-a-model.md) — Ollama, signing in to OpenRouter, and known services.
 - [ADR-0024](adr/0024-server-for-managed-models.md) — a server that gives access to models with credits and
   limits; optional, and separate from own keys.
+- [ADR-0027](adr/0027-commands-off-the-window-thread-and-links.md) — commands that do not freeze the window, and
+  links from answers that open after a question.
+- [ADR-0028](adr/0028-sign-in-with-google-and-github.md) — signing in to Kloster with Google and GitHub through our server.

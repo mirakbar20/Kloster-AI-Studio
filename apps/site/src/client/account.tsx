@@ -1,458 +1,64 @@
-import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { createRoot } from "react-dom/client";
-import { primaryButton, secondaryButton, sectionTitle, textLink } from "../components/styles";
-import { LANGUAGES, localPath, type Language } from "../languages";
+import { secondaryButton } from "../components/styles";
+import { LANGUAGES, type Language } from "../languages";
 import { account as texts } from "../text/account";
 import {
   accountServer,
   paymentResult,
-  Refused,
+  signInProblem,
   type Account,
   type AccountServer,
   type Offers,
 } from "./account-server";
+import { CreditsView, PaymentsView } from "./account/money";
+import { Overview } from "./account/overview";
+import { errorText, nameOf, Problem, quietButton, type Texts } from "./account/parts";
+import { SettingsView } from "./account/settings";
+import { SignIn } from "./account/sign-in";
+import { UsageView } from "./account/usage";
 
-const CREDIT = 1_000;
 const REFRESH_SECONDS = 5;
 const REFRESHES = 24;
+const PARTS = ["overview", "usage", "credits", "payments", "settings"] as const;
+type Part = (typeof PARTS)[number];
 
-type Texts = (typeof texts)[Language];
+const partInAddress = (): Part => PARTS.find((part) => location.hash === `#${part}`) ?? "overview";
 
-const field =
-  "min-h-11 w-full min-w-0 flex-1 basis-60 border border-line-strong bg-surface px-4 text-base text-foreground";
-const quietButton =
-  "inline-flex min-h-11 items-center px-3 -mx-3 text-foreground underline decoration-ink-subtle underline-offset-4 transition-colors hover:decoration-foreground disabled:opacity-60";
-const waiting = "disabled:cursor-default disabled:opacity-60";
+/** The part of the page stands in the address, so that the back button and links work. */
+function usePart(content: RefObject<HTMLDivElement | null>): Part {
+  const [part, setPart] = useState(partInAddress);
 
-function formats(language: Language) {
-  const { locale } = LANGUAGES.find(({ id }) => id === language)!;
-  return {
-    number: (value: number) => value.toLocaleString(locale),
-    date: (value: string | null) =>
-      value
-        ? new Date(value).toLocaleDateString(locale, {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          })
-        : "",
-    price: (micros: number) =>
-      (micros / 1_000_000).toLocaleString(locale, {
-        style: "currency",
-        currency: "USD",
-        currencyDisplay: "narrowSymbol",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }),
-    /** Rounded down, so that it never promises too much. */
-    credits: (micros: number) => Math.floor(micros / CREDIT).toLocaleString(locale),
-    /** Rounded up, so that it never promises too little. */
-    spent: (micros: number) => Math.ceil(micros / CREDIT).toLocaleString(locale),
-  };
+  useEffect(() => {
+    const change = () => {
+      setPart(partInAddress());
+      // A screen reader goes on with the new part, not with the menu.
+      content.current?.focus({ preventScroll: true });
+    };
+    addEventListener("hashchange", change);
+    return () => removeEventListener("hashchange", change);
+  }, [content]);
+
+  return part;
 }
 
-const planName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
-const nameOf = (problem: unknown) => (problem instanceof Refused ? problem.message : "other");
-const errorText = (t: Texts, name: string) =>
-  name in t.errors ? t.errors[name as keyof Texts["errors"]] : t.errors.other;
-
-function Section({
-  title,
-  detail,
-  children,
-}: {
-  title: string;
-  detail?: string;
-  children: ReactNode;
-}) {
+function Menu({ t, view }: { t: Texts; view: Part }) {
   return (
-    <section className="grid gap-x-8 gap-y-6 border-t border-foreground py-10 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div>
-        <h2 className={sectionTitle}>{title}</h2>
-        {detail ? <p className="mt-3 max-w-sm leading-7 text-ink-muted">{detail}</p> : null}
-      </div>
-      <div className="min-w-0">{children}</div>
-    </section>
-  );
-}
-
-function Problem({ children }: { children: ReactNode }) {
-  return (
-    <p role="alert" className="mt-4 text-danger">
-      {children}
-    </p>
-  );
-}
-
-function SignIn({
-  t,
-  language,
-  server,
-  onSignedIn,
-}: {
-  t: Texts;
-  language: Language;
-  server: AccountServer;
-  onSignedIn: () => Promise<void>;
-}) {
-  const id = useId();
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-
-    if (busy) {
-      return;
-    }
-
-    setBusy(true);
-    setProblem(null);
-
-    try {
-      if (sentTo === null) {
-        await server.sendCode(email.trim(), language);
-        setSentTo(email.trim());
-      } else {
-        await server.signIn(sentTo, code.trim());
-        await onSignedIn();
-      }
-    } catch (error) {
-      setProblem(nameOf(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Section title={t.signInTitle} detail={t.signInDetail}>
-      <form onSubmit={(event) => void submit(event)} noValidate>
-        <p role="status" className={sentTo === null ? undefined : "mb-5 break-words"}>
-          {sentTo === null ? null : t.codeSent(sentTo)}
-        </p>
-        <label htmlFor={id} className="font-semibold">
-          {sentTo === null ? t.email : t.code}
-        </label>
-        <div className="mt-2 flex max-w-xl flex-wrap gap-3">
-          {sentTo === null ? (
-            <input
-              key="email"
-              id={id}
-              className={field}
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          ) : (
-            <input
-              key="code"
-              id={id}
-              className={field}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              autoFocus
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-            />
-          )}
-          <button
-            type="submit"
-            className={`${primaryButton} ${waiting}`}
-            disabled={busy || !(sentTo === null ? email : code).trim()}
-          >
-            {sentTo === null ? t.getCode : t.signIn}
-          </button>
-        </div>
-        {problem ? <Problem>{errorText(t, problem)}</Problem> : null}
-        {sentTo === null ? null : (
-          <button
-            type="button"
-            className={`mt-3 ${quietButton}`}
-            disabled={busy}
-            onClick={() => {
-              setSentTo(null);
-              setCode("");
-              setProblem(null);
-            }}
-          >
-            {t.otherEmail}
-          </button>
-        )}
-        <p className="mt-6 max-w-xl leading-7 text-ink-muted">
-          {t.accept}{" "}
-          <a className={textLink} href={localPath(language, "/terms/")}>
-            {t.terms}
-          </a>
-          ,{" "}
-          <a className={textLink} href={localPath(language, "/privacy/")}>
-            {t.privacy}
-          </a>
-        </p>
-      </form>
-    </Section>
-  );
-}
-
-function Balance({ t, language, account }: { t: Texts; language: Language; account: Account }) {
-  const format = formats(language);
-  const { free, paid, pack } = account.credits;
-  const parts = [
-    [t.paidBalance, format.credits(paid - pack)],
-    [t.freeBalance, format.credits(free)],
-    ...(pack > 0 ? [[t.credits, format.credits(pack)]] : []),
-  ];
-
-  return (
-    <Section title={t.balance} detail={t.balanceDetail}>
-      <dl className="flex flex-wrap gap-x-12 gap-y-5">
-        {parts.map(([name, value]) => (
-          <div key={name}>
-            <dt className="text-ink-muted">{name}</dt>
-            <dd className="font-display text-section tabular-nums">{value}</dd>
-          </div>
+    <nav aria-label={t.menu} className="mb-10 md:mb-0">
+      <ul className="flex flex-wrap gap-1 md:sticky md:top-24 md:flex-col">
+        {PARTS.map((part) => (
+          <li key={part}>
+            <a
+              href={`#${part}`}
+              aria-current={part === view ? "page" : undefined}
+              className="flex min-h-11 items-center px-3 transition-colors duration-100 hover:text-lime aria-[current]:bg-lime aria-[current]:text-background"
+            >
+              {t.parts[part]}
+            </a>
+          </li>
         ))}
-      </dl>
-    </Section>
-  );
-}
-
-function Plans({
-  t,
-  language,
-  server,
-  account,
-  offers,
-  onSignedOut,
-}: {
-  t: Texts;
-  language: Language;
-  server: AccountServer;
-  account: Account;
-  offers: Offers;
-  onSignedOut: () => void;
-}) {
-  const format = formats(language);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const { subscription, plan, credits } = account;
-  const hasPaid = subscription !== null || plan !== "free" || credits.pack > 0;
-
-  const open = async (page: Promise<string>) => {
-    setBusy(true);
-    setProblem(null);
-
-    try {
-      location.assign(await page);
-    } catch (error) {
-      if (nameOf(error) === "signed_out") {
-        onSignedOut();
-      } else {
-        setProblem(nameOf(error));
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  let state = t.freePlan;
-
-  if (subscription && subscription.status !== "active") {
-    state = t.planUnpaid(planName(subscription.plan));
-  } else if (subscription) {
-    const say = subscription.ends ? t.planEnds : t.planRenews;
-    state = say(planName(subscription.plan), format.date(subscription.next_payment));
-  } else if (plan !== "free") {
-    state = t.planEnds(planName(plan), format.date(account.plan_until));
-  }
-
-  const rows = [
-    ...offers.plans
-      .filter(({ price }) => price > 0)
-      .map((offer) => ({
-        id: offer.id,
-        name: offer.name,
-        price: t.monthly(format.price(offer.price)),
-        detail: t.planGives(format.credits(offer.credits)),
-        canBuy: subscription === null,
-      })),
-    {
-      id: "pack",
-      name: t.pack(format.number(offers.pack.credits)),
-      price: format.price(offers.pack.price),
-      detail: t.packGives,
-      canBuy: true,
-    },
-  ];
-
-  return (
-    <Section title={t.plans} detail={account.payments ? t.plansDetail : undefined}>
-      <p className="text-lg font-semibold">{state}</p>
-      {account.payments ? (
-        <>
-          {hasPaid ? (
-            <button
-              type="button"
-              className={`mt-1 ${quietButton}`}
-              disabled={busy}
-              onClick={() => void open(server.portal(language))}
-            >
-              {t.manage}
-            </button>
-          ) : null}
-          <ul className="mt-5 divide-y divide-line-strong border-y border-line-strong">
-            {rows.map(({ id, name, price, detail, canBuy }) => (
-              <li key={id} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
-                <div className="min-w-0 flex-1 basis-52">
-                  <p className="font-semibold">
-                    {name} · {price}
-                  </p>
-                  <p className="leading-7 text-ink-muted">{detail}</p>
-                </div>
-                {canBuy ? (
-                  <button
-                    type="button"
-                    className={`${secondaryButton} ${waiting}`}
-                    aria-label={t.buyName(name)}
-                    disabled={busy}
-                    onClick={() => void open(server.checkout(id, language))}
-                  >
-                    {t.buy}
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          {subscription ? <p className="mt-4 leading-7 text-ink-muted">{t.changePlan}</p> : null}
-        </>
-      ) : (
-        <p className="mt-2 leading-7 text-ink-muted">{t.errors.payments_off}</p>
-      )}
-      {problem ? <Problem>{errorText(t, problem)}</Problem> : null}
-    </Section>
-  );
-}
-
-function Spending({ t, language, account }: { t: Texts; language: Language; account: Account }) {
-  const format = formats(language);
-
-  return (
-    <Section title={t.spending} detail={t.spendingDetail}>
-      {account.month.length === 0 ? (
-        <p className="text-ink-muted">{t.noSpending}</p>
-      ) : (
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="border-b border-line-strong text-ink-muted">
-              <th className="pb-2 pr-4 font-normal">{t.model}</th>
-              <th className="pb-2 pr-4 text-right font-normal">{t.requests}</th>
-              <th className="pb-2 text-right font-normal">{t.cost}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {account.month.map(({ model, requests, cost }) => (
-              <tr key={model} className="border-b border-line-strong align-top">
-                <td className="py-3 pr-4 [overflow-wrap:anywhere]">{model}</td>
-                <td className="py-3 pr-4 text-right tabular-nums">{format.number(requests)}</td>
-                <td className="whitespace-nowrap py-3 text-right tabular-nums">
-                  {format.spent(cost)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </Section>
-  );
-}
-
-function Remove({
-  t,
-  language,
-  server,
-  account,
-  onRemoved,
-  onSignedOut,
-}: {
-  t: Texts;
-  language: Language;
-  server: AccountServer;
-  account: Account;
-  onRemoved: () => void;
-  onSignedOut: () => void;
-}) {
-  const id = useId();
-  const format = formats(language);
-  const [typed, setTyped] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const { credits, email, subscription } = account;
-  const left = Math.floor(credits.paid / CREDIT);
-  const matches = typed.trim().toLowerCase() === email;
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-
-    if (!matches || busy) {
-      return;
-    }
-
-    setBusy(true);
-    setProblem(null);
-
-    try {
-      await server.remove();
-      onRemoved();
-    } catch (error) {
-      if (nameOf(error) === "signed_out") {
-        onSignedOut();
-      } else {
-        setProblem(nameOf(error));
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Section title={t.remove}>
-      {subscription && !subscription.ends ? (
-        <p className="max-w-xl leading-7">{t.removePlanFirst}</p>
-      ) : (
-        <form onSubmit={(event) => void submit(event)} noValidate>
-          <p className="max-w-xl leading-7">{t.removeDetail}</p>
-          {left > 0 ? (
-            <p className="mt-3 max-w-xl font-semibold leading-7">
-              {t.removeLoses(t.inCredits(left, format.number(left)))}
-            </p>
-          ) : null}
-          <label htmlFor={id} className="mt-5 block break-words font-semibold">
-            {t.removeConfirm(email)}
-          </label>
-          <div className="mt-2 flex max-w-xl flex-wrap gap-3">
-            <input
-              id={id}
-              className={field}
-              type="email"
-              autoComplete="off"
-              value={typed}
-              onChange={(event) => setTyped(event.target.value)}
-            />
-            <button
-              type="submit"
-              className={`${secondaryButton} ${waiting}`}
-              disabled={!matches || busy}
-            >
-              {t.removeForever}
-            </button>
-          </div>
-        </form>
-      )}
-      {problem ? <Problem>{errorText(t, problem)}</Problem> : null}
-    </Section>
+      </ul>
+    </nav>
   );
 }
 
@@ -464,6 +70,9 @@ function AccountPage({ language, server }: { language: Language; server: Account
   const [problem, setProblem] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [refreshes, setRefreshes] = useState(0);
+  const [cameBackWith] = useState(() => signInProblem(location.search));
+  const content = useRef<HTMLDivElement>(null);
+  const part = usePart(content);
 
   const signedOut = useCallback(() => {
     setAccount(null);
@@ -495,10 +104,12 @@ function AccountPage({ language, server }: { language: Language; server: Account
       setRefreshes(result === "paid" ? REFRESHES : 0);
       // The address holds the email and the number of the payment. They must not stay in the history.
       history.replaceState(null, "", location.pathname);
+    } else if (cameBackWith) {
+      history.replaceState(null, "", location.pathname);
     }
 
     void load();
-  }, [load, t]);
+  }, [cameBackWith, load, t]);
 
   useEffect(() => {
     if (refreshes === 0 || view !== "ready") {
@@ -520,6 +131,8 @@ function AccountPage({ language, server }: { language: Language; server: Account
       setProblem(nameOf(error));
     }
   };
+
+  const place = { t, language, server, onSignedOut: signedOut };
 
   return (
     <>
@@ -547,6 +160,7 @@ function AccountPage({ language, server }: { language: Language; server: Account
           t={t}
           language={language}
           server={server}
+          firstProblem={cameBackWith}
           onSignedIn={async () => {
             setMessage(null);
             await load();
@@ -563,27 +177,28 @@ function AccountPage({ language, server }: { language: Language; server: Account
               {t.signOut}
             </button>
           </div>
-          <Balance t={t} language={language} account={account} />
-          <Plans
-            t={t}
-            language={language}
-            server={server}
-            account={account}
-            offers={offers}
-            onSignedOut={signedOut}
-          />
-          <Spending t={t} language={language} account={account} />
-          <Remove
-            t={t}
-            language={language}
-            server={server}
-            account={account}
-            onSignedOut={signedOut}
-            onRemoved={() => {
-              setMessage(t.removed);
-              signedOut();
-            }}
-          />
+          <div className="gap-x-12 md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+            <Menu t={t} view={part} />
+            <div ref={content} tabIndex={-1} className="min-w-0 outline-none">
+              {part === "overview" ? <Overview {...place} account={account} /> : null}
+              {part === "usage" ? <UsageView {...place} /> : null}
+              {part === "credits" ? (
+                <CreditsView {...place} account={account} offers={offers} />
+              ) : null}
+              {part === "payments" ? <PaymentsView {...place} /> : null}
+              {part === "settings" ? (
+                <SettingsView
+                  {...place}
+                  account={account}
+                  onSaved={load}
+                  onRemoved={() => {
+                    setMessage(t.removed);
+                    signedOut();
+                  }}
+                />
+              ) : null}
+            </div>
+          </div>
         </>
       ) : null}
     </>

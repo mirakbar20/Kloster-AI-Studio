@@ -37,6 +37,21 @@ class Config:
     dodo_products: tuple[tuple[str, str], ...] = ()
     # Only for tests: another address instead of the one of the mode.
     dodo_url: str = ""
+    # The address of this server as a browser sees it. Google and GitHub send people back to it.
+    address: str = ""
+    google_client: str = ""
+    google_secret: str = field(default="", repr=False)
+    github_client: str = ""
+    github_secret: str = field(default="", repr=False)
+    # Only for tests: one address that stands in for Google and GitHub.
+    provider_url: str = ""
+
+    @property
+    def sign_in_clients(self) -> tuple[tuple[str, str, str], ...]:
+        return (
+            ("google", self.google_client, self.google_secret),
+            ("github", self.github_client, self.github_secret),
+        )
 
 
 def _needed(name: str) -> str:
@@ -44,6 +59,17 @@ def _needed(name: str) -> str:
     if not value:
         raise ConfigError(f"Set {name}.")
     return value
+
+
+def _check_origin(name: str, address: str, public: bool) -> None:
+    if not address:
+        return
+    parts = urlsplit(address)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    if parts.scheme not in ("https", "http") or not parts.netloc or origin != address:
+        raise ConfigError(f"{name} is an address such as https://www.example.com.")
+    if public and parts.scheme != "https":
+        raise ConfigError(f"{name} of a public server starts with https://.")
 
 
 def load() -> Config:
@@ -74,18 +100,25 @@ def load() -> Config:
             for item in SOLD
             if (product := os.environ.get(f"DODO_PRODUCT_{item.upper()}", "").strip())
         ),
+        address=os.environ.get("KLOSTER_ADDRESS", "").strip(),
+        google_client=os.environ.get("GOOGLE_CLIENT_ID", "").strip(),
+        google_secret=os.environ.get("GOOGLE_CLIENT_SECRET", "").strip(),
+        github_client=os.environ.get("GITHUB_CLIENT_ID", "").strip(),
+        github_secret=os.environ.get("GITHUB_CLIENT_SECRET", "").strip(),
     )
     if len(config.secret) < 32:
         raise ConfigError("KLOSTER_SECRET needs at least 32 characters.")
     if public and not (config.smtp_host and config.mail_from):
         raise ConfigError("A public server needs SMTP_HOST and MAIL_FROM to send sign-in codes.")
-    if config.site:
-        parts = urlsplit(config.site)
-        origin = f"{parts.scheme}://{parts.netloc}"
-        if parts.scheme not in ("https", "http") or not parts.netloc or origin != config.site:
-            raise ConfigError("KLOSTER_SITE is an address such as https://www.example.com.")
-        if public and parts.scheme != "https":
-            raise ConfigError("KLOSTER_SITE of a public server starts with https://.")
+    _check_origin("KLOSTER_SITE", config.site, public)
+    _check_origin("KLOSTER_ADDRESS", config.address, public)
+    for name, client, secret in config.sign_in_clients:
+        if bool(client) != bool(secret):
+            raise ConfigError(
+                f"Set both {name.upper()}_CLIENT_ID and {name.upper()}_CLIENT_SECRET."
+            )
+        if client and not config.address:
+            raise ConfigError("Signing in with Google or GitHub needs KLOSTER_ADDRESS.")
     if config.dodo_mode not in ("test", "live"):
         raise ConfigError("DODO_MODE is test or live.")
     if public and config.dodo_key and not config.dodo_webhook_secret:

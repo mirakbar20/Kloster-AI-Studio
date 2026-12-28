@@ -60,7 +60,7 @@ Google Analytics yoki boshqa statistika xizmatidan foydalanmaymiz. Xat tarqatmay
 {{#no-ads}}
 ## Cookie fayllari
 
-Cookie sayt brauzeringizda saqlaydigan kichik fayl. {{#no-server}}Sahifalarimiz bunday faylni ham, boshqa narsani ham saqlamaydi.{{/no-server}}{{#server}}Bunday faylni faqat hisob sahifasi saqlaydi, sahifalarimiz brauzerda boshqa hech narsa saqlamaydi. U bilan hisobingizda 30 kungacha qolasiz. Skriptlar uni oʻqiy olmaydi, hisobdan chiqqaningizda esa oʻchadi. Hisob sahifasi usiz ishlamaydi.{{/server}}
+Cookie sayt brauzeringizda saqlaydigan kichik fayl. {{#no-server}}Sahifalarimiz bunday faylni ham, boshqa narsani ham saqlamaydi.{{/no-server}}{{#server}}Bunday fayllarni faqat hisob sahifasi saqlaydi, sahifalarimiz brauzerda boshqa hech narsa saqlamaydi. U bilan hisobingizda 30 kungacha qolasiz. Skriptlar uni oʻqiy olmaydi, hisobdan chiqqaningizda esa oʻchadi. Hisob sahifasi usiz ishlamaydi. Google yoki GitHub orqali kirsangiz, ikkinchi shunday fayl qaytib kelguningizcha qayerdan boshlaganingizni eslab turadi, koʻpi bilan 10 daqiqa.{{/server}}
 
 {{/no-ads}}
 {{#ads}}
@@ -68,7 +68,7 @@ Cookie sayt brauzeringizda saqlaydigan kichik fayl. {{#no-server}}Sahifalarimiz 
 
 Cookie sayt brauzeringizda saqlaydigan kichik fayl. Veb-mayoq sahifa ochilganini bildiradigan juda kichik rasm yoki kod parchasi. Brauzer shunga oʻxshash maʼlumotlarni mahalliy xotirada ham saqlashi mumkin.
 
-{{#no-server}}Oʻz sahifalarimiz cookie saqlamaydi.{{/no-server}}{{#server}}Oʻz sahifalarimizdan faqat hisob sahifasi cookie faylini saqlaydi. U bilan hisobingizda 30 kungacha qolasiz. Skriptlar uni oʻqiy olmaydi, hisobdan chiqqaningizda esa oʻchadi. Hisob sahifasida reklama yoʻq va u bu faylsiz ishlamaydi.{{/server}} Qoʻllanma sahifalaridagi Google reklamasi cookie, veb-mayoq, IP manzil va boshqa belgilardan quyida yozilgandek foydalanadi. Cookie fayllarini brauzer sozlamalarida oʻchirish va taqiqlash mumkin. {{#no-server}}Sayt ularsiz ham ishlaydi.{{/no-server}}{{#server}}Saytning boshqa sahifalari ularsiz ham ishlaydi.{{/server}}
+{{#no-server}}Oʻz sahifalarimiz cookie saqlamaydi.{{/no-server}}{{#server}}Oʻz sahifalarimizdan faqat hisob sahifasi cookie faylini saqlaydi. U bilan hisobingizda 30 kungacha qolasiz. Skriptlar uni oʻqiy olmaydi, hisobdan chiqqaningizda esa oʻchadi. Hisob sahifasida reklama yoʻq va u bu faylsiz ishlamaydi. Google yoki GitHub orqali kirsangiz, ikkinchi shunday fayl qaytib kelguningizcha qayerdan boshlaganingizni eslab turadi, koʻpi bilan 10 daqiqa.{{/server}} Qoʻllanma sahifalaridagi Google reklamasi cookie, veb-mayoq, IP manzil va boshqa belgilardan quyida yozilgandek foydalanadi. Cookie fayllarini brauzer sozlamalarida oʻchirish va taqiqlash mumkin. {{#no-server}}Sayt ularsiz ham ishlaydi.{{/no-server}}{{#server}}Saytning boshqa sahifalari ularsiz ham ishlaydi.{{/server}}
 
 ## Google AdSense reklamasi
 
@@ -173,7 +173,9 @@ Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pocht
 ### Nimani saqlaymiz
 
 - **Hisobingiz:** pochta manzilingiz, roʻyxatdan oʻtgan kuningiz, tarifingiz, qoldigʻingiz va hisob bloklangan boʻlsa, shu haqdagi belgi.
-- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
+- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Kod oʻrniga Google yoki GitHub orqali kirsangiz, u yerdan tasdiqlangan pochta manzilingizni va hisobingiz raqamini olamiz hamda Kloster hisobingiz bilan birga saqlaymiz. Parolingizni olmaymiz, ismingiz, rasmingiz va u yerdagi maʼlumotlaringizga ruxsatni saqlamaymiz. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
+- **Qurilmalaringiz:** kirgan har bir joyingiz uchun bu dastur yoki brauzer ekani, tizim va brauzer nomi, kirgan kuningiz va oxirgi foydalangan kuningiz. Roʻyxat hisob sahifasida koʻrinadi, u yerda har bir qurilmani uzish mumkin. Yozuv oʻsha qurilmada chiqqaningizda yoki uni uzganingizda, yoxud kirish muddati tugagandan keyin oʻchiriladi.
+- **Sozlamalaringiz:** oʻzingiz qoʻygan oylik chegara, kreditlar tugayotganda sizga yozish mumkinmi, xatlar tili va shu xatlardan qaysilari yuborilgani.
 - **Foydalanishingiz:** har bir soʻrov uchun model, vaqt, tokenlar soni, narx va OpenRouter bergan raqam. Matnlarsiz.
 - **Toʻlovlaringiz:** nima sotib olganingiz, summa, soliq, valyuta, holat, vaqt hamda toʻlov, obuna va xaridorning Dodo Payments tizimidagi raqamlari.
 - **Oʻzimiz kiritgan oʻzgarishlar:** hisobingizda qoʻlda nimani oʻzgartirganimiz haqidagi yozuv, masalan kredit qoʻshganimiz.
@@ -182,14 +184,15 @@ Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pocht
 
 - **Render** serverimizni va uning bazasini Germaniyaning Frankfurt shahrida ishlatadi. Unga ulanish Cloudflare orqali oʻtadi. Ikkala kompaniya ham IP manzilingizni koʻradi. [Render maxfiylik siyosati](https://render.com/privacy)
 - **OpenRouter** vazifalaringizni modellarga uzatadi. [OpenRouter maxfiylik siyosati](https://openrouter.ai/privacy)
-- **Resend** kodli xatlarni yuboradi. U pochta manzilingizni va xatning oʻzini oladi. [Resend maxfiylik siyosati](https://resend.com/legal/privacy-policy)
+- **Google** yoki **GitHub** bu siz ekaningizni tasdiqlaydi, lekin faqat shunday kirishni oʻzingiz tanlasangiz. Kompaniya Klosterga kirayotganingizni biladi. [Google maxfiylik siyosati](https://policies.google.com/privacy), [GitHub maxfiylik bayonoti](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+- **Resend** kodli xatlarni hamda kreditlaringiz yoki chegarangiz deyarli tugagani haqidagi xatlarni yuboradi. Ikkinchisini hisob sahifasida oʻchirib qoʻyish mumkin. Resend pochta manzilingizni va xatning oʻzini oladi. [Resend maxfiylik siyosati](https://resend.com/legal/privacy-policy)
 - **Dodo Payments** sizga tarif va kreditlarni sotadi. Biz unga pochta manzilingizni va buyurtma raqamini beramiz. Karta va manzilingizni uning sahifasida kiritasiz, biz ularni saqlamaymiz. [Dodo Payments maxfiylik siyosati](https://dodopayments.com/legal/privacy-policy)
 
 ### Qancha vaqt saqlaymiz
 
 Hisobingiz, foydalanish maʼlumotlari va toʻlovlaringizni hisob mavjud boʻlgan vaqt davomida saqlaymiz. Uni istalgan vaqtda oʻchirish mumkin: dasturda **Sozlamalar**, keyin **Hisob** boʻlimini oching va **Hisobni oʻchirish** tugmasini tanlang yoki buni [hisob sahifasida](/account/) qiling. Avval tarifni tugating. Hisobga kira olmasangiz yoki u bloklangan boʻlsa, shu hisobning pochtasidan {{email}} manziliga yozing, uni bir oy ichida qoʻlda oʻchiramiz.
 
-Hisob oʻchirilganda pochta manzilingiz, barcha qurilmalardagi kirishlar va xaridor raqamingiz darhol oʻchadi, ishlatilmagan qoldiq esa yoʻqoladi. Soʻrovlaringiz narxi va toʻlovlaringizni pochta manzilingizsiz qoldiramiz: ular chegaralarimiz va hisob-kitobimiz uchun kerak. Toʻlov raqami orqali sizni Dodo Payments hali ham topa oladi, uning oʻz yozuvlari bor.
+Hisob oʻchirilganda pochta manzilingiz, Google yoki GitHub hisobingiz raqami, barcha qurilmalardagi kirishlar va xaridor raqamingiz darhol oʻchadi, ishlatilmagan qoldiq esa yoʻqoladi. Soʻrovlaringiz narxi va toʻlovlaringizni pochta manzilingizsiz qoldiramiz: ular chegaralarimiz va hisob-kitobimiz uchun kerak. Toʻlov raqami orqali sizni Dodo Payments hali ham topa oladi, uning oʻz yozuvlari bor.
 
 Kirish yozuvlari bir kundan keyin, bazaning zaxira nusxalari esa koʻpi bilan 3 kunda yoʻqoladi. Pochta manzilingizning shifrlangan izini yana 30 kun saqlaymiz. U faqat bitta pochta qutisi yangi hisoblar uchun bepul qoldiqni qayta-qayta olmasligi uchun kerak.
 
