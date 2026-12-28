@@ -37,3 +37,14 @@ export function formatBytes(bytes: number): string {
 
   return `${value >= 10 ? Math.round(value) : value.toFixed(1)} ${units[unitIndex]}`;
 }
+
+/** The record without one key, or the same record when the key is not there. */
+export function without<T>(record: Record<string, T>, key: string): Record<string, T> {
+  if (!Object.hasOwn(record, key)) {
+    return record;
+  }
+
+  const rest = { ...record };
+  delete rest[key];
+  return rest;
+}

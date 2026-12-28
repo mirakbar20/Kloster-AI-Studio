@@ -199,6 +199,10 @@ fn mcp_text(approval: &McpApproval<'_>, language: Language) -> String {
 }
 
 fn link_text(page: &Url, language: Language) -> String {
+    address_text(page, language.dialog_texts().link_note, language)
+}
+
+fn address_text(page: &Url, note: &str, language: Language) -> String {
     let texts = language.dialog_texts();
     let mut lines = Vec::new();
     for (label, value) in [
@@ -207,7 +211,7 @@ fn link_text(page: &Url, language: Language) -> String {
     ] {
         push_wrapped(&mut lines, &format!("{label}: {}", visible_text(value)));
     }
-    format!("{}\n\n{}", texts.link_note, lines.join("\n"))
+    format!("{note}\n\n{}", lines.join("\n"))
 }
 
 fn approval_text(approval: &CommandApproval<'_>, language: Language) -> String {
@@ -288,6 +292,13 @@ pub(crate) async fn confirm_skill_replacement(
     confirm(window, texts.replace_skills_question, text).await
 }
 
+pub(crate) async fn confirm_page(window: &WebviewWindow, page: &Url) -> CommandResult<()> {
+    let language = current_language();
+    let texts = language.dialog_texts();
+    let text = address_text(page, texts.page_note, language);
+    confirm(window, texts.page_question, text).await
+}
+
 pub(crate) async fn confirm_link(window: &WebviewWindow, page: &Url) -> CommandResult<()> {
     let language = current_language();
     let texts = language.dialog_texts();
@@ -344,6 +355,36 @@ pub(crate) async fn pick_skill_folder(window: &WebviewWindow) -> CommandResult<O
         current_language().dialog_texts().choose_skill_folder,
     )
     .await
+}
+
+/// The system asks itself before it replaces a file that is already there.
+pub(crate) async fn pick_file_to_save(
+    window: &WebviewWindow,
+    title: &str,
+    name: &str,
+) -> CommandResult<Option<PathBuf>> {
+    let _slot = DialogSlot::claim()?;
+    let (sender, receiver) = oneshot::channel();
+
+    window
+        .dialog()
+        .file()
+        .set_title(title)
+        .set_file_name(name)
+        .add_filter("Markdown", &["md"])
+        .set_parent(window)
+        .save_file(move |file| {
+            let _ = sender.send(file);
+        });
+
+    receiver
+        .await
+        .map_err(|_| dialog_closed_error())?
+        .map(|file| {
+            file.into_path()
+                .map_err(|_| CommandError::invalid_path("The selected place is not a local file."))
+        })
+        .transpose()
 }
 
 async fn pick_folder(window: &WebviewWindow, title: &str) -> CommandResult<Option<PathBuf>> {

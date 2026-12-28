@@ -1,3 +1,4 @@
+import type { ChatImage } from "@kloster/ai-protocol";
 import { DesktopOnlyError, invokeDesktop, isDesktopRuntime } from "@/services/tauri";
 import type { DirectoryListing, FilePreview } from "@/types/project";
 
@@ -23,10 +24,17 @@ export async function readProjectAttachment(projectId: string, path: string): Pr
   });
 }
 
-export async function pickProjectFile(
-  title: string,
-  defaultPath?: string,
-): Promise<string | null> {
+export interface ProjectImage {
+  relativePath: string;
+  size: number;
+  image: ChatImage;
+}
+
+export async function readProjectImage(projectId: string, path: string): Promise<ProjectImage> {
+  return invokeDesktop<ProjectImage>("read_project_image", { projectId, path });
+}
+
+export async function pickProjectFile(title: string, defaultPath?: string): Promise<string | null> {
   if (!isDesktopRuntime()) {
     throw new DesktopOnlyError();
   }

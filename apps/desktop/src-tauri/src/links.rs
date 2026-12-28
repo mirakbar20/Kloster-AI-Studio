@@ -8,7 +8,7 @@ use url::Url;
 const MAX_ADDRESS_CHARS: usize = 1_200;
 
 /// Only a page on the web. The name or password in `https://bank.com@other.com` would mislead.
-fn web_page(address: &str) -> CommandResult<Url> {
+pub(crate) fn web_page(address: &str) -> CommandResult<Url> {
     Url::parse(address)
         .ok()
         .filter(|page| matches!(page.scheme(), "http" | "https"))

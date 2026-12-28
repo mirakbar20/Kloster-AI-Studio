@@ -17,6 +17,8 @@ Soru bir sohbettir. Model iletilerinizi ve eklediğiniz dosyaları görür, meti
 
 Projeden her biri en çok 32 KB olan en çok dört metin dosyası ekleyebilirsiniz. Model, eklediğiniz andaki kopyayı alır. Dosyayı sonra düzenlerseniz yeniden ekleyin. Düzenle ve Ajan modlarında ek bir işarettir: model adı alır ve dosyayı kendisi okur.
 
+3 MB’ye kadar PNG, JPEG ya da WebP biçiminde bir resim de ekleyebilir veya `Ctrl+V` ile yapıştırabilirsiniz (Mac’te `Cmd+V`). Model tüm modlarda resmin kendisini alır. Her model resim göremez. Sağlayıcı sizinkinin göremediğini bildirirse uygulama sizi uyarır.
+
 ## Düzenle: belirli tek bir değişiklik
 
 Düzenle modunda model çevreye de bakabilir. Proje klasöründeki dosyaları listeleyebilir, arayabilir ve dosyaların bölümlerini okuyabilir. Sonra değişiklikler önerir; test çalıştırmak gibi bir komut da önerebilir.
@@ -42,6 +44,14 @@ Düzenle ve Ajan modlarında modele daha fazla olanak verebilirsiniz. İkisi de 
 - **MCP sunucusu** ek araçlar sunar, örneğin tarayıcı, veritabanı ya da GitHub için. Her işlem, komut gibi onayınızı bekler. Kloster bir sunucunun yaptığını geri alamaz.
 - **Beceri**, kod inceleme gibi tek bir iş türü için yönergedir. Model onu göreve uyduğunda okur. Kendiniz yazabilir ya da içinde `SKILL.md` olan bir klasör ekleyebilirsiniz.
 
+## Web sayfaları
+
+Düzenle ve Ajan modlarında model, örneğin belgeler gibi herkese açık bir sayfayı okumak isteyebilir. Önce adresin tamamını görür ve onu bir komut gibi onaylarsınız. Uygulama sonra sayfayı oturumlarınız olmadan açar ve metnini modele verir. Kendi ağınızdaki adresler reddedilir. Model web’de kendi başına arama yapamaz. Bunun için bir MCP sunucusu ekleyin.
+
+## Projenizin kuralları
+
+İşin nasıl yapılmasını istediğinizi projenin ana klasöründeki `AGENTS.md` ya da `CLAUDE.md` dosyasına yazın, örneğin testlerin nasıl çalıştırılacağını. Uygulama onu üç modda da modele verir. İki dosya da varsa `AGENTS.md` kullanılır. Kurallar onayınızı ortadan kaldıramaz.
+
 ## Hangisini seçmeli
 
 | İstediğiniz                                          | Mod     |
@@ -62,9 +72,11 @@ Turlarını ya da araç çağrılarını bitiren çalışma duraklar. Uygulama *
 
 Bir çalışma beklerken uygulamayı kapatabilirsiniz. Bir sonraki açılışta ana sayfa, görevi **Hazır oluyorsunuz** altında gösterir.
 
+Yazılmış bir değişiklik hakkında fikrinizi mi değiştirdiniz? **Bu değişikliği geri al** dosyayı görevden önceki hâline döndürür. Dosya o zamandan beri değiştirildiyse olduğu gibi kalır.
+
 ## Otomatik pilot: her adımda sormadan
 
-Otomatik pilot, ileti kutusunun altındaki bir anahtardır. Siz açıp riski kabul edene kadar kapalıdır. Açıkken uygulama, önerilen her dosya değişikliğini, komutu ve MCP sunucusu işlemini, sisteminizin ikinci penceresi olmadan kendisi onaylayıp yapar ve sonuçları modele geri verir.
+Otomatik pilot, ileti kutusunun altındaki bir anahtardır. Siz açıp riski kabul edene kadar kapalıdır. Açıkken uygulama, önerilen her dosya değişikliğini, komutu ve MCP sunucusu işlemini, sisteminizin ikinci penceresi olmadan kendisi onaylayıp yapar ve sonuçları modele geri verir. Modelin istediği sayfaları da okur.
 
 Yalnızca açtığınız görevde ve yalnızca o görev ekranda açıkken çalışır. Bir değişiklik ya da komut başarısız olduğunda, bir komutu durdurduğunuzda, bir sonuç bilinmediğinde ve uygulamayı kapattığınızda kapanır. Turlar ya da araç çağrıları bitince sizi bekler.
 

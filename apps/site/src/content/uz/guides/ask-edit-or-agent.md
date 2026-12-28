@@ -17,6 +17,8 @@ Bu usul quyidagilar uchun qulay:
 
 Loyihadan toʻrttagacha matnli fayl qoʻshish mumkin, har biri 32 KB gacha. Model faylning siz qoʻshgan paytdagi nusxasini oladi. Keyin faylni oʻzgartirsangiz, uni qaytadan qoʻshing. Tahrir va Topshiriq usullarida qoʻshilgan fayl koʻrsatkich vazifasini bajaradi: model faqat nomini oladi va faylni oʻzi oʻqiydi.
 
+Rasm ham qoʻshish mumkin: 3 MB gacha PNG, JPEG yoki WebP, yoki uni `Ctrl+V` bilan qoʻying (Macda `Cmd+V`). Barcha usullarda model rasmning oʻzini oladi. Rasmni hamma model ham koʻra olmaydi. Model egasi sizniki koʻra olmasligini bildirsa, dastur sizni ogohlantiradi.
+
 ## Tahrir: bitta aniq oʻzgarish
 
 Bu usulda model atrofga ham qaray oladi: loyiha papkasi ichida fayllar roʻyxatini oladi, qidiradi va fayl qismlarini oʻqiydi. Keyin oʻzgarishlarni taklif qiladi. Buyruq ham taklif qilishi mumkin, masalan testlarni ishga tushirishni.
@@ -42,6 +44,14 @@ Tahrir va Topshiriq usullarida modelga koʻproq imkoniyat berish mumkin. Ikkalas
 - **MCP-server** yangi vositalar beradi, masalan brauzer, maʼlumotlar bazasi yoki GitHub uchun. Har bir amal buyruq kabi tasdigʻingizni kutadi. Server bajargan ishni Kloster qaytara olmaydi.
 - **Skill** — bir turdagi ish uchun yoʻriqnoma, masalan kodni tekshirish uchun. Model uni vazifaga mos kelganda oʻqiydi. Uni oʻzingiz yozishingiz yoki `SKILL.md` fayli bor papkani qoʻshishingiz mumkin.
 
+## Internetdagi sahifalar
+
+Tahrir va Topshiriq usullarida model ochiq sahifani, masalan hujjatlarni oʻqishni soʻrashi mumkin. Avval butun manzilni koʻrasiz va uni buyruq kabi tasdiqlaysiz. Keyin dastur sahifani saytlardagi hisoblaringizsiz ochadi va matnini modelga beradi. Oʻz tarmogʻingiz ichidagi manzillar ochilmaydi. Model internetda oʻzi qidira olmaydi, buning uchun MCP-server qoʻshing.
+
+## Loyihangiz qoidalari
+
+Loyiha bilan qanday ishlash kerakligini uning asosiy papkasidagi `AGENTS.md` yoki `CLAUDE.md` fayliga yozing, masalan testlar qanday ishga tushirilishini. Dastur uni uchala usulda ham modelga beradi. Ikkala fayl ham boʻlsa, `AGENTS.md` olinadi. Qoidalar sizning tasdigʻingizni bekor qila olmaydi.
+
 ## Qaysi birini tanlash kerak
 
 | Nima qilmoqchisiz                                            | Usul      |
@@ -62,9 +72,11 @@ Murojaatlar yoki amallar tugasa, ish toʻxtab turadi. **Davom etish** yana necht
 
 Ish kutib turganda dasturni yopsangiz boʻladi. Keyingi safar ochganingizda vazifa bosh sahifadagi **Sizni kutmoqda** roʻyxatida turadi.
 
+Yozilgan oʻzgarish haqida fikringiz oʻzgardimi? **Oʻzgarishni qaytarish** tugmasi faylni vazifadan oldingi holatiga qaytaradi. Fayl shundan keyin oʻzgartirilgan boʻlsa, oʻz holicha qoladi.
+
 ## Avtopilot: har qadamda soʻramasdan
 
-Avtopilot xabar maydoni ostidagi tugma bilan yoqiladi. Uni oʻzingiz yoqib, xavfni qabul qilmaguningizcha u oʻchiq turadi. Yoqilganda dastur taklif qilingan har bir oʻzgarish, buyruq va MCP-server amalini oʻzi tasdiqlaydi va bajaradi, tizimning ikkinchi oynasini koʻrsatmaydi va natijalarni modelga qaytaradi.
+Avtopilot xabar maydoni ostidagi tugma bilan yoqiladi. Uni oʻzingiz yoqib, xavfni qabul qilmaguningizcha u oʻchiq turadi. Yoqilganda dastur taklif qilingan har bir oʻzgarish, buyruq va MCP-server amalini oʻzi tasdiqlaydi va bajaradi, tizimning ikkinchi oynasini koʻrsatmaydi va natijalarni modelga qaytaradi. Model soʻragan sahifalarni ham oʻzi oʻqiydi.
 
 U faqat siz yoqqan vazifada va faqat shu vazifa ekranda ochiq turganda ishlaydi. Oʻzgarish yoki buyruq bajarilmasa, siz buyruqni toʻxtatsangiz, natija nomaʼlum boʻlsa yoki dasturni yopsangiz, u oʻchadi. Murojaatlar yoki amallar tugasa, u sizni kutadi.
 

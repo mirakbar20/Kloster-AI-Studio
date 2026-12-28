@@ -148,6 +148,7 @@ fn user_message(content: &str) -> ChatMessage {
         tool_calls: Vec::new(),
         tool_call_id: None,
         tool_name: None,
+        images: Vec::new(),
     }
 }
 
@@ -378,6 +379,7 @@ fn append_exchange(
         tool_calls: assistant_calls.to_vec(),
         tool_call_id: None,
         tool_name: None,
+        images: Vec::new(),
     });
 
     for (call, result) in assistant_calls.iter().zip(results) {
@@ -387,6 +389,7 @@ fn append_exchange(
             tool_calls: Vec::new(),
             tool_call_id: Some(call.id.clone()),
             tool_name: Some(call.name.clone()),
+            images: Vec::new(),
         });
     }
 }

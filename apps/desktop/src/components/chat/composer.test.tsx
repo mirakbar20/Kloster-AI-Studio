@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Composer } from "@/components/chat/composer";
@@ -8,11 +8,19 @@ import { renderWithProviders } from "@/test/utils";
 const fileMocks = vi.hoisted(() => ({
   pickProjectFile: vi.fn(),
   readProjectAttachment: vi.fn(),
+  readProjectImage: vi.fn(),
+  useProviderModels: vi.fn(),
 }));
 
 vi.mock("@/services/files", () => ({
   pickProjectFile: fileMocks.pickProjectFile,
   readProjectAttachment: fileMocks.readProjectAttachment,
+  readProjectImage: fileMocks.readProjectImage,
+}));
+
+vi.mock("@/hooks/use-ai", async (original) => ({
+  ...(await original<object>()),
+  useProviderModels: fileMocks.useProviderModels,
 }));
 
 describe("Composer", () => {
@@ -21,6 +29,73 @@ describe("Composer", () => {
     resetUIStoreForTests();
     fileMocks.pickProjectFile.mockReset();
     fileMocks.readProjectAttachment.mockReset();
+    fileMocks.readProjectImage.mockReset();
+    fileMocks.useProviderModels.mockReset().mockReturnValue({ data: undefined });
+  });
+
+  describe("pictures", () => {
+    const paste = (types: string[], ...files: File[]) =>
+      fireEvent.paste(screen.getByLabelText("Task text"), { clipboardData: { types, files } });
+    const screenshot = () => new File(["picture"], "image.png", { type: "image/png" });
+
+    function renderReady() {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      useUIStore
+        .getState()
+        .setSelectedModel({ provider: "openrouter", model: "m", displayName: "M" });
+      renderWithProviders(<Composer place="test" projectId="project-1" onSubmit={onSubmit} />);
+      return onSubmit;
+    }
+
+    it("sends a screenshot from the clipboard and one from the project", async () => {
+      const user = userEvent.setup();
+      const onSubmit = renderReady();
+      paste(["Files"], screenshot());
+      expect(await screen.findByText("image-1")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("button", { name: "Add file" })).toBeEnabled());
+
+      const image = { mediaType: "image/png", data: "AAAA" };
+      fileMocks.pickProjectFile.mockResolvedValue("D:/app/docs/Logo.PNG");
+      fileMocks.readProjectImage.mockResolvedValue({
+        relativePath: "docs/Logo.PNG",
+        size: 3,
+        image,
+      });
+      await user.click(screen.getByRole("button", { name: "Add file" }));
+      await screen.findByRole("button", { name: /Logo\.PNG/ });
+      await user.click(screen.getByRole("button", { name: "Send" }));
+
+      expect(fileMocks.readProjectAttachment).not.toHaveBeenCalled();
+      expect(onSubmit).toHaveBeenCalledWith({
+        content: "",
+        attachments: [
+          expect.objectContaining({
+            relativePath: "image-1",
+            image: { mediaType: "image/png", data: btoa("picture") },
+          }),
+          expect.objectContaining({ relativePath: "docs/Logo.PNG", content: "", image }),
+        ],
+      });
+    });
+
+    it("pastes text as text and refuses a picture that is too large", () => {
+      renderReady();
+      expect(paste(["text/plain", "Files"], screenshot())).toBe(true);
+      const large = screenshot();
+      Object.defineProperty(large, "size", { value: 4 * 1024 * 1024 });
+      expect(paste(["Files"], large)).toBe(false);
+      expect(screen.getByRole("alert")).toHaveTextContent("up to 3 MB");
+    });
+
+    it("does not send a picture to a model that cannot see it", async () => {
+      fileMocks.useProviderModels.mockReturnValue({
+        data: { models: [{ id: "m", images: false }] },
+      });
+      renderReady();
+      paste(["Files"], screenshot());
+      expect(await screen.findByText(/This model does not see pictures/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    });
   });
 
   it("switches the working mode through the store", async () => {

@@ -405,6 +405,7 @@ mod tests {
             tool_calls,
             tool_call_id: tool_call_id.map(str::to_string),
             tool_name: tool_name.map(str::to_string),
+            images: Vec::new(),
         }
     }
 

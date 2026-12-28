@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useChats } from "@/hooks/use-chats";
 import { useDurableAttention } from "@/hooks/use-durable-attention";
 import { useMessageSearch } from "@/hooks/use-messages";
-import { useWorkPlace } from "@/hooks/use-running-work";
+import { useWorkPlaces } from "@/hooks/use-running-work";
 import { useT } from "@/i18n";
 import { formatRelativeTime } from "@/i18n/format";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ export function SidebarTasks({ projectId }: { projectId: string | null }) {
   const view = useUIStore((state) => state.view);
   const setActiveChatId = useUIStore((state) => state.setActiveChatId);
   const setView = useUIStore((state) => state.setView);
-  const workPlace = useWorkPlace();
+  const workPlaces = useWorkPlaces();
   const chats = useChats(projectId);
   const attention = useDurableAttention(projectId);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -125,7 +125,7 @@ export function SidebarTasks({ projectId }: { projectId: string | null }) {
                     )}
                   >
                     <span className="min-w-0 flex-1 truncate">{chat.title}</span>
-                    {workPlace?.chatId === chat.id ? (
+                    {workPlaces.some((place) => place.chatId === chat.id) ? (
                       <Loader2
                         className="size-3.5 shrink-0 animate-spin text-ink-subtle"
                         role="img"

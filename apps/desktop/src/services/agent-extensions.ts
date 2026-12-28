@@ -53,9 +53,17 @@ function serverSection(servers: McpServer[]): string {
 export function describeExtensions(servers: McpServer[], skills: Skill[]): AgentExtensions {
   const usedServers = servers.filter((server) => server.enabled && server.tools.length > 0);
   const usedSkills = skills.filter((skill) => skill.enabled);
-  const tools = AGENT_EXTENSION_TOOL_DEFINITIONS.filter((tool) =>
-    tool.name === "read_skill" ? usedSkills.length > 0 : usedServers.length > 0,
-  );
+  const tools = AGENT_EXTENSION_TOOL_DEFINITIONS.filter(({ name }) => {
+    switch (name) {
+      case "read_web_page":
+        // Nothing has to be added for it, and the person allows every address.
+        return true;
+      case "read_skill":
+        return usedSkills.length > 0;
+      default:
+        return usedServers.length > 0;
+    }
+  });
   const parts: string[] = [];
 
   if (usedServers.length > 0) {

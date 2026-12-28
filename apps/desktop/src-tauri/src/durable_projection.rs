@@ -880,6 +880,8 @@ fn load_command_items(connection: &Connection, run_id: &str) -> CommandResult<Ve
             "command",
             if program.starts_with(crate::verification::MCP_PROGRAM_PREFIX) {
                 format!("Call {display}")
+            } else if program == crate::verification::PAGE_PROGRAM {
+                format!("Read {display}")
             } else {
                 format!("Run {display}")
             },
@@ -1103,6 +1105,7 @@ fn map_state_event(
         "operation_rejected" => Some(("warning", "File operation rejected".to_string(), None)),
         "operation_cancelled" => Some(("warning", "File operation cancelled".to_string(), None)),
         "operation_succeeded" => Some(("ok", "File operation succeeded".to_string(), None)),
+        "operation_undone" => Some(("info", "File operation undone".to_string(), None)),
         "operation_failed" => Some((
             "error",
             "File operation failed".to_string(),

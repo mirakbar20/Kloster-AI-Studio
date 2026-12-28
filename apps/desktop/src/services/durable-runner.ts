@@ -11,7 +11,6 @@ import {
   type ContextBudgetMessage,
 } from "@kloster/agent-core";
 import type { ProviderId, SelectedModel, ToolDefinition } from "@kloster/ai-protocol";
-import { ANSWER_TOKENS } from "@/lib/answer-end";
 import { buildDurableContextSnapshot } from "@/services/agent-context";
 import { loadAgentExtensions, type AgentExtensions } from "@/services/agent-extensions";
 import { createAgentModelCaller, providerErrorCode } from "@/services/agent-model";
@@ -30,6 +29,12 @@ import {
   resumeAgentRun,
   startDurableCompletionStream,
 } from "@/services/durable-agent";
+import { memoryFor, readModelMemory, type ModelMemory } from "@/services/model-memory";
+import {
+  describeProjectRules,
+  readProjectRules,
+  type ProjectRules,
+} from "@/services/project-rules";
 import { limitExtension, loopLimitsForMode } from "@/services/run-limits";
 import { toErrorMessage } from "@/services/tauri";
 import type {
@@ -486,22 +491,32 @@ function recordedPlanBlock(run: DurableAgentRun): string | null {
   return `Recorded plan (informational):\n${steps.map((step) => `- ${step}`).join("\n")}`;
 }
 
-function buildDurableSystemPrompt(run: DurableAgentRun, extensions: AgentExtensions): string {
+function buildDurableSystemPrompt(
+  run: DurableAgentRun,
+  extensions: AgentExtensions,
+  rules: ProjectRules | null,
+): string {
   const renderedSnapshot =
     run.contextSnapshot && run.contextSnapshot.trim()
       ? renderProjectContextSnapshot(run.contextSnapshot)
       : "";
   const tools = [...AGENT_PROVIDER_TOOLS, ...extensions.tools];
-  return [
-    buildAgentSystemPrompt(tools, renderedSnapshot, true),
-    extensions.prompt,
-    recordedPlanBlock(run),
-  ]
+  const base = buildAgentSystemPrompt(tools, renderedSnapshot, true);
+  const plan = recordedPlanBlock(run);
+  const used = base.length + extensions.prompt.length + (plan?.length ?? 0);
+  const maxContextChars = run.loopLimits?.maxContextChars ?? CONTEXT_LIMITS.defaultDurableChars;
+  // The words around the rules need a little room as well.
+  const room = Math.min(
+    CONTEXT_LIMITS.maxSystemChars - used - 1_000,
+    Math.floor(maxContextChars / 4),
+  );
+  return [base, describeProjectRules(rules, room), extensions.prompt, plan]
     .filter(Boolean)
     .join("\n\n");
 }
 
 interface DriveDurableLoopOptions {
+  memory: ModelMemory;
   run: DurableAgentRun;
   leaseToken: LeaseToken;
   attempt: DurableModelAttempt;
@@ -527,6 +542,7 @@ async function driveDurableLoop(
     return resultFor(options.run, "failed", options.run.error ?? error);
   }
 
+  const memory = options.memory;
   let currentRun = options.run;
   let leaseToken = options.leaseToken;
   let attempt = options.attempt;
@@ -821,13 +837,20 @@ async function driveDurableLoop(
       }
 
       let extensions: AgentExtensions;
+      let rules: ProjectRules | null;
       try {
-        extensions = await loadAgentExtensions();
+        [extensions, rules] = await Promise.all([
+          loadAgentExtensions(),
+          readProjectRules(currentRun.projectId),
+        ]);
       } catch (error) {
         if (leaseLost) {
           return await resolveLeaseLost();
         }
-        return await reconcileAfterError(error, "Could not read the MCP servers and skills");
+        return await reconcileAfterError(
+          error,
+          "Could not read the project rules, the MCP servers, and the skills",
+        );
       }
 
       if (leaseLost) {
@@ -839,7 +862,7 @@ async function driveDurableLoop(
 
       let systemInstructions: string;
       try {
-        systemInstructions = buildDurableSystemPrompt(currentRun, extensions);
+        systemInstructions = buildDurableSystemPrompt(currentRun, extensions, rules);
       } catch (error) {
         return await reconcileAfterError(error, "Could not render the durable context snapshot");
       }
@@ -886,7 +909,7 @@ async function driveDurableLoop(
         fallbackSystemInstructions: systemInstructions,
         tools: providerTools(extensions),
         settings: {
-          maxTokens: Math.max(currentRun.modelSettings?.maxTokens ?? 0, ANSWER_TOKENS),
+          maxTokens: memory.answerTokens,
           reasoning: currentRun.modelSettings?.reasoning,
         },
         allowToolFallback: false,
@@ -1099,7 +1122,10 @@ export async function runDurableProjectAgent(
     throw preStartAbortError();
   }
   const mode = options.mode ?? "agent";
-  const projectContext = await buildDurableContextSnapshot(options.project.id);
+  const [projectContext, memory] = await Promise.all([
+    buildDurableContextSnapshot(options.project.id),
+    readModelMemory(options.model.provider, options.model.model),
+  ]);
   if (options.signal?.aborted) {
     throw preStartAbortError();
   }
@@ -1109,8 +1135,8 @@ export async function runDurableProjectAgent(
     mode,
     provider: options.model.provider,
     modelId: options.model.model,
-    modelSettings: { maxTokens: ANSWER_TOKENS, reasoning: options.model.reasoning },
-    loopLimits: loopLimitsForMode(mode),
+    modelSettings: { maxTokens: memory.answerTokens, reasoning: options.model.reasoning },
+    loopLimits: loopLimitsForMode(mode, memory.contextChars),
     contextSnapshot: projectContext,
   });
 
@@ -1134,6 +1160,7 @@ export async function runDurableProjectAgent(
   }
 
   return driveDurableLoop({
+    memory,
     run,
     leaseToken: allocation.leaseToken,
     attempt: allocation.attempt,
@@ -1151,6 +1178,9 @@ export async function resumeDurableProjectAgent(
   onError?: DurableRunnerError,
 ): Promise<DurableAgentRunnerResult> {
   const runId = stopped.id;
+  const memory = stopped.modelId
+    ? await readModelMemory(stopped.provider as ProviderId, stopped.modelId)
+    : memoryFor(null);
   let resumed: DurableResumeResult;
 
   try {
@@ -1194,6 +1224,7 @@ export async function resumeDurableProjectAgent(
   }
 
   return driveDurableLoop({
+    memory,
     run: resumed.run,
     leaseToken: resumed.leaseToken,
     attempt: resumed.attempt,

@@ -39,6 +39,8 @@ const mocks = vi.hoisted(() => ({
   listSkills: vi.fn(),
   buildDurableContextSnapshot: vi.fn(),
   createAgentModelCaller: vi.fn(),
+  readProjectRules: vi.fn(),
+  listProviderModels: vi.fn(),
 }));
 
 vi.mock("@/services/durable-agent", () => ({
@@ -61,6 +63,13 @@ vi.mock("@/services/extensions", () => ({
   listMcpServers: mocks.listMcpServers,
   listSkills: mocks.listSkills,
 }));
+
+vi.mock("@/services/project-rules", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/project-rules")>()),
+  readProjectRules: mocks.readProjectRules,
+}));
+
+vi.mock("@/services/ai", () => ({ listProviderModels: mocks.listProviderModels }));
 
 vi.mock("@/services/agent-context", () => ({
   buildDurableContextSnapshot: mocks.buildDurableContextSnapshot,
@@ -265,6 +274,8 @@ function resetMocks() {
   mocks.buildDurableContextSnapshot.mockResolvedValue(NATIVE_SNAPSHOT);
   mocks.listMcpServers.mockResolvedValue([]);
   mocks.listSkills.mockResolvedValue([]);
+  mocks.readProjectRules.mockResolvedValue(null);
+  mocks.listProviderModels.mockResolvedValue({ models: [] });
 }
 
 describe("durable project agent runner", () => {
@@ -331,6 +342,48 @@ describe("durable project agent runner", () => {
     expect(mocks.createDurableAgentRun).not.toHaveBeenCalled();
     expect(mocks.acquireAgentLease).not.toHaveBeenCalled();
     expect(mocks.createAgentModelCaller).not.toHaveBeenCalled();
+  });
+
+  it("fits the run to the memory of the model and hands over the rules of the project", async () => {
+    mocks.listProviderModels.mockResolvedValue({
+      models: [{ id: "gpt-test", contextWindow: 32_768 }],
+    });
+    mocks.readProjectRules.mockResolvedValue({
+      file: "AGENTS.md",
+      text: "Use tabs.",
+      truncated: false,
+    });
+    mocks.createDurableAgentRun.mockResolvedValue(makeRun());
+    mocks.acquireAgentLease.mockResolvedValue(makeToken({ runVersion: 1 }));
+    mocks.allocateModelRequest.mockResolvedValue({
+      attempt: makeAttempt(),
+      leaseToken: makeToken({ runVersion: 2 }),
+    });
+    mocks.getDurableRunMessages.mockResolvedValue([]);
+    mocks.createAgentModelCaller.mockReturnValue(
+      vi.fn().mockResolvedValue({
+        text: "",
+        toolCalls: [{ id: "call-1", name: "finish", arguments: { summary: "Done." } }],
+      }),
+    );
+    mocks.commitModelResponse.mockResolvedValue(makeCommit(makeRun({ status: "completed" })));
+
+    await runDurableProjectAgent({ project, chatId: "chat-1", goal: "Look", model });
+
+    expect(mocks.createDurableAgentRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        modelSettings: { maxTokens: 8_192, reasoning: undefined },
+        loopLimits: expect.objectContaining({ maxContextChars: 61_440 }),
+      }),
+    );
+    expect(mocks.createAgentModelCaller).toHaveBeenCalledWith(
+      expect.objectContaining({
+        settings: { maxTokens: 8_192, reasoning: undefined },
+        systemInstructions: expect.stringContaining(
+          '<project_rules file="AGENTS.md">\nUse tabs.\n</project_rules>',
+        ),
+      }),
+    );
   });
 
   it("starts a durable run, commits a native tool call, and pauses for approval", async () => {

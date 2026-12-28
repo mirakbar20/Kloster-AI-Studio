@@ -8,7 +8,7 @@ Kloster AI Studio kompyuteringizda ishlaydi va maʼlumotlarini ham oʻsha yerda 
 ## Kompyuteringizda nima qoladi
 
 - **Loyiha fayllari.** Dastur ularni siz tanlagan papkadan oʻqiydi. Loyihani hech qayerga yuklamaydi va nusxalamaydi.
-- **Yozishmalar, model ishi va buyruqlar natijasi.** Hammasi foydalanuvchi profilingizdagi bitta `kloster.db` baza faylida turadi.
+- **Yozishmalar, model ishi va buyruqlar natijasi.** Hammasi foydalanuvchi profilingizdagi bitta `kloster.db` baza faylida turadi. Qoʻshilgan rasmlar ham shu yerda.
 - **Kalitlaringiz, jumladan MCP-serverlar kalitlari.** Ular tizimning parollar omborida.
 - **MCP-serverlaringiz va skilllaringiz.** Serverlar roʻyxati va har bir skill nusxasi oʻsha bazada turadi.
 - **Sozlamalaringiz,** masalan dastur tili.
@@ -27,6 +27,8 @@ Xabar yuborganingizda dastur siz tanlagan kompaniyaga quyidagilarni yuboradi:
 - qarorlaringiz natijasi: qaysi oʻzgarishlar yozilgani va siz ishga tushirgan buyruqlar nima chiqargani
 - Tahrir va Topshiriq usullarida: yoqilgan MCP-serverlar va skilllarning nomi, tavsifi va vositalari, model oʻqigan skilllar va serverlar javobi
 - Tahrir va Topshiriq usullarida: model oʻsha ishning oldingi qadamlarida oʻzi uchun yozgan qaydlar. Odatda ular faqat model egasi oʻqiy oladigan shaklda keladi va u ularni qaytarib kutadi. Dastur ularni ish tugaguncha bazada saqlaydi, keyin oʻchiradi.
+- siz qoʻshgan rasmlar va loyihangizdagi `AGENTS.md` yoki `CLAUDE.md` faylining qoidalari
+- Tahrir va Topshiriq usullarida: siz yoki avtopilot ruxsat bergan internet sahifalarining matni
 
 Bu maʼlumot sozlamalaringizdagi model manziliga boradi. Keyin nima boʻlishini model egasi hal qiladi. Uning shartlaridan ikki narsani oʻqing: soʻrovlar qancha saqlanadi va ular modelni oʻrgatishga ishlatiladimi. API uchun qoidalar koʻpincha oʻsha kompaniyaning chat saytidagidan farq qiladi. OpenRouter kaliti bilan maʼlumot OpenRouterga, undan esa tanlangan model ishlayotgan kompaniyaga boradi.
 
@@ -35,6 +37,10 @@ Bu maʼlumot sozlamalaringizdagi model manziliga boradi. Keyin nima boʻlishini 
 **Sozlamalar**ning **MCP-serverlar** boʻlimida oʻzingiz qoʻshmaguningizcha ular yoʻq. Keyin model serverdan biror amalni soʻrashi mumkin, masalan qidirishni yoki yangi yozuv ochishni. Server, amal va barcha maʼlumotni yuborishdan oldin koʻrasiz. Avtopilot ularni soʻramasdan yuboradi.
 
 Internetdagi server shu maʼlumotni, unga kiritgan kalitlaringizni va IP manzilingizni oladi. Kompyuteringizdagi server — bu barcha huquqlaringiz bilan ishlaydigan dastur: u fayllarni oʻzi oʻqiy oladi va tarmoqqa chiqa oladi, Kloster uni cheklamaydi. Faqat ishonchli serverlarni qoʻshing, keraksizlarini oʻchiring.
+
+## Saytlar nima oladi
+
+Tahrir va Topshiriq usullarida model internetdagi sahifani oʻqishni soʻrashi mumkin. Biror narsa yuborilishidan oldin butun manzilni koʻrasiz. Avtopilot uni soʻramasdan ochadi. Sayt sahifa manzilini, IP manzilingizni, dastur nomi va versiyasini oladi, cookie va hisoblaringizni olmaydi. Manzilda loyihangizdan soʻzlar boʻlishi mumkin, shuning uchun uni oxirigacha oʻqing.
 
 ## GitHub nimani koʻradi
 

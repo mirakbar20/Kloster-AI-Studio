@@ -62,6 +62,7 @@ export const run = translations({
       finished: "Finished",
       timedOut: "Ran out of time",
       recordedByYou: "Result recorded by you",
+      undone: "Undone",
     },
     exitCode: (code: number) => `code ${code}`,
     linesChanged: (added: number, removed: number) =>
@@ -75,6 +76,12 @@ export const run = translations({
     reject: "Reject",
     doNotApply: "Do not write",
     checkFile: "Check the file",
+    undo: "Undo this change",
+    undoNote:
+      "The file goes back to how it was before the task. If it was changed since, it stays as it is.",
+    undoAll: (count: number) => `Undo all ${count} changes`,
+    undoAllNote:
+      "Every file goes back to how it was before the task. Files changed since then stay as they are.",
     loadingChange: "Loading the change…",
     filePending: "The file has not changed. You approve first, then it is written.",
     fileApproved: "Approved. The file has not changed yet.",
@@ -102,6 +109,7 @@ export const run = translations({
       fileRejected: "Rejected. The file will not be changed.",
       fileCancelled: "Cancelled. The file will not be changed.",
       fileApplied: "Written to the file.",
+      fileUndone: "The file is back to how it was.",
       fileNotApplied: "Nothing was changed in the file.",
       fileUnknown:
         "The result is unknown. The file may or may not have changed. Check it before you try again.",
@@ -192,6 +200,7 @@ export const run = translations({
       "File operation cancelled": "File change cancelled",
       "File operation succeeded": "File written",
       "File operation failed": "File change failed",
+      "File operation undone": "File change undone",
       "File operation outcome unknown": "Result of the file change is unknown",
       "File operation reconciled": "File checked",
       "Command rejected": "Command rejected",
@@ -267,6 +276,7 @@ export const run = translations({
       finished: "Готово",
       timedOut: "Не хватило времени",
       recordedByYou: "Результат указали вы",
+      undone: "Отменено вами",
     },
     exitCode: (code) => `код ${code}`,
     linesChanged: (added, removed) => `Строк добавится: ${added}, удалится: ${removed}`,
@@ -279,6 +289,12 @@ export const run = translations({
     reject: "Отклонить",
     doNotApply: "Не записывать",
     checkFile: "Проверить файл",
+    undo: "Отменить правку",
+    undoNote:
+      "Файл станет таким, каким был до задачи. Если его с тех пор меняли, он останется как есть.",
+    undoAll: (count: number) => `Отменить все правки: ${count}`,
+    undoAllNote:
+      "Все файлы станут такими, какими были до задачи. Те, что меняли позже, останутся как есть.",
     loadingChange: "Загружаем изменение…",
     filePending: "Файл пока не изменён. Сначала вы одобряете, потом мы записываем.",
     fileApproved: "Одобрено. Файл пока не изменён.",
@@ -306,6 +322,7 @@ export const run = translations({
       fileRejected: "Отклонено. Файл не изменится.",
       fileCancelled: "Отменено. Файл не изменится.",
       fileApplied: "Записано в файл.",
+      fileUndone: "Файл снова такой, каким был.",
       fileNotApplied: "В файле ничего не изменилось.",
       fileUnknown:
         "Результат неизвестен. Файл мог измениться, а мог и нет. Проверьте его, прежде чем повторять.",
@@ -401,6 +418,7 @@ export const run = translations({
       "File operation cancelled": "Изменение файла отменено",
       "File operation succeeded": "Файл записан",
       "File operation failed": "Файл изменить не удалось",
+      "File operation undone": "Правка файла отменена",
       "File operation outcome unknown": "Результат изменения файла неизвестен",
       "File operation reconciled": "Файл проверен",
       "Command rejected": "Команда отклонена",
@@ -475,6 +493,7 @@ export const run = translations({
       finished: "Tugadi",
       timedOut: "Vaqt yetmadi",
       recordedByYou: "Natijani siz yozgansiz",
+      undone: "Qaytarildi",
     },
     exitCode: (code) => `kod ${code}`,
     linesChanged: (added, removed) => `${added} qator qoʻshiladi, ${removed} qator oʻchadi`,
@@ -487,6 +506,12 @@ export const run = translations({
     reject: "Rad etish",
     doNotApply: "Yozmaslik",
     checkFile: "Faylni tekshirish",
+    undo: "Oʻzgarishni qaytarish",
+    undoNote:
+      "Fayl vazifadan oldingi holiga qaytadi. Keyin oʻzgartirilgan boʻlsa, shundayligicha qoladi.",
+    undoAll: (count: number) => `Hamma oʻzgarishni qaytarish: ${count}`,
+    undoAllNote:
+      "Hamma fayl vazifadan oldingi holiga qaytadi. Keyin oʻzgartirilganlari shundayligicha qoladi.",
     loadingChange: "Oʻzgarish yuklanmoqda…",
     filePending: "Fayl hali oʻzgarmagan. Avval tasdiqlaysiz, keyin yozamiz.",
     fileApproved: "Tasdiqlandi. Fayl hali oʻzgarmagan.",
@@ -516,6 +541,7 @@ export const run = translations({
       fileRejected: "Rad etildi. Fayl oʻzgarmaydi.",
       fileCancelled: "Bekor qilindi. Fayl oʻzgarmaydi.",
       fileApplied: "Faylga yozildi.",
+      fileUndone: "Fayl avvalgi holiga qaytdi.",
       fileNotApplied: "Faylda hech narsa oʻzgarmadi.",
       fileUnknown:
         "Natija nomaʼlum. Fayl oʻzgargan ham, oʻzgarmagan ham boʻlishi mumkin. Qayta urinishdan oldin tekshiring.",
@@ -610,6 +636,7 @@ export const run = translations({
       "File operation cancelled": "Fayl oʻzgarishi bekor qilindi",
       "File operation succeeded": "Fayl yozildi",
       "File operation failed": "Faylni oʻzgartirib boʻlmadi",
+      "File operation undone": "Fayl oʻzgarishi qaytarildi",
       "File operation outcome unknown": "Fayl oʻzgarishi natijasi nomaʼlum",
       "File operation reconciled": "Fayl tekshirildi",
       "Command rejected": "Buyruq rad etildi",

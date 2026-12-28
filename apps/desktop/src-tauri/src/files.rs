@@ -1,5 +1,6 @@
 use crate::AppState;
 use crate::error::{CommandError, CommandResult};
+use crate::images::{Image, MAX_IMAGE_BYTES};
 use crate::path_guard::resolve_project_path;
 use serde::Serialize;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
@@ -839,11 +840,8 @@ pub fn read_file_range(
     })
 }
 
-pub fn read_attachment(
-    root: &Path,
-    absolute: &str,
-    max_bytes: Option<u64>,
-) -> CommandResult<FilePreview> {
+/// The real place of a file that the person picked, and its path inside the project.
+fn picked_file(root: &Path, absolute: &str) -> CommandResult<(PathBuf, String)> {
     let absolute_path = Path::new(absolute);
 
     if !absolute_path.is_absolute() {
@@ -888,7 +886,96 @@ pub fn read_attachment(
         return Err(sensitive_file_error("attached to messages"));
     }
 
-    read_preview_at(&candidate, &relative, max_bytes)
+    Ok((candidate, relative))
+}
+
+pub fn read_attachment(
+    root: &Path,
+    absolute: &str,
+    max_bytes: Option<u64>,
+) -> CommandResult<FilePreview> {
+    let (path, relative) = picked_file(root, absolute)?;
+    read_preview_at(&path, &relative, max_bytes)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectImage {
+    pub relative_path: String,
+    pub size: u64,
+    pub image: Image,
+}
+
+pub fn read_image(root: &Path, absolute: &str) -> CommandResult<ProjectImage> {
+    let (path, relative_path) = picked_file(root, absolute)?;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take(MAX_IMAGE_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)?;
+
+    Ok(ProjectImage {
+        relative_path,
+        size: bytes.len() as u64,
+        image: Image::from_bytes(&bytes)?,
+    })
+}
+
+#[tauri::command]
+pub fn read_project_image(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+    path: String,
+) -> CommandResult<ProjectImage> {
+    let root = state
+        .db
+        .with_connection(|connection| crate::projects::project_root(connection, &project_id))?;
+
+    read_image(&root, &path)
+}
+
+/// The files in which teams keep working rules for assistants. The first one that is there counts,
+/// because many projects keep the second one only as a pointer to the first.
+const RULE_FILES: [&str; 2] = ["AGENTS.md", "CLAUDE.md"];
+const MAX_RULE_BYTES: u64 = 64 * 1024;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectRules {
+    pub file: String,
+    pub text: String,
+    pub truncated: bool,
+}
+
+pub fn read_rules(root: &Path) -> CommandResult<Option<ProjectRules>> {
+    for file in RULE_FILES {
+        // A file that is missing, leads out of the project, or cannot be read gives no rules.
+        let Ok(preview) = preview_file(root, file, Some(MAX_RULE_BYTES)) else {
+            continue;
+        };
+        let text = preview.content.unwrap_or_default();
+
+        if !text.trim().is_empty() {
+            return Ok(Some(ProjectRules {
+                file: file.to_string(),
+                text,
+                truncated: preview.is_truncated,
+            }));
+        }
+    }
+
+    Ok(None)
+}
+
+#[tauri::command]
+pub fn read_project_rules(
+    state: tauri::State<'_, AppState>,
+    project_id: String,
+) -> CommandResult<Option<ProjectRules>> {
+    let root = state
+        .db
+        .with_connection(|connection| crate::projects::project_root(connection, &project_id))?;
+
+    read_rules(&root)
 }
 
 #[tauri::command]
@@ -1624,6 +1711,51 @@ mod tests {
         fs::write(root.path().join("Alpha.txt"), "a").expect("alpha");
 
         root
+    }
+
+    #[test]
+    fn reads_a_picture_only_from_inside_the_project() {
+        let root = create_project_tree();
+        let picture = root.path().join("logo.png");
+        fs::write(&picture, b"\x89PNG\r\n\x1a\nrest").expect("picture");
+        let read = read_image(root.path(), &picture.to_string_lossy()).expect("image");
+        assert_eq!(read.relative_path, "logo.png");
+        assert_eq!(read.image.media_type, "image/png");
+
+        let outside = tempfile::tempdir().expect("outside");
+        let other = outside.path().join("logo.png");
+        fs::copy(&picture, &other).expect("copy");
+        assert_eq!(
+            read_image(root.path(), &other.to_string_lossy())
+                .unwrap_err()
+                .code,
+            "path_outside_project"
+        );
+    }
+
+    #[test]
+    fn reads_the_rules_of_a_project_from_the_first_file_that_has_some() {
+        let root = create_project_tree();
+        assert_eq!(read_rules(root.path()).expect("no rules"), None);
+
+        fs::write(root.path().join("CLAUDE.md"), "Use tabs.").expect("claude");
+        let rules = read_rules(root.path()).expect("rules").expect("some");
+        assert_eq!(
+            (rules.file.as_str(), rules.text.as_str()),
+            ("CLAUDE.md", "Use tabs.")
+        );
+
+        fs::write(root.path().join("AGENTS.md"), " \n").expect("empty agents");
+        assert_eq!(
+            read_rules(root.path()).expect("rules").expect("some").file,
+            "CLAUDE.md"
+        );
+
+        fs::write(root.path().join("AGENTS.md"), "a".repeat(70 * 1024)).expect("agents");
+        let rules = read_rules(root.path()).expect("rules").expect("some");
+        assert_eq!(rules.file, "AGENTS.md");
+        assert_eq!(rules.text.len(), 64 * 1024);
+        assert!(rules.truncated);
     }
 
     #[test]

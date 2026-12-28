@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   rejectDurableOperation: vi.fn(),
   cancelDurableOperation: vi.fn(),
   executeDurableOperation: vi.fn(),
+  undoDurableOperation: vi.fn(),
   reconcileUnknownFileOperation: vi.fn(),
   approveDurableCommand: vi.fn(),
   rejectDurableCommand: vi.fn(),
@@ -285,6 +286,64 @@ describe("RunDecisions", () => {
     expect(within(card).queryByRole("button", { name: /Approve|Write/ })).not.toBeInTheDocument();
   });
 
+  it("takes a written change back once the task has ended", async () => {
+    const user = userEvent.setup({ delay: null });
+    operations = [makeOperation({ decisionState: "approved", executionState: "succeeded" })];
+    mocks.undoDurableOperation.mockImplementation(async (id: string) =>
+      updateOperation(id, { undoneAt: 300 }),
+    );
+    renderRun({ status: "completed" });
+
+    const row = await screen.findByRole("button", { name: /src\/main\.ts/ });
+    expect(screen.queryByRole("button", { name: /Undo all/ })).not.toBeInTheDocument();
+    await user.click(row);
+    const undo = await screen.findByRole("button", { name: "Undo this change" });
+    await waitFor(() => expect(undo).toBeEnabled());
+    await user.click(undo);
+
+    await waitFor(() => expect(row).toHaveTextContent("Undone"));
+    expect(mocks.undoDurableOperation).toHaveBeenCalledExactlyOnceWith("op-1");
+    expect(screen.queryByRole("button", { name: "Undo this change" })).not.toBeInTheDocument();
+  });
+
+  it("offers no undo while the task can still go on", async () => {
+    operations = [makeOperation({ decisionState: "approved", executionState: "succeeded" })];
+    renderRun({ status: "interrupted" });
+
+    await userEvent.click(await screen.findByRole("button", { name: /src\/main\.ts/ }));
+    await screen.findByRole("group", { name: "Change preview: src/main.ts" });
+    expect(screen.queryByRole("button", { name: /Undo/ })).not.toBeInTheDocument();
+  });
+
+  it("undoes every change, the newest first, and names the file it had to leave", async () => {
+    const applied = { decisionState: "approved", executionState: "succeeded" } as const;
+    operations = [
+      makeOperation({ id: "op-1", relativePath: "src/one.ts", finishedAt: 1, ...applied }),
+      makeOperation({ id: "op-2", relativePath: "src/two.ts", finishedAt: 2, ...applied }),
+      makeOperation({ id: "op-3", relativePath: "src/three.ts", finishedAt: 3, ...applied }),
+    ];
+    mocks.undoDurableOperation.mockImplementation(async (id: string) => {
+      if (id === "op-2") {
+        throw Object.assign(new Error("changed"), { code: "file_changed_since" });
+      }
+      return updateOperation(id, { undoneAt: 300 });
+    });
+    renderRun({ status: "completed" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Undo all 3 changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "src/two.ts: The file was changed after the task, so it was left as it is.",
+    );
+    expect(mocks.undoDurableOperation.mock.calls.map(([id]) => id)).toEqual([
+      "op-3",
+      "op-2",
+      "op-1",
+    ]);
+    expect(screen.getByRole("button", { name: /src\/one\.ts/ })).toHaveTextContent("Undone");
+    expect(screen.getByRole("button", { name: /src\/two\.ts/ })).toHaveTextContent("Written");
+  });
+
   it("keeps approval off until the change can be seen, but still lets the user reject", async () => {
     operations = [makeOperation()];
     mocks.getDurableOperation.mockRejectedValue(new Error("Preview unavailable"));
@@ -339,7 +398,9 @@ describe("RunDecisions", () => {
 
     const approve = await screen.findByRole("button", { name: "Approve command" });
     expect(screen.getByText(/1 argument/)).toBeInTheDocument();
-    expect(screen.getByText(/can reach files and the network outside the project/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/can reach files and the network outside the project/),
+    ).toBeInTheDocument();
     fireEvent.click(approve);
 
     const runButton = await screen.findByRole("button", { name: "Run command" });

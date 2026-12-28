@@ -10,11 +10,14 @@ function allowanceFor(mode: string) {
   return mode === "edit" ? ALLOWANCE.edit : ALLOWANCE.agent;
 }
 
-export function loopLimitsForMode(mode: "edit" | "agent"): DurableLoopLimits {
+export function loopLimitsForMode(
+  mode: "edit" | "agent",
+  maxContextChars: number = CONTEXT_LIMITS.defaultDurableChars,
+): DurableLoopLimits {
   const { steps, toolCalls } = allowanceFor(mode);
   return {
     maxSteps: steps,
-    maxContextChars: CONTEXT_LIMITS.defaultDurableChars,
+    maxContextChars,
     maxToolCalls: toolCalls,
     toolTimeoutMs: 30_000,
     maxDuplicateToolCalls: 3,

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { CommandReview } from "@/components/commands/command-review";
-import { commandTexts, McpCallReview } from "@/components/durable/mcp-call-review";
+import { commandTexts, RemoteReview } from "@/components/durable/mcp-call-review";
 import { ActionButton } from "@/components/durable/action-button";
 import { CommandTestSummary } from "@/components/durable/command-test-summary";
 import {
@@ -152,11 +152,13 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
       : (parseTestSummary(stdout) ?? (result ? parseTestSummary(result) : null));
   }, [parser, receipt, result, running, stdout]);
 
+  const remote = Boolean(command.mcp || command.page);
+
   return (
     <div role="group" aria-label={commandDisplayText(command)} className="space-y-3">
       {decision === "pending" ? (
-        command.mcp ? (
-          <McpCallReview call={command.mcp} />
+        remote ? (
+          <RemoteReview command={command} />
         ) : (
           <CommandReview program={command.program} commandArguments={command.arguments} />
         )
@@ -167,8 +169,8 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
       )}
       <p className="break-words">
         {[
-          command.mcp ? null : runText.folder(normalized(command.cwdRelative) ?? "."),
-          command.mcp ? null : labelFor(runText.risk, normalized(command.riskLevel)),
+          remote ? null : runText.folder(normalized(command.cwdRelative) ?? "."),
+          remote ? null : labelFor(runText.risk, normalized(command.riskLevel)),
           runText.stopsAfter(command.timeoutSeconds),
         ]
           .filter(Boolean)
@@ -230,14 +232,14 @@ function CommandDetail({ run, command, receipt, staleReasons }: CommandDetailPro
             aria-describedby={running ? cancelNoteId : undefined}
             onAct={() => act("cancel")}
           >
-            {running ? (command.mcp ? texts.stop : t.cancel) : runText.doNotRun}
+            {running ? (remote ? texts.stop : t.cancel) : runText.doNotRun}
           </ActionButton>
         ) : null}
         {busy ? <span className="text-ink-subtle">{common.working}</span> : null}
       </div>
       {running ? (
         <p id={cancelNoteId} className="text-ink-subtle">
-          {command.mcp ? null : t.cancelNote} {texts.stopNote}
+          {remote ? null : t.cancelNote} {texts.stopNote}
         </p>
       ) : null}
 

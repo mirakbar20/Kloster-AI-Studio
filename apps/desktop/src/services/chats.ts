@@ -16,3 +16,8 @@ export async function deleteChat(id: string): Promise<void> {
 export async function renameChat(id: string, title: string): Promise<ChatShell> {
   return invokeDesktop<ChatShell>("rename_chat", { id, title });
 }
+
+/** Asks for a place in the window of the system. False when the person chose none. */
+export async function exportChat(chatId: string): Promise<boolean> {
+  return invokeDesktop<boolean>("export_chat", { chatId });
+}

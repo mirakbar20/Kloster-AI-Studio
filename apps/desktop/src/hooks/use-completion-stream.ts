@@ -6,9 +6,12 @@ import { invalidateChat } from "@/hooks/use-chats";
 import { appendToMessageCache } from "@/hooks/use-messages";
 import { getMessages } from "@/i18n";
 import { describeError, describeRecordedError } from "@/i18n/errors";
-import { ANSWER_TOKENS, unusableAnswer } from "@/lib/answer-end";
+import { unusableAnswer } from "@/lib/answer-end";
+import { without } from "@/lib/utils";
 import { startCompletionStream } from "@/services/ai";
 import { appendMessage } from "@/services/messages";
+import { fitMessages, readModelMemory } from "@/services/model-memory";
+import { describeProjectRules, readProjectRules } from "@/services/project-rules";
 import { errorCode, toErrorMessage } from "@/services/tauri";
 import type { ChatMessageStatus } from "@/types/message";
 
@@ -20,21 +23,31 @@ interface CompletionRequest {
   selected: SelectedModel;
 }
 
-/** Streams one Ask answer at a time and saves it when it ends, however it ends. */
+export type RunningAnswer = StreamingMessage & { chatId: string; projectId: string };
+
+interface Handle {
+  stopped: boolean;
+  cancel: () => Promise<boolean>;
+}
+
+/** Streams Ask answers, one in each chat, and saves each when it ends, however it ends. */
 export function useCompletionStream() {
   const queryClient = useQueryClient();
-  const [streaming, setStreaming] = useState<
-    (StreamingMessage & { chatId: string; projectId: string }) | null
-  >(null);
-  const [problem, setProblem] = useState<{ chatId: string; message: string } | null>(null);
-  const activeRef = useRef(false);
-  const handleRef = useRef<{ chatId: string; cancel: () => Promise<boolean> } | null>(null);
+  const [streaming, setStreaming] = useState<Record<string, RunningAnswer>>({});
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const handles = useRef(new Map<string, Handle>());
 
   useEffect(() => {
+    const running = handles.current;
     return () => {
-      void handleRef.current?.cancel();
+      for (const handle of running.values()) {
+        handle.stopped = true;
+        void handle.cancel();
+      }
     };
   }, []);
+
+  const clearProblem = (chatId: string) => setProblems((current) => without(current, chatId));
 
   const start = ({
     chatId,
@@ -43,15 +56,16 @@ export function useCompletionStream() {
     messages,
     selected,
   }: CompletionRequest) => {
-    const onError = (message: string | null) =>
-      setProblem(message === null ? null : { chatId, message });
+    const onError = (message: string) =>
+      setProblems((current) => ({ ...current, [chatId]: message }));
 
-    if (activeRef.current) {
+    if (handles.current.has(chatId)) {
       onError(getMessages().chat.problems.alreadyAnswering);
       return;
     }
 
     const { provider, model, displayName } = selected;
+    const handle: Handle = { stopped: false, cancel: async () => true };
     let accumulated = "";
     let terminal = false;
     let frame: number | null = null;
@@ -61,7 +75,11 @@ export function useCompletionStream() {
       frame ??= requestAnimationFrame(() => {
         frame = null;
         const text = accumulated;
-        setStreaming((current) => (current && !terminal ? { ...current, text } : current));
+        setStreaming((current) =>
+          current[chatId] && !terminal
+            ? { ...current, [chatId]: { ...current[chatId], text } }
+            : current,
+        );
       });
     };
 
@@ -74,8 +92,7 @@ export function useCompletionStream() {
       }
 
       terminal = true;
-      activeRef.current = false;
-      handleRef.current = null;
+      handles.current.delete(chatId);
       let shown = false;
 
       try {
@@ -96,27 +113,43 @@ export function useCompletionStream() {
       } catch (persistError) {
         onError(describeError(persistError));
       } finally {
-        setStreaming(null);
+        setStreaming((current) => without(current, chatId));
         // A saved answer names its problem in the conversation.
         if (problem && !shown) {
-          onError(describeRecordedError(problem.code, problem.message));
+          onError(describeRecordedError(problem.code, problem.message) ?? problem.message);
         }
         await invalidateChat(queryClient, chatId);
       }
     };
 
-    activeRef.current = true;
-    setStreaming({ chatId, projectId, text: "", provider, model, displayName });
-    setProblem(null);
+    const fail = (error: unknown) =>
+      finish("error", { code: errorCode(error), message: toErrorMessage(error) });
 
-    try {
-      const handle = startCompletionStream(
+    const send = async () => {
+      const [memory, rules] = await Promise.all([
+        readModelMemory(provider, model),
+        // A question can be answered without the folder of the project.
+        readProjectRules(projectId).catch(() => null),
+      ]);
+
+      if (handle.stopped) {
+        await finish("cancelled");
+        return;
+      }
+
+      const instructions = [
+        systemInstructions,
+        describeProjectRules(rules, Math.floor(memory.contextChars / 4)),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      const answer = startCompletionStream(
         {
           provider,
           model,
-          messages,
-          systemInstructions,
-          settings: { maxTokens: ANSWER_TOKENS, reasoning: selected.reasoning },
+          messages: fitMessages(messages, memory.contextChars - instructions.length),
+          systemInstructions: instructions,
+          settings: { maxTokens: memory.answerTokens, reasoning: selected.reasoning },
         },
         (event) => {
           if (terminal) {
@@ -141,24 +174,31 @@ export function useCompletionStream() {
         },
       );
 
-      handleRef.current = { chatId, cancel: handle.cancel };
+      handle.cancel = answer.cancel;
+      await answer.started;
+    };
 
-      void handle.started.catch((startError) => {
-        void finish("error", { code: errorCode(startError), message: toErrorMessage(startError) });
-      });
-    } catch (startError) {
-      activeRef.current = false;
-      setStreaming(null);
-      onError(describeError(startError));
-    }
+    handles.current.set(chatId, handle);
+    setStreaming((current) => ({
+      ...current,
+      [chatId]: { chatId, projectId, text: "", provider, model, displayName },
+    }));
+    clearProblem(chatId);
+    void send().catch(fail);
   };
 
   return {
     streaming,
-    problem,
-    clearProblem: () => setProblem(null),
+    problems,
+    clearProblem,
     start,
-    isActive: () => activeRef.current,
-    stop: () => void handleRef.current?.cancel(),
+    isActive: (chatId: string) => handles.current.has(chatId),
+    stop: (chatId: string) => {
+      const handle = handles.current.get(chatId);
+      if (handle) {
+        handle.stopped = true;
+        void handle.cancel();
+      }
+    },
   };
 }

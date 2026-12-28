@@ -86,6 +86,14 @@ pub(crate) fn chat_payload(request: &StreamRequest) -> Value {
         .chain(&tools)
         .map(|part| part.to_string().chars().count())
         .sum();
+    let system = messages.len() - request.messages.len();
+    for (index, message) in request.messages.iter().enumerate() {
+        if !message.images.is_empty() {
+            let images = message.images.iter().map(|image| json!(image.data));
+            messages[system + index]["images"] = images.collect();
+        }
+    }
+
     let mut options = Map::new();
     options.insert("num_ctx".to_string(), json!(context_size(prompt_chars)));
     if let Some(limit) = request
@@ -213,6 +221,10 @@ pub(crate) fn parse_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 task_cost: None,
                 free_credits: None,
                 reasoning: None,
+                images: model
+                    .get("capabilities")
+                    .and_then(Value::as_array)
+                    .map(|all| all.iter().any(|one| one.as_str() == Some("vision"))),
             })
         })
         .collect::<Vec<_>>();
@@ -293,6 +305,7 @@ mod tests {
             .collect::<Vec<_>>();
         assert_eq!(ids, ["old:7b", "writer:4b"]);
         assert_eq!(models[1].context_window, Some(262_144));
+        assert_eq!((models[0].images, models[1].images), (None, Some(false)));
 
         let nothing = parse_models(&json!({ "models": [] })).expect_err("no models");
         assert_eq!(nothing.code, "ollama_no_models");

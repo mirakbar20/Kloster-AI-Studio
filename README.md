@@ -41,12 +41,18 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Agent run/step persistence, read/write/command staging tools, bounded loop      | Implemented                                                      |
 | Staged diff review, accept/reject/accept-all, conflict detection, retention     | Implemented (create/edit/delete/unified patch)                   |
 | MCP servers (program or address) and skills for Edit and Agent                  | Implemented; tried with a server on the official SDK, no OAuth   |
+| Undo of written changes, one by one or all at once, while the file is unchanged since  | Implemented; tested against a mock host                          |
+| Rules of a project from `AGENTS.md` or `CLAUDE.md` in all three modes            | Implemented                                                      |
+| Pictures in messages: file or paste, PNG/JPEG/WebP up to 3 MB                     | Implemented; request formats tested, no live provider check yet  |
+| Reading a public web page after approval of its address (Edit and Agent)         | Implemented; no search, no scripts, no proxy                     |
+| Size of the model's memory from its catalog decides how much is sent             | Implemented                                                      |
+| Several tasks at work at the same time; a conversation saved as Markdown         | Implemented                                                      |
 | Git: read-only branch/status/diff panel plus approved terminal commands         | Implemented; live-validated on Windows                           |
 | Controlled terminal: approve/run/cancel, streaming output, timeout, history     | Implemented; not sandboxed                                       |
 | Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built and tried in CI on fresh machines; published, unsigned |
 | Updates from GitHub Releases, installed only on request                         | Live since 0.1.0; update files are signed with our own key |
 | Problem report copied or emailed to `klosteraistudio@gmail.com`; app sends nothing | Implemented; tested against a mock host, native check on Linux   |
-| Public website (`apps/site`) in six languages: downloads, guides, legal pages | Built and tested; not online yet, owner details missing          |
+| Public website (`apps/site`) in six languages: downloads, guides, legal pages | Online at https://www.kloster-ai.com                             |
 | Server for managed models (`apps/server`): sign-in, credits, limits, owner's page | Built and tested locally with a fake OpenRouter; not deployed |
 | Buying plans and credits through Dodo Payments (ADR-0025) | Tested against a fake shop and by hand in the test mode of Dodo Payments; no real money yet |
 | Account page on the website (ADR-0026): plan, balance, buying, usage, payments, devices, own limit | Tested against the local server; the published site does not have it |
@@ -289,6 +295,9 @@ preferences contain no sensitive data. Provider keys travel only in request
 headers, redirects are refused, a key is never sent over plain http to another computer, and changing
 the endpoint server removes the stored key. The Git tab disables every program that a repository can
 configure. See [ADR-0012](docs/adr/0012-security-hardening-after-audit.md).
+
+A web page is read by the Rust host only after its whole address was approved, over HTTPS, without cookies, and
+never from an address inside the computer or its network. See [ADR-0030](docs/adr/0030-gaps-closed-before-the-beta.md).
 
 MCP servers that run on this computer are confirmed in a system dialog before they are saved, and their
 secret values stay in the OS vault. After that they run with the user's rights and are not sandboxed.

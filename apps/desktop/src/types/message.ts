@@ -1,3 +1,5 @@
+import type { ChatImage } from "@kloster/ai-protocol";
+
 export type ChatMessageRole = "user" | "assistant";
 
 export type ChatMessageStatus = "complete" | "truncated" | "cancelled" | "error";
@@ -8,6 +10,8 @@ export interface MessageAttachment {
   content: string;
   size: number;
   truncated: boolean;
+  /** A picture. Its `content` is empty then. */
+  image?: ChatImage;
 }
 
 export interface ChatMessageRecord {

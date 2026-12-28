@@ -329,6 +329,10 @@ export async function verifyDurableCommandUnknown(
   });
 }
 
+export async function undoDurableOperation(operationId: string): Promise<DurableOperationDetail> {
+  return invokeDesktop<DurableOperationDetail>("undo_durable_operation", { operationId });
+}
+
 export async function reconcileUnknownFileOperation(
   operationId: string,
   expectedRunVersion: number,

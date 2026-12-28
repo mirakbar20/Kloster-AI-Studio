@@ -187,11 +187,24 @@ fn parse_openrouter_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 task_cost: model.pointer("/kloster/task_cost").and_then(Value::as_u64),
                 free_credits: model.pointer("/kloster/free").and_then(Value::as_bool),
                 reasoning: parse_reasoning(model),
+                images: takes_images(model),
             })
         })
         .collect();
 
     Ok(finalize(models))
+}
+
+fn takes_images(model: &Value) -> Option<bool> {
+    // The server of Kloster passes on the list of OpenRouter, but itself takes only text.
+    if model.get("kloster").is_some() {
+        return Some(false);
+    }
+
+    let kinds = model
+        .pointer("/architecture/input_modalities")
+        .and_then(Value::as_array)?;
+    Some(kinds.iter().any(|kind| kind.as_str() == Some("image")))
 }
 
 fn parse_reasoning(model: &Value) -> Option<ModelReasoning> {
@@ -260,6 +273,7 @@ fn parse_openai_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 task_cost: None,
                 free_credits: None,
                 reasoning: None,
+                images: None,
             })
         })
         .collect();
@@ -301,6 +315,7 @@ fn parse_anthropic_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 task_cost: None,
                 free_credits: None,
                 reasoning: None,
+                images: None,
             })
         })
         .collect();
@@ -359,6 +374,7 @@ fn parse_google_models(value: &Value) -> CommandResult<Vec<ModelInfo>> {
                 task_cost: None,
                 free_credits: None,
                 reasoning: None,
+                images: None,
             })
         })
         .collect();
@@ -440,7 +456,7 @@ mod tests {
     fn parses_openrouter_models_that_write_text() {
         let value: Value = serde_json::from_str(
             r#"{"data":[
-                {"id":"maker/writer:free","name":"Maker: Writer (free)","context_length":1000,"architecture":{"output_modalities":["text"]},"top_provider":{"max_completion_tokens":100}},
+                {"id":"maker/writer:free","name":"Maker: Writer (free)","context_length":1000,"architecture":{"input_modalities":["text","image"],"output_modalities":["text"]},"top_provider":{"max_completion_tokens":100}},
                 {"id":"maker/unlimited","top_provider":{"max_completion_tokens":null}},
                 {"id":"maker/writer:batch","name":"Maker: Writer (batch)"},
                 {"id":"maker/painter","name":"Maker: Painter","architecture":{"output_modalities":["image"]}}
@@ -452,6 +468,9 @@ mod tests {
         assert_eq!(models[1].id, "maker/writer:free");
         assert_eq!(models[1].display_name, "Maker: Writer (free)");
         assert_eq!(models[1].context_window, Some(1000));
+        assert_eq!(models[1].images, Some(true));
+        assert_eq!(models[0].images, None);
+        assert_eq!(takes_images(&json!({ "kloster": {} })), Some(false));
         assert_eq!(models[1].max_output_tokens, Some(100));
         assert_eq!(models[0].display_name, "maker/unlimited");
         assert_eq!(models[0].max_output_tokens, None);
@@ -545,6 +564,7 @@ mod tests {
             task_cost: None,
             free_credits: None,
             reasoning: None,
+            images: None,
         }];
 
         let fetched_at =

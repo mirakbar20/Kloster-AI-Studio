@@ -312,6 +312,29 @@
         "required": ["skill"],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "read_web_page",
+      "description": "Ask the user to approve reading one public web page as text. Use it for documentation or a page the user names; it does not search. Put nothing from the project into the address. Input: {\"address\":\"https://example.com/docs\",\"reason\":\"Check the API\"}.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The full https address."
+          },
+          "start": {
+            "type": "integer",
+            "description": "Optional first character, to read on in a long page."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Short reason shown before approval."
+          }
+        },
+        "required": ["address"],
+        "additionalProperties": false
+      }
     }
   ],
   "prompt": {

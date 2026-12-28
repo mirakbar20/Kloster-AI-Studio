@@ -13,6 +13,15 @@ pub(crate) fn responses_payload(request: &StreamRequest) -> Value {
 
     for message in &request.messages {
         match message.role {
+            ChatRole::User if !message.images.is_empty() => {
+                let mut parts = vec![json!({ "type": "input_text", "text": message.content })];
+                parts.extend(
+                    message.images.iter().map(
+                        |image| json!({ "type": "input_image", "image_url": image.data_url() }),
+                    ),
+                );
+                input.push(json!({ "role": "user", "content": parts }));
+            }
             ChatRole::User => input.push(json!({ "role": "user", "content": message.content })),
             ChatRole::Tool => input.push(json!({
                 "type": "function_call_output",
@@ -140,6 +149,7 @@ mod tests {
             tool_calls: Vec::new(),
             tool_call_id: None,
             tool_name: None,
+            images: Vec::new(),
         }
     }
 

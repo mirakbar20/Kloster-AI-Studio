@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   listChats: vi.fn(),
   createChat: vi.fn(),
   deleteChat: vi.fn(),
+  exportChat: vi.fn(),
   renameChat: vi.fn(),
   listMessages: vi.fn(),
   appendMessage: vi.fn(),
@@ -58,6 +59,7 @@ vi.mock("@/services/chats", () => ({
   listChats: mocks.listChats,
   createChat: mocks.createChat,
   deleteChat: mocks.deleteChat,
+  exportChat: mocks.exportChat,
   renameChat: mocks.renameChat,
 }));
 
@@ -295,6 +297,7 @@ describe("ChatView", () => {
     mocks.listProjects.mockResolvedValue([project]);
     mocks.listChats.mockResolvedValue([]);
     mocks.listAiProviders.mockResolvedValue([]);
+    mocks.listProviderModels.mockResolvedValue({ models: [] });
     mocks.listMessages.mockResolvedValue([]);
     mocks.useActiveDurableRun.mockReturnValue(makeDurableState());
   });
@@ -323,6 +326,24 @@ describe("ChatView", () => {
       expect(screen.queryByRole("textbox", { name: "Task name" })).not.toBeInTheDocument();
     });
     expect(mocks.renameChat).toHaveBeenLastCalledWith("chat-1", "Fix sign-in");
+  });
+
+  it("saves the conversation to a file and says when that failed", async () => {
+    const user = userEvent.setup();
+    const chat = makeChat();
+    mocks.listChats.mockResolvedValue([chat]);
+    mocks.exportChat.mockReset().mockResolvedValueOnce(true);
+    setActiveChatState(chat);
+    renderWithProviders(<ChatView />);
+
+    const save = await screen.findByRole("button", { name: "Save the conversation to a file" });
+    await user.click(save);
+    expect(mocks.exportChat).toHaveBeenCalledExactlyOnceWith("chat-1");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    mocks.exportChat.mockRejectedValueOnce({ code: "chat_not_saved", message: "denied" });
+    await user.click(save);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose another folder");
   });
 
   it("deletes a chat only after the confirmation and never while its run is open", async () => {
@@ -1225,19 +1246,21 @@ describe("ChatView", () => {
       useUIStore.setState({ view: "chat" });
     });
 
-    it("goes on with a task, and keeps a second one from starting", async () => {
-      let signal: AbortSignal | undefined;
+    it("goes on with a task while a second one starts in another chat", async () => {
+      const signals = new Map<string, AbortSignal | undefined>();
       let finish: (value: DurableAgentRunnerResult) => void = () => {};
       mocks.runDurableProjectAgent.mockImplementation((options: DurableAgentRunnerOptions) => {
-        signal = options.signal;
+        signals.set(options.chatId, options.signal);
         return new Promise((resolve) => {
-          finish = resolve;
+          if (options.chatId === first.id) {
+            finish = resolve;
+          }
         });
       });
       useUIStore.getState().setComposerMode("agent");
       renderWithProviders(<Workspace />);
       await send("Fix it");
-      await waitFor(() => expect(signal).toBeDefined());
+      await waitFor(() => expect(signals.get(first.id)).toBeDefined());
 
       act(() => useUIStore.getState().setView("settings"));
       expect(screen.getByText("Settings page")).toBeInTheDocument();
@@ -1246,15 +1269,16 @@ describe("ChatView", () => {
         useUIStore.getState().setView("chat");
       });
 
-      expect(await screen.findByText(/still working on another task/)).toBeInTheDocument();
-      await userEvent.type(screen.getByLabelText("Task text"), "Next");
-      expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
       expect(screen.queryByRole("button", { name: "Stop the task" })).not.toBeInTheDocument();
+      await send("Next");
+      await waitFor(() => expect(signals.get(second.id)).toBeDefined());
+      await userEvent.click(await screen.findByRole("button", { name: "Stop the task" }));
+      expect(signals.get(second.id)?.aborted).toBe(true);
 
       act(() => useUIStore.getState().setActiveChatId(first.id));
       expect(await screen.findByRole("button", { name: "Stop the task" })).toBeEnabled();
       act(() => useUIStore.getState().setView("settings"));
-      expect(signal?.aborted).toBe(false);
+      expect(signals.get(first.id)?.aborted).toBe(false);
 
       await act(async () =>
         finish({

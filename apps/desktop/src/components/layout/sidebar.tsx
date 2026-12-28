@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo-mark";
-import { useWorkPlace } from "@/hooks/use-running-work";
+import { useWorkPlaces } from "@/hooks/use-running-work";
 import { SidebarRow } from "@/components/layout/sidebar-row";
 import { SidebarTasks } from "@/components/layout/sidebar-tasks";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -94,7 +94,7 @@ export function Sidebar() {
   const { project } = useActiveProject();
   const modelStatus = useModelStatus(t);
   const update = useAvailableUpdate();
-  const work = useWorkPlace();
+  const working = useWorkPlaces().length > 0;
   const openSettings = useUIStore((state) => state.openSettings);
   const section = useUIStore((state) => state.settingsSection);
   const collapseLabel = collapsed ? t.shell.expandSidebar : t.shell.collapseSidebar;
@@ -114,7 +114,7 @@ export function Sidebar() {
           collapsed && "md:justify-center md:px-2",
         )}
       >
-        <LogoMark mood={work ? "lit" : "rest"} />
+        <LogoMark mood={working ? "lit" : "rest"} />
         <p
           className={cn(
             "min-w-0 flex-1 truncate font-display text-[0.6875rem] uppercase text-foreground",

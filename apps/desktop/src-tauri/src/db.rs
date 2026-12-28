@@ -17,6 +17,7 @@ const MIGRATIONS: &[&str] = &[
     MIGRATION_010,
     MIGRATION_011,
     MIGRATION_012,
+    MIGRATION_013,
 ];
 
 #[cfg(test)]
@@ -596,6 +597,10 @@ CREATE TABLE skill_files (
 ALTER TABLE agent_command_operations ADD COLUMN mcp_server_id TEXT;
 "#;
 
+const MIGRATION_013: &str = r#"
+ALTER TABLE agent_pending_operations ADD COLUMN undone_at INTEGER;
+"#;
+
 #[derive(Clone)]
 pub struct Database {
     connection: Arc<Mutex<Connection>>,
@@ -984,7 +989,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 12);
+                assert_eq!(version, 13);
                 let fk_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?
                     .query_map([], |row| {
@@ -1053,7 +1058,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 12);
+                assert_eq!(version, 13);
 
                 let foreign_key_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?
@@ -1148,7 +1153,7 @@ mod tests {
                 let version: i64 =
                     connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
                 assert_eq!(version, SCHEMA_VERSION);
-                assert_eq!(version, 12);
+                assert_eq!(version, 13);
 
                 let foreign_key_errors: Vec<(String, String, String, i64)> = connection
                     .prepare("PRAGMA foreign_key_check")?

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import { describeRecordedError } from "@/i18n/errors";
 import { formatRelativeTime } from "@/i18n/format";
+import { imageUrl } from "@/lib/images";
 import { cn } from "@/lib/utils";
 import type { ChatMessageRecord, MessageAttachment } from "@/types/message";
 
@@ -36,17 +37,27 @@ function AttachmentChips({ attachments }: { attachments: MessageAttachment[] }) 
 
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
-      {attachments.map((attachment) => (
-        <span
-          key={attachment.relativePath}
-          className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-white/[0.04] px-2 py-1 text-xs text-ink-muted"
-          title={attachment.relativePath}
-        >
-          <FileText className="size-3 shrink-0 text-ink-subtle" aria-hidden="true" />
-          <span className="truncate">{attachment.relativePath}</span>
-          {attachment.truncated ? <span className="text-warning">{t.partOfFile}</span> : null}
-        </span>
-      ))}
+      {attachments.map((attachment) =>
+        attachment.image ? (
+          <img
+            key={attachment.relativePath}
+            src={imageUrl(attachment.image)}
+            alt={attachment.relativePath}
+            title={attachment.relativePath}
+            className="max-h-60 max-w-full rounded-md border border-line object-contain"
+          />
+        ) : (
+          <span
+            key={attachment.relativePath}
+            className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-white/[0.04] px-2 py-1 text-xs text-ink-muted"
+            title={attachment.relativePath}
+          >
+            <FileText className="size-3 shrink-0 text-ink-subtle" aria-hidden="true" />
+            <span className="truncate">{attachment.relativePath}</span>
+            {attachment.truncated ? <span className="text-warning">{t.partOfFile}</span> : null}
+          </span>
+        ),
+      )}
     </div>
   );
 }

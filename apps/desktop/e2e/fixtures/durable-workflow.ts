@@ -1226,6 +1226,15 @@ export class DurableMockBackend {
         return this.cancelOperation(args);
       case "execute_durable_operation":
         return this.executeOperation(args);
+      case "undo_durable_operation": {
+        const operation = this.requireOperation(String(args.operationId));
+        this.patchOperation(operation.id, { undoneAt: this.nextTime() });
+        return this.getOperationDetail(operation.id);
+      }
+      case "read_project_rules":
+        return null;
+      case "export_chat":
+        return true;
       case "approve_durable_command":
         return this.approveCommand(args);
       case "reject_durable_command":

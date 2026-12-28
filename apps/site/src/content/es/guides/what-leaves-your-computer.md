@@ -8,7 +8,7 @@ Kloster AI Studio funciona en tu ordenador y guarda allí sus datos. Algunos dat
 ## Qué se queda en tu ordenador
 
 - **Los archivos de tu proyecto.** La aplicación los lee en la carpeta que has elegido. No sube ni copia el proyecto.
-- **Los chats, las ejecuciones y la salida de los comandos.** Están en un solo archivo de base de datos, `kloster.db`, en tu perfil de usuario.
+- **Los chats, las ejecuciones y la salida de los comandos.** Están en un solo archivo de base de datos, `kloster.db`, en tu perfil de usuario. Ahí están también las imágenes adjuntas.
 - **Las claves de tus proveedores y las de los servidores MCP.** Están en el almacén de credenciales de tu sistema operativo.
 - **Tus servidores MCP y tus habilidades.** La lista de servidores y una copia de cada habilidad están en la misma base de datos.
 - **Tu configuración,** como el idioma de la aplicación.
@@ -27,6 +27,8 @@ Cuando envías un mensaje, la aplicación manda esto al proveedor que has elegid
 - los resultados de tus decisiones: qué cambios se aplicaron y la salida de los comandos que ejecutasteis tú o el piloto automático
 - en los modos Editar y Agente, los nombres, las descripciones y las herramientas de los servidores MCP y de las habilidades activas, las habilidades que lee el modelo y las respuestas de los servidores
 - en los modos Editar y Agente, notas que el modelo hizo para sí mismo en rondas anteriores de la misma ejecución. La mayoría de los proveedores las envía de una forma que solo ellos pueden leer, y esperan recibirlas de vuelta. La aplicación las guarda en su base de datos hasta que termina la ejecución y entonces las borra.
+- las imágenes que adjuntaste y las reglas de `AGENTS.md` o `CLAUDE.md` de tu proyecto
+- en los modos Editar y Agente, el texto de las páginas web que permitisteis tú o el piloto automático
 
 Estos datos van a la dirección que aparece en la configuración de tu proveedor. Lo que pase después depende del proveedor. Lee en sus condiciones dos cosas: cuánto tiempo se guardan los prompts y si se usan para entrenar. Las reglas para el uso de la API suelen ser distintas de las del sitio de chat de la misma empresa. Con una clave de OpenRouter, los datos van a OpenRouter y de allí a la empresa que ejecuta el modelo que elegiste.
 
@@ -35,6 +37,10 @@ Estos datos van a la dirección que aparece en la configuración de tu proveedor
 No hay ninguno hasta que añades uno en **Configuración**, en **Servidores MCP**. Entonces el modelo puede pedir una acción del servidor, como una búsqueda o la creación de un aviso. Ves el servidor, la acción y todos los datos antes de que se envíe nada. El piloto automático los envía sin preguntar.
 
 Un servidor en internet recibe esos datos, las claves que escribiste para él y tu dirección IP. Un servidor en tu ordenador es un programa con todos tus permisos de usuario: puede leer archivos y usar la red por su cuenta, y Kloster no lo limita. Añade solo servidores en los que confías y quita los que ya no uses.
+
+## Qué reciben los sitios web
+
+En los modos Editar y Agente, el modelo puede pedir leer una página web. Ves la dirección completa antes de que se envíe nada. El piloto automático la abre sin preguntar. El sitio recibe la dirección, tu dirección IP y el nombre y la versión de la aplicación, pero ni cookies ni sesiones iniciadas. Una dirección puede llevar palabras de tu proyecto, así que léela hasta el final.
 
 ## Qué ve GitHub
 

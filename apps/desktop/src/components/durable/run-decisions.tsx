@@ -1,12 +1,13 @@
-import { ChevronDown, FileText, Loader2, Plug, SquareTerminal } from "lucide-react";
+import { ChevronDown, FileText, Globe, Loader2, Plug, SquareTerminal } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { buildDiff } from "@/components/changes/diff-rows";
 import { CommandReview } from "@/components/commands/command-review";
 import { ActionButton } from "@/components/durable/action-button";
-import { commandTexts, McpCallReview } from "@/components/durable/mcp-call-review";
+import { commandTexts, RemoteReview } from "@/components/durable/mcp-call-review";
 import {
   commandState,
+  canUndo,
   fileState,
   recordedProblem,
   TONE_CLASS,
@@ -229,7 +230,9 @@ function FileDecision({
     : "modify";
   const recordedError = recordedProblem(operation);
 
-  const act = async (action: "approve" | "reject" | "execute" | "cancel" | "reconcile") => {
+  const act = async (
+    action: "approve" | "reject" | "execute" | "cancel" | "reconcile" | "undo",
+  ) => {
     const done = await perform(action, operation);
     keepFocus();
 
@@ -334,6 +337,19 @@ function FileDecision({
             </ActionButton>
           </ActionBar>
         ) : null}
+
+        {canUndo(operation, run.status) ? (
+          <ActionBar busy={busy} note={t.undoNote}>
+            <ActionButton
+              key="undo"
+              variant="secondary"
+              disabled={busy || !detail}
+              onAct={() => void act("undo")}
+            >
+              {t.undo}
+            </ActionButton>
+          </ActionBar>
+        ) : null}
       </DecisionRow>
     </li>
   );
@@ -351,7 +367,8 @@ function CommandDecision({
   const messages = useT();
   const t = messages.run;
   const texts = commandTexts(messages, command);
-  const Icon = command.mcp ? Plug : SquareTerminal;
+  const remote = Boolean(command.mcp || command.page);
+  const Icon = command.page ? Globe : command.mcp ? Plug : SquareTerminal;
   const { busy, error, perform } = useCommandActions(run);
   const { rowRef, keepFocus } = useRowFocus();
   const kind = commandBlockKind(command);
@@ -381,15 +398,15 @@ function CommandDecision({
         reviewPane={reviewPane}
       >
         <div className="space-y-2 border-t border-line px-4 py-3 text-[0.8125rem] leading-5 text-ink-muted">
-          {kind === "pending" && command.mcp ? <McpCallReview call={command.mcp} /> : null}
-          {kind === "pending" && !command.mcp ? (
+          {kind === "pending" && remote ? <RemoteReview command={command} /> : null}
+          {kind === "pending" && !remote ? (
             <CommandReview program={command.program} commandArguments={command.arguments} />
           ) : null}
           {reason ? <p className="break-words">{t.reason(reason)}</p> : null}
           <p>
             {[
-              command.mcp ? null : t.folder(normalized(command.cwdRelative) ?? "."),
-              command.mcp ? null : labelFor(t.risk, command.riskLevel),
+              remote ? null : t.folder(normalized(command.cwdRelative) ?? "."),
+              remote ? null : labelFor(t.risk, command.riskLevel),
               t.stopsAfter(command.timeoutSeconds),
             ]
               .filter(Boolean)
@@ -463,7 +480,7 @@ function CommandDecision({
         ) : null}
 
         {kind?.startsWith("unknown") ? (
-          <ActionBar busy={busy} note={command.mcp ? texts.unknown : t.commandUnknown}>
+          <ActionBar busy={busy} note={remote ? texts.unknown : t.commandUnknown}>
             <Button key="verify" variant="decision" onClick={onOpenWorkflow}>
               {t.recordOutcome}
             </Button>
@@ -495,6 +512,43 @@ interface RunDecisionsProps {
   onOpenWorkflow?: () => void;
   /** Shows the open item here instead of below its row. */
   reviewPane?: HTMLElement | null;
+}
+
+/** Takes back everything that a finished task wrote. One change alone has its own button. */
+function UndoAll({
+  run,
+  operations,
+}: {
+  run: DurableAgentRun;
+  operations: DurableOperationSummary[];
+}) {
+  const t = useT().run;
+  const { busy, error, undoAll } = useFileOperationActions(run);
+  const applied = operations.filter((operation) => canUndo(operation, run.status));
+
+  if (applied.length < 2 && !error) {
+    return null;
+  }
+
+  return (
+    <li>
+      {error ? (
+        <p
+          className="whitespace-pre-wrap break-words px-4 pt-3 text-[0.8125rem] leading-5 text-danger"
+          role="alert"
+        >
+          {error}
+        </p>
+      ) : null}
+      {applied.length > 1 ? (
+        <ActionBar busy={busy} note={t.undoAllNote}>
+          <ActionButton variant="secondary" disabled={busy} onAct={() => void undoAll(applied)}>
+            {t.undoAll(applied.length)}
+          </ActionButton>
+        </ActionBar>
+      ) : null}
+    </li>
+  );
 }
 
 /**
@@ -574,6 +628,7 @@ export function RunDecisions({
           />
         );
       })}
+      <UndoAll run={run} operations={operations} />
     </ul>
   );
 }

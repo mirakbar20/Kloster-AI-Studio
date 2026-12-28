@@ -8,7 +8,7 @@ Kloster AI Studio bilgisayarınızda çalışır ve verilerini orada saklar. Mod
 ## Bilgisayarınızda kalanlar
 
 - **Projenizin dosyaları.** Uygulama onları seçtiğiniz klasörden okur. Projeyi yüklemez ve kopyalamaz.
-- **Sohbetler, çalışmalar ve komut çıktıları.** Kullanıcı profilinizdeki tek bir veritabanı dosyasında, `kloster.db` içinde tutulurlar.
+- **Sohbetler, çalışmalar ve komut çıktıları.** Kullanıcı profilinizdeki tek bir veritabanı dosyasında, `kloster.db` içinde tutulurlar. Eklenen resimler de oradadır.
 - **Sağlayıcı anahtarlarınız ve MCP sunucularının anahtarları.** İşletim sisteminizin kimlik bilgisi deposundadırlar.
 - **MCP sunucularınız ve becerileriniz.** Sunucu listesi ve her becerinin bir kopyası aynı veritabanındadır.
 - **Ayarlarınız,** örneğin uygulamanın dili.
@@ -27,6 +27,8 @@ Bir ileti gönderdiğinizde uygulama seçtiğiniz sağlayıcıya şunları gönd
 - kararlarınızın sonuçlarını: hangi değişikliklerin uygulandığını ve sizin ya da otomatik pilotun çalıştırdığı komutların çıktısını
 - Düzenle ve Ajan modlarında açık olan MCP sunucularının ve becerilerin adlarını, açıklamalarını ve araçlarını, modelin okuduğu becerileri ve sunucuların yanıtlarını
 - Düzenle ve Ajan modlarında modelin aynı çalışmanın önceki turlarında kendisi için aldığı notları. Sağlayıcıların çoğu bunları yalnızca kendilerinin okuyabileceği bir biçimde gönderir ve geri bekler. Uygulama onları çalışma bitene kadar veritabanında tutar, sonra siler.
+- eklediğiniz resimleri ve projenizdeki `AGENTS.md` ya da `CLAUDE.md` dosyasının kurallarını
+- Düzenle ve Ajan modlarında sizin ya da otomatik pilotun izin verdiği web sayfalarının metnini
 
 Bu veriler sağlayıcı ayarlarınızdaki adrese gider. Sonrasında ne olacağı sağlayıcıya bağlıdır. Koşullarında iki şeyi okuyun: istemlerin ne kadar saklandığını ve eğitim için kullanılıp kullanılmadığını. API kullanım kuralları çoğu zaman aynı şirketin sohbet sitesinin kurallarından farklıdır. OpenRouter anahtarıyla veriler OpenRouter’a, oradan da seçtiğiniz modeli çalıştıran şirkete gider.
 
@@ -35,6 +37,10 @@ Bu veriler sağlayıcı ayarlarınızdaki adrese gider. Sonrasında ne olacağı
 Siz **Ayarlar** içinde, **MCP sunucuları** altında bir tane ekleyene kadar hiç yoktur. Sonra model, sunucunun bir işlemini isteyebilir, örneğin bir arama ya da yeni bir kayıt. Bir şey gönderilmeden önce sunucuyu, işlemi ve tüm verileri görürsünüz. Otomatik pilot bunları sormadan gönderir.
 
 İnternetteki bir sunucu bu verileri, onun için girdiğiniz anahtarları ve IP adresinizi alır. Bilgisayarınızdaki bir sunucu, tüm kullanıcı haklarınıza sahip bir programdır: kendi başına dosya okuyabilir ve ağı kullanabilir, Kloster onu sınırlamaz. Yalnızca güvendiğiniz sunucuları ekleyin, artık kullanmadıklarınızı kaldırın.
+
+## Web siteleri ne alır
+
+Düzenle ve Ajan modlarında model bir web sayfasını okumak isteyebilir. Bir şey gönderilmeden önce adresin tamamını görürsünüz. Otomatik pilot sayfayı sormadan açar. Site adresi, IP adresinizi ve uygulamanın adıyla sürümünü alır; çerez ve oturum bilgisi almaz. Bir adres projenizden sözcükler taşıyabilir, bu yüzden onu sonuna kadar okuyun.
 
 ## GitHub ne görür
 

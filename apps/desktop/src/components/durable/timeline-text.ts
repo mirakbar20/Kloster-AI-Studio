@@ -195,6 +195,13 @@ export function describeTimelineItem(item: Pick<TimelineItem, "kind" | "title" |
         };
       }
 
+      if (item.title.startsWith("Read ")) {
+        return {
+          title: extensions.pageStep(item.title.slice("Read ".length)),
+          detail: detail ? describeCommandLine(detail) : null,
+        };
+      }
+
       return {
         title: item.title.startsWith("Run ")
           ? t.step.runCommand(item.title.slice("Run ".length))

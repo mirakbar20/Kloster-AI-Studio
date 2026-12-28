@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProjectsView } from "@/app/views/projects-view";
-import { WorkPlaceContext } from "@/hooks/use-running-work";
+import { WorkPlacesContext } from "@/hooks/use-running-work";
 import type { DirectoryListing, FilePreview, Project } from "@/types/project";
 import { resetUIStoreForTests } from "@/stores/ui-store";
 import { renderWithProviders } from "@/test/utils";
@@ -157,9 +157,9 @@ describe("ProjectsView", () => {
   it("does not remove a project while a task works in it", async () => {
     const user = userEvent.setup();
     renderWithProviders(
-      <WorkPlaceContext value={{ chatId: "chat-1", projectId: project.id }}>
+      <WorkPlacesContext value={[{ chatId: "chat-1", projectId: project.id }]}>
         <ProjectsView />
-      </WorkPlaceContext>,
+      </WorkPlacesContext>,
     );
 
     await user.click(await screen.findByRole("button", { name: "Remove project Demo" }));

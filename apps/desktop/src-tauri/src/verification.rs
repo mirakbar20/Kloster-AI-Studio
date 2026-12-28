@@ -6,6 +6,8 @@ pub(crate) const PARSER_VERSION: &str = "verification-parser-v1";
 pub(crate) const OUTPUT_PREVIEW_VERSION: &str = "head-tail-v1";
 pub(crate) const OUTPUT_PREVIEW_CHARS: usize = 512;
 pub(crate) const MCP_PROGRAM_PREFIX: &str = "mcp:";
+/// A page that is read is kept as this program with its address.
+pub(crate) const PAGE_PROGRAM: &str = "web:";
 const MAX_COMMAND_DISPLAY_CHARS: usize = 512;
 const MAX_VERIFICATION_RECEIPTS: usize = 20;
 const MAX_COMPLETION_VERIFICATION_RESULTS: usize = MAX_VERIFICATION_RECEIPTS;
@@ -1160,7 +1162,7 @@ pub(crate) fn classify_command_kind(
     args: &[String],
 ) -> (&'static str, &'static str) {
     // What an MCP server says about itself is no evidence that a check passed.
-    if program.starts_with(MCP_PROGRAM_PREFIX) {
+    if program.starts_with(MCP_PROGRAM_PREFIX) || program == PAGE_PROGRAM {
         return ("unknown", "low");
     }
     let program = normalize_program(program);
@@ -1419,6 +1421,9 @@ fn looks_sensitive_flag(argument: &str) -> bool {
 }
 
 pub(crate) fn sanitize_command_display(program: &str, arguments: &[String]) -> String {
+    if program == PAGE_PROGRAM {
+        return arguments.first().cloned().unwrap_or_default();
+    }
     let mut rendered = Vec::with_capacity(arguments.len() + 1);
     // An MCP call is kept as the program `mcp:<server>`. No command can have a colon in its name.
     rendered.push(

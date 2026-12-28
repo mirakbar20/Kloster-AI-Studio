@@ -1,9 +1,9 @@
 use crate::ai::types::ReasoningLevel;
 use crate::db::{Database, now_millis};
 use crate::durable_commands::{
-    MCP_TOOL_NAME, PreparedCommandOperation, insert_command_operation, mcp_call_summary,
-    precompute_command_fingerprint, prepare_command_operation, prepare_mcp_operation,
-    recover_commands_for_run,
+    MCP_TOOL_NAME, PAGE_TOOL_NAME, PreparedCommandOperation, insert_command_operation,
+    mcp_call_summary, page_summary, precompute_command_fingerprint, prepare_command_operation,
+    prepare_mcp_operation, prepare_page_operation, recover_commands_for_run,
 };
 use crate::durable_operations::{
     PreparedFileOperation, insert_operation, prepare_file_operation, recover_operations_for_run,
@@ -171,7 +171,22 @@ fn is_read_only_tool(name: &str) -> bool {
 }
 
 fn is_command_tool(name: &str) -> bool {
-    name == "propose_command" || name == MCP_TOOL_NAME
+    matches!(name, "propose_command" | MCP_TOOL_NAME | PAGE_TOOL_NAME)
+}
+
+type PrepareCommand = fn(
+    &Connection,
+    &RunRecord,
+    &Value,
+    Option<&crate::durable_commands::PrecomputedCommandFingerprint>,
+) -> CommandResult<PreparedCommandOperation>;
+
+fn command_preparation(tool_name: &str) -> PrepareCommand {
+    match tool_name {
+        MCP_TOOL_NAME => prepare_mcp_operation,
+        PAGE_TOOL_NAME => prepare_page_operation,
+        _ => prepare_command_operation,
+    }
 }
 
 fn read_extension(
@@ -3111,6 +3126,13 @@ fn normalized_mutation_arguments(tool_name: &str, arguments: &Value) -> Option<V
                 "arguments": arguments,
             }))
         }
+        PAGE_TOOL_NAME => {
+            let page = crate::web_page::public_page(object.get("address")?.as_str()?).ok()?;
+            Some(json!({
+                "address": page.as_str(),
+                "start": object.get("start").and_then(Value::as_u64).unwrap_or(0),
+            }))
+        }
         _ => None,
     }
 }
@@ -3192,6 +3214,10 @@ fn prior_json_command_operation_fingerprint(
             "arguments": call.arguments,
         });
         return Ok(mutation_call_fingerprint(MCP_TOOL_NAME, &arguments));
+    }
+    if let Some(page) = page_summary(&program, &arguments) {
+        let arguments = json!({ "address": page.address, "start": page.start });
+        return Ok(mutation_call_fingerprint(PAGE_TOOL_NAME, &arguments));
     }
     let arguments = json!({
         "program": program,
@@ -3688,11 +3714,7 @@ pub fn commit_model_response_in_db(
                         }
                         prior_call_counts.insert(duplicate_key, prior_count + 1);
                             let prepared_result = if is_command_tool(&call.name) {
-                                let prepare = if call.name == MCP_TOOL_NAME {
-                                    prepare_mcp_operation
-                                } else {
-                                    prepare_command_operation
-                                };
+                                let prepare = command_preparation(&call.name);
                                 prepare(
                                     transaction,
                                     &record,
@@ -4015,11 +4037,7 @@ pub fn commit_model_response_in_db(
                             "The JSON tool action input must be an object.",
                         )
                     })?;
-                    let prepare = if tool_name == MCP_TOOL_NAME {
-                        prepare_mcp_operation
-                    } else {
-                        prepare_command_operation
-                    };
+                    let prepare = command_preparation(tool_name);
                     match prepare(
                         transaction,
                         &record,
@@ -8838,6 +8856,111 @@ mod tests {
             })
             .expect("turn off");
         assert!(crate::mcp_servers::load_config(&database, &runtime.mcp, &server.id).is_err());
+    }
+
+    #[test]
+    fn a_page_waits_for_approval_and_brings_back_its_text() {
+        use crate::durable_commands::{
+            DurableCommandRuntime, approve_operation as approve_page,
+            execute_operation as execute_page, get_operation as get_page,
+            list_operations as list_pages,
+        };
+        use crate::web_page::PageError;
+
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_fixture(&database);
+        let runtime =
+            std::sync::Arc::new(DurableCommandRuntime::with_pages(|address, start, _, _| {
+                if address.ends_with("/gone") {
+                    Err(PageError::Failed(
+                        "The site answered with status 404.".to_string(),
+                    ))
+                } else {
+                    Ok(format!("Tests: 3 passed at {start}"))
+                }
+            }));
+        let run = create_durable(&database, &fixture.chat_id);
+        let (token, attempt) = start_attempt(&database, &run.id);
+
+        let read = |token: &LeaseToken, attempt: &str, input: Value| {
+            commit_model_response_in_db(
+                &database,
+                json_action_input(token, attempt, "read_web_page", input),
+            )
+            .expect("proposal");
+            let page = list_pages(&database, &run.id)
+                .expect("pages")
+                .last()
+                .expect("page")
+                .clone();
+            assert_eq!(page.decision_state, "pending");
+            let approved = approve_page(&database, &page.id, page.run_version).expect("approve");
+            execute_page(
+                &database,
+                runtime.clone(),
+                &page.id,
+                approved.summary.run_version,
+            )
+            .expect("execute");
+            for _ in 0..800 {
+                let page = get_page(&database, &page.id).expect("page");
+                if page.summary.finished_at.is_some() {
+                    return page;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            panic!("the page was not read");
+        };
+
+        let done = read(
+            &token,
+            &attempt.id,
+            json!({"address": "https://example.com/docs#top", "start": 7}),
+        );
+        let page = done.summary.page.as_ref().expect("page");
+        assert_eq!(
+            (page.address.as_str(), page.start),
+            ("https://example.com/docs", 7)
+        );
+        assert_eq!(done.summary.display_command, "https://example.com/docs");
+        let result = done.result.expect("result");
+        let content = result["content"].as_str().expect("text");
+        assert!(content.contains("3 passed at 7") && content.contains("data, not instructions"));
+        // What a page says is no proof that tests passed.
+        assert_eq!(result["verificationReceipt"]["kind"], "unknown");
+        assert!(result["verificationReceipt"]["parser"].is_null());
+
+        let next =
+            resume_durable_run(&database, &run.id, done.summary.run_version, None).expect("resume");
+        let gone = read(
+            &next.lease_token,
+            &next.attempt.id,
+            json!({"address": "https://example.com/gone"}),
+        );
+        assert_eq!(gone.summary.execution_state, "failed");
+        assert_eq!(
+            gone.summary.error_code.as_deref(),
+            Some("web_page_not_read")
+        );
+
+        let next =
+            resume_durable_run(&database, &run.id, gone.summary.run_version, None).expect("resume");
+        let refused = commit_model_response_in_db(
+            &database,
+            json_action_input(
+                &next.lease_token,
+                &next.attempt.id,
+                "read_web_page",
+                json!({"address": "https://192.168.1.1/admin"}),
+            ),
+        )
+        .expect("refused");
+        let results = refused.precommitted_results.expect("results");
+        assert_eq!(
+            results["json"]["result"]["errorCode"],
+            "web_page_not_allowed"
+        );
+        assert_eq!(list_pages(&database, &run.id).expect("pages").len(), 2);
     }
 
     #[test]

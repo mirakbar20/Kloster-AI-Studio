@@ -222,6 +222,19 @@ request and adds the extension tools and a bounded prompt section. `call_mcp_too
 out after approval. Connections stay open for later calls and close with the app, or when the server is
 changed, turned off, or removed. See [ADR-0021](adr/0021-mcp-servers-and-skills.md).
 
+## Web pages, pictures, rules, and undo
+
+See [ADR-0030](adr/0030-gaps-closed-before-the-beta.md).
+
+- `web_page.rs` reads one public page. `read_web_page` becomes a row of `agent_command_operations` with the program
+  `web:` and the address as its argument, so approval, stopping, and recovery are those of a command.
+- `images.rs` checks and encodes pictures. They are stored with the message as an attachment. For a run, the host adds
+  the pictures of the message that started it to every request.
+- `read_project_rules` gives the first of `AGENTS.md` and `CLAUDE.md`; `services/project-rules.ts` puts it into the prompt.
+- `services/model-memory.ts` takes the size of the model's memory from the catalog and limits messages and answers.
+- `undo_durable_operation` restores a file only while its content is still what the task wrote.
+- `chat_export.rs` writes a conversation as Markdown to a place that the person picks in a system dialog.
+
 ## Persistence schema (implemented in Phases 2–7)
 
 SQLite migrations (ADR-0005, ADR-0007, ADR-0008, ADR-0009, ADR-0010) create:
@@ -229,6 +242,7 @@ SQLite migrations (ADR-0005, ADR-0007, ADR-0008, ADR-0009, ADR-0010) create:
 - `projects` — id, name, canonical root (unique), created/updated timestamps, last opened.
 - `mcp_servers`, `skills`, `skill_files` (migration 12) — servers without their secret values, and copies of
   skills.
+- `agent_pending_operations.undone_at` (migration 13) — when a written change was taken back.
 - `app_settings` — non-secret key/value settings with timestamps; holds OpenAI-compatible base URLs
   and cached provider model catalogs (no secrets).
 - `chats` — id, project id (FK, cascade), title, created/updated; auto-titled from the first user
@@ -901,3 +915,4 @@ local-first.
   links from answers that open after a question.
 - [ADR-0028](adr/0028-sign-in-with-google-and-github.md) — signing in to Kloster with Google and GitHub through our server.
 - [ADR-0029](adr/0029-website-in-six-languages.md) — the website in the six languages of the app.
+- [ADR-0030](adr/0030-gaps-closed-before-the-beta.md) — undo, project rules, pictures, web pages, and several tasks at once.

@@ -34,6 +34,8 @@ export interface ModelInfo {
     /** What the model uses when nothing is chosen. */
     standard: ReasoningLevel | null;
   } | null;
+  /** Whether the model sees pictures, when the service says so. */
+  images?: boolean | null;
 }
 
 export type ReasoningLevel = "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
@@ -97,9 +99,17 @@ export interface ToolCall {
   arguments: Record<string, unknown>;
 }
 
+/** A picture in Base64. Its type is `image/png`, `image/jpeg`, or `image/webp`. */
+export interface ChatImage {
+  mediaType: string;
+  data: string;
+}
+
 export interface ChatMessage {
   role: ChatRole;
   content: string;
+  /** Only in a message of the user. */
+  images?: ChatImage[];
   toolCalls?: ToolCall[];
   toolCallId?: string;
   toolName?: string;

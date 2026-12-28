@@ -73,6 +73,13 @@ pub(crate) fn chat_completions_payload(request: &StreamRequest) -> Value {
                     "tool_calls": openai_tool_calls(&message.tool_calls),
                 }));
             }
+            ChatRole::User if !message.images.is_empty() => {
+                let mut parts = vec![json!({ "type": "text", "text": message.content })];
+                parts.extend(message.images.iter().map(|image| {
+                    json!({ "type": "image_url", "image_url": { "url": image.data_url() } })
+                }));
+                messages.push(json!({ "role": "user", "content": parts }));
+            }
             _ => {
                 messages.push(json!({
                     "role": chat_role(&message.role),
@@ -243,6 +250,24 @@ pub(crate) fn anthropic_payload(request: &StreamRequest) -> (Value, String) {
 
     for message in &request.messages {
         match message.role {
+            ChatRole::User if !message.images.is_empty() => {
+                let mut blocks = message
+                    .images
+                    .iter()
+                    .map(|image| {
+                        json!({
+                            "type": "image",
+                            "source": {
+                                "type": "base64",
+                                "media_type": image.media_type,
+                                "data": image.data,
+                            }
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                blocks.push(json!({ "type": "text", "text": message.content }));
+                messages.push(json!({ "role": "user", "content": blocks }));
+            }
             ChatRole::User => {
                 messages.push(json!({
                     "role": "user",
@@ -392,10 +417,17 @@ pub(crate) fn gemini_payload(request: &StreamRequest) -> Value {
                 );
             }
             ChatRole::User => {
-                contents.push(json!({
-                    "role": "user",
-                    "parts": [{ "text": message.content }],
-                }));
+                let mut parts = message
+                    .images
+                    .iter()
+                    .map(|image| {
+                        json!({
+                            "inlineData": { "mimeType": image.media_type, "data": image.data }
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                parts.push(json!({ "text": message.content }));
+                contents.push(json!({ "role": "user", "parts": parts }));
             }
             ChatRole::Assistant => {
                 let parts = match request.turn_for(message) {
@@ -475,6 +507,7 @@ mod tests {
                     tool_calls: Vec::new(),
                     tool_call_id: None,
                     tool_name: None,
+                    images: Vec::new(),
                 },
                 ChatMessage {
                     role: ChatRole::Assistant,
@@ -482,6 +515,7 @@ mod tests {
                     tool_calls: Vec::new(),
                     tool_call_id: None,
                     tool_name: None,
+                    images: Vec::new(),
                 },
             ],
             system_instructions: Some("Be concise.".to_string()),
@@ -492,6 +526,67 @@ mod tests {
             tools: None,
             provider_turns: Vec::new(),
         }
+    }
+
+    #[test]
+    fn pictures_go_out_in_the_form_of_each_service() {
+        let image = crate::images::tests::png();
+        let with_image = |provider| {
+            let mut value = request(provider);
+            value.messages = vec![ChatMessage {
+                role: ChatRole::User,
+                content: "What is this?".to_string(),
+                tool_calls: Vec::new(),
+                tool_call_id: None,
+                tool_name: None,
+                images: vec![image.clone()],
+            }];
+            value
+        };
+        let url = image.data_url();
+        assert!(url.starts_with("data:image/png;base64,"));
+
+        let chat = chat_completions_payload(&with_image(ProviderId::Openrouter));
+        assert_eq!(
+            chat["messages"].as_array().and_then(|all| all.last()),
+            Some(&json!({ "role": "user", "content": [
+                { "type": "text", "text": "What is this?" },
+                { "type": "image_url", "image_url": { "url": url } },
+            ]}))
+        );
+        let responses =
+            crate::ai::openai_responses::responses_payload(&with_image(ProviderId::Openai));
+        assert_eq!(
+            responses["input"][0]["content"],
+            json!([
+                { "type": "input_text", "text": "What is this?" },
+                { "type": "input_image", "image_url": url },
+            ])
+        );
+        let (anthropic, _) = anthropic_payload(&with_image(ProviderId::Anthropic));
+        assert_eq!(
+            anthropic["messages"][0]["content"],
+            json!([
+                { "type": "image", "source": {
+                    "type": "base64", "media_type": "image/png", "data": image.data } },
+                { "type": "text", "text": "What is this?" },
+            ])
+        );
+        let gemini = gemini_payload(&with_image(ProviderId::Google));
+        assert_eq!(
+            gemini["contents"][0]["parts"],
+            json!([
+                { "inlineData": { "mimeType": "image/png", "data": image.data } },
+                { "text": "What is this?" },
+            ])
+        );
+        let ollama = crate::ai::ollama::chat_payload(&with_image(ProviderId::Ollama));
+        assert_eq!(
+            ollama["messages"].as_array().and_then(|all| all.last()),
+            Some(&json!({
+                "role": "user", "content": "What is this?", "images": [image.data] }))
+        );
+        assert_eq!(ollama["options"]["num_ctx"], 16_384);
     }
 
     #[test]
@@ -560,6 +655,7 @@ mod tests {
                 tool_calls: Vec::new(),
                 tool_call_id: None,
                 tool_name: None,
+                images: Vec::new(),
             },
             ChatMessage {
                 role: ChatRole::Assistant,
@@ -571,6 +667,7 @@ mod tests {
                 }],
                 tool_call_id: None,
                 tool_name: None,
+                images: Vec::new(),
             },
             ChatMessage {
                 role: ChatRole::Tool,
@@ -578,6 +675,7 @@ mod tests {
                 tool_calls: Vec::new(),
                 tool_call_id: Some("call-1".to_string()),
                 tool_name: Some("read_file".to_string()),
+                images: Vec::new(),
             },
         ];
         value

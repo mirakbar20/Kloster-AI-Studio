@@ -29,7 +29,7 @@ export const settings = translations({
     privacyNoTracking:
       "No account, analytics, or telemetry. A problem report leaves only when you copy or email it.",
     privacyNetwork:
-      "Your model provider, the MCP servers you add, and GitHub for update checks receive network requests. Nothing is sent to Kloster.",
+      "Your model provider, the MCP servers you add, the sites of pages you allow, and GitHub for update checks receive network requests. Nothing is sent to Kloster.",
     language: "Language",
     languageDetail: "The model still answers in the language you write in.",
     modelsTitle: "Models and keys",
@@ -50,6 +50,10 @@ export const settings = translations({
         title: "Actions of MCP servers",
         detail:
           "You see the server, the action, and all the data first, and your system asks once more.",
+      },
+      {
+        title: "Pages on the web",
+        detail: "You see the whole address first, and your system asks once more.",
       },
       {
         title: "Long tasks",
@@ -108,7 +112,7 @@ export const settings = translations({
     privacyNoTracking:
       "Без аккаунта, аналитики и телеметрии. Отчёт о проблеме уходит только тогда, когда вы скопируете или отправите его сами.",
     privacyNetwork:
-      "Запросы в сеть получают только ваш сервис с моделью, добавленные вами MCP-серверы и GitHub при проверке обновлений. В Kloster ничего не отправляется.",
+      "Запросы в сеть получают только ваш сервис с моделью, добавленные вами MCP-серверы, сайты разрешённых вами страниц и GitHub при проверке обновлений. В Kloster ничего не отправляется.",
     language: "Язык",
     languageDetail: "Модель по-прежнему отвечает на том языке, на котором вы пишете.",
     modelsTitle: "Модели и ключи",
@@ -129,6 +133,10 @@ export const settings = translations({
         title: "Действия MCP-серверов",
         detail:
           "Сначала вы видите сервер, действие и все данные, а потом система спрашивает ещё раз.",
+      },
+      {
+        title: "Страницы из интернета",
+        detail: "Сначала вы видите весь адрес, и система спрашивает ещё раз.",
       },
       {
         title: "Долгие задачи",
@@ -186,7 +194,7 @@ export const settings = translations({
     privacyNoTracking:
       "Hisob, analitika va telemetriya yoʻq. Muammo hisoboti faqat siz uni nusxalab yoki oʻzingiz yuborganda chiqadi.",
     privacyNetwork:
-      "Tarmoq soʻrovlarini faqat siz ulagan model xizmati, siz qoʻshgan MCP-serverlar va yangilanishni tekshirishda GitHub oladi. Klosterga hech narsa yuborilmaydi.",
+      "Tarmoq soʻrovlarini faqat siz ulagan model xizmati, siz qoʻshgan MCP-serverlar, siz ruxsat bergan sahifalar saytlari va yangilanishni tekshirishda GitHub oladi. Klosterga hech narsa yuborilmaydi.",
     language: "Til",
     languageDetail: "Model baribir siz yozgan tilda javob beradi.",
     modelsTitle: "Modellar va kalitlar",
@@ -207,6 +215,10 @@ export const settings = translations({
         title: "MCP-serverlar amallari",
         detail:
           "Avval server, amal va barcha maʼlumotni koʻrasiz, keyin tizim yana bir marta soʻraydi.",
+      },
+      {
+        title: "Internetdagi sahifalar",
+        detail: "Avval butun manzilni koʻrasiz va tizim yana bir marta soʻraydi.",
       },
       {
         title: "Uzoq vazifalar",

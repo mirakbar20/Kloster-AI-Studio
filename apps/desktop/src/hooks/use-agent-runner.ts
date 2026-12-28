@@ -9,6 +9,7 @@ import type { WorkPlace } from "@/hooks/use-running-work";
 import { stagedChangeKeys } from "@/hooks/use-staged-changes";
 import { getMessages } from "@/i18n";
 import { describeError } from "@/i18n/errors";
+import { without } from "@/lib/utils";
 import { readChatRunActiveError } from "@/services/durable-agent";
 import type { DurableAgentRunnerResult } from "@/services/durable-runner";
 import { appendMessage } from "@/services/messages";
@@ -34,18 +35,28 @@ interface AgentRunRequest {
   onChatBusy?: () => Promise<void>;
 }
 
-/** Drives one agent run, new or continued, and keeps the cached run and transcript current. */
+/**
+ * Drives agent runs, new or continued, one in each chat, and keeps the cached runs and transcripts
+ * current.
+ */
 export function useAgentRunner() {
   const queryClient = useQueryClient();
-  const [place, setPlace] = useState<WorkPlace | null>(null);
-  const [feedback, setFeedback] = useState<RunFeedback | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const [places, setPlaces] = useState<Record<string, WorkPlace>>({});
+  const [feedback, setFeedback] = useState<Record<string, RunFeedback>>({});
+  const controllers = useRef(new Map<string, AbortController>());
 
   useEffect(() => {
+    const running = controllers.current;
     return () => {
-      abortRef.current?.abort();
+      for (const controller of running.values()) {
+        controller.abort();
+      }
     };
   }, []);
+
+  const clearFeedback = (chatId: string) => setFeedback((current) => without(current, chatId));
+  const tell = (entry: RunFeedback) =>
+    setFeedback((current) => ({ ...current, [entry.chatId]: entry }));
 
   const settle = async (projectId: string, output: DurableAgentRunnerResult) => {
     const { run } = output;
@@ -58,15 +69,15 @@ export function useAgentRunner() {
     });
 
     const explained = !output.error || output.error === run.error;
-    setFeedback(
-      output.status === "failed" && !explained
-        ? {
-            chatId: run.chatId,
-            tone: run.status === "interrupted" ? "warning" : "error",
-            message: output.error as string,
-          }
-        : null,
-    );
+    if (output.status === "failed" && !explained) {
+      tell({
+        chatId: run.chatId,
+        tone: run.status === "interrupted" ? "warning" : "error",
+        message: output.error as string,
+      });
+    } else {
+      clearFeedback(run.chatId);
+    }
 
     if (output.status === "completed" && output.summary) {
       const saved = await appendMessage({
@@ -84,22 +95,22 @@ export function useAgentRunner() {
   };
 
   const start = async ({ chatId, projectId, launch, onChatBusy }: AgentRunRequest) => {
-    if (abortRef.current) {
+    if (controllers.current.has(chatId)) {
       return;
     }
 
     const controller = new AbortController();
-    abortRef.current = controller;
-    setPlace({ chatId, projectId });
-    setFeedback(null);
+    controllers.current.set(chatId, controller);
+    setPlaces((current) => ({ ...current, [chatId]: { chatId, projectId } }));
+    clearFeedback(chatId);
 
     try {
       const output = await launch({
         signal: controller.signal,
         onUpdate: (run) => mergeDurableRunIntoCache(queryClient, run),
         onError: (message) => {
-          if (abortRef.current === controller) {
-            setFeedback({ chatId, tone: "error", message });
+          if (controllers.current.get(chatId) === controller) {
+            tell({ chatId, tone: "error", message });
           }
         },
       });
@@ -113,21 +124,21 @@ export function useAgentRunner() {
       const busy = readChatRunActiveError(failure);
 
       if (!busy) {
-        setFeedback({ chatId, tone: "error", message: describeError(failure) });
+        tell({ chatId, tone: "error", message: describeError(failure) });
         return;
       }
 
       await onChatBusy?.();
       await invalidateDurableWorkflow(queryClient, { projectId, chatId, runId: busy.runId });
-      setFeedback({
+      tell({
         chatId,
         tone: "warning",
         message: getMessages().chat.problems.alreadyRunning,
       });
     } finally {
-      if (abortRef.current === controller) {
-        abortRef.current = null;
-        setPlace(null);
+      if (controllers.current.get(chatId) === controller) {
+        controllers.current.delete(chatId);
+        setPlaces((current) => without(current, chatId));
       }
 
       await invalidateDurableWorkflow(queryClient, { projectId, chatId });
@@ -137,11 +148,11 @@ export function useAgentRunner() {
   };
 
   return {
-    place,
+    places,
     feedback,
-    clearFeedback: () => setFeedback(null),
+    clearFeedback,
     start,
-    stop: () => abortRef.current?.abort(),
-    isRunning: () => abortRef.current !== null,
+    stop: (chatId: string) => controllers.current.get(chatId)?.abort(),
+    isRunning: (chatId: string) => controllers.current.has(chatId),
   };
 }

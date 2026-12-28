@@ -432,7 +432,9 @@ test("a task written on Home starts one new chat and is sent once", async ({ pag
   ]);
 });
 
-test("an answer goes on while the person is in Settings or in another task", async ({ page }) => {
+test("an answer goes on while the person is in Settings or works on another task", async ({
+  page,
+}) => {
   const answer = "The login form is in src/login.ts.";
   const backend = new DurableMockBackend({ runs: [], messages: [], resumeSummary: answer });
   let letAnswer = () => {};
@@ -453,7 +455,7 @@ test("an answer goes on while the person is in Settings or in another task", asy
   await sidebar.getByRole("button", { name: /Durable agent chat/ }).click();
   const text = page.getByRole("textbox", { name: "Task text" });
   await text.fill("Then add a test");
-  await expect(page.getByText(/still working on another task/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
   await expectNoWcagViolations(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
@@ -469,7 +471,18 @@ test("an answer goes on while the person is in Settings or in another task", asy
 
   await openChatFromSidebar(page);
   await expect(text).toHaveValue("Then add a test");
-  await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect.poll(() => backend.callsFor("stream_completion").length).toBe(2);
+});
+
+test("a conversation is saved to a file from its header", async ({ page }) => {
+  const backend = new DurableMockBackend({ runs: [], messages: [makeUserMessage()] });
+  await openDurableWorkspace(page, backend);
+  await openChatFromSidebar(page);
+  await page.getByRole("button", { name: "Save the conversation to a file" }).click();
+  await expect
+    .poll(() => backend.callsFor("export_chat").map((call) => call.args))
+    .toEqual([{ chatId: "chat-1" }]);
 });
 
 test("completed run without verification stays unverified and model-reported success cannot override it", async ({

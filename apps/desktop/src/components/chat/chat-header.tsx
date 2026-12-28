@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Download, Pencil, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,10 +9,11 @@ interface ChatHeaderProps {
   chat: ChatShell;
   renaming: boolean;
   onRename: (title: string) => Promise<boolean>;
+  onSave: () => void;
   onDelete: () => void;
 }
 
-export function ChatHeader({ chat, renaming, onRename, onDelete }: ChatHeaderProps) {
+export function ChatHeader({ chat, renaming, onRename, onSave, onDelete }: ChatHeaderProps) {
   const { chat: t, common } = useT();
   const [mode, setMode] = useState<"view" | "rename" | "delete">("view");
   const [title, setTitle] = useState(chat.title);
@@ -78,6 +79,16 @@ export function ChatHeader({ chat, renaming, onRename, onDelete }: ChatHeaderPro
           }}
         >
           <Pencil className="size-3.5" aria-hidden="true" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t.saveToFile}
+          title={t.saveToFile}
+          className="shrink-0"
+          onClick={onSave}
+        >
+          <Download className="size-3.5" aria-hidden="true" />
         </Button>
         <Button
           variant="ghost"

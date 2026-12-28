@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ActionButton } from "@/components/durable/action-button";
-import { fileState, recordedProblem, TONE_CLASS } from "@/components/durable/item-state";
+import { canUndo, fileState, recordedProblem, TONE_CLASS } from "@/components/durable/item-state";
 import { OperationPreview } from "@/components/durable/operation-preview";
 import { PanelItemList, PanelMessage, PanelSection } from "@/components/durable/panel-section";
 import { resultText } from "@/components/durable/result-text";
@@ -138,6 +138,17 @@ function FileOperationReview({
             onAct={() => act("reconcile")}
           >
             {t.checkFile}
+          </ActionButton>
+        ) : null}
+        {canUndo(operation, run.status) ? (
+          <ActionButton
+            key="undo"
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onAct={() => act("undo")}
+          >
+            {t.undo}
           </ActionButton>
         ) : null}
         {busy ? <span className="text-ink-subtle">{common.working}</span> : null}

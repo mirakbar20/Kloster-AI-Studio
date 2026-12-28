@@ -13,7 +13,7 @@ export interface WorkPlace {
 }
 
 export const RunningWorkContext = createContext<RunningWork | null>(null);
-export const WorkPlaceContext = createContext<WorkPlace | null>(null);
+export const WorkPlacesContext = createContext<WorkPlace[]>([]);
 
 export function useRunningWork(): RunningWork {
   const work = useContext(RunningWorkContext);
@@ -25,7 +25,7 @@ export function useRunningWork(): RunningWork {
   return work;
 }
 
-/** The task that a model works on right now. There is one at most, and it changes rarely. */
-export function useWorkPlace(): WorkPlace | null {
-  return useContext(WorkPlaceContext);
+/** The tasks that models work on right now, one at most in each chat. The list changes rarely. */
+export function useWorkPlaces(): WorkPlace[] {
+  return useContext(WorkPlacesContext);
 }

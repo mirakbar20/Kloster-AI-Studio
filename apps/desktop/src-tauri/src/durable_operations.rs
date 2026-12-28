@@ -36,6 +36,8 @@ pub struct DurableOperationSummary {
     pub claimed_at: Option<i64>,
     pub started_at: Option<i64>,
     pub finished_at: Option<i64>,
+    /// When the person took the applied change back.
+    pub undone_at: Option<i64>,
     pub error_code: Option<String>,
     pub error_message: Option<String>,
     pub run_version: i64,
@@ -100,7 +102,8 @@ const OPERATION_SELECT: &str = "SELECT o.id, o.run_id, o.model_request_id, o.che
         o.proposed_hash, o.patch_text, o.result_message_id, o.decision_state,
         o.execution_state, o.claimed_by, o.claimed_at, o.started_at, o.finished_at,
         o.execution_error_code, o.execution_error_message, o.result_json, o.created_at,
-        o.updated_at, p.root_path, r.status, r.run_version, c.archived_at, p.archived_at
+        o.updated_at, p.root_path, r.status, r.run_version, c.archived_at, p.archived_at,
+        o.undone_at
  FROM agent_pending_operations o
  JOIN agent_runs r ON r.id = o.run_id
  JOIN chats c ON c.id = r.chat_id
@@ -131,6 +134,7 @@ fn operation_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<OperationReco
             claimed_at: row.get(20)?,
             started_at: row.get(21)?,
             finished_at: row.get(22)?,
+            undone_at: row.get(33)?,
             error_code: row.get(23)?,
             error_message: row.get(24)?,
             run_version: row.get(30)?,
@@ -2241,6 +2245,111 @@ pub fn execute_operation(
     }
 }
 
+/// The change that takes an applied one back: the same file with its two states swapped.
+fn reversed(record: &OperationRecord) -> OperationRecord {
+    let mut reversed = record.clone();
+    reversed.summary.change_kind = match record.summary.change_kind.as_str() {
+        "create" => "delete",
+        "delete" => "create",
+        other => other,
+    }
+    .to_string();
+    reversed.base_hash = record.proposed_hash.clone();
+    reversed.base_content = record.proposed_content.clone();
+    reversed.proposed_hash = record.base_hash.clone();
+    reversed.proposed_content = record.base_content.clone();
+    reversed
+}
+
+/// Puts a file back to how it was before an applied change of a finished task. It refuses when the
+/// file is not exactly as the task left it, so no later work is lost.
+pub fn undo_operation(
+    database: &Database,
+    operation_id: &str,
+) -> CommandResult<DurableOperationDetail> {
+    let record = database.with_connection(|connection| {
+        let record = find_active_operation(connection, operation_id)?;
+        if record.summary.undone_at.is_some() {
+            return Err(CommandError::new(
+                "operation_already_undone",
+                "The change was already undone.",
+            ));
+        }
+        if record.summary.execution_state != "succeeded" {
+            return Err(CommandError::new(
+                "operation_state_conflict",
+                "Only an applied change can be undone.",
+            ));
+        }
+        if !matches!(
+            record.run_status.as_str(),
+            "completed" | "failed" | "cancelled"
+        ) {
+            return Err(CommandError::new(
+                "run_not_finished",
+                "A change can be undone after its task has ended.",
+            ));
+        }
+        crate::durable_projection::ensure_project_workspace_mutation_available(
+            connection,
+            operation_id,
+            &record.summary.run_id,
+        )?;
+        Ok(record)
+    })?;
+
+    let root = canonicalize_grant_root(&record.root_path)?;
+    let undo = reversed(&record);
+    match classify_operation_target(&root, &undo)? {
+        FileStateMatch::Original => {
+            let applied = apply_file_mutation(&root, &undo);
+            // The state of the file decides, also when the system reported an error.
+            if classify_operation_target(&root, &undo)? != FileStateMatch::Desired {
+                return Err(applied.err().unwrap_or_else(|| {
+                    CommandError::new("undo_failed", "The file could not be put back.")
+                }));
+            }
+        }
+        // Someone put the file back already, or an earlier undo ended before it was recorded.
+        FileStateMatch::Desired => {}
+        FileStateMatch::Other => {
+            return Err(CommandError::new(
+                "file_changed_since",
+                "The file was changed after the task, so it was left as it is.",
+            ));
+        }
+    }
+
+    database.with_immediate_transaction(|transaction| {
+        let now = now_millis();
+        transaction.execute(
+            "UPDATE agent_pending_operations SET undone_at = ?1, updated_at = ?1
+             WHERE id = ?2 AND undone_at IS NULL",
+            params![now, operation_id],
+        )?;
+        insert_operation_event(
+            transaction,
+            operation_id,
+            &record.summary.run_id,
+            "undone",
+            None,
+            None,
+            None,
+            None,
+            None,
+            now,
+        )?;
+        bump_run_for_operation(
+            transaction,
+            &record.summary.run_id,
+            "operation_undone",
+            &json!({ "operationId": operation_id }),
+            now,
+        )?;
+        Ok(detail(&find_active_operation(transaction, operation_id)?))
+    })
+}
+
 pub(crate) struct OperationRecoveryOutcome {
     pub(crate) handled: bool,
     pub(crate) changed: bool,
@@ -2470,6 +2579,14 @@ pub fn execute_durable_operation(
     expected_run_version: i64,
 ) -> CommandResult<DurableOperationExecutionResult> {
     execute_operation(&state.db, &operation_id, expected_run_version)
+}
+
+#[tauri::command]
+pub fn undo_durable_operation(
+    state: tauri::State<'_, crate::AppState>,
+    operation_id: String,
+) -> CommandResult<DurableOperationDetail> {
+    undo_operation(&state.db, &operation_id)
 }
 
 #[cfg(test)]
@@ -3800,6 +3917,98 @@ mod tests {
                 "missing {expected}"
             );
         }
+    }
+
+    fn end_run(database: &Database, run_id: &str) {
+        database
+            .with_connection(|connection| {
+                connection.execute(
+                    "UPDATE agent_runs SET status = 'completed' WHERE id = ?1",
+                    params![run_id],
+                )?;
+                Ok(())
+            })
+            .expect("end run");
+    }
+
+    #[test]
+    fn undo_puts_back_an_edited_a_created_and_a_deleted_file() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_fixture(&database);
+        let existing = fixture.root.join("existing.txt");
+        let before = fs::read_to_string(&existing).expect("before");
+
+        for (tool, arguments) in [
+            (
+                "edit_file",
+                json!({"path": "existing.txt", "content": "edited"}),
+            ),
+            (
+                "create_file",
+                json!({"path": "created.txt", "content": "new"}),
+            ),
+            ("delete_file", json!({"path": "existing.txt"})),
+        ] {
+            let (run, operation) = commit_native(&database, &fixture, tool, arguments);
+            assert!(approve_and_execute(&database, &operation).applied);
+
+            let early = undo_operation(&database, &operation.id).expect_err("task still open");
+            assert_eq!(early.code, "run_not_finished");
+
+            end_run(&database, &run.id);
+            let undone = undo_operation(&database, &operation.id).expect("undo");
+            assert!(undone.summary.undone_at.is_some());
+            assert_eq!(undone.summary.execution_state, "succeeded");
+            assert_eq!(fs::read_to_string(&existing).expect("restored"), before);
+            assert!(!fixture.root.join("created.txt").exists());
+
+            let again = undo_operation(&database, &operation.id).expect_err("only once");
+            assert_eq!(again.code, "operation_already_undone");
+        }
+    }
+
+    #[test]
+    fn undo_keeps_a_file_that_was_changed_after_the_task() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_fixture(&database);
+        let existing = fixture.root.join("existing.txt");
+        let (run, operation) = commit_native(
+            &database,
+            &fixture,
+            "edit_file",
+            json!({"path": "existing.txt", "content": "edited"}),
+        );
+        approve_and_execute(&database, &operation);
+        end_run(&database, &run.id);
+        fs::write(&existing, "my own work").expect("later work");
+
+        let refused = undo_operation(&database, &operation.id).expect_err("changed since");
+        assert_eq!(refused.code, "file_changed_since");
+        assert_eq!(fs::read_to_string(&existing).expect("kept"), "my own work");
+        assert!(
+            get_operation(&database, &operation.id)
+                .expect("operation")
+                .summary
+                .undone_at
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn a_rejected_change_cannot_be_undone() {
+        let database = Database::open_in_memory().expect("database");
+        let fixture = make_fixture(&database);
+        let (run, operation) = commit_native(
+            &database,
+            &fixture,
+            "create_file",
+            json!({"path": "created.txt", "content": "new"}),
+        );
+        reject_operation(&database, &operation.id, operation.run_version).expect("reject");
+        end_run(&database, &run.id);
+
+        let refused = undo_operation(&database, &operation.id).expect_err("never applied");
+        assert_eq!(refused.code, "operation_state_conflict");
     }
 
     #[test]

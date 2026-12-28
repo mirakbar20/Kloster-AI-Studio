@@ -211,6 +211,8 @@ export interface DurableOperationSummary {
   claimedAt: number | null;
   startedAt: number | null;
   finishedAt: number | null;
+  /** When the person took the applied change back. */
+  undoneAt?: number | null;
   errorCode: string | null;
   errorMessage: string | null;
   runVersion: number;
@@ -395,6 +397,8 @@ export interface DurableCommandSummary {
   displayCommand: string;
   /** Set when this is a tool call to an MCP server and not a command. */
   mcp?: { server: string; tool: string; arguments: string } | null;
+  /** Set when this reads a page on the web. A long page is read on from `start`. */
+  page?: { address: string; start: number } | null;
   cwdRelative: string;
   reason: string | null;
   riskLevel: DurableCommandRiskLevel;

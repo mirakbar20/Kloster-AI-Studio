@@ -86,8 +86,14 @@ impl ProviderId {
             | ProviderId::Anthropic
             | ProviderId::Google
             | ProviderId::Openrouter
-            | ProviderId::Kloster
             | ProviderId::Ollama => ProviderCapabilities {
+                streaming: true,
+                tools: true,
+                images: true,
+                usage: true,
+            },
+            // The server takes only text.
+            ProviderId::Kloster => ProviderCapabilities {
                 streaming: true,
                 tools: true,
                 images: false,
@@ -96,7 +102,7 @@ impl ProviderId {
             ProviderId::OpenaiCompatible => ProviderCapabilities {
                 streaming: true,
                 tools: true,
-                images: false,
+                images: true,
                 usage: false,
             },
         }
@@ -140,6 +146,9 @@ pub struct ModelInfo {
     pub free_credits: Option<bool>,
     #[serde(default)]
     pub reasoning: Option<ModelReasoning>,
+    /// Whether the model sees pictures, when the service says so.
+    #[serde(default)]
+    pub images: Option<bool>,
 }
 
 /// How long a model thinks before it answers. The names are those of OpenRouter.
@@ -229,6 +238,9 @@ pub struct ChatMessage {
     pub tool_call_id: Option<String>,
     #[serde(default)]
     pub tool_name: Option<String>,
+    /// Only a message of the person has pictures.
+    #[serde(default)]
+    pub images: Vec<crate::images::Image>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -262,7 +274,17 @@ impl StreamRequest {
     pub fn validate(&self) -> CommandResult<()> {
         crate::context_budget::validate_request_basics(self)?;
         crate::context_budget::validate_request_budget(self, None)?;
-        Ok(())
+        if self
+            .messages
+            .iter()
+            .any(|message| message.role != ChatRole::User && !message.images.is_empty())
+        {
+            return Err(crate::error::CommandError::new(
+                "invalid_request",
+                "Only a message of the user can have pictures.",
+            ));
+        }
+        crate::images::validate_all(self.messages.iter().flat_map(|message| &message.images))
     }
 }
 
@@ -355,6 +377,7 @@ mod tests {
                 tool_calls: Vec::new(),
                 tool_call_id: None,
                 tool_name: None,
+                images: Vec::new(),
             }],
             system_instructions: None,
             settings: None,
@@ -383,6 +406,7 @@ mod tests {
                 tool_calls: Vec::new(),
                 tool_call_id: None,
                 tool_name: None,
+                images: Vec::new(),
             };
             crate::context_budget::MAX_MESSAGES + 1
         ];
@@ -483,7 +507,7 @@ mod tests {
             let capabilities = provider.capabilities();
             assert!(capabilities.streaming);
             assert!(capabilities.tools);
-            assert!(!capabilities.images);
+            assert_eq!(capabilities.images, provider != ProviderId::Kloster);
         }
 
         assert!(ProviderId::Openai.requires_key());

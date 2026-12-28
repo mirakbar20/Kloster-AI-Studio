@@ -94,14 +94,14 @@ test("file proposal approval and execution keep approval distinct from the appli
   await operations.getByRole("button", { name: /^Approve (change|new file)$/ }).click();
 
   await expect(
-    operations.getByText(
-      "Approved. The file has not changed yet. The next step writes it.",
-    ),
+    operations.getByText("Approved. The file has not changed yet. The next step writes it."),
   ).toBeVisible();
   await expect(operations.getByText("Written to the file.")).toHaveCount(0);
   await expect(operations.getByText("Written", { exact: true })).toHaveCount(0);
   await expect(operations.getByText("Approved, not written", { exact: true })).toBeVisible();
-  await expect(operations.getByRole("button", { name: /^(Write to file|Create file)$/ })).toBeVisible();
+  await expect(
+    operations.getByRole("button", { name: /^(Write to file|Create file)$/ }),
+  ).toBeVisible();
   expect(backend.callsFor("approve_durable_operation")).toHaveLength(1);
   expect(backend.callsFor("approve_durable_operation")[0]?.args).toMatchObject({
     operationId: "op-1",
@@ -154,9 +154,7 @@ test("unknown file operation reconciles explicitly and unblocks resume", async (
 
   await expect(operations.getByText("Written to the file.")).toBeVisible();
   await expect(operations.getByText("Written", { exact: true })).toBeVisible();
-  await expect(
-    resume.getByText("Kloster goes on with the results above."),
-  ).toBeVisible();
+  await expect(resume.getByText("Kloster goes on with the results above.")).toBeVisible();
   await expect(resume.getByRole("button", { name: "Continue" })).toBeEnabled();
   expect(backend.callsFor("reconcile_unknown_file_operation")).toHaveLength(1);
   expect(backend.callsFor("reconcile_unknown_file_operation")[0]?.args).toMatchObject({
@@ -227,11 +225,11 @@ test("command rejection prevents execution", async ({ page }) => {
   await expect(commands).toBeVisible();
   await commands.getByRole("button", { name: "Reject", exact: true }).click();
 
-  await expect(commands.getByRole("status")).toHaveText(
-    "Rejected. The command will not run.",
-  );
+  await expect(commands.getByRole("status")).toHaveText("Rejected. The command will not run.");
   await expect(commands.getByText("Rejected", { exact: true })).toBeVisible();
-  await expect(commands.getByRole("button", { name: "Approve command", exact: true })).toHaveCount(0);
+  await expect(commands.getByRole("button", { name: "Approve command", exact: true })).toHaveCount(
+    0,
+  );
   await expect(commands.getByRole("button", { name: "Run command", exact: true })).toHaveCount(0);
   expect(backend.callsFor("reject_durable_command")).toHaveLength(1);
   expect(backend.callsFor("reject_durable_command")[0]?.args).toMatchObject({
@@ -276,9 +274,7 @@ test("cancelling a running command requests cancellation and settles to cancelle
   await expect(commands.getByRole("alert")).toHaveCount(0);
   await expect(commands.getByText(/^Finished/)).toHaveCount(0);
   await expect(commands.getByText(EXIT_CODE_LINE)).toHaveCount(0);
-  await expect(
-    commands.getByRole("button", { name: "Stop command", exact: true }),
-  ).toHaveCount(0);
+  await expect(commands.getByRole("button", { name: "Stop command", exact: true })).toHaveCount(0);
   expect(backend.callsFor("cancel_durable_command")).toHaveLength(1);
   expect(backend.callsFor("cancel_durable_command")[0]?.args).toMatchObject({
     commandId: "cmd-1",
@@ -307,7 +303,9 @@ test("a command that runs out of time is not shown as finished", async ({ page }
   await expect(commands.getByText(/stops after 120 s/)).toBeVisible();
   await commands.getByRole("button", { name: "Run command", exact: true }).click();
 
-  await expect(commands.getByRole("alert")).toHaveText("The command did not finish in the allowed time.");
+  await expect(commands.getByRole("alert")).toHaveText(
+    "The command did not finish in the allowed time.",
+  );
   await expect(commands.getByRole("alert")).not.toContainText("command_timed_out");
   await expect(commands.getByText("Ran out of time", { exact: true })).toBeVisible();
   await expect(commands.getByRole("status")).toHaveCount(0);
@@ -349,9 +347,7 @@ test("unknown outcome requires acknowledgment before verification", async ({ pag
     commands.getByRole("button", { name: "I have seen this", exact: true }),
   ).toBeVisible();
 
-  await commands
-    .getByRole("button", { name: "I have seen this", exact: true })
-    .click();
+  await commands.getByRole("button", { name: "I have seen this", exact: true }).click();
 
   await expect(commands.getByRole("combobox", { name: "What happened" })).toBeVisible();
   await expect(commands.getByRole("button", { name: "Save the result" })).toBeDisabled();
@@ -419,9 +415,15 @@ test("what the user records settles an unknown result without claiming that Klos
     commands.getByText("Note: I ran the suite manually and watched it pass.", { exact: true }),
   ).toBeVisible();
   await expect(recorded.getByText(/^Recorded \S/)).toBeVisible();
-  await expect(commands.getByRole("status").filter({ hasText: /your own statement/ })).toBeVisible();
-  await expect(commands.getByLabel("Result", { exact: true })).toContainText('"userAttested": true');
-  await expect(commands.getByLabel("Result", { exact: true })).toContainText('"observedExitCode": null');
+  await expect(
+    commands.getByRole("status").filter({ hasText: /your own statement/ }),
+  ).toBeVisible();
+  await expect(commands.getByLabel("Result", { exact: true })).toContainText(
+    '"userAttested": true',
+  );
+  await expect(commands.getByLabel("Result", { exact: true })).toContainText(
+    '"observedExitCode": null',
+  );
   await expect(commands.getByText("Result recorded by you", { exact: true })).toBeVisible();
   await expect(commands.getByText(/^Finished/)).toHaveCount(0);
   await expect(commands.getByText(EXIT_CODE_LINE)).toHaveCount(0);
@@ -483,9 +485,7 @@ test("partial command verification stays blocked and does not fabricate success"
   await expect(commands.getByText(/^Finished/)).toHaveCount(0);
   await expect(commands.getByLabel("Result", { exact: true })).toHaveCount(0);
   const resume = resumeRegion(page);
-  await expect(
-    resume.getByText("1 command that ran only in part or is not settled"),
-  ).toBeVisible();
+  await expect(resume.getByText("1 command that ran only in part or is not settled")).toBeVisible();
   await expect(resume.getByRole("button", { name: "Continue" })).toBeDisabled();
   expect(backend.callsFor("verify_durable_command_unknown")).toHaveLength(1);
   expect(backend.callsFor("verify_durable_command_unknown")[0]?.args).toMatchObject({
@@ -648,18 +648,14 @@ test("reload during execution keeps native running state and reload during pause
   const commands = commandsRegion(page);
   await expect(commands).toBeVisible();
   await expect(commands.getByText("Running…", { exact: true })).toBeVisible();
-  await expect(
-    commands.getByRole("button", { name: "Stop command", exact: true }),
-  ).toBeVisible();
+  await expect(commands.getByRole("button", { name: "Stop command", exact: true })).toBeVisible();
   await expect(resumeRegion(page)).toHaveCount(0);
 
   const commandListCallsBeforeReload = backend.callsFor("list_durable_commands").length;
   await page.reload();
 
   await expect(commandsRegion(page)).toBeVisible();
-  await expect(
-    commandsRegion(page).getByText("Running…", { exact: true }),
-  ).toBeVisible();
+  await expect(commandsRegion(page).getByText("Running…", { exact: true })).toBeVisible();
   await expect(
     commandsRegion(page).getByRole("button", { name: "Stop command", exact: true }),
   ).toBeVisible();
@@ -686,7 +682,9 @@ test("reload during execution keeps native running state and reload during pause
   );
   await page.reload();
 
-  await expect(page.getByRole("complementary", { name: "Side panel" }).getByText("Waiting for your decision.")).toBeVisible();
+  await expect(
+    page.getByRole("complementary", { name: "Side panel" }).getByText("Waiting for your decision."),
+  ).toBeVisible();
   await expect(
     fileOperationsRegion(page).getByRole("button", { name: "Approve change", exact: true }),
   ).toBeVisible();
@@ -731,7 +729,9 @@ test("stale UI operation shows the native stale-version error without false succ
   await expect(operations.getByText("Written to the file.")).toHaveCount(0);
   await expect(operations.getByText("Written", { exact: true })).toHaveCount(0);
   await expect(operations.getByText("Approved, not written", { exact: true })).toBeVisible();
-  await expect(operations.getByRole("button", { name: /^(Write to file|Create file)$/ })).toBeVisible();
+  await expect(
+    operations.getByRole("button", { name: /^(Write to file|Create file)$/ }),
+  ).toBeVisible();
   await expect(operations.getByLabel("Result", { exact: true })).toHaveCount(0);
   expect(backend.callsFor("execute_durable_operation")).toHaveLength(1);
   expect(backend.callsFor("execute_durable_operation")[0]?.args).toMatchObject({
@@ -782,12 +782,8 @@ test("multiple operations block resume until every operation is resolved", async
   await expect(resume.getByText("1 file change waiting for your decision")).toBeVisible();
   await expect(resume.getByText("Settle these first:")).toBeVisible();
   await expect(resume.getByRole("button", { name: "Continue" })).toBeDisabled();
-  await expect(
-    operations.getByRole("button", { name: /src\/first\.ts/ }),
-  ).toBeVisible();
-  await expect(
-    operations.getByRole("button", { name: /src\/second\.ts/ }),
-  ).toBeVisible();
+  await expect(operations.getByRole("button", { name: /src\/first\.ts/ })).toBeVisible();
+  await expect(operations.getByRole("button", { name: /src\/second\.ts/ })).toBeVisible();
   expect(backend.callsFor("resume_agent_run")).toHaveLength(0);
 
   await operations.getByRole("button", { name: /src\/second\.ts/ }).click();
@@ -797,9 +793,7 @@ test("multiple operations block resume until every operation is resolved", async
   await operations.getByRole("button", { name: /^Approve (change|new file)$/ }).click();
 
   await expect(
-    operations.getByText(
-      "Approved. The file has not changed yet. The next step writes it.",
-    ),
+    operations.getByText("Approved. The file has not changed yet. The next step writes it."),
   ).toBeVisible();
   await expect(resume.getByText("1 approved file change not written")).toBeVisible();
   await expect(resume.getByRole("button", { name: "Continue" })).toBeDisabled();
@@ -894,7 +888,9 @@ test("cancel run requests native cancellation and cancels approved file operatio
   const controls = runControlsRegion(page);
   await expect(controls).toBeVisible();
   await expect(controls.getByRole("button", { name: "Stop the task", exact: true })).toBeVisible();
-  await expect(controls.getByRole("button", { name: "Restore the task", exact: true })).toHaveCount(0);
+  await expect(controls.getByRole("button", { name: "Restore the task", exact: true })).toHaveCount(
+    0,
+  );
   await expect(
     fileOperationsRegion(page).getByRole("button", { name: "Write to file", exact: true }),
   ).toBeVisible();
@@ -903,9 +899,7 @@ test("cancel run requests native cancellation and cancels approved file operatio
 
   await expect(controls.getByRole("status")).toHaveText("Task stopped.");
   await expect(controls.getByRole("button", { name: "Stop the task", exact: true })).toHaveCount(0);
-  await expect(
-    fileOperationsRegion(page).getByText("Cancelled", { exact: true }),
-  ).toBeVisible();
+  await expect(fileOperationsRegion(page).getByText("Cancelled", { exact: true })).toBeVisible();
   await expect(
     fileOperationsRegion(page).getByRole("button", { name: "Write to file", exact: true }),
   ).toHaveCount(0);
@@ -933,19 +927,23 @@ test("stale lease offers recovery and recover run reconciles to interrupted", as
   await expect(page.getByText("The task lost its place. You can restore it below.")).toBeVisible();
   const controls = runControlsRegion(page);
   await expect(controls.getByRole("button", { name: "Stop the task", exact: true })).toBeVisible();
-  await expect(controls.getByRole("button", { name: "Restore the task", exact: true })).toBeVisible();
+  await expect(
+    controls.getByRole("button", { name: "Restore the task", exact: true }),
+  ).toBeVisible();
   await expect(resumeRegion(page)).toHaveCount(0);
 
   await controls.getByRole("button", { name: "Restore the task", exact: true }).click();
 
-  await expect(controls.getByRole("status")).toHaveText(
-    "Restored. The task is interrupted.",
-  );
+  await expect(controls.getByRole("status")).toHaveText("Restored. The task is interrupted.");
   await expect(
-    page.getByText("It is not known whether the model received the last request. It is not sent again by itself."),
+    page.getByText(
+      "It is not known whether the model received the last request. It is not sent again by itself.",
+    ),
   ).toBeVisible();
   await expect(page.getByText("The task lost its place. You can restore it below.")).toHaveCount(0);
-  await expect(page.getByText("Stopped before it finished.", { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByText("Stopped before it finished.", { exact: true }).first(),
+  ).toBeVisible();
   await expect(resumeRegion(page)).toBeVisible();
   expect(backend.callsFor("recover_agent_run")).toHaveLength(1);
   expect(backend.callsFor("recover_agent_run")[0]?.args).toMatchObject({ runId: "run-1" });
@@ -1003,9 +1001,55 @@ test("unknown-outcome and verification states have no detectable WCAG 2.2 A/AA v
   await expect(commands.getByText(UNKNOWN_COMMAND_WARNING)).toBeVisible();
   await expectNoWcagViolations(page);
 
-  await commands
-    .getByRole("button", { name: "I have seen this", exact: true })
-    .click();
+  await commands.getByRole("button", { name: "I have seen this", exact: true }).click();
   await expect(commands.getByRole("combobox", { name: "What happened" })).toBeVisible();
+  await expectNoWcagViolations(page);
+});
+
+test("a page is read only after its whole address was approved", async ({ page }) => {
+  const address = "https://docs.example.com/guide/install?version=2";
+  const backend = new DurableMockBackend({
+    runs: [makeRun({ status: "awaiting_approval", runVersion: 4 })],
+    commands: [
+      makeCommand({
+        runVersion: 4,
+        program: "web:",
+        arguments: [address],
+        displayCommand: address,
+        reason: "Check how it is installed",
+        page: { address, start: 0 },
+      }),
+    ],
+  });
+  await openDurableWorkflow(page, backend);
+  const commands = commandsRegion(page);
+  await expect(commands.getByRole("definition")).toHaveText(address);
+  await expect(commands.getByText(/without your sign-ins/)).toBeVisible();
+  await expectNoWcagViolations(page);
+
+  await commands.getByRole("button", { name: "Approve reading" }).click();
+  await expect.poll(() => backend.callsFor("approve_durable_command").length).toBe(1);
+  expect(backend.callsFor("execute_durable_command")).toHaveLength(0);
+  await commands.getByRole("button", { name: "Read the page" }).click();
+  await expect.poll(() => backend.callsFor("execute_durable_command").length).toBe(1);
+});
+
+test("an applied change is undone with one button", async ({ page }) => {
+  const backend = new DurableMockBackend({
+    runs: [makeRun({ status: "completed", runVersion: 6 })],
+    operations: [
+      makeOperation({ runVersion: 6, decisionState: "approved", executionState: "succeeded" }),
+    ],
+  });
+  await openDurableWorkflow(page, backend);
+  const undo = page.getByRole("button", { name: "Undo this change" }).first();
+  await undo.click();
+  await expect
+    .poll(() => backend.callsFor("undo_durable_operation").map((call) => call.args))
+    .toEqual([{ operationId: "op-1" }]);
+  await expect(undo).toBeHidden();
+  await expect(
+    fileOperationsRegion(page).getByText("Undone", { exact: true }).first(),
+  ).toBeVisible();
   await expectNoWcagViolations(page);
 });

@@ -1,4 +1,8 @@
-import { commandBlockKind, operationBlockKind } from "@/components/durable/workflow-state";
+import {
+  commandBlockKind,
+  isTerminalDurableRunStatus,
+  operationBlockKind,
+} from "@/components/durable/workflow-state";
 import type { Messages } from "@/i18n";
 import { describeRecordedError } from "@/i18n/errors";
 import type { DurableCommandSummary, DurableOperationSummary } from "@/types/durable-agent";
@@ -39,6 +43,18 @@ export function recordedProblem({
     : describeRecordedError(errorCode, errorMessage);
 }
 
+/** An applied change of a finished task can be taken back once. */
+export function canUndo(
+  operation: Pick<DurableOperationSummary, "executionState" | "undoneAt">,
+  runStatus: string,
+): boolean {
+  return (
+    operation.executionState === "succeeded" &&
+    !operation.undoneAt &&
+    isTerminalDurableRunStatus(runStatus)
+  );
+}
+
 export function fileState(operation: DurableOperationSummary, t: Messages["run"]): ItemState {
   switch (operationBlockKind(operation)) {
     case "pending":
@@ -51,6 +67,10 @@ export function fileState(operation: DurableOperationSummary, t: Messages["run"]
       return { label: t.state.outcomeUnknown, tone: "warning" };
     default:
       break;
+  }
+
+  if (operation.undoneAt) {
+    return { label: t.state.undone, tone: "neutral" };
   }
 
   if (operation.executionState === "succeeded") {

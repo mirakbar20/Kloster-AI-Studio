@@ -3,6 +3,7 @@ use crate::chats::DEFAULT_TITLE;
 use crate::db::now_millis;
 use crate::error::{CommandError, CommandResult};
 use crate::files::is_sensitive_relative_path;
+use crate::images::Image;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -23,6 +24,8 @@ pub struct MessageAttachment {
     pub content: String,
     pub size: u64,
     pub truncated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<Image>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -135,6 +138,10 @@ fn validate_message(
             ));
         }
 
+        if let Some(image) = &attachment.image {
+            image.validate()?;
+        }
+
         attachment_chars += attachment.content.chars().count();
     }
 
@@ -171,6 +178,7 @@ fn row_to_message(row: &rusqlite::Row<'_>) -> rusqlite::Result<Message> {
         if is_sensitive_relative_path(&attachment.relative_path) {
             attachment.content = "[redacted sensitive attachment]".to_string();
             attachment.truncated = false;
+            attachment.image = None;
         }
     }
 
@@ -603,6 +611,7 @@ mod tests {
             content: "export {};".to_string(),
             size: 10,
             truncated: false,
+            image: None,
         }
     }
 
@@ -729,6 +738,7 @@ mod tests {
                     content: fixture_content.to_string(),
                     size: fixture_content.len() as u64,
                     truncated: false,
+                    image: None,
                 };
 
                 let rejected = insert_message(
@@ -753,6 +763,7 @@ mod tests {
                     content: "EXAMPLE=1".to_string(),
                     size: 10,
                     truncated: false,
+                    image: None,
                 };
                 let example_message = insert_message(
                     connection,
@@ -784,6 +795,7 @@ mod tests {
                     content: fixture_content.to_string(),
                     size: fixture_content.len() as u64,
                     truncated: false,
+                    image: None,
                 };
                 let encoded = serde_json::to_string(&vec![legacy_attachment])
                     .expect("legacy attachment json");

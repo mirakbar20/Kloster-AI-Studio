@@ -17,6 +17,8 @@ Preguntar es una conversación. El modelo ve tus mensajes y los archivos que adj
 
 Puedes adjuntar hasta cuatro archivos de texto del proyecto, cada uno de hasta 32 KB. El modelo recibe una copia del momento en que los adjuntas. Si editas el archivo después, adjúntalo otra vez. En los modos Editar y Agente, un adjunto es una indicación: el modelo recibe el nombre y lee el archivo por su cuenta.
 
+También puedes adjuntar una imagen PNG, JPEG o WebP de hasta 3 MB, o pegarla con `Ctrl+V` (`Cmd+V` en un Mac). En todos los modos el modelo recibe la propia imagen. No todos los modelos pueden ver imágenes. Si el proveedor indica que el tuyo no puede, la aplicación te avisa.
+
 ## Editar: un cambio concreto
 
 En el modo Editar, el modelo también puede mirar a su alrededor. Puede listar archivos, buscar y leer partes de archivos dentro de la carpeta del proyecto. Después propone cambios, y puede proponer un comando, por ejemplo ejecutar las pruebas.
@@ -42,13 +44,21 @@ En los modos Editar y Agente puedes darle más recursos al modelo. Ambos están 
 - Un **servidor MCP** ofrece herramientas adicionales, por ejemplo para un navegador, una base de datos o GitHub. Cada acción espera tu aprobación, igual que un comando. Kloster no puede deshacer lo que hizo un servidor.
 - Una **habilidad** es una instrucción para un tipo de trabajo, como revisar código. El modelo la lee cuando encaja con la tarea. Puedes escribir una o añadir una carpeta con un `SKILL.md`.
 
+## Páginas web
+
+En los modos Editar y Agente, el modelo puede pedir leer una página pública, por ejemplo documentación. Primero ves la dirección completa y la apruebas como un comando. Después la aplicación abre la página sin tus sesiones iniciadas y da su texto al modelo. Las direcciones de tu propia red se rechazan. El modelo no puede buscar en la web por su cuenta. Para eso, añade un servidor MCP.
+
+## Reglas de tu proyecto
+
+Escribe cómo quieres que se trabaje en un archivo llamado `AGENTS.md` o `CLAUDE.md` en la carpeta principal del proyecto, por ejemplo cómo se ejecutan las pruebas. La aplicación se lo da al modelo en los tres modos. Si existen los dos, usa `AGENTS.md`. Las reglas no pueden eliminar tu aprobación.
+
 ## Cuál elegir
 
-| Quieres                                               | Modo      |
-| ----------------------------------------------------- | --------- |
-| Entender algo                                         | Preguntar |
-| Cambiar algo, y sabes dónde                           | Editar    |
-| Cambiar algo, y el modelo tiene que buscar primero    | Agente    |
+| Quieres                                            | Modo      |
+| -------------------------------------------------- | --------- |
+| Entender algo                                      | Preguntar |
+| Cambiar algo, y sabes dónde                        | Editar    |
+| Cambiar algo, y el modelo tiene que buscar primero | Agente    |
 
 Si no lo tienes claro, empieza por Preguntar. Usa menos tokens, y la respuesta muchas veces te dice cómo escribir la tarea para los otros dos.
 
@@ -62,9 +72,11 @@ Una ejecución que agota sus rondas o sus llamadas a herramientas se pausa. La a
 
 Puedes cerrar la aplicación mientras una ejecución espera. La próxima vez que la abras, Inicio muestra la tarea en **Esperando por ti**.
 
+¿Has cambiado de opinión sobre un cambio ya escrito? **Deshacer este cambio** devuelve el archivo a como estaba antes de la tarea. Si alguien lo ha modificado desde entonces, se queda como está.
+
 ## Piloto automático: sin preguntar en cada paso
 
-El piloto automático es un interruptor debajo del cuadro de mensaje. Está desactivado hasta que lo activas y aceptas el riesgo. Mientras está activo, la aplicación aprueba y realiza por sí sola todos los cambios de archivos, comandos y acciones de servidores MCP que se propongan, sin el segundo cuadro de tu sistema, y devuelve los resultados al modelo.
+El piloto automático es un interruptor debajo del cuadro de mensaje. Está desactivado hasta que lo activas y aceptas el riesgo. Mientras está activo, la aplicación aprueba y realiza por sí sola todos los cambios de archivos, comandos y acciones de servidores MCP que se propongan, sin el segundo cuadro de tu sistema, y devuelve los resultados al modelo. También lee las páginas que pide el modelo.
 
 Funciona solo en la tarea para la que lo activaste, y solo mientras esa tarea está abierta en la pantalla. Se desactiva cuando falla un cambio o un comando, cuando detienes un comando, cuando no se conoce un resultado y cuando cierras la aplicación. Cuando se agotan las rondas o las llamadas a herramientas, te espera.
 

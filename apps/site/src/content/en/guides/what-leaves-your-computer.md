@@ -8,7 +8,7 @@ Kloster AI Studio runs on your computer and stores its data there. Some data has
 ## What stays on your computer
 
 - **Your project files.** The app reads them from the folder you chose. It does not upload or copy the project.
-- **Chats, runs, and command output.** They are kept in one database file, `kloster.db`, in your user profile.
+- **Chats, runs, and command output.** They are kept in one database file, `kloster.db`, in your user profile. Attached pictures are in it too.
 - **Your provider keys and the keys for MCP servers.** They are in the credential store of your operating system.
 - **Your MCP servers and skills.** The list of servers and a copy of each skill are in the same database.
 - **Your settings,** such as the language of the app.
@@ -27,6 +27,8 @@ When you send a message, the app sends this to the provider you chose:
 - the results of your decisions: which changes were applied, and the output of commands that you or Autopilot ran
 - in Edit and Agent mode, the names, descriptions, and tools of the MCP servers and skills that are turned on, the skills that the model reads, and the answers of the servers
 - in Edit and Agent mode, notes that the model made for itself in earlier rounds of the same run. Most providers send them in a form that only they can read, and they expect them back. The app keeps them in its database until the run ends and then deletes them.
+- the pictures that you attached, and the rules from `AGENTS.md` or `CLAUDE.md` in your project
+- in Edit and Agent mode, the text of the pages on the web that you or Autopilot allowed
 
 This data goes to the address in your provider settings. What happens to it after that is up to the provider. Read its terms for two things: how long prompts are stored, and whether they are used for training. The rules for API use are often different from the rules for the chat website of the same company. With an OpenRouter key, the data goes to OpenRouter and from there to the company that runs the model you chose.
 
@@ -35,6 +37,10 @@ This data goes to the address in your provider settings. What happens to it afte
 There are none until you add one in **Settings**, under **MCP servers**. The model can then ask for an action of the server, such as a search or a new issue. You see the server, the action, and all the data before anything is sent. Autopilot sends it without asking.
 
 A server on the internet gets that data, the keys that you entered for it, and your IP address. A server on your computer is a program with all your user rights: it can read files and use the network on its own, and Kloster does not limit it. Add only servers that you trust, and remove the ones that you no longer use.
+
+## What websites get
+
+In Edit and Agent mode the model can ask to read a page on the web. You see the whole address before anything is sent. Autopilot opens it without asking. The site gets the address, your IP address, and the name and version of the app, but no cookies and no sign-ins. An address can carry words from your project, so read it to the end.
 
 ## What GitHub sees
 

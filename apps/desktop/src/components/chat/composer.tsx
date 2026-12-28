@@ -1,5 +1,13 @@
 import { ArrowUp, FileText, Loader2, Plus, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { ModeMenu } from "@/components/chat/mode-choice";
 import { ModelSelector } from "@/components/chat/model-selector";
 import { ReasoningMenu } from "@/components/chat/reasoning-menu";
@@ -7,13 +15,17 @@ import { AutoPilotControl } from "@/components/chat/auto-pilot-control";
 import { KlosterCost } from "@/components/models/kloster-balance";
 import { Button } from "@/components/ui/button";
 import { FilePath } from "@/components/ui/file-path";
+import { useProviderModels } from "@/hooks/use-ai";
 import { useAutoResizeTextarea } from "@/hooks/use-auto-resize-textarea";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
+import { IMAGE_FILE, imageUrl, MAX_IMAGE_BYTES, pastedImage, readImage } from "@/lib/images";
 import { isSensitivePath } from "@/lib/sensitive-files";
 import { cn } from "@/lib/utils";
-import { pickProjectFile, readProjectAttachment } from "@/services/files";
+import { pickProjectFile, readProjectAttachment, readProjectImage } from "@/services/files";
 import { useUIStore, type TaskDraft } from "@/stores/ui-store";
+
+import type { MessageAttachment } from "@/types/message";
 
 export type ComposerSubmission = TaskDraft;
 
@@ -76,12 +88,18 @@ export function Composer({
   const autoPilot = useUIStore((state) => state.autoPilot?.chatId === chatId);
 
   const canAttach = Boolean(projectId && onSubmit) && !isGenerating && !disabled;
+  const hasImage = attachments.some(({ image }) => image);
+  const catalog = useProviderModels(selectedModel?.provider ?? null, hasImage);
+  const blind =
+    hasImage &&
+    catalog.data?.models.find(({ id }) => id === selectedModel?.model)?.images === false;
   const canSend =
     Boolean(onSubmit) &&
     Boolean(projectId) &&
     !isGenerating &&
     !disabled &&
     !submitting &&
+    !blind &&
     selectedModel !== null &&
     (value.trim().length > 0 || attachments.length > 0);
 
@@ -130,6 +148,59 @@ export function Composer({
     }
   };
 
+  const attach = (attachment: MessageAttachment) => {
+    // The person can go on writing while the file is read.
+    const current = useUIStore.getState().drafts[place] ?? handedOver ?? EMPTY;
+
+    if (current.attachments.some(({ relativePath }) => relativePath === attachment.relativePath)) {
+      setAttachmentError(t.composer.sameFile);
+      return;
+    }
+
+    if (current.attachments.length >= 4) {
+      setAttachmentError(t.composer.tooManyFiles);
+      return;
+    }
+
+    setHandedOver(null);
+    saveDraft(place, {
+      content: current.content,
+      attachments: [...current.attachments, attachment],
+    });
+  };
+
+  const handlePaste = async (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const file = pastedImage(event.clipboardData);
+
+    if (!file || !canAttach || attaching) {
+      return;
+    }
+
+    event.preventDefault();
+    setAttachmentError(null);
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      setAttachmentError(t.composer.imageTooLarge);
+      return;
+    }
+
+    setAttaching(true);
+    try {
+      const image = await readImage(file);
+      const taken = new Set(attachments.map(({ relativePath }) => relativePath));
+      let number = 1;
+      while (taken.has(`image-${number}`)) {
+        number += 1;
+      }
+      const name = `image-${number}`;
+      attach({ name, relativePath: name, content: "", size: file.size, truncated: false, image });
+    } catch (pasteError) {
+      setAttachmentError(describeError(pasteError));
+    } finally {
+      setAttaching(false);
+    }
+  };
+
   const handleAttach = async () => {
     if (!projectId || !canAttach) {
       return;
@@ -150,6 +221,13 @@ export function Composer({
         return;
       }
 
+      if (IMAGE_FILE.test(path)) {
+        const { relativePath, size, image } = await readProjectImage(projectId, path);
+        const name = relativePath.split("/").at(-1) ?? relativePath;
+        attach({ name, relativePath, content: "", size, truncated: false, image });
+        return;
+      }
+
       const preview = await readProjectAttachment(projectId, path);
 
       if (preview.isBinary || preview.content === null) {
@@ -157,31 +235,12 @@ export function Composer({
         return;
       }
 
-      if (attachments.some((attachment) => attachment.relativePath === preview.relativePath)) {
-        setAttachmentError(t.composer.sameFile);
-        return;
-      }
-
-      if (attachments.length >= 4) {
-        setAttachmentError(t.composer.tooManyFiles);
-        return;
-      }
-
-      // The person can go on writing while the file is read.
-      const current = useUIStore.getState().drafts[place] ?? handedOver ?? EMPTY;
-      setHandedOver(null);
-      saveDraft(place, {
-        content: current.content,
-        attachments: [
-          ...current.attachments,
-          {
-            name: preview.relativePath.split("/").at(-1) ?? preview.relativePath,
-            relativePath: preview.relativePath,
-            content: preview.content as string,
-            size: preview.size,
-            truncated: preview.isTruncated,
-          },
-        ],
+      attach({
+        name: preview.relativePath.split("/").at(-1) ?? preview.relativePath,
+        relativePath: preview.relativePath,
+        content: preview.content,
+        size: preview.size,
+        truncated: preview.isTruncated,
       });
     } catch (attachError) {
       setAttachmentError(describeError(attachError));
@@ -196,7 +255,9 @@ export function Composer({
       ? t.composer.needsProject
       : selectedModel === null
         ? t.composer.needsModel
-        : null;
+        : blind
+          ? t.composer.imagesNotSeen
+          : null;
   const note = hint ?? blocker;
 
   return (
@@ -219,7 +280,15 @@ export function Composer({
                 key={attachment.relativePath}
                 className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-white/[0.04] py-1 pl-2.5 pr-1 text-[0.8125rem] text-ink-muted"
               >
-                <FileText className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+                {attachment.image ? (
+                  <img
+                    src={imageUrl(attachment.image)}
+                    alt=""
+                    className="size-6 shrink-0 rounded object-cover"
+                  />
+                ) : (
+                  <FileText className="size-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+                )}
                 <FilePath path={attachment.relativePath} />
                 {attachment.truncated ? (
                   <span className="shrink-0 text-warning">{t.composer.partOfFile}</span>
@@ -258,6 +327,7 @@ export function Composer({
             change({ content: event.target.value, attachments });
           }}
           onKeyDown={handleKeyDown}
+          onPaste={(event) => void handlePaste(event)}
           placeholder={variant === "hero" ? t.composer.placeholder : t.composer.replyPlaceholder}
           className={cn(
             "scrollbar-thin block w-full resize-none border-0 bg-transparent px-4 text-[0.9375rem] leading-6 text-foreground placeholder:text-ink-subtle focus:outline-none",

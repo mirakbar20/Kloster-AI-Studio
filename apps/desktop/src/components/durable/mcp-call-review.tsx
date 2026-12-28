@@ -3,11 +3,33 @@ import { VisibleText } from "@/components/commands/command-review";
 import { useT, type Messages } from "@/i18n";
 import type { DurableCommandSummary } from "@/types/durable-agent";
 
-/** An MCP call waits for approval like a command, but it says other things about itself. */
+/** An MCP call or a page waits for approval like a command, but says other things about itself. */
 export function commandTexts(
   { extensions, run, workflow }: Messages,
-  command: Pick<DurableCommandSummary, "mcp">,
+  command: Pick<DurableCommandSummary, "mcp" | "page">,
 ) {
+  if (command.page) {
+    return {
+      review: extensions.pageReview,
+      reach: extensions.pageReach,
+      asks: extensions.callAsks,
+      approve: extensions.pageApprove,
+      approved: extensions.pageApproved,
+      run: extensions.pageRead,
+      stop: extensions.pageStop,
+      stopNote: extensions.pageStopNote,
+      mayHaveRun: extensions.pageUnknown,
+      rejected: extensions.pageNotRead,
+      notRun: extensions.pageNotRead,
+      started: extensions.pageStarted,
+      done: extensions.pageDone,
+      failed: extensions.pageFailed,
+      unknown: extensions.pageUnknown,
+      cancelled: extensions.pageNotRead,
+      stillRunning: extensions.pageStarted,
+    };
+  }
+
   return command.mcp
     ? {
         review: extensions.callReview,
@@ -49,17 +71,30 @@ export function commandTexts(
       };
 }
 
-/** The exact call awaiting a decision. Like a command, it is never shortened or scrolled. */
-export function McpCallReview({ call }: { call: NonNullable<DurableCommandSummary["mcp"]> }) {
+/** The exact call or page awaiting a decision. Like a command, it is never shortened or scrolled. */
+export function RemoteReview({
+  command,
+}: {
+  command: Pick<DurableCommandSummary, "mcp" | "page">;
+}) {
   const t = useT().extensions;
+  const { mcp, page } = command;
+  const lines: [string, string][] = page
+    ? [
+        [t.pageAddress, page.address],
+        ...(page.start > 0 ? ([[t.pageFrom, String(page.start)]] as [string, string][]) : []),
+      ]
+    : mcp
+      ? [
+          ["MCP", mcp.server],
+          [t.action, mcp.tool],
+          [t.callData, mcp.arguments],
+        ]
+      : [];
 
   return (
-    <dl aria-label={t.callReview} className="space-y-1.5">
-      {[
-        ["MCP", call.server],
-        [t.action, call.tool],
-        [t.callData, call.arguments],
-      ].map(([label, value]) => (
+    <dl aria-label={page ? t.pageReview : t.callReview} className="space-y-1.5">
+      {lines.map(([label, value]) => (
         <div key={label} className="flex flex-wrap gap-x-3">
           <dt className="w-20 shrink-0 text-xs leading-5 text-ink-subtle">{label}</dt>
           <dd className="min-w-0 flex-1 basis-60 whitespace-pre-wrap break-all font-mono text-xs leading-5 text-foreground">

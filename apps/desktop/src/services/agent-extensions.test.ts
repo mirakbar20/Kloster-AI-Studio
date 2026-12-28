@@ -29,25 +29,29 @@ const skill: Skill = {
 };
 
 describe("describeExtensions", () => {
-  it("adds nothing while nothing is turned on", () => {
-    expect(
-      describeExtensions(
-        [
-          { ...server, enabled: false },
-          { ...server, tools: [] },
-        ],
-        [{ ...skill, enabled: false }],
-      ),
-    ).toEqual({ tools: [], prompt: "" });
+  it("offers only pages of the web while nothing is turned on", () => {
+    const { tools, prompt } = describeExtensions(
+      [
+        { ...server, enabled: false },
+        { ...server, tools: [] },
+      ],
+      [{ ...skill, enabled: false }],
+    );
+    expect(tools.map((tool) => tool.name)).toEqual(["read_web_page"]);
+    expect(prompt).toBe("");
   });
 
   it("offers the tools that belong to what is turned on", () => {
     const servers = describeExtensions([server], []);
-    expect(servers.tools.map((tool) => tool.name)).toEqual(["call_mcp_tool", "describe_mcp_tool"]);
+    expect(servers.tools.map((tool) => tool.name)).toEqual([
+      "call_mcp_tool",
+      "describe_mcp_tool",
+      "read_web_page",
+    ]);
     expect(servers.prompt).toContain('  - search_issues: Finds issues Arguments: {"type":"object"');
 
     const skills = describeExtensions([], [skill]);
-    expect(skills.tools.map((tool) => tool.name)).toEqual(["read_skill"]);
+    expect(skills.tools.map((tool) => tool.name)).toEqual(["read_skill", "read_web_page"]);
     expect(skills.prompt).toContain("- code-review: Use it to review code");
     expect(skills.prompt).toContain("third parties");
   });

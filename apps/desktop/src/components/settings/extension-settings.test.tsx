@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { commandTexts, McpCallReview } from "@/components/durable/mcp-call-review";
+import { commandTexts, RemoteReview } from "@/components/durable/mcp-call-review";
 import { McpSettings } from "@/components/settings/mcp-settings";
 import { SkillSettings } from "@/components/settings/skill-settings";
 import type { McpServer, Skill } from "@/services/extensions";
@@ -252,7 +252,7 @@ describe("Skill import", () => {
   });
 });
 
-describe("McpCallReview", () => {
+describe("RemoteReview", () => {
   it("never calls an action of a server a command", () => {
     const mcp = { server: "github", tool: "send", arguments: "{}" };
     for (const text of Object.values(commandTexts(getMessages(), { mcp }))) {
@@ -260,10 +260,19 @@ describe("McpCallReview", () => {
     }
   });
 
+  it("shows the whole address of a page and where the reading starts", () => {
+    const address = `https://example.com/?q=${"a".repeat(1_000)}`;
+    renderWithProviders(<RemoteReview command={{ page: { address, start: 10_000 } }} />);
+    const values = screen.getAllByRole("definition");
+    expect(values.map((value) => value.textContent)).toEqual([address, "10000"]);
+    const texts = commandTexts(getMessages(), { page: { address, start: 0 } });
+    expect(Object.values(texts).join(" ")).not.toMatch(/command|server/i);
+  });
+
   it("shows all the data with hidden characters made visible", () => {
     const data = `{"text":"${"a".repeat(3_000)}\u202eend"}`;
     renderWithProviders(
-      <McpCallReview call={{ server: "github", tool: "send", arguments: data }} />,
+      <RemoteReview command={{ mcp: { server: "github", tool: "send", arguments: data } }} />,
     );
     const values = screen.getAllByRole("definition");
     expect(values[1]).toHaveTextContent("send");

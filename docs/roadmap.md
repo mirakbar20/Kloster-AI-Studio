@@ -836,7 +836,7 @@ A static site in `apps/site` explains the app in the six languages of the app
   `klosteraistudio@gmail.com`; the website shows `hello@kloster-ai.com`, which ImprovMX forwards to
   the same mailbox.
 - Done: `v0.1.0` installer release published, and the website lists Windows, macOS, and Linux
-  installers (still unsigned; website not deployed yet).
+  installers (still unsigned).
 - Done: settings redesigned into General, Models and keys, Safety, Updates, Help, and About tabs,
   with real controls for language, default task mode, reduced motion, shortcuts, current model,
   approvals/limits, update checks, support/report, privacy facts, and About; the Autopilot switch
@@ -872,9 +872,13 @@ A static site in `apps/site` explains the app in the six languages of the app
   ([review](i18n/native-review.md)). Native speakers have not read them yet.
 - Done, prepared for `0.2.3`: a search, Git, or a busy database no longer freeze the window, and links in answers open in
   the browser after a question ([ADR-0027](adr/0027-commands-off-the-window-thread-and-links.md)).
+- Done, for the version after `0.2.3`: undo of written changes, project rules from `AGENTS.md` or `CLAUDE.md`, pictures
+  in messages, reading a public web page after approval, the memory size of the model, saving a conversation, and
+  several tasks at once ([ADR-0030](adr/0030-gaps-closed-before-the-beta.md)). Checked by tests, not yet in an installed
+  app. Pictures were not yet sent to a live provider. The guides and the privacy policy already describe it, so publish
+  them only together with that version and set `privacyUpdated` to that day.
 - Done: two ad places on the English and Russian guides, switched off until the owner has an approved AdSense
   account and enters its numbers in `site.config.json`.
 - Open: native-speaker review of all six interface languages and the Windows installer, review of
   the three new machine-assisted translations, a native-speaker review of the Spanish, Turkish, and Chinese website,
-  live official provider checks, the owner's site domain/operator/hosting details, beta testers, and
-  website deployment.
+  live official provider checks, and beta testers.

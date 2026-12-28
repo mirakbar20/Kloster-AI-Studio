@@ -2545,6 +2545,7 @@ mod tests {
             tool_calls,
             tool_call_id: tool_call_id.map(str::to_string),
             tool_name: tool_name.map(str::to_string),
+            images: Vec::new(),
         }
     }
 
@@ -2643,6 +2644,7 @@ mod tests {
                 tool_calls,
                 tool_call_id: message.tool_call_id.clone(),
                 tool_name: message.tool_name.clone(),
+                images: Vec::new(),
             });
         }
         let request = eval_stream_request(Some(system), Some(tools), messages);

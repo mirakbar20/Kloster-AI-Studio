@@ -108,6 +108,7 @@ mod tests {
                 .collect(),
             tool_call_id: None,
             tool_name: None,
+            images: Vec::new(),
         }
     }
 

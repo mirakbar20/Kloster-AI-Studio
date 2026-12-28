@@ -592,6 +592,14 @@ pub fn stream_durable_completion(
     let mut spawn_request = request.clone();
     fit_answer_limit(&state.db, &mut spawn_request)?;
     spawn_request.attach_turns(load_turns(&state.db, &run_id)?);
+    if request.provider.capabilities().images
+        && let Some(first) = spawn_request
+            .messages
+            .iter_mut()
+            .find(|message| message.role == super::types::ChatRole::User)
+    {
+        first.images = crate::images::for_run(&state.db, &run_id)?;
+    }
     let turn_record = TurnRecord {
         database: (*state.db).clone(),
         run_id: run_id.clone(),
@@ -687,6 +695,7 @@ mod tests {
                 task_cost: None,
                 free_credits: None,
                 reasoning: None,
+                images: None,
             }],
         )
         .expect("cache");
@@ -773,6 +782,7 @@ mod tests {
                 tool_calls: Vec::new(),
                 tool_call_id: None,
                 tool_name: None,
+                images: Vec::new(),
             }],
             system_instructions: Some("system marker".to_string()),
             settings: None,

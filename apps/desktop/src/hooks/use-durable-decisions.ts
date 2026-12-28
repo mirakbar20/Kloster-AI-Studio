@@ -21,6 +21,7 @@ import {
   reconcileUnknownFileOperation,
   rejectDurableCommand,
   rejectDurableOperation,
+  undoDurableOperation,
   verifyDurableCommandUnknown,
 } from "@/services/durable-agent";
 import type {
@@ -29,14 +30,16 @@ import type {
   DurableCommandSummary,
   DurableCommandVerificationOutcome,
   DurableOperationExecutionResult,
+  DurableOperationSummary,
 } from "@/types/durable-agent";
 
-export type FileOperationAction = "approve" | "reject" | "execute" | "reconcile" | "cancel";
+export type FileOperationAction =
+  "approve" | "reject" | "execute" | "reconcile" | "cancel" | "undo";
 export type CommandAction = "approve" | "reject" | "execute" | "cancel" | "acknowledge";
 
 type RunScope = Pick<DurableAgentRun, "id" | "chatId" | "projectId">;
 type DecisionTarget = { id: string; runVersion: number };
-type CommandTarget = DecisionTarget & Pick<DurableCommandSummary, "mcp">;
+type CommandTarget = DecisionTarget & Pick<DurableCommandSummary, "mcp" | "page">;
 export interface ActionOutcome {
   error?: string | null;
   notice?: string | null;
@@ -127,6 +130,9 @@ async function runFileOperationAction(
     }
     case "execute":
       return describeFileExecution(await executeDurableOperation(id, runVersion));
+    case "undo":
+      await undoDurableOperation(id);
+      return { notice: getMessages().run.notices.fileUndone };
     case "reconcile":
       return describeFileExecution(await reconcileUnknownFileOperation(id, runVersion));
   }
@@ -180,9 +186,9 @@ function describeCommandCancellation(detail: DurableCommandDetail): ActionOutcom
 
 async function runCommandAction(
   action: CommandAction,
-  { id, runVersion, mcp }: CommandTarget,
+  { id, runVersion, mcp, page }: CommandTarget,
 ): Promise<ActionOutcome> {
-  const texts = commandTexts(getMessages(), { mcp });
+  const texts = commandTexts(getMessages(), { mcp, page });
 
   switch (action) {
     case "approve":
@@ -208,6 +214,24 @@ export function useFileOperationActions(run: RunScope) {
     ...state,
     perform: (action: FileOperationAction, operation: DecisionTarget) =>
       start({ operationId: operation.id }, () => runFileOperationAction(action, operation)),
+    /** The newest change goes first, because a later one may build on an earlier one. */
+    undoAll: (operations: DurableOperationSummary[]) =>
+      start({}, async () => {
+        const newestFirst = [...operations].sort(
+          (left, right) => (right.finishedAt ?? 0) - (left.finishedAt ?? 0),
+        );
+        const problems: string[] = [];
+
+        for (const operation of newestFirst) {
+          try {
+            await undoDurableOperation(operation.id);
+          } catch (failure) {
+            problems.push(`${operation.relativePath}: ${describeError(failure)}`);
+          }
+        }
+
+        return problems.length > 0 ? { error: problems.join("\n") } : {};
+      }),
   };
 }
 

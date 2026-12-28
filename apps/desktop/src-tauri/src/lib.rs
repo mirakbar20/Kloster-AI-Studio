@@ -1,5 +1,6 @@
 mod agent;
 mod ai;
+mod chat_export;
 mod chats;
 mod command_policy;
 mod command_queue;
@@ -14,6 +15,7 @@ mod durable_read_tools;
 mod error;
 mod files;
 mod git;
+mod images;
 mod interface_language;
 mod links;
 mod mcp_client;
@@ -31,6 +33,7 @@ mod staged_changes;
 mod startup;
 mod updates;
 mod verification;
+mod web_page;
 
 #[cfg(test)]
 mod agent_eval;
@@ -88,9 +91,12 @@ fn handle_command(invoke: tauri::ipc::Invoke) -> bool {
         projects::mark_project_opened,
         projects::remove_project,
         projects::rename_project,
+        chat_export::export_chat,
         files::list_directory,
         files::read_file_preview,
         files::read_project_attachment,
+        files::read_project_image,
+        files::read_project_rules,
         files::search_project_files,
         files::get_project_info,
         git::get_git_status,
@@ -173,6 +179,7 @@ fn handle_command(invoke: tauri::ipc::Invoke) -> bool {
         durable_operations::reject_durable_operation,
         durable_operations::cancel_durable_operation,
         durable_operations::execute_durable_operation,
+        durable_operations::undo_durable_operation,
         durable_operations::reconcile_unknown_file_operation,
         staged_changes::stage_file_change,
         staged_changes::list_staged_changes,
