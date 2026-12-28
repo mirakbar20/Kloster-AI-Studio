@@ -42,10 +42,9 @@ page tells the reviewer what to check and where to change it.
 On 2026-12-28 every Spanish, Turkish, and Chinese text of the app was compared with the English one, and the wrong
 ones were rewritten. This was not done by native speakers, so the table at the end is still open.
 
-The website shows the app 0.2.2. When the next version comes out, take its pictures again with
-`apps/desktop/e2e/site-pictures.spec.ts` and change these names in the guides and the demo:
+The website uses the new names and pictures since 0.2.3. These names changed:
 
-| Language | In 0.2.2 and on the website | Now in the app |
+| Language | In 0.2.2 | Since 0.2.3 |
 | --- | --- | --- |
 | es | Esperando por ti | Esperan tu respuesta |
 | es | Limpiar la lista | Vaciar la lista |

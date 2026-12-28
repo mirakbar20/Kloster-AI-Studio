@@ -28,7 +28,7 @@ Bu modda bir çalışma kısadır: modelle en çok on tur ve 40 araç çağrıs�
 
 ## Ajan: birkaç adımlı iş
 
-Ajan modunda aynı araçlar ve daha geniş bir alan vardır: en çok 25 tur ve 100 araç çağrısı. Model, sohbette **Detaylar** altında okuyabileceğiniz kısa bir planla başlar.
+Ajan modunda aynı araçlar ve daha geniş bir alan vardır: en çok 25 tur ve 100 araç çağrısı. Model, sohbette **Ayrıntılar** altında okuyabileceğiniz kısa bir planla başlar.
 
 Modelin başlamadan önce bir şeyi öğrenmesi gerekiyorsa bunu kullanın:
 
@@ -54,13 +54,13 @@ Emin değilseniz Soru ile başlayın. En az jetonu o kullanır ve yanıt çoğu 
 
 ## Gönderdiğinizde ne olur
 
-Soru modunda yanıt sözcük sözcük görünür ve onu istediğiniz an durdurabilirsiniz. Durdurulan ya da başarısız olan yanıtta **Tekrar dene** düğmesi vardır. Uzunluk sınırına ulaşan yanıt bunu söyler ve **Yanıtı devam ettir** düğmesini gösterir.
+Soru modunda yanıt sözcük sözcük görünür ve onu istediğiniz an durdurabilirsiniz. Durdurulan ya da başarısız olan yanıtta **Tekrar dene** düğmesi vardır. Uzunluk sınırına ulaşan yanıt bunu söyler ve **Yanıta devam et** düğmesini gösterir.
 
-Düzenle ve Ajan modlarında çalışma sohbette görünür. Bir karar gerektiğinde önerilen her dosyanın ve komutun olduğu bir liste görürsünüz. Her biri iki adım ister: onaylarsınız, sonra işi **Dosyaya yazın** ya da **Komutu çalıştır** yapar. Karar verilecek bir şey kalmayınca **Devam Et** sonuçları modele geri verir.
+Düzenle ve Ajan modlarında çalışma sohbette görünür. Bir karar gerektiğinde önerilen her dosyanın ve komutun olduğu bir liste görürsünüz. Her biri iki adım ister: onaylarsınız, sonra işi **Dosyaya yaz** ya da **Komutu çalıştır** yapar. Karar verilecek bir şey kalmayınca **Devam et** sonuçları modele geri verir.
 
-Turlarını ya da araç çağrılarını bitiren çalışma duraklar. Uygulama **Devam Et** ile kaç tane daha verileceğini söyler ve şimdiye kadarki işin buna değip değmediğine siz karar verirsiniz.
+Turlarını ya da araç çağrılarını bitiren çalışma duraklar. Uygulama **Devam et** ile kaç tane daha verileceğini söyler ve şimdiye kadarki işin buna değip değmediğine siz karar verirsiniz.
 
-Bir çalışma beklerken uygulamayı kapatabilirsiniz. Bir sonraki açılışta ana sayfa, görevi **Hazır oluyorsunuz** altında gösterir.
+Bir çalışma beklerken uygulamayı kapatabilirsiniz. Bir sonraki açılışta ana sayfa, görevi **Sizi bekleyenler** altında gösterir.
 
 ## Otomatik pilot: her adımda sormadan
 

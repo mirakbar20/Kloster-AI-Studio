@@ -27,7 +27,7 @@ The source code is public on [GitHub]({{repository}}), with the design decisions
 
 ## How the guides are made
 
-The guides describe version 0.2.2, and what they say about the app was checked against its source code. General advice is kept apart from what the app does, so you can use it with any other tool. If you find a mistake, please [tell us](/contact/). We correct the text and change the date at the top.
+The guides describe version 0.2.3, and what they say about the app was checked against its source code. General advice is kept apart from what the app does, so you can use it with any other tool. If you find a mistake, please [tell us](/contact/). We correct the text and change the date at the top.
 
 ## How this site is paid for
 

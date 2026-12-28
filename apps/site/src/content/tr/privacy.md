@@ -150,6 +150,7 @@ Bu site, yazılım yazan yetişkinler ve gençler içindir. 16 yaşından küç�
 - **Yapay zekâ sağlayıcınıza:** bir görev gönderdiğinizde uygulama, iletinizi ve projenizin gereken bölümlerini doğrudan bağladığınız sağlayıcıya gönderir. O sağlayıcının gizlilik politikası geçerlidir.
 - **MCP sunucularına:** yalnızca siz eklerseniz. Bir işleme izin verdiğinizde ya da onu otomatik pilot yaptığında uygulama, işlemin verilerini o sunucuya gönderir. Bilgisayarınızdaki bir sunucu, verileri başkasına iletebilen bir programdır. Uygulama, bir sunucuyu kaydettiğinizde ya da denetlediğinizde de, onun için girdiğiniz anahtarlarla ona bağlanır. Sunucuyu işletenin gizlilik politikası geçerlidir.
 - **GitHub’a:** bizim kurulum dosyamızla kurulan uygulama, açıldığında ve her 12 saatte bir GitHub’a en yeni sürümü sorar. GitHub bu istekle IP adresinizi alır; projeleriniz, sürümünüz ya da sisteminiz hakkında hiçbir şey almaz. Bunu uygulamanın ayarlarından kapatabilirsiniz. Güncellemeyi seçerseniz uygulama yeni sürümü GitHub’dan indirir. GitHub’ın gizlilik bildirimi geçerlidir.
+- **Bağlantıdaki siteye:** yanıttaki bir bağlantı, yalnızca siz izin verirseniz tarayıcınızda açılır. Önce sisteminiz adresin tamamını gösterir. Ardından site, IP adresinizi ve bu adresi alır; kendi gizlilik politikası geçerlidir.
 {{#no-server}}
 - **Bize:** hiçbir şey. Projelerinizi, sohbetlerinizi ya da anahtarlarınızı göremeyiz, bu yüzden onları sizin yerinize silemeyiz.
 {{/no-server}}

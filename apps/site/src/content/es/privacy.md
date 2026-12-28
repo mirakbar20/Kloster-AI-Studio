@@ -150,6 +150,7 @@ Este sitio es para personas adultas y jóvenes que escriben software. No está h
 - **A tu proveedor de IA:** cuando envías una tarea, la aplicación envía tu mensaje y las partes del proyecto que necesita directamente al proveedor que has conectado. Se aplica la política de privacidad de ese proveedor.
 - **A los servidores MCP:** solo si añades alguno. Cuando permites una acción, o la realiza el piloto automático, la aplicación envía sus datos a ese servidor. Un servidor en tu ordenador es un programa que puede pasar los datos a otros. La aplicación también se conecta a un servidor cuando lo guardas o lo compruebas, con las claves que has escrito para él. Se aplica la política de privacidad de quien lo gestiona.
 - **A GitHub:** la aplicación instalada con nuestro instalador pregunta a GitHub por la versión más reciente al abrirse y cada 12 horas. Con esa petición, GitHub recibe tu dirección IP y nada sobre tus proyectos, tu versión o tu sistema. Puedes desactivarlo en la configuración de la aplicación. Si decides actualizar, la aplicación descarga la versión nueva de GitHub. Se aplica la declaración de privacidad de GitHub.
+- **Al sitio de un enlace:** un enlace de una respuesta se abre en tu navegador solo si lo permites. Antes, el sistema muestra la dirección completa. Después, el sitio recibe tu dirección IP y esa dirección, y se aplica su propia política de privacidad.
 {{#no-server}}
 - **A nosotros:** nada. No podemos ver tus proyectos, chats ni claves, así que tampoco podemos borrarlos por ti.
 {{/no-server}}

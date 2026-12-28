@@ -44,11 +44,11 @@ En los modos Editar y Agente puedes darle más recursos al modelo. Ambos están 
 
 ## Cuál elegir
 
-| Quieres                                               | Modo      |
-| ----------------------------------------------------- | --------- |
-| Entender algo                                         | Preguntar |
-| Cambiar algo, y sabes dónde                           | Editar    |
-| Cambiar algo, y el modelo tiene que buscar primero    | Agente    |
+| Quieres                                            | Modo      |
+| -------------------------------------------------- | --------- |
+| Entender algo                                      | Preguntar |
+| Cambiar algo, y sabes dónde                        | Editar    |
+| Cambiar algo, y el modelo tiene que buscar primero | Agente    |
 
 Si no lo tienes claro, empieza por Preguntar. Usa menos tokens, y la respuesta muchas veces te dice cómo escribir la tarea para los otros dos.
 
@@ -60,7 +60,7 @@ En los modos Editar y Agente, la ejecución aparece en la conversación. Cuando 
 
 Una ejecución que agota sus rondas o sus llamadas a herramientas se pausa. La aplicación te dice cuántas más permite **Continuar**, y tú decides si el trabajo hecho hasta ahora lo merece.
 
-Puedes cerrar la aplicación mientras una ejecución espera. La próxima vez que la abras, Inicio muestra la tarea en **Esperando por ti**.
+Puedes cerrar la aplicación mientras una ejecución espera. La próxima vez que la abras, Inicio muestra la tarea en **Esperan tu respuesta**.
 
 ## Piloto automático: sin preguntar en cada paso
 

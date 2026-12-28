@@ -11,7 +11,7 @@ export const home = translations({
       "Kloster AI Studio is a desktop app. It works in the project folder that you choose, with your own AI key, and shows you every change and every command first.",
     windowAlt:
       "The app window with the task “Check the login form”. The proposed change to login-form.ts has one removed line and seven added lines, and below it are the buttons Approve change and Reject.",
-    windowCaption: "The desktop app, version 0.2.2, with an example project.",
+    windowCaption: "The desktop app, version 0.2.3, with an example project.",
     start: {
       title: "Start in three steps",
       lead: "The app leads you through them when you open it for the first time.",
@@ -169,7 +169,7 @@ export const home = translations({
     },
     limits: {
       title: "What it does not do yet",
-      lead: "This is version 0.2.2. Know these limits before you use it for real work.",
+      lead: "This is version 0.2.3. Know these limits before you use it for real work.",
       unpublished: {
         title: "There is no public installer.",
         text: "The installers work in our tests, but they are not out yet. For now, you build the app yourself.",
@@ -239,7 +239,7 @@ export const home = translations({
       "Kloster AI Studio — приложение для компьютера. Оно работает в папке проекта, которую вы выбрали, с вашим ключом ИИ и сначала показывает каждое изменение и каждую команду.",
     windowAlt:
       "Окно приложения с задачей «Проверка формы входа». В предложенном изменении файла login-form.ts одна строка удалена и семь добавлены, под ним кнопки «Одобрить изменение» и «Отклонить».",
-    windowCaption: "Приложение, версия 0.2.2, с примером проекта.",
+    windowCaption: "Приложение, версия 0.2.3, с примером проекта.",
     start: {
       title: "Начать можно за три шага",
       lead: "При первом запуске приложение само проведёт вас по ним.",
@@ -397,7 +397,7 @@ export const home = translations({
     },
     limits: {
       title: "Чего приложение пока не умеет",
-      lead: "Это версия 0.2.2. Узнайте об ограничениях до того, как использовать её в настоящей работе.",
+      lead: "Это версия 0.2.3. Узнайте об ограничениях до того, как использовать её в настоящей работе.",
       unpublished: {
         title: "Готового установщика пока нет.",
         text: "Установщики работают в наших тестах, но ещё не вышли. Пока приложение нужно собрать самому.",
@@ -467,7 +467,7 @@ export const home = translations({
       "Kloster AI Studio kompyuterda ishlaydi. U siz tanlagan loyiha papkasida, sizning AI kalitingiz bilan ishlaydi va har bir oʻzgarish hamda buyruqni avval sizga koʻrsatadi.",
     windowAlt:
       "Dastur oynasida «Kirish formasini tekshirish» vazifasi. login-form.ts uchun taklif qilingan oʻzgarishda bir qator oʻchirilgan, yetti qator qoʻshilgan, pastida «Oʻzgarishni tasdiqlash» va «Rad etish» tugmalari bor.",
-    windowCaption: "Dasturning 0.2.2 versiyasi, misol uchun olingan loyiha bilan.",
+    windowCaption: "Dasturning 0.2.3 versiyasi, misol uchun olingan loyiha bilan.",
     start: {
       title: "Uch qadamda boshlang",
       lead: "Birinchi marta ochganingizda dasturning oʻzi shu qadamlardan olib oʻtadi.",
@@ -626,7 +626,7 @@ export const home = translations({
     },
     limits: {
       title: "Hozircha nimalar yoʻq",
-      lead: "Bu 0.2.2 versiyasi. Haqiqiy ishda foydalanishdan oldin shu cheklovlarni bilib oling.",
+      lead: "Bu 0.2.3 versiyasi. Haqiqiy ishda foydalanishdan oldin shu cheklovlarni bilib oling.",
       unpublished: {
         title: "Tayyor oʻrnatgich hali yoʻq.",
         text: "Oʻrnatgichlar sinovlarimizda ishlayapti, lekin hali chiqarilmagan. Hozircha dasturni oʻzingiz yigʻishingiz kerak.",
@@ -696,7 +696,7 @@ export const home = translations({
       "Kloster AI Studio es una aplicación de escritorio. Trabaja en la carpeta del proyecto que eliges, con tu propia clave de IA, y antes te enseña cada cambio y cada comando.",
     windowAlt:
       "La ventana de la aplicación con la tarea «Revisar el formulario de acceso». El cambio propuesto en login-form.ts tiene una línea eliminada y siete añadidas, y debajo están los botones Aprobar cambio y Rechazar.",
-    windowCaption: "La aplicación de escritorio, versión 0.2.2, con un proyecto de ejemplo.",
+    windowCaption: "La aplicación de escritorio, versión 0.2.3, con un proyecto de ejemplo.",
     start: {
       title: "Empieza en tres pasos",
       lead: "La aplicación te guía por ellos cuando la abres por primera vez.",
@@ -855,7 +855,7 @@ export const home = translations({
     },
     limits: {
       title: "Lo que aún no hace",
-      lead: "Esta es la versión 0.2.2. Conoce estos límites antes de usarla para un trabajo de verdad.",
+      lead: "Esta es la versión 0.2.3. Conoce estos límites antes de usarla para un trabajo de verdad.",
       unpublished: {
         title: "No hay un instalador público.",
         text: "Los instaladores funcionan en nuestras pruebas, pero aún no han salido. De momento, compilas la aplicación tú.",
@@ -925,7 +925,7 @@ export const home = translations({
       "Kloster AI Studio bir masaüstü uygulamasıdır. Seçtiğiniz proje klasöründe, kendi yapay zekâ anahtarınızla çalışır ve her değişikliği, her komutu önce size gösterir.",
     windowAlt:
       "“Giriş formunu denetle” göreviyle uygulama penceresi. login-form.ts için önerilen değişiklikte bir satır silinmiş, yedi satır eklenmiş, altında da Değişikliği onayla ve Reddet düğmeleri var.",
-    windowCaption: "Masaüstü uygulaması, sürüm 0.2.2, örnek bir projeyle.",
+    windowCaption: "Masaüstü uygulaması, sürüm 0.2.3, örnek bir projeyle.",
     start: {
       title: "Üç adımda başlayın",
       lead: "Uygulama ilk açılışta sizi bu adımlardan geçirir.",
@@ -1083,7 +1083,7 @@ export const home = translations({
     },
     limits: {
       title: "Henüz yapamadıkları",
-      lead: "Bu, 0.2.2 sürümüdür. Gerçek işte kullanmadan önce bu sınırları bilin.",
+      lead: "Bu, 0.2.3 sürümüdür. Gerçek işte kullanmadan önce bu sınırları bilin.",
       unpublished: {
         title: "Herkese açık bir kurulum dosyası yok.",
         text: "Kurulum dosyaları testlerimizde çalışıyor ama henüz çıkmadı. Şimdilik uygulamayı kendiniz derlersiniz.",
@@ -1128,7 +1128,7 @@ export const home = translations({
         {
           question: "Ben bakmadan bir dosyayı değiştirebilir mi?",
           answer:
-            "Uygulamanın kendi dosya araçlarıyla hayır, bir görev için otomatik pilotu açmadıysanız. O olmadan yalnızca siz bir değişikliği onaylayıp “Dosyaya yazın”ı seçtikten sonra yazarlar. Komut farklıdır: onaylayıp çalıştırdığınızda o programın yapabildiği her şeyi yapabilir.",
+            "Uygulamanın kendi dosya araçlarıyla hayır, bir görev için otomatik pilotu açmadıysanız. O olmadan yalnızca siz bir değişikliği onaylayıp “Dosyaya yaz”ı seçtikten sonra yazarlar. Komut farklıdır: onaylayıp çalıştırdığınızda o programın yapabildiği her şeyi yapabilir.",
         },
         {
           question: "Bir değişiklik beklerken dosyayı düzenlersem ne olur?",
@@ -1153,7 +1153,7 @@ export const home = translations({
       "Kloster AI Studio 是一款桌面应用。它在你选择的项目文件夹里工作，使用你自己的 AI 密钥，并且先把每处更改和每条命令给你看。",
     windowAlt:
       "应用窗口，任务是“检查登录表单”。login-form.ts 的建议更改删除了一行，增加了七行，下面是“批准更改”和“拒绝”按钮。",
-    windowCaption: "桌面应用 0.2.2 版，打开的是示例项目。",
+    windowCaption: "桌面应用 0.2.3 版，打开的是示例项目。",
     start: {
       title: "三步开始",
       lead: "第一次打开时，应用会带你走完这几步。",
@@ -1310,7 +1310,7 @@ export const home = translations({
     },
     limits: {
       title: "它还做不到的事",
-      lead: "这是 0.2.2 版。用于正式工作之前，请先了解这些限制。",
+      lead: "这是 0.2.3 版。用于正式工作之前，请先了解这些限制。",
       unpublished: {
         title: "还没有公开的安装程序。",
         text: "安装程序在我们的测试中可以使用，但还没有发布。目前需要你自己构建应用。",

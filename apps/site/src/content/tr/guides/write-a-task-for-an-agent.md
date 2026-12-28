@@ -46,7 +46,7 @@ Bir çalışma kötü gidiyorsa onunla uzun süre tartışmayın. Değişiklikle
 
 ## Kloster’da bu nasıl işler
 
-Ajan modunda her çalışmanın bir sınırı vardır: modelle en çok 25 tur ve dosya okuma ya da arama gibi en çok 100 araç çağrısı. Düzenle modu daha küçüktür: on tur ve 40 araç çağrısı. Sınıra gelince çalışma duraklar ve devam etmesine izin verebilirsiniz. Çalışmanın size ihtiyacı olduğunda durur ve bekler. Değişiklikler ve komutlar, uygulamayı kapattıktan sonra da sohbette kalır ve **Devam Et** oradan sürdürür.
+Ajan modunda her çalışmanın bir sınırı vardır: modelle en çok 25 tur ve dosya okuma ya da arama gibi en çok 100 araç çağrısı. Düzenle modu daha küçüktür: on tur ve 40 araç çağrısı. Sınıra gelince çalışma duraklar ve devam etmesine izin verebilirsiniz. Çalışmanın size ihtiyacı olduğunda durur ve bekler. Değişiklikler ve komutlar, uygulamayı kapattıktan sonra da sohbette kalır ve **Devam et** oradan sürdürür.
 
 Her çalışma, onunla gönderdiğiniz iletiden başlar ve önceki sohbeti okumaz. Bu yüzden her görevi, aynı sohbetteki ikincisi de dahil, tek başına anlaşılacak şekilde yazın.
 
