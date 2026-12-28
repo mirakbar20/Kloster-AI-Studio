@@ -3,10 +3,11 @@
 
 use crate::error::{CommandError, CommandResult};
 use crate::interface_language::{Language, current_language};
+use rfd::{AsyncMessageDialog, MessageButtons, MessageDialogResult, MessageLevel};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::WebviewWindow;
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_dialog::DialogExt;
 use tokio::sync::oneshot;
 use url::Url;
 
@@ -311,6 +312,16 @@ async fn confirm(window: &WebviewWindow, question: &str, text: String) -> Comman
     confirm_with(window, question, text, allow).await
 }
 
+/// Enter presses the first button. The question can appear while the person types, so that is "Cancel".
+fn answers(agree: &str, cancel: &str) -> MessageButtons {
+    MessageButtons::OkCancelCustom(cancel.to_string(), agree.to_string())
+}
+
+/// Only a press of the button itself allows. Esc and a closed window do not.
+fn is_allowed(answer: &MessageDialogResult, agree: &str) -> bool {
+    matches!(answer, MessageDialogResult::Custom(pressed) if pressed == agree)
+}
+
 async fn confirm_with(
     window: &WebviewWindow,
     question: &str,
@@ -319,23 +330,22 @@ async fn confirm_with(
 ) -> CommandResult<()> {
     let _slot = DialogSlot::claim()?;
     let (sender, receiver) = oneshot::channel();
-    let texts = current_language().dialog_texts();
+    let dialog = AsyncMessageDialog::new()
+        .set_level(MessageLevel::Warning)
+        .set_title(question)
+        .set_description(text)
+        .set_buttons(answers(agree, current_language().dialog_texts().cancel))
+        .set_parent(window);
 
+    // The window must open on the main thread. Its answer is awaited here, so the app does not freeze.
     window
-        .dialog()
-        .message(text)
-        .title(question)
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            agree.to_string(),
-            texts.cancel.to_string(),
-        ))
-        .parent(window)
-        .show(move |allowed| {
-            let _ = sender.send(allowed);
-        });
+        .run_on_main_thread(move || {
+            let _ = sender.send(dialog.show());
+        })
+        .map_err(|_| dialog_closed_error())?;
+    let answer = receiver.await.map_err(|_| dialog_closed_error())?.await;
 
-    if receiver.await.map_err(|_| dialog_closed_error())? {
+    if is_allowed(&answer, agree) {
         Ok(())
     } else {
         Err(CommandError::new(
@@ -439,6 +449,30 @@ mod tests {
 
     fn text(program: &str, arguments: &[&str]) -> String {
         text_in(Language::En, program, arguments)
+    }
+
+    #[test]
+    fn enter_and_a_closed_window_never_allow() {
+        for language in LANGUAGES {
+            let texts = language.dialog_texts();
+            for agree in [texts.allow, texts.link_open] {
+                let MessageButtons::OkCancelCustom(first, second) = answers(agree, texts.cancel)
+                else {
+                    panic!("two buttons with their own words");
+                };
+                assert_eq!(first, texts.cancel);
+                assert!(!is_allowed(&MessageDialogResult::Custom(first), agree));
+                assert!(is_allowed(&MessageDialogResult::Custom(second), agree));
+                for other in [
+                    MessageDialogResult::Cancel,
+                    MessageDialogResult::No,
+                    MessageDialogResult::Ok,
+                    MessageDialogResult::Yes,
+                ] {
+                    assert!(!is_allowed(&other, agree));
+                }
+            }
+        }
     }
 
     #[test]

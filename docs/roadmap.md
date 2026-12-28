@@ -872,7 +872,7 @@ A static site in `apps/site` explains the app in the six languages of the app
   ([review](i18n/native-review.md)). Native speakers have not read them yet.
 - Done, prepared for `0.2.3`: a search, Git, or a busy database no longer freeze the window, and links in answers open in
   the browser after a question ([ADR-0027](adr/0027-commands-off-the-window-thread-and-links.md)).
-- Done, for the version after `0.2.3`: undo of written changes, project rules from `AGENTS.md` or `CLAUDE.md`, pictures
+- Done, for the version after `0.2.3`: Enter no longer allows in the system questions; undo of written changes, project rules from `AGENTS.md` or `CLAUDE.md`, pictures
   in messages, reading a public web page after approval, the memory size of the model, saving a conversation, and
   several tasks at once ([ADR-0030](adr/0030-gaps-closed-before-the-beta.md)). Checked by tests, not yet in an installed
   app. Pictures were not yet sent to a live provider. The guides and the privacy policy already describe it, so publish

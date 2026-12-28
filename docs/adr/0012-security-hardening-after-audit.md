@@ -26,7 +26,8 @@ the requested file, so `*` can no longer include a hidden `.env`.
   zero-width, and direction characters and long padding appear as visible markers. The redacted form
   is used only in lists and after the decision.
 - Rust opens a system dialog with the same command before it records an approval. The dialog keeps
-  the start and end of a very long command and states how many lines it leaves out.
+  the start and end of a very long command and states how many lines it leaves out. "Cancel" is its first button, so Enter, Esc, and closing the
+  window all refuse: the question can appear while the person types.
 - `add_project` accepts no path; Rust opens the folder dialog.
 
 ### Risk and shell rules
