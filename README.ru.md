@@ -1,8 +1,4 @@
-<p align="center">
-  <img src="apps/site/public/kloster-mark.svg" width="88" alt="">
-</p>
-
-<h1 align="center">Kloster AI Studio</h1>
+<h1><img src="docs/assets/readme/ru/cover.png" width="100%" alt="Kloster AI Studio. Ваш код. Ваши правила."></h1>
 
 <p align="center">
   Приложение для работы с кодом вместе с ИИ.<br>
@@ -19,9 +15,9 @@
   <a href="https://www.kloster-ai.com/ru/guides/">Инструкции</a>
 </p>
 
-![Окно приложения: слева задача, справа предложенное изменение файла и кнопки «Одобрить изменение» и «Отклонить»](apps/site/public/images/ru/app.webp)
+![Окно приложения: слева задача, справа предложенное изменение файла и кнопки «Одобрить изменение» и «Отклонить»](docs/assets/readme/ru/app.png)
 
-## Что это
+<h2><img src="docs/assets/readme/ru/what.png" width="100%" alt="Что это"></h2>
 
 Вы открываете папку со своим кодом и пишете, что нужно: объяснить, исправить ошибку или сделать что-то новое. ИИ читает
 проект и предлагает изменения. Вы смотрите на них и решаете. Пока вы не одобрите, файлы остаются прежними.
@@ -29,29 +25,48 @@
 Приложение бесплатное. Своей модели ИИ в нём нет: вы подключаете её своим ключом или запускаете модель на своём
 компьютере.
 
-## Три режима
+<h2><img src="docs/assets/readme/ru/modes.png" width="100%" alt="Три режима"></h2>
 
-| Режим       | Для чего                                                 | Пример                                                            |
-| ----------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
-| **Вопрос**  | Вопросы о файлах, которые вы добавили. Ничего не меняет. | «Почему этот тест падает в Windows?»                              |
-| **Правка**  | Одно понятное изменение.                                 | «Добавь индикатор загрузки на страницу заказов».                  |
-| **Задание** | Работа в несколько шагов, по плану.                      | «Собери функции для дат в один файл, чтобы все импорты работали». |
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="apps/desktop/public/brand/ask.svg" height="72" alt=""><br>
+      <b>Вопрос</b><br>
+      Вопросы о файлах, которые вы добавили. Ничего не меняет.<br><br>
+      <i>«Почему этот тест падает в Windows?»</i>
+    </td>
+    <td width="33%" valign="top">
+      <img src="apps/desktop/public/brand/edit.svg" height="72" alt=""><br>
+      <b>Правка</b><br>
+      Одно понятное изменение.<br><br>
+      <i>«Добавь индикатор загрузки на страницу заказов».</i>
+    </td>
+    <td width="33%" valign="top">
+      <img src="apps/desktop/public/brand/agent.svg" height="72" alt=""><br>
+      <b>Задание</b><br>
+      Работа в несколько шагов, по плану.<br><br>
+      <i>«Собери функции для дат в один файл, чтобы все импорты работали».</i>
+    </td>
+  </tr>
+</table>
 
-## Скачать
+<h2><img src="docs/assets/readme/ru/download.png" width="100%" alt="Скачать"></h2>
 
-| Система                      | Файл                                                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Windows 10 или 11            | [Установщик (.exe)](https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-windows-x64-setup.exe) |
-| Mac с чипом Apple            | [.dmg](https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-macos-arm64.dmg)                    |
-| Mac с чипом Intel            | [.dmg](https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-macos-x64.dmg)                      |
-| Ubuntu 24.04 и новее, Debian | [.deb](https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-linux-x64.deb)                      |
-| Другие системы Linux         | [AppImage](https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-linux-x64.AppImage)             |
+<p>
+  <a href="https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-windows-x64-setup.exe"><img src="docs/assets/readme/windows.png" height="44" alt="Скачать для Windows 10 или 11"></a>
+  <a href="https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-macos-arm64.dmg"><img src="docs/assets/readme/mac-apple.png" height="44" alt="Скачать для Mac с чипом Apple"></a>
+  <a href="https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-macos-x64.dmg"><img src="docs/assets/readme/mac-intel.png" height="44" alt="Скачать для Mac с чипом Intel"></a>
+  <a href="https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-linux-x64.deb"><img src="docs/assets/readme/deb.png" height="44" alt="Скачать для Ubuntu 24.04 и новее и Debian (.deb)"></a>
+  <a href="https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-linux-x64.AppImage"><img src="docs/assets/readme/appimage.png" height="44" alt="Скачать для других систем Linux (AppImage)"></a>
+</p>
+
+Windows 10 или 11 · Mac с чипом Apple · Mac с чипом Intel · Ubuntu 24.04 и новее, Debian · другие системы Linux.
 
 Для Mac нужна macOS 13.3 или новее. Установщики пока не подписаны, поэтому Windows и macOS при первом запуске покажут
 предупреждение. На [странице загрузки](https://www.kloster-ai.com/ru/download/) написано, что вы увидите и как проверить
 файл.
 
-## Как начать
+<h2><img src="docs/assets/readme/ru/start.png" width="100%" alt="Как начать"></h2>
 
 1. **Выберите папку проекта.** Приложение работает с файлами внутри неё и никуда её не загружает.
 2. **Подключите модель.** Вставьте ключ Claude, ChatGPT или Gemini, войдите в OpenRouter или используйте Ollama на своём
@@ -60,7 +75,7 @@
 
 [Как подключить модель, по шагам](https://www.kloster-ai.com/ru/guides/connect-an-ai-provider/)
 
-## Что ещё умеет
+<h2><img src="docs/assets/readme/ru/more.png" width="100%" alt="Что ещё умеет"></h2>
 
 - Запускает команды, например тесты, после вашего одобрения каждой и показывает их вывод.
 - Показывает ветку Git и изменённые файлы.
@@ -68,7 +83,7 @@
 - Говорит на русском, узбекском, английском, испанском, турецком и китайском.
 - Обновляется, когда вы об этом попросите (кроме версии `.deb`).
 
-## Ваши данные
+<h2><img src="docs/assets/readme/ru/data.png" width="100%" alt="Ваши данные"></h2>
 
 - **Остаётся на компьютере:** проект, переписка и ключи. Ключи хранит система в своём хранилище паролей.
 - **Уходит выбранной вами компании ИИ:** ваше сообщение, добавленные файлы, части проекта, которые читает модель, и вывод
@@ -77,7 +92,7 @@
 
 [Полный список](https://www.kloster-ai.com/ru/guides/what-leaves-your-computer/)
 
-## Что важно знать заранее
+<h2><img src="docs/assets/readme/ru/limits.png" width="100%" alt="Что важно знать"></h2>
 
 - Это ранняя версия. Держите проект в Git или сделайте копию.
 - Одобренная команда не изолирована: она работает от вашего имени и может добраться до других папок и до сети.
@@ -85,12 +100,12 @@
 - База переписки на компьютере не зашифрована.
 - Лучше всего проверена Windows. На macOS и Linux приложением пока пользовались немногие.
 
-## Помощь
+<h2><img src="docs/assets/readme/ru/help.png" width="100%" alt="Помощь"></h2>
 
 Нашли ошибку или есть вопрос? Напишите на [klosteraistudio@gmail.com](mailto:klosteraistudio@gmail.com). Об уязвимости
 сообщите так, как описано в [SECURITY.md](SECURITY.md).
 
-## Для разработчиков
+<h2><img src="docs/assets/readme/ru/developers.png" width="100%" alt="Разработчикам"></h2>
 
 Приложение сделано на Tauri 2, Rust, React и TypeScript. Чтобы запустить его из исходного кода, нужны Node.js, pnpm и Rust
 ([подробная инструкция](https://www.kloster-ai.com/ru/guides/build-from-source/)):
@@ -105,7 +120,7 @@ pnpm tauri dev
 - [Подробности для разработчиков](docs/development.md) (на английском): что готово, тесты, ограничения, безопасность
 - [Архитектура](docs/architecture.md) · [План](docs/roadmap.md) · [Что нового в версиях](docs/releases/notes/)
 
-## Лицензия
+<h2><img src="docs/assets/readme/ru/license.png" width="100%" alt="Лицензия"></h2>
 
 Пользоваться можно бесплатно, в том числе для работы. Код можно читать, но это не открытая лицензия: чтобы публиковать,
 продавать или менять приложение, нужно письменное разрешение. Полные условия в файле [LICENSE](LICENSE).

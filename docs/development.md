@@ -320,3 +320,5 @@ Detailed acceptance criteria and next tasks: [docs/roadmap.md](roadmap.md).
 - [Agent conventions](../AGENTS.md)
 - [ADR index](adr/)
 - UI captures: [docs/assets/ui/](assets/ui/)
+- Pictures of the README: `node scripts/brand/readme.mjs` draws them again from the live website and Microsoft Edge into
+  [docs/assets/readme/](assets/readme/)

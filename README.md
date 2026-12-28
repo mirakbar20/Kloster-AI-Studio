@@ -1,8 +1,4 @@
-<p align="center">
-  <img src="apps/site/public/kloster-mark.svg" width="88" alt="">
-</p>
-
-<h1 align="center">Kloster AI Studio</h1>
+<h1><img src="docs/assets/readme/en/cover.png" width="100%" alt="Kloster AI Studio. Your code. Your rules."></h1>
 
 <p align="center">
   A desktop app for coding with AI.<br>
@@ -19,37 +15,56 @@
   <a href="https://www.kloster-ai.com/guides/">Guides</a>
 </p>
 
-![The app window: the task on the left, the proposed change to a file on the right, with the buttons Approve change and Reject](apps/site/public/images/en/app.webp)
+![The app window: the task on the left, the proposed change to a file on the right, with the buttons Approve change and Reject](docs/assets/readme/en/app.png)
 
-## What it is
+<h2><img src="docs/assets/readme/en/what.png" width="100%" alt="What it is"></h2>
 
 You open a folder with your code and write what you need: explain something, fix a bug, or build a new part. The AI
 reads the project and proposes changes. You look at them and decide. Until you approve, your files stay as they were.
 
 The app is free. It has no AI model of its own: you connect one with your own key, or use a model on your computer.
 
-## Three modes
+<h2><img src="docs/assets/readme/en/modes.png" width="100%" alt="Three modes"></h2>
 
-| Mode      | What it is for                                     | Example                                                             |
-| --------- | -------------------------------------------------- | ------------------------------------------------------------------- |
-| **Ask**   | Questions about files you attach. Changes nothing. | "Why does this test fail on Windows?"                               |
-| **Edit**  | One clear change.                                  | "Add a loading state to the orders page."                           |
-| **Agent** | Work in several steps, with a plan.                | "Move the date helpers into one file and keep all imports working." |
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="apps/desktop/public/brand/ask.svg" height="72" alt=""><br>
+      <b>Ask</b><br>
+      Questions about files you attach. Changes nothing.<br><br>
+      <i>“Why does this test fail on Windows?”</i>
+    </td>
+    <td width="33%" valign="top">
+      <img src="apps/desktop/public/brand/edit.svg" height="72" alt=""><br>
+      <b>Edit</b><br>
+      One clear change.<br><br>
+      <i>“Add a loading state to the orders page.”</i>
+    </td>
+    <td width="33%" valign="top">
+      <img src="apps/desktop/public/brand/agent.svg" height="72" alt=""><br>
+      <b>Agent</b><br>
+      Work in several steps, with a plan.<br><br>
+      <i>“Move the date helpers into one file and keep all imports working.”</i>
+    </td>
+  </tr>
+</table>
 
-## Download
+<h2><img src="docs/assets/readme/en/download.png" width="100%" alt="Download"></h2>
 
-| System                        | File                                                                                                                                 |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Windows 10 or 11              | [Installer (.exe)](https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-windows-x64-setup.exe) |
-| Mac with an Apple chip        | [.dmg](https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-macos-arm64.dmg)                   |
-| Mac with an Intel chip        | [.dmg](https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-macos-x64.dmg)                     |
-| Ubuntu 24.04 or newer, Debian | [.deb](https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-linux-x64.deb)                     |
-| Other Linux systems           | [AppImage](https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-linux-x64.AppImage)            |
+<p>
+  <a href="https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-windows-x64-setup.exe"><img src="docs/assets/readme/windows.png" height="44" alt="Download for Windows 10 or 11"></a>
+  <a href="https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-macos-arm64.dmg"><img src="docs/assets/readme/mac-apple.png" height="44" alt="Download for a Mac with an Apple chip"></a>
+  <a href="https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-macos-x64.dmg"><img src="docs/assets/readme/mac-intel.png" height="44" alt="Download for a Mac with an Intel chip"></a>
+  <a href="https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-linux-x64.deb"><img src="docs/assets/readme/deb.png" height="44" alt="Download for Ubuntu 24.04 or newer and Debian (.deb)"></a>
+  <a href="https://github.com/mirakbar20/Kloster-AI-Studio/releases/latest/download/Kloster-AI-Studio-linux-x64.AppImage"><img src="docs/assets/readme/appimage.png" height="44" alt="Download for other Linux systems (AppImage)"></a>
+</p>
+
+Windows 10 or 11 · Mac with an Apple chip · Mac with an Intel chip · Ubuntu 24.04 or newer and Debian · other Linux systems.
 
 The Mac needs macOS 13.3 or newer. The installers are not signed yet, so Windows and macOS show a warning at the first
 start. The [download page](https://www.kloster-ai.com/download/) says what you will see and how to check the file.
 
-## How to start
+<h2><img src="docs/assets/readme/en/start.png" width="100%" alt="How to start"></h2>
 
 1. **Choose a project folder.** The app works with the files inside it and does not upload the folder.
 2. **Connect a model.** Paste a key from Claude, ChatGPT, or Gemini, sign in to OpenRouter, or use Ollama on your own
@@ -58,7 +73,7 @@ start. The [download page](https://www.kloster-ai.com/download/) says what you w
 
 [How to connect a model, step by step](https://www.kloster-ai.com/guides/connect-an-ai-provider/)
 
-## What else it can do
+<h2><img src="docs/assets/readme/en/more.png" width="100%" alt="What else it can do"></h2>
 
 - Run commands, such as tests, after you approve each one, and show their output.
 - Show the Git branch and the changed files.
@@ -66,7 +81,7 @@ start. The [download page](https://www.kloster-ai.com/download/) says what you w
 - Speak English, Russian, Uzbek, Spanish, Turkish, and Chinese.
 - Update itself when you ask it to (except the `.deb` version).
 
-## Your data
+<h2><img src="docs/assets/readme/en/data.png" width="100%" alt="Your data"></h2>
 
 - **Stays on your computer:** the project, the chats, and the keys. Keys are kept in the password vault of the system.
 - **Goes to the AI provider you chose:** your message, the files you attach, the parts of the project the model reads, and
@@ -75,7 +90,7 @@ start. The [download page](https://www.kloster-ai.com/download/) says what you w
 
 [The full list](https://www.kloster-ai.com/guides/what-leaves-your-computer/)
 
-## Know before you use it
+<h2><img src="docs/assets/readme/en/limits.png" width="100%" alt="Know before you use it"></h2>
 
 - This is an early version. Keep your project in Git or make a copy.
 - A command that you approve is not isolated: it runs with your rights and can reach other folders and the network.
@@ -83,12 +98,12 @@ start. The [download page](https://www.kloster-ai.com/download/) says what you w
 - The chat database on your computer is not encrypted.
 - Windows is tested most. On macOS and Linux, few people have used the app yet.
 
-## Help
+<h2><img src="docs/assets/readme/en/help.png" width="100%" alt="Help"></h2>
 
 Found a bug or have a question? Write to [klosteraistudio@gmail.com](mailto:klosteraistudio@gmail.com). For a security
 problem, please follow [SECURITY.md](SECURITY.md).
 
-## For developers
+<h2><img src="docs/assets/readme/en/developers.png" width="100%" alt="For developers"></h2>
 
 Built with Tauri 2, Rust, React, and TypeScript. To start it from source, you need Node.js, pnpm, and Rust
 ([full guide](https://www.kloster-ai.com/guides/build-from-source/)):
@@ -103,7 +118,7 @@ pnpm tauri dev
 - [Details for developers](docs/development.md): what is ready, tests, limits, security
 - [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Release notes](docs/releases/notes/)
 
-## License
+<h2><img src="docs/assets/readme/en/license.png" width="100%" alt="License"></h2>
 
 Free to use, also for commercial work. The code is open to read, but it is not open source: publishing, selling, or
 changing the app needs written permission. The full terms are in [LICENSE](LICENSE).
