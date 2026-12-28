@@ -1,103 +1,106 @@
-// transparent subtitle and button layer, one PNG per frame that differs from the one before
+// transparent caption and button layer, one PNG per frame that differs from the one before
 const { chromium } = require("playwright");
 const fs = require("fs");
-const FPS = 24,
-  DUR = 25.2;
-const st = JSON.parse(fs.readFileSync("starts.json")),
-  du = JSON.parse(fs.readFileSync("dur.json"));
-const L = [
-  ["n1", ["Ты попросил", "нейросеть поправить", "*одну* строчку"]],
-  ["b1", ["— Сейчас сделаю!"], "bot"],
-  ["b2", ["— Готово!"], "bot"],
-  ["n2", ["*Знакомо?*"]],
-  ["n3", ["*Клостер* работает иначе", "Сначала он", "*показывает* правку"]],
-  ["k1", ["— Оставить?"], "klo"],
-  ["n4", ["И по умолчанию", "*ничего* не меняет,", "пока ты не скажешь *«да»*"]],
-];
+const FPS = 24;
+const V = JSON.parse(fs.readFileSync("voice.json")),
+  M = JSON.parse(fs.readFileSync("tm.json")),
+  DUR = M.dur,
+  SHOW = M.buttons,
+  GO = M.go;
+const L = {
+  s1: ["Вы попросили", "нейросеть поправить", "*одну строчку*"],
+  s2: ["А она сломала", "*весь проект!*"],
+  s3: ["*Знакомо?*"],
+  s4: ["В *Kloster AI Studio*", "всё иначе"],
+  s5: ["Сначала вы", "*видите правку*"],
+  s6: ["И только потом", "*решаете*:", "принять или нет"],
+};
 const C = [];
-for (const [k, parts, cls] of L) {
-  const w = parts.map((p) => p.replace(/[^а-яё]/gi, "").length + 2),
+for (const [k, parts] of Object.entries(L)) {
+  const w = parts.map((p) =>
+      k == "s4" && p.includes("K") ? 17 : p.replace(/[^а-яё]/gi, "").length + 2,
+    ),
     s = w.reduce((a, b) => a + b),
-    d = du[k] - 0.1;
-  let t = st[k];
+    { t: t0, d } = V[k];
+  let t = t0;
   parts.forEach((p, i) => {
     const e = t + (d * w[i]) / s;
-    C.push({ a: t, b: i == parts.length - 1 ? st[k] + du[k] + 0.12 : e, p, cls: cls || "" });
+    C.push({ a: t, b: i == parts.length - 1 ? t0 + d + 0.25 : e, p });
     t = e;
   });
 }
-const html = `<style>*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;background:transparent;font-family:Inter;overflow:hidden;position:relative}
-#c{position:absolute;left:70px;right:70px;top:140px;height:230px;display:flex;align-items:center;justify-content:center;text-align:center;font:800 78px/1.12 'Inter Display',Inter;letter-spacing:-.025em;color:#fff;text-shadow:0 4px 30px rgba(8,12,50,.55)}
-#c b{color:#FFE394;font-weight:800}#c.bot{color:#A6F4FF}#c.klo{color:#FFE394}
-#btn{position:absolute;left:50%;top:1650px;padding:0 58px;height:124px;border-radius:62px;background:#fff;color:#1d2652;font:700 46px/124px Inter;letter-spacing:-.015em;box-shadow:0 18px 60px rgba(6,10,50,.45);white-space:nowrap}
-#rip{position:absolute;left:540px;top:1712px;border-radius:50%;border:8px solid #fff}
-#end{position:absolute;left:0;right:0;top:215px;text-align:center;color:#fff}#n{font:800 104px/1 'Inter Display',Inter;letter-spacing:-.035em}#tg{font:600 53px/1.2 Inter;margin-top:34px;letter-spacing:-.015em}#tg b{color:#FFE394;font-weight:700}
-#url{position:absolute;left:50%;top:1600px;padding:0 54px;height:112px;border-radius:56px;background:#FFE394;color:#2A1B12;font:700 46px/112px Inter;white-space:nowrap;letter-spacing:-.01em}</style>
-<div id=c></div><div id=rip></div><div id=btn>Принять изменение</div><div id=end><div id=n>Kloster AI Studio</div><div id=tg><span id=t1>ИИ предлагает.</span> <b id=t2>Решаешь ты.</b></div></div><div id=url>kloster-ai.com</div>`;
+C[0].a = -0.3;
+for (let i = 1; i < C.length; i++) C[i - 1].b = Math.min(C[i - 1].b, C[i].a);
+const html = `<style>*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;background:transparent;font-family:Inter;overflow:hidden;position:relative;color:#1A2350}
+#c{position:absolute;left:60px;right:60px;top:190px;height:230px;display:flex;align-items:center;justify-content:center;text-align:center;font:800 86px/1.08 'Inter Display',Inter;letter-spacing:-.035em}
+#c span{display:block;background:#fff;border-radius:44px;padding:26px 52px 32px;box-shadow:0 18px 60px rgba(50,70,150,.20);white-space:nowrap}
+#c b,#tg b{color:#E8431F;font-weight:800}
+#bs{position:absolute;left:0;right:0;top:1500px;display:flex;gap:26px;justify-content:center}
+#bs div{height:128px;border-radius:64px;font:700 44px/128px Inter;letter-spacing:-.02em;white-space:nowrap}
+#no{padding:0 50px;background:#fff;color:#4A5480;box-shadow:0 14px 44px rgba(60,80,160,.22)}#yes{padding:0 56px;background:#2F5BFF;color:#fff;box-shadow:0 18px 54px rgba(47,91,255,.42)}
+#rip{position:absolute;border-radius:50%;border:8px solid #2F5BFF}
+#end{position:absolute;left:0;right:0;top:300px;text-align:center}#n{font:800 124px/1 'Inter Display',Inter;letter-spacing:-.045em}#tg{font:600 60px/1.25 'Inter Display',Inter;margin-top:40px;letter-spacing:-.025em}
+#url{position:absolute;left:50%;top:1560px;padding:0 64px;height:128px;border-radius:64px;background:#1A2350;color:#fff;font:700 52px/128px Inter;white-space:nowrap;letter-spacing:-.02em}</style>
+<div id=c></div><div id=rip></div><div id=bs><div id=no>Отклонить</div><div id=yes>Принять изменение</div></div><div id=end><div id=n>Kloster AI Studio</div><div id=tg><div id=t1>Нейросеть предлагает.</div><b id=t2>Решаете вы.</b></div></div><div id=url>kloster-ai.com</div>`;
 (async () => {
   const b = await chromium.launch(),
     p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   await p.setContent(html);
   await p.evaluate(() => document.fonts.ready);
-  await p.evaluate((C) => {
-    const $ = (i) => document.getElementById(i),
-      cl = (x) => Math.max(0, Math.min(1, x)),
-      sg = (t, a, d) => cl((t - a) / d),
-      o3 = (x) => 1 - (1 - x) ** 3,
-      bk = (x) => {
-        const c = 1.6;
-        return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2;
+  await p.evaluate(
+    ([C, V, SHOW, GO, E]) => {
+      const $ = (i) => document.getElementById(i),
+        cl = (x) => Math.max(0, Math.min(1, x)),
+        sg = (t, a, d) => cl((t - a) / d),
+        o3 = (x) => 1 - (1 - x) ** 3,
+        bk = (x) => {
+          const c = 1.6;
+          return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2;
+        };
+      const r = $("yes").getBoundingClientRect(),
+        cx = r.x + r.width / 2,
+        cy = r.y + r.height / 2;
+      $("t2").style.display = "inline-block";
+      window.draw = (t) => {
+        const c = C.find((c) => t >= c.a && t < c.b),
+          e = $("c");
+        let key = "";
+        if (c) {
+          e.innerHTML = "<span>" + c.p.replace(/\*(.+?)\*/g, "<b>$1</b>") + "</span>";
+          const k = o3(sg(t, c.a, 0.16));
+          e.style.opacity = cl(k * 1.5);
+          e.style.transform = `translateY(${(1 - k) * 24}px) scale(${0.94 + 0.06 * k})`;
+          key += c.a + "|" + k;
+        } else e.style.opacity = 0;
+        const out = o3(sg(t, GO + 0.3, 0.2)),
+          pr = Math.sin(Math.PI * sg(t, GO - 0.06, 0.26)),
+          on = t >= SHOW;
+        const i = on ? bk(sg(t, SHOW, 0.3)) : 0;
+        $("bs").style.opacity = on ? cl(sg(t, SHOW, 0.12)) * (1 - out) : 0;
+        $("bs").style.transform = `translateY(${(1 - i) * 70}px)`;
+        $("yes").style.transform = `scale(${1 - 0.08 * pr})`;
+        $("no").style.opacity = 1 - 0.65 * sg(t, GO, 0.12);
+        const q = sg(t, GO, 0.5),
+          z = 120 + 760 * o3(q);
+        $("rip").style.cssText =
+          `width:${z}px;height:${z}px;left:${cx - z / 2}px;top:${cy - z / 2}px;opacity:${q > 0 && q < 1 ? (1 - q) * 0.6 : 0}`;
+        if (on && t < GO + 0.6) key += "#" + (t < SHOW + 0.35 || t > GO - 0.1 ? t : "h");
+        const s = (id, a) => {
+          const k = o3(sg(t, a, 0.4));
+          $(id).style.opacity = k;
+          $(id).style.transform =
+            (id == "url" ? "translateX(-50%) " : "") + `translateY(${(1 - k) * 34}px)`;
+          key += "/" + k;
+        };
+        s("n", V.s7.t - 0.05);
+        s("t1", V.s8.t - 0.05);
+        s("t2", V.s9.t - 0.05);
+        s("url", E);
+        return key;
       };
-    window.draw = (t) => {
-      const c = C.find((c) => t >= c.a && t < c.b),
-        e = $("c");
-      let key = "";
-      if (c) {
-        e.className = c.cls;
-        e.innerHTML = "<span>" + c.p.replace(/\*(.+?)\*/g, "<b>$1</b>") + "</span>";
-        const k = o3(sg(t, c.a, 0.16)),
-          q = 1 - sg(t, c.b - 0.06, 0.06);
-        e.style.opacity = Math.min(cl(k * 1.4), q + 0.001);
-        e.style.transform = `translateY(${(1 - k) * 26}px) scale(${0.95 + 0.05 * k})`;
-        key += c.a + "|" + k + q;
-      } else {
-        e.style.opacity = 0;
-      }
-      const G = 17.3,
-        i = t >= 13.0 ? bk(sg(t, 13.0, 0.3)) : 0,
-        out = o3(sg(t, G + 0.35, 0.25)),
-        pr = Math.sin(Math.PI * sg(t, G - 0.06, 0.28)),
-        B = $("btn");
-      B.style.opacity = t < 13 ? 0 : cl(sg(t, 13, 0.12)) * (1 - out);
-      B.style.transform = `translateX(-50%) scale(${(0.7 + 0.3 * i) * (1 - 0.09 * pr) * (1 + 0.018 * Math.sin((t - 13) * 5) * (t < G ? 1 : 0))})`;
-      if (t >= G) {
-        B.style.background = "#2F7BFF";
-        B.style.color = "#fff";
-      } else {
-        B.style.background = "#fff";
-        B.style.color = "#1d2652";
-      }
-      const r = sg(t, G, 0.5),
-        R = $("rip"),
-        z = 120 + 760 * o3(r);
-      R.style.cssText += `;width:${z}px;height:${z}px;margin:${-z / 2}px 0 0 ${-z / 2}px;opacity:${r > 0 && r < 1 ? (1 - r) * 0.7 : 0}`;
-      if (t >= 13 && t < G + 0.7) key += "#" + t;
-      const s = (id, a) => {
-        const k = o3(sg(t, a, 0.4));
-        $(id).style.opacity = k;
-        if (id != "url") {
-          $(id).style.display = id == "t1" || id == "t2" ? "inline-block" : "";
-          $(id).style.transform = `translateY(${(1 - k) * 34}px)`;
-        } else $(id).style.transform = `translate(-50%,${(1 - k) * 30}px)`;
-        key += k > 0 ? k : "";
-      };
-      s("n", 18.62);
-      s("t1", 20.85);
-      s("t2", 22.95);
-      s("url", 23.5);
-      return key;
-    };
-  }, C);
+    },
+    [C, V, SHOW, GO, V.s9.t + 0.55],
+  );
   fs.rmSync("ov", { recursive: true, force: true });
   fs.mkdirSync("ov");
   let last = null,

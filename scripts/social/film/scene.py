@@ -68,46 +68,61 @@ def smoothpts(p,k=5):
     return out+[p[-1]]
 def capsule(name,w,h,m,parent,loc): return sphere(name,(w/2,.02,h/2),m,parent,loc,e=.8,ez=.45 if h>w else .8,seg=28)
 
-HOOD=mat('hood','#FFE2A0',.62,sss=.25,sheen=.5,bump=.12); GOLD=mat('gold','#D08A2A',.55,sss=.1,sheen=.3,bump=.1)
-DARK=mat('dark','#1E120B',.18,coat=.6); LIMB=mat('limb','#24160E',.5); GLOW=mat('glow','#FFF4DC',.5,emit=2.2); BAND=mat('band','#FFF3DC',.6)
-LAMP=mat('lamp','#FF4A26',.3,emit=.55,coat=.3)
+HOOD=mat('hood','#FFD284',.7,sss=.2,sheen=.6,bump=.10); GOLD=mat('gold','#F09A3E',.6,sss=.15,sheen=.4,bump=.08)
+SKIN=mat('skin','#FFE6CF',.5,sss=.35); LIMB=mat('limb','#FFF1DF',.55,sss=.25); SHOE=mat('shoe','#FF7A55',.45,sss=.15,coat=.2); BAND=mat('band','#FFF3DC',.6)
+PUP=mat('pup','#2B1A14',.08,coat=1); SPARK=mat('spark','#FFFFFF',.3,emit=1.6); BLUSH=mat('blush','#FF9C86',.7,sss=.3); MOUTH=mat('mouth','#7A2E26',.5); TONG=mat('tong','#FF7F78',.5)
+LAMP=mat('lamp','#FF5A36',.3,emit=.7,coat=.4)
 
 class Helper:
+    """chubby body, bright round face low on it, big dark eyes with two highlights"""
     def __init__(s,kind):
         s.root=empty('H'+kind); s.sq=empty('sq',s.root); r=s.sq
-        W,H,spine,face,tip={
-         'edit':(1.0,1.0,[(0,.12,.80),(0,.2,.93),(0,.42,1.01),(0,.85,1.02),(0,1.25,.95),(-.02,1.6,.78),(.08,1.88,.55),(.32,2.08,.39),(.62,2.14,.27),(.9,2.05,.17),(1.05,1.9,.09)],(.80,.63,.98),(1.12,1.82)),
-         'agent':(.8,.8,[(0,.12,.62),(0,.2,.74),(0,.42,.80),(0,.85,.80),(-.02,1.18,.72),(-.06,1.45,.55),(-.2,1.7,.38),(-.42,1.84,.27),(-.66,1.82,.18),(-.82,1.68,.09)],(.62,.55,.84),(-.89,1.6)),
-         'ask':(.75,1.5,[(0,.12,.56),(0,.2,.66),(0,.45,.72),(0,1.3,.72),(0,2.0,.70),(0,2.35,.60),(.0,2.62,.40),(.0,2.9,.23),(.0,3.15,.13),(-.02,3.35,.06)],(.56,.48,1.88),(-.02,3.47))}[kind]
-        tube('body',smoothpts(spine),HOOD,r,ryk=.92)
-        fx,fz,cz=face; R=max(p[2] for p in spine)*.92; s.fy=-R; s.cz=cz; s.face=(fx,fz)
-        s.f=empty('f',r,(0,0,cz))
-        sphere('rim',(fx+.07,.34,fz+.07),GOLD,s.f,(0,-R+.20,0),e=.75,ez=.8,seg=56); sphere('fc',(fx,.34,fz),DARK,s.f,(0,-R+.14,0),e=.75,ez=.8,seg=56)
-        s.look=empty('look',s.f,(0,0,0)); q=fx/.8; y=-R-.205
-        s.eyes=[capsule('e',.15*q,.36*q,GLOW,s.look,(sx*.27*q,y+.015,.12*q)) for sx in(-1,1)]
-        n=20; v=[(0,0,0)]+[(.17*q*cos(pi+pi*i/n),0,.17*q*sin(pi+pi*i/n)) for i in range(n+1)]
-        s.smile=mesh('sm',v,[(0,i+1,i+2) for i in range(n)],GLOW,s.look,(0,y,-.16*q),smooth=False); so=s.smile.modifiers.new('so','SOLIDIFY'); so.thickness=.025
-        s.o=sphere('mo',(.07*q,.02,.09*q),GLOW,s.look,(0,y,-.24*q))
-        br=max(p[2] for p in spine[:4]); n=48; ring=tube('band',[(br*1.004*cos(2*pi*i/n),br*1.004*sin(2*pi*i/n),.032) for i in range(n+1)],BAND,r,(0,0,.33),seg=10,sub=0); ring.rotation_euler=(-pi/2,0,0); ring.scale=(1,1,.92)
-        s.lamp=sphere('lamp',.17 if kind!='ask' else .15,LAMP,r,(tip[0],0,tip[1]))
-        s.arms=[]
+        spine,face,tip={
+         'edit':([(0,.10,.72),(0,.2,.92),(0,.5,1.08),(0,.95,1.10),(0,1.35,.98),(.02,1.66,.76),(.14,1.88,.52),(.36,2.0,.36),(.62,1.98,.25),(.80,1.84,.17)],(.80,.66,.96),(.90,1.70)),
+         'agent':([(0,.10,.58),(0,.2,.74),(0,.45,.86),(0,.80,.87),(-.02,1.10,.77),(-.05,1.34,.58),(-.17,1.53,.40),(-.36,1.63,.28),(-.56,1.58,.19),(-.69,1.46,.13)],(.64,.53,.78),(-.77,1.34)),
+         'ask':([(0,.10,.56),(0,.2,.71),(0,.5,.82),(0,1.1,.82),(0,1.65,.78),(.01,2.0,.64),(.06,2.26,.44),(.20,2.44,.30),(.40,2.48,.21),(.55,2.38,.14)],(.62,.55,1.42),(.63,2.26))}[kind]
+        tube('body',smoothpts(spine),HOOD,r,ryk=.94)
+        fx,fz,cz=face; R=max(p[2] for p in spine)*.94; s.fy=-R; s.cz=cz
+        s.f=empty('f',r,(0,0,cz)); q=fx/.8
+        sphere('rim',(fx+.10,.36,fz+.10),GOLD,s.f,(0,-R+.24,0),e=.92,ez=.92,seg=64); sphere('fc',(fx,.36,fz),SKIN,s.f,(0,-R+.13,0),e=.92,ez=.92,seg=64)
+        yc=-R+.13; surf=lambda x,z:yc-.36*math.sqrt(max(0,1-(x/fx)**2-(z/fz)**2))
+        s.look=empty('look',s.f); s.eyes=[]
         for sx in(-1,1):
-            a=empty('arm',r,(sx*br*.90,-.12,.78)); tube('l',smoothpts([(0,.05,.15),(0,-.1,.155),(0,-.35,.13),(0,-.55,.12)],3),GOLD,a); sphere('h',.165,LIMB,a,(0,0,-.66)); s.arms.append(a)
-            sphere('ft',(.24*W**.5,.28,.15),LIMB,r,(sx*br*.42,-.05,.1))
+            x,z=sx*.31*q,.03*q; e=empty('eye',s.look,(x,surf(x,z)+.02,z)); e.rotation_euler=(0,0,rad(sx*9)); s.eyes.append(e)
+            sphere('p',(.150*q,.055,.205*q),PUP,e); sphere('h1',(.052*q,.02,.062*q),SPARK,e,(-.045*q,-.05,.085*q)); sphere('h2',(.026*q,.015,.03*q),SPARK,e,(.055*q,-.05,-.075*q))
+            x2,z2=sx*.55*q,-.20*q; k=sphere('ch',(.12*q,.05,.08*q),BLUSH,s.f,(x2,surf(x2,z2)+.018,z2)); k.rotation_euler=(0,0,rad(sx*28))
+        s.brows=[]
+        for sx in(-1,1):
+            x,z=sx*.31*q,.36*q; o=tube('brow',[(-.10*q,-.015*q,.018*q),(-.05*q,.012*q,.026*q),(0,.02*q,.028*q),(.05*q,.012*q,.026*q),(.10*q,-.015*q,.018*q)],GOLD,s.look,(x,surf(x,z)-.004,z),seg=12); s.brows.append(o)
+        # closed smile (a soft line) and an open, laughing mouth
+        z=-.21*q; y=surf(0,z)
+        s.line=tube('ln',[(.135*q*cos(pi+pi*i/12),.10*q*sin(pi+pi*i/12),.021*q) for i in range(13)],MOUTH,s.look,(0,y-.006,z+.03*q),seg=10,sub=0)
+        s.smile=empty('sm',s.look,(0,y,z+.05*q)); n=24
+        v=[(0,0,0)]+[(.165*q*cos(pi+pi*i/n),0,.19*q*sin(pi+pi*i/n)) for i in range(n+1)]; m=mesh('m',v,[(0,i+1,i+2) for i in range(n)],MOUTH,s.smile,smooth=False); so=m.modifiers.new('so','SOLIDIFY'); so.thickness=.03; so.offset=0; bv=m.modifiers.new('bv','BEVEL'); bv.width=.01
+        sphere('t',(.085*q,.018,.05*q),TONG,s.smile,(0,-.014,-.125*q))
+        s.o=sphere('mo',(.055*q,.025,.07*q),MOUTH,s.look,(0,y,z-.02*q))
+        s.lamp=sphere('lamp',.16 if kind=='edit' else .14,LAMP,r,(tip[0],0,tip[1])); br=max(p[2] for p in spine[:4]); s.arms=[]
+        for sx in(-1,1):
+            a=empty('arm',r,(sx*br*.90,-.14,.80 if kind!='ask' else .95)); tube('l',smoothpts([(0,.06,.14),(0,-.1,.17),(0,-.3,.165),(0,-.44,.15)],3),HOOD,a); tube('cuff',[(.15*cos(2*pi*i/24),.15*sin(2*pi*i/24),.045) for i in range(25)],GOLD,a,(0,0,-.44),seg=10,sub=0).rotation_euler=(-pi/2,0,0)
+            sphere('h',(.165,.15,.17),LIMB,a,(0,0,-.60)); sphere('th',(.06,.06,.085),LIMB,a,(-sx*.13,-.05,-.55)); s.arms.append(a)
+            sphere('ft',(.27,.34,.17),SHOE,r,(sx*br*.42,-.18,.12),ez=.85)
         s.pose()
-    def pose(s,loc=(0,0,0),rot=0,sq=0,look=(0,0),blink=0,mouth='smile',talk=0,arms=(20,20),fwd=(0,0),lean=0):
+    def pose(s,loc=(0,0,0),rot=0,sq=0,look=(0,0),blink=0,mouth='smile',talk=0,arms=(20,20),fwd=(0,0),lean=0,brow=0):
         s.root.location=loc; s.root.rotation_euler=(0,rad(lean),rad(rot)); s.sq.scale=(1-sq*.5,1-sq*.5,1+sq)
-        s.look.location=(look[0]*.12,0,look[1]*.08); s.look.rotation_euler=(rad(-look[1]*3),0,rad(look[0]*8))
-        for e in s.eyes: e.scale=(1+blink*.25,1,max(.1,1-blink))
-        s.smile.hide_render=mouth!='smile'; s.o.hide_render=mouth!='o'; s.smile.scale=(1,1,1-.65*talk); s.o.scale=(1,1,1+talk*.6)
+        s.look.location=(look[0]*.07,-abs(look[0])*.0,look[1]*.05); s.look.rotation_euler=(rad(-look[1]*3),0,rad(look[0]*8))
+        for e in s.eyes: e.scale=(1+blink*.15,1,max(.07,1-blink))
+        for o,sx in zip(s.brows,(-1,1)): o.scale=(1,1,1); o.rotation_euler=(0,rad(sx*brow*16),0); o.location.z=o.get('z0',o.location.z); o['z0']=o.location.z; o.location.z+=max(0,look[1])*.03-abs(brow)*.05
+        s.line.hide_render=mouth!='line'; s.o.hide_render=mouth!='o'
+        for c in s.smile.children: c.hide_render=mouth!='smile'
+        s.smile.scale=(1,1,1-.45*talk); s.o.scale=(1,1,1+talk*.6)
         for a,sx,d,f in zip(s.arms,(-1,1),arms,fwd): a.rotation_euler=(rad(-f),rad(-sx*d),0)
 
-BOT=mat('bot','#5B62F0',.22,coat=1); BOT2=mat('bot2','#EEF0FF',.3,coat=.6); STEEL=mat('steel','#9AA3C4',.25,metal=.9); EYE=mat('eye','#7DF3FF',.4,emit=5); SCR=mat('scr','#0B0E24',.1,coat=1)
+BOT=mat('bot','#F7F8FF',.25,coat=1); BOT2=mat('bot2','#6C8CFF',.3,coat=.8); STEEL=mat('steel','#9AA3C4',.25,metal=.9); EYE=mat('eye','#7DF3FF',.4,emit=5); SCR=mat('scr','#27336E',.12,coat=1)
 class Bot:
     def __init__(s):
         s.root=empty('B'); r=s.root; sphere('b',(.95,.9,.86),BOT,r,e=.85,ez=.9,seg=64); sphere('v',(.70,.3,.47),SCR,r,(0,-.68,.06),e=.7,ez=.75,seg=56)
         box('ch',(1.96,1.86,.10),BOT2,r,(0,0,-.46),bev=.05).scale=(.86,.86,1)
-        s.look=empty('l',r); s.eyes=[sphere('e',(.12,.03,.15),EYE,s.look,(sx*.27,-.985,.08)) for sx in(-1,1)]
+        s.look=empty('l',r); s.eyes=[sphere('e',(.135,.03,.17),EYE,s.look,(sx*.27,-.985,.08)) for sx in(-1,1)]
         for sx in(-1,1): sphere('ear',(.12,.26,.26),BOT2,r,(sx*.96,0,.05))
         tube('an',[(0,.8,.04),(0,1.15,.03)],STEEL,r); s.ant=sphere('ab',.10,EYE,r,(0,0,1.2))
         s.arm=[]
@@ -150,17 +165,17 @@ def tower():
     return L
 def light(name,loc,tgt,size,power,col):
     d=bpy.data.lights.new(name,'AREA'); d.size=size; d.energy=power; d.color=lin(col)[:3]; o=bpy.data.objects.new(name,d); COL.objects.link(o); o.location=loc; o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); return o
-def stage(bg='#3C4A86'):
+def stage(bg='#DCE6FF'):
     m=mat('floor',bg,.7); n=24; prof=[(-14,0)]+[(4+4*sin(a*pi/2/n),4-4*cos(a*pi/2/n)) for a in range(n+1)]+[(8,26)]
     v=[];f=[]
     for y,z in prof: v+=[(-30,y,z),(30,y,z)]
     for i in range(len(prof)-1): f.append((2*i,2*i+1,2*i+3,2*i+2))
     mesh('stage',v,f,m)
-    light('key',(-5.5,-6.5,9),(0,0,2),4.5,1150,'#FFE9CF'); light('fill',(7,-6,4),(0,0,2),6,260,'#A9BEFF'); light('rim',(4.5,4.8,8),(0,0,2.4),3,800,'#BFD0FF'); light('rim2',(-5,3.5,5),(0,0,2),2.5,420,'#FFB38F')
+    light('key',(-5.5,-6.5,9),(0,0,2),5.5,900,'#FFF1DF'); light('fill',(7,-6,4),(0,0,2),7,330,'#DCE6FF'); light('rim',(4.5,4.8,8),(0,0,2.4),3,520,'#FFFFFF'); light('rim2',(-5,3.5,5),(0,0,2),2.5,260,'#FFD2B8')
     w=bpy.data.worlds.new('w'); S.world=w; 
     try: w.use_nodes=True
     except Exception: pass
-    b=next(x for x in w.node_tree.nodes if x.type=='BACKGROUND'); b.inputs[0].default_value=lin('#6E7FC0'); b.inputs[1].default_value=.35
+    b=next(x for x in w.node_tree.nodes if x.type=='BACKGROUND'); b.inputs[0].default_value=lin('#E6EDFF'); b.inputs[1].default_value=.55
 cd=bpy.data.cameras.new('cam'); CAM=bpy.data.objects.new('cam',cd); COL.objects.link(CAM); S.camera=CAM; cd.lens=60; cd.sensor_fit='VERTICAL'; cd.sensor_height=36
 def cam(pos,tgt,lens=60,f=4.0,focus=None):
     CAM.location=pos; CAM.rotation_euler=(Vector(tgt)-Vector(pos)).to_track_quat('-Z','Y').to_euler(); cd.lens=lens; cd.dof.use_dof=f>0; cd.dof.aperture_fstop=f; cd.dof.focus_distance=(Vector(focus or tgt)-Vector(pos)).length

@@ -1,6 +1,6 @@
 from scene import *
 import numpy as np
-FPS=24; DUR=25.2
+FPS=24; DUR=21.6
 cl=lambda x,a=0,b=1:max(a,min(b,x)); seg=lambda t,a,b:cl((t-a)/(b-a)); mix=lambda a,b,k:a+(b-a)*k
 ease=lambda x:x*x*(3-2*x); out=lambda x:1-(1-x)**3
 def back(x): c=1.9; return 1+(c+1)*(x-1)**3+c*(x-1)**2
@@ -45,10 +45,8 @@ def talk(who,t):
     for k,(a,b,w) in L.items():
         if w==who and a<=t<b: return .5+.5*sin((t-a)*26)
     return 0
-def seek(t):
-    if 8.15<=t<9.25: t=mix(6.25,-.55,ease((t-8.15)/1.1)); rew=True
-    else: rew=False
-    first=t<9.25 or rew
+def base(t):
+    first=t<9.25
     bob=.08*sin(t*3.1)
     NB.location=OFF; NB.scale=(1,1,1)
     if first:
@@ -73,8 +71,8 @@ def seek(t):
     tower_at(0); HB.rotation_mode='XYZ'; HB.rotation_euler=(0,0,0); HB.location=HOME; HB.scale=(1,)*3
     IN=9.35; hop=seg(t,IN,IN+.55); ek=mixv((-4.2,-2.6,0),(-.55,-2.6,0),out(hop)); ez=1.0*sin(pi*hop); land=seg(t,IN+.55,IN+.95); sq=-.22*sin(pi*land)*(1-land)+.10*sin(pi*hop)
     show=back(seg(t,11.05,11.5)) if t>11.05 else 0; ask=seg(t,12.85,13.05); GO=17.3; go=seg(t,GO,GO+.25); fin=ease(seg(t,18.45,19.3))
-    tk=talk('k',t); nag=ease(seg(t,14.35,14.9))*(1-ease(seg(t,15.7,16.1)))   # the robot reaches for the block, Kloster gives it a look
-    side=ease(seg(t,14.95,15.15))*(1-ease(seg(t,16.2,16.45)))
+    tk=talk('k',t); nag=0   # the robot reaches for the block, Kloster gives it a look
+    side=0
     ex=mixv(ek,(-.14,-3.1,0),fin); ja=sum(.5*sin(pi*seg(t,a,a+.42)) for a in(18.05,20.2)); 
     look=(mix(mix(.0,.0,ask),1.0,side),mix(.1,.6*show*(1-ask),1-side)*(1-fin)); 
     bl=.62*side; bl=max(bl,1 if (13.2<t<13.32 or 16.8<t<16.92 or 21.2<t<21.32) else 0)
@@ -99,6 +97,34 @@ def seek(t):
         H.pose((mix(x*2.9,x,out(h)),y,.8*sin(pi*h)+j),rot=-rt,sq=-.2*sin(pi*l)*(1-l)+.03*sin(t*4+x),look=(0,.1),blink=1 if (20.6+x*.1)<t<(20.72+x*.1) else 0,mouth='smile',arms=(mix(20,135+18*sin(t*9),wv) if x<0 else 20,mix(20,135+18*sin(t*9+1),wv) if x>0 else 20))
     c0=ease(seg(t,10.6,13.0)); pos=mixv((-.3,-14.2,3.5),(-.15,-12.6,2.9),c0); tg=mixv((.15,0,2.9),(-.12,-1,2.5),c0); c3=ease(seg(t,GO,GO+.9)); pos=mixv(pos,(.35,-12.6,3.1),c3); tg=mixv(tg,(0,-.6,2.55),c3); pos=mixv(pos,(0,-16.4-.2*(t-19),2.55),fin); tg=mixv(tg,(0,-2,2.35),fin)
     cam(pos,tg,50,f=2.8,focus=(0,mix(mix(-3.2,-.45,c3*(1-fin)),-3.8,fin),2))
+TM=_j.load(open(HERE+'/tm.json')); K=TM['knots']; SH=TM['shots']
+def old(t):
+    for (a,b,c,d) in K:
+        if a<=t<b: return mix(c,d,(t-a)/(b-a))
+    return K[-1][3]
+SHOT={ # pos0,tgt0,pos1,tgt1,lens,f,focus
+ 'A':((-.3,-14.0,3.3),(.4,0,2.95),(-.1,-12.8,3.1),(.4,0,2.85),50,2.8,(.6,-1.6,3)),
+ 'B':((-2.0,-10.2,2.9),(.45,-.6,3.0),(-1.5,-9.4,2.7),(.4,-.6,2.75),50,2.0,(.3,-.8,1.5)),
+ 'C':((1.9,-15.0,1.5),(.1,0,3.0),(1.5,-16.2,1.5),(.15,0,3.95),50,4,(0,-1,2)),
+ 'D':((-.3,-14.2,2.5),(.2,-4.4,2.75),(-.1,-13.4,2.6),(.2,-4.4,2.75),50,2.4,(.35,-5.3,2.9)),
+ 'E':((.5,-13.6,2.6),(-.15,-1,2.45),(.2,-12.9,2.5),(-.15,-1,2.4),50,2.8,(-.5,-3.4,1.2)),
+ 'F':((1.6,-11.6,2.6),(-.3,-2.6,2.55),(1.1,-11.0,2.6),(-.3,-2.6,2.55),50,2.4,(-.45,-3.2,2)),
+ 'G':((-.2,-13.0,2.6),(-.2,-1.5,2.15),(-.1,-12.5,2.6),(-.2,-1.5,2.15),50,2.8,(-.5,-3.4,1.6)),
+ 'H':((2.6,-12.4,2.4),(-.15,-1,2.15),(2.2,-11.7,2.3),(-.15,-1,2.1),50,2.0,(0,-.45,1.45)),
+ 'I':((0,-18.2,2.5),(0,-2,2.45),(0,-17.4,2.5),(0,-2,2.45),50,2.8,(0,-4,1.5))}
+def seek(t):
+    base(old(t))
+    for a,b,n in SH:
+        if a<=t<b: break
+    p0,g0,p1,g1,ln,f,fo=SHOT[n]; k=seg(t,a,b); k=mix(k,out(k),.6); p=list(mixv(p0,p1,k)); o=old(t)
+    if n=='C': r=random.Random(int(t*24)); q=.13*math.exp(-(o-YANK-1.0)**2/.10); p[0]+=q*r.uniform(-1,1); p[2]+=q*r.uniform(-1,1)
+    if n=='D':
+        q=ease(seg(t,TM['oops'],TM['oops']+.3)); B.root.rotation_euler.x+=rad(16*q); B.look.location.z-=.10*q; B.look.location.x-=.05*q
+        for e in B.eyes: e.scale=mixv(tuple(e.scale),(1.12,1,1.18 if not TM['oops']+.75<t<TM['oops']+.87 else .12),q)
+        for x in B.arm: x.rotation_euler.y*=1-.75*q
+    if n=='I':
+        for H in(E,G,A): H.root.location.z=max(0,H.root.location.z)
+    cam(p,mixv(g0,g1,k),ln,f=f,focus=fo)
 if __name__=='__main__':
     a=sys.argv[1:]
     if a[0]=='stills':
