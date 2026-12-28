@@ -334,7 +334,8 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
                 ))}
               </h1>
               <div className="animate-enter [animation-delay:80ms] lg:pt-2">
-                <p className="leading-7">{t.intro}</p>
+                <p className="leading-7 max-sm:hidden">{t.intro}</p>
+                <p className="leading-7 sm:hidden">{t.introShort}</p>
                 <div className="mt-5">
                   <DownloadChoice site={site} language={language} withLink />
                 </div>

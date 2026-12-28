@@ -82,7 +82,7 @@ export function setUpWorld(world: HTMLElement): ((day: number) => void) | null {
 
     // The sky ends below the first text, so that the text always stands on black.
     const low = Math.max(...[...hero].map((part) => part.getBoundingClientRect().bottom + scrollY));
-    base = Math.min(0.6, Math.max(0, 0.85 - low / innerHeight));
+    base = Math.min(0.6, Math.max(0, (width < 760 ? 0.93 : 0.85) - low / innerHeight));
     drawn = "";
   };
 

@@ -9,6 +9,8 @@ export const home = translations({
     motion: { stop: "Stop the motion", start: "Start the motion" },
     intro:
       "Kloster AI Studio is a desktop app. It works in the project folder that you choose, with your own AI key, and shows you every change and every command first.",
+    introShort:
+      "An app for your computer. The AI works in your project, and you see every change first.",
     windowAlt:
       "The app window with the task “Check the login form”. The proposed change to login-form.ts has one removed line and seven added lines, and below it are the buttons Approve change and Reject.",
     windowCaption: "The desktop app, version 0.2.2, with an example project.",
@@ -237,6 +239,8 @@ export const home = translations({
     motion: { stop: "Остановить движение", start: "Включить движение" },
     intro:
       "Kloster AI Studio — приложение для компьютера. Оно работает в папке проекта, которую вы выбрали, с вашим ключом ИИ и сначала показывает каждое изменение и каждую команду.",
+    introShort:
+      "Приложение для компьютера. ИИ работает в вашем проекте, а каждое изменение вы видите заранее.",
     windowAlt:
       "Окно приложения с задачей «Проверка формы входа». В предложенном изменении файла login-form.ts одна строка удалена и семь добавлены, под ним кнопки «Одобрить изменение» и «Отклонить».",
     windowCaption: "Приложение, версия 0.2.2, с примером проекта.",
@@ -465,6 +469,8 @@ export const home = translations({
     motion: { stop: "Harakatni toʻxtatish", start: "Harakatni yoqish" },
     intro:
       "Kloster AI Studio kompyuterda ishlaydi. U siz tanlagan loyiha papkasida, sizning AI kalitingiz bilan ishlaydi va har bir oʻzgarish hamda buyruqni avval sizga koʻrsatadi.",
+    introShort:
+      "Kompyuter uchun dastur. AI loyihangizda ishlaydi, har bir oʻzgarishni esa avval siz koʻrasiz.",
     windowAlt:
       "Dastur oynasida «Kirish formasini tekshirish» vazifasi. login-form.ts uchun taklif qilingan oʻzgarishda bir qator oʻchirilgan, yetti qator qoʻshilgan, pastida «Oʻzgarishni tasdiqlash» va «Rad etish» tugmalari bor.",
     windowCaption: "Dasturning 0.2.2 versiyasi, misol uchun olingan loyiha bilan.",
@@ -694,6 +700,8 @@ export const home = translations({
     motion: { stop: "Parar el movimiento", start: "Activar el movimiento" },
     intro:
       "Kloster AI Studio es una aplicación de escritorio. Trabaja en la carpeta del proyecto que eliges, con tu propia clave de IA, y antes te enseña cada cambio y cada comando.",
+    introShort:
+      "Una aplicación para tu ordenador. La IA trabaja en tu proyecto y tú ves antes cada cambio.",
     windowAlt:
       "La ventana de la aplicación con la tarea «Revisar el formulario de acceso». El cambio propuesto en login-form.ts tiene una línea eliminada y siete añadidas, y debajo están los botones Aprobar cambio y Rechazar.",
     windowCaption: "La aplicación de escritorio, versión 0.2.2, con un proyecto de ejemplo.",
@@ -923,6 +931,8 @@ export const home = translations({
     motion: { stop: "Hareketi durdur", start: "Hareketi başlat" },
     intro:
       "Kloster AI Studio bir masaüstü uygulamasıdır. Seçtiğiniz proje klasöründe, kendi yapay zekâ anahtarınızla çalışır ve her değişikliği, her komutu önce size gösterir.",
+    introShort:
+      "Bilgisayarınız için bir uygulama. Yapay zekâ projenizde çalışır, her değişikliği önce siz görürsünüz.",
     windowAlt:
       "“Giriş formunu denetle” göreviyle uygulama penceresi. login-form.ts için önerilen değişiklikte bir satır silinmiş, yedi satır eklenmiş, altında da Değişikliği onayla ve Reddet düğmeleri var.",
     windowCaption: "Masaüstü uygulaması, sürüm 0.2.2, örnek bir projeyle.",
@@ -1151,6 +1161,7 @@ export const home = translations({
     motion: { stop: "停止动画", start: "播放动画" },
     intro:
       "Kloster AI Studio 是一款桌面应用。它在你选择的项目文件夹里工作，使用你自己的 AI 密钥，并且先把每处更改和每条命令给你看。",
+    introShort: "电脑上的应用。AI 在你的项目里工作，每处更改都先给你看。",
     windowAlt:
       "应用窗口，任务是“检查登录表单”。login-form.ts 的建议更改删除了一行，增加了七行，下面是“批准更改”和“拒绝”按钮。",
     windowCaption: "桌面应用 0.2.2 版，打开的是示例项目。",
