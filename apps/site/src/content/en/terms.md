@@ -33,7 +33,7 @@ Kloster models are the models that you use through our server, without a key of 
 
 ### Your account
 
-You sign in with your email address and a code that we send there. Anyone who can read your mailbox can use your credits, so keep it safe. You must be at least 16 years old. To buy something, you must be 18 or have the permission of a parent or guardian.
+You sign in with your email address and a code that we send there, or with Google or GitHub. Anyone who can read your mailbox or use that account can use your credits, so keep them safe. You must be at least 16 years old. To buy something, you must be 18 or have the permission of a parent or guardian.
 
 ### Credits
 

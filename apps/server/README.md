@@ -12,12 +12,13 @@ uv run python tests/demo.py
 ```
 
 This starts a real server and a real PostgreSQL with a fake OpenRouter and invented people. It prints the address of
-the owner's page and the codes to sign in. `PORT` sets a fixed port.
+the owner's page and the codes to sign in. `PORT` sets a fixed port. The buttons of Google and GitHub do not ask
+anything here: they sign in as an invented person.
 
 With the app, from the root of the repository in a second window:
 
 ```powershell
-$env:KLOSTER_SERVER = "http://127.0.0.1:8787"; pnpm tauri dev
+$env:KLOSTER_SERVER = "http://localhost:8787"; pnpm tauri dev
 ```
 
 The Rust host has a test against this server: ask for a code for `rust@example.com` at `/v1/sign-in/code`, set
@@ -63,6 +64,10 @@ Without `KLOSTER_PUBLIC=1` it listens only on this computer, and without `SMTP_H
 window. The limit of codes counts addresses of visitors. Behind a proxy, set `KLOSTER_ADDRESS_HEADER` to a header that
 the proxy always overwrites; never to one that a visitor can write.
 
+Google and GitHub are optional ([ADR-0028](../../docs/adr/0028-sign-in-with-google-and-github.md)). Each needs its
+own pair of `…_CLIENT_ID` and `…_CLIENT_SECRET`, and both need `KLOSTER_ADDRESS`. Without them people sign in with
+a code from an email, and no buttons are shown.
+
 How to put it online with Render: [DEPLOY.md](DEPLOY.md).
 
 ## Addresses
@@ -70,6 +75,9 @@ How to put it online with Render: [DEPLOY.md](DEPLOY.md).
 | Address                                                | What it does                                                                          |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | `POST /v1/sign-in/code`, `/v1/sign-in`, `/v1/sign-out` | Sign in with a code from an email                                                     |
+| `GET /v1/sign-in/ways`                                 | Which of Google and GitHub are set up                                                 |
+| `GET /v1/sign-in/with/{google or github}`              | Opened in a browser: goes to the provider and comes back to the website or the app    |
+| `POST /v1/sign-in/app`                                 | The app changes the code from the browser into its token                              |
 | `GET /v1/account`                                      | Plan, credits, and spending of this month                                             |
 | `GET /v1/plans`, `/v1/models`                          | Plans; models with prices, the cost of a usual task, also at each level of reasoning, and whether free credits work |
 | `POST /v1/chat/completions`                            | An answer of a model, also streamed, in the format of OpenRouter                      |

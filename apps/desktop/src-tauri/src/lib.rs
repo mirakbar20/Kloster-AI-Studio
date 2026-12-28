@@ -123,6 +123,8 @@ fn handle_command(invoke: tauri::ipc::Invoke) -> bool {
         ai::commands::list_ai_providers,
         ai::commands::send_kloster_code,
         ai::commands::sign_in_to_kloster,
+        ai::commands::list_kloster_ways,
+        ai::commands::sign_in_to_kloster_in_browser,
         ai::commands::list_provider_models,
         ai::commands::remove_provider_credentials,
         ai::commands::save_provider_base_url,

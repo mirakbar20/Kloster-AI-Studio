@@ -49,6 +49,11 @@ class KlosterBackend extends DurableMockBackend {
       case "sign_in_to_kloster":
         this.signedIn = (args as { code: string }).code === "123456";
         return null;
+      case "list_kloster_ways":
+        return ["google", "github"];
+      case "sign_in_to_kloster_in_browser":
+        this.signedIn = true;
+        return null;
       case "delete_kloster_account":
         this.signedIn = false;
         return null;
@@ -198,5 +203,8 @@ for (const width of [1440, 390]) {
       .getByRole("button", { name: "Войти" })
       .click();
     await expect(page.getByRole("heading", { name: "Аккаунт" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Продолжить с Google" }).click();
+    await expect(page.getByText("Кредиты из пакетов")).toBeVisible();
   });
 }

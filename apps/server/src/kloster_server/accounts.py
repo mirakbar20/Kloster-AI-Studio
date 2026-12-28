@@ -1,4 +1,7 @@
-"""Signing in with a code from an email. Codes and tokens are stored only as hashes."""
+"""Accounts, and signing in with a code from an email.
+
+Codes and tokens are stored only as hashes.
+"""
 
 import hashlib
 import hmac
@@ -105,6 +108,7 @@ def _mailbox_hash(secret: str, mailbox: str) -> str:
 
 def forget_old(conn: Conn) -> None:
     conn.execute("DELETE FROM login_codes WHERE created_at < now() - interval '1 day'")
+    conn.execute("DELETE FROM app_codes WHERE created_at < now() - interval '1 hour'")
     conn.execute(
         "DELETE FROM deleted_mailboxes WHERE created_at < now() - make_interval(days => %s)",
         (REMEMBER_DAYS,),
@@ -294,6 +298,8 @@ def erase(conn: Conn, secret: str, user: Row) -> None:
         (_mailbox_hash(secret, user["mailbox"]),),
     )
     conn.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
+    conn.execute("DELETE FROM identities WHERE user_id = %s", (user_id,))
+    conn.execute("DELETE FROM app_codes WHERE user_id = %s", (user_id,))
     conn.execute("DELETE FROM notices WHERE user_id = %s", (user_id,))
     conn.execute(
         """UPDATE grants SET expires_at = now()

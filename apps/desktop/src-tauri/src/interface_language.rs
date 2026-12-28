@@ -59,6 +59,7 @@ pub(crate) struct DialogTexts {
     pub(crate) link_address: &'static str,
     pub(crate) link_open: &'static str,
     pub(crate) signed_in_page: &'static str,
+    pub(crate) not_signed_in_page: &'static str,
 }
 
 const EN: DialogTexts = DialogTexts {
@@ -91,6 +92,7 @@ const EN: DialogTexts = DialogTexts {
     link_address: "Address",
     link_open: "Open",
     signed_in_page: "Done. You can close this page and go back to Kloster AI Studio.",
+    not_signed_in_page: "You are not signed in. Close this page and go back to Kloster AI Studio.",
 };
 
 const RU: DialogTexts = DialogTexts {
@@ -123,6 +125,7 @@ const RU: DialogTexts = DialogTexts {
     link_address: "Адрес",
     link_open: "Открыть",
     signed_in_page: "Готово. Закройте эту страницу и вернитесь в Kloster AI Studio.",
+    not_signed_in_page: "Вход не выполнен. Закройте эту страницу и вернитесь в Kloster AI Studio.",
 };
 
 const UZ: DialogTexts = DialogTexts {
@@ -155,6 +158,7 @@ const UZ: DialogTexts = DialogTexts {
     link_address: "Manzil",
     link_open: "Ochish",
     signed_in_page: "Tayyor. Bu sahifani yoping va Kloster AI Studio dasturiga qayting.",
+    not_signed_in_page: "Kirish amalga oshmadi. Bu sahifani yoping va Kloster AI Studio dasturiga qayting.",
 };
 
 const ES: DialogTexts = DialogTexts {
@@ -187,6 +191,7 @@ const ES: DialogTexts = DialogTexts {
     link_address: "Dirección",
     link_open: "Abrir",
     signed_in_page: "Listo. Puedes cerrar esta página y volver a Kloster AI Studio.",
+    not_signed_in_page: "No has iniciado sesión. Cierra esta página y vuelve a Kloster AI Studio.",
 };
 
 const TR: DialogTexts = DialogTexts {
@@ -219,6 +224,7 @@ const TR: DialogTexts = DialogTexts {
     link_address: "Adres",
     link_open: "Aç",
     signed_in_page: "Tamam. Bu sayfayı kapatıp Kloster AI Studio'ya dönebilirsiniz.",
+    not_signed_in_page: "Giriş yapılmadı. Bu sayfayı kapatıp Kloster AI Studio'ya dönün.",
 };
 
 const ZH: DialogTexts = DialogTexts {
@@ -251,6 +257,7 @@ const ZH: DialogTexts = DialogTexts {
     link_address: "地址",
     link_open: "打开",
     signed_in_page: "完成。请关闭此页面并返回 Kloster AI Studio。",
+    not_signed_in_page: "未登录。请关闭此页面并返回 Kloster AI Studio。",
 };
 
 impl Language {

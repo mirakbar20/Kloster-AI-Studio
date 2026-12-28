@@ -28,6 +28,9 @@ services:
       # The only website whose account page may use the server.
       - key: KLOSTER_SITE
         value: https://www.kloster-ai.com
+      # Where Google and GitHub send people back to. Used only when their keys are set.
+      - key: KLOSTER_ADDRESS
+        value: https://api.kloster-ai.com
       - key: SMTP_HOST
         value: smtp.resend.com
       - key: SMTP_PORT

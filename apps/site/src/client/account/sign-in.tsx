@@ -1,7 +1,7 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { primaryButton, textLink } from "../../components/styles";
 import { localPath, type Language } from "../../languages";
-import type { AccountServer } from "../account-server";
+import type { AccountServer, Way } from "../account-server";
 import {
   errorText,
   field,
@@ -12,16 +12,20 @@ import {
   waiting,
   type Texts,
 } from "./parts";
+import { Ways } from "./ways";
 
 export function SignIn({
   t,
   language,
   server,
+  firstProblem,
   onSignedIn,
 }: {
   t: Texts;
   language: Language;
   server: AccountServer;
+  /** What went wrong at Google or GitHub, when the person comes back from there. */
+  firstProblem: string | null;
   onSignedIn: () => Promise<void>;
 }) {
   const id = useId();
@@ -29,7 +33,20 @@ export function SignIn({
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState(firstProblem);
+  const [ways, setWays] = useState<Way[] | null>(null);
+
+  useEffect(() => {
+    let gone = false;
+    void server.ways().then((found) => {
+      if (!gone) {
+        setWays(found);
+      }
+    });
+    return () => {
+      gone = true;
+    };
+  }, [server]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -56,8 +73,15 @@ export function SignIn({
     }
   };
 
+  if (ways === null) {
+    return <p className="text-ink-muted">{t.loading}</p>;
+  }
+
   return (
     <Section title={t.signInTitle} detail={`${t.intro} ${t.signInDetail}`}>
+      {ways.length > 0 && sentTo === null ? (
+        <Ways t={t} language={language} server={server} ways={ways} />
+      ) : null}
       <form onSubmit={(event) => void submit(event)} noValidate>
         <p role="status" className={sentTo === null ? undefined : "mb-5 break-words"}>
           {sentTo === null ? null : t.codeSent(sentTo)}

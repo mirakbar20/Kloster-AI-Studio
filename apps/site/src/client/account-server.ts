@@ -66,6 +66,10 @@ export interface Device {
   current: boolean;
 }
 
+/** Companies that can say who a person is, instead of a code from an email. */
+export const WAYS = ["google", "github"] as const;
+export type Way = (typeof WAYS)[number];
+
 /** The name of a refusal of the server, or `offline` when it did not answer. */
 export class Refused extends Error {}
 
@@ -112,6 +116,18 @@ export function accountServer(address: string) {
   };
 
   return {
+    /** The ones that this server is set up for. Without an answer, a code still works. */
+    ways: async (): Promise<Way[]> => {
+      try {
+        const { ways } = (await ask("GET", "/sign-in/ways")) as { ways: string[] };
+        return WAYS.filter((way) => ways.includes(way));
+      } catch {
+        return [];
+      }
+    },
+    /** The browser goes there and comes back to this page with the cookie. */
+    signInPage: (way: Way, language: string) =>
+      `${address}/v1/sign-in/with/${way}?language=${encodeURIComponent(language)}`,
     sendCode: (email: string, language: string) =>
       ask("POST", "/sign-in/code", { email, language }),
     signIn: (email: string, code: string) => ask("POST", "/sign-in", { email, code }),
@@ -149,4 +165,12 @@ export function paymentResult(search: string): "paid" | "notPaid" | null {
   }
 
   return ["succeeded", "active", "processing"].includes(status) ? "paid" : "notPaid";
+}
+
+/** How signing in with Google or GitHub went wrong, as a name of our own errors. */
+export function signInProblem(search: string): string | null {
+  const result = new URLSearchParams(search).get("sign_in");
+  return result && ["cancelled", "failed", "unverified"].includes(result)
+    ? `sign_in_${result}`
+    : null;
 }

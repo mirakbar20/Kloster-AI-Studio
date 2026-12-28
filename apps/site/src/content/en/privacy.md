@@ -60,7 +60,7 @@ We do not use Google Analytics or another statistics service. We have no newslet
 {{#no-ads}}
 ## Cookies
 
-A cookie is a small file that a website stores in your browser. {{#no-server}}Our pages set none and store nothing else in your browser.{{/no-server}}{{#server}}Only the account page sets one, and our pages store nothing else in your browser. The cookie keeps you signed in for up to 30 days. Scripts cannot read it, and it is deleted when you sign out. The account page does not work without it.{{/server}}
+A cookie is a small file that a website stores in your browser. {{#no-server}}Our pages set none and store nothing else in your browser.{{/no-server}}{{#server}}Only the account page sets any, and our pages store nothing else in your browser. The cookie keeps you signed in for up to 30 days. Scripts cannot read it, and it is deleted when you sign out. The account page does not work without it. If you sign in with Google or GitHub, a second cookie remembers the page you started from until you come back, for at most 10 minutes.{{/server}}
 
 {{/no-ads}}
 {{#ads}}
@@ -68,7 +68,7 @@ A cookie is a small file that a website stores in your browser. {{#no-server}}Ou
 
 A cookie is a small file that a website stores in your browser. A web beacon is a tiny image or a piece of code that reports that a page was opened. Browsers can also keep similar data in local storage.
 
-{{#no-server}}Our own pages set no cookies.{{/no-server}}{{#server}}Of our own pages, only the account page sets a cookie. It keeps you signed in for up to 30 days. Scripts cannot read it, and it is deleted when you sign out. The account page has no ads and does not work without this cookie.{{/server}} The ads from Google on the guide pages use cookies, web beacons, IP addresses, and other identifiers, as described next. You can delete and block cookies in the settings of your browser. {{#no-server}}The site works without them.{{/no-server}}{{#server}}The rest of the site works without them.{{/server}}
+{{#no-server}}Our own pages set no cookies.{{/no-server}}{{#server}}Of our own pages, only the account page sets a cookie. It keeps you signed in for up to 30 days. Scripts cannot read it, and it is deleted when you sign out. The account page has no ads and does not work without this cookie. If you sign in with Google or GitHub, a second cookie remembers the page you started from until you come back, for at most 10 minutes.{{/server}} The ads from Google on the guide pages use cookies, web beacons, IP addresses, and other identifiers, as described next. You can delete and block cookies in the settings of your browser. {{#no-server}}The site works without them.{{/no-server}}{{#server}}The rest of the site works without them.{{/server}}
 
 ## Ads from Google AdSense
 
@@ -173,7 +173,7 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 ### What we keep
 
 - **Your account:** your email address, the day you signed up, your plan and credits, and whether the account is blocked.
-- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. The app stays signed in for up to 90 days, and a browser for up to 30 days.
+- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. If you use Google or GitHub instead of a code, we get your confirmed email address and the number of your account there, and keep them with your account. We do not get your password and do not keep your name, your picture, or access to anything there. The app stays signed in for up to 90 days, and a browser for up to 30 days.
 - **Your devices:** for each place where you are signed in, whether it is the app or a browser, the name of the system and of the browser, the day you signed in, and the day of the last use. You see the list on the account page and can sign out each device. The record is deleted when you sign out there, or after the sign-in has ended.
 - **Your settings:** the limit you set for a month, whether we may write to you when credits run out, the language for emails, and which of these emails were sent.
 - **Your use:** for each request, the model, the time, the number of tokens, the cost, and the number that OpenRouter gave it. No texts.
@@ -184,6 +184,7 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 
 - **Render** runs our server and its database in Frankfurt, Germany. The connection to it passes through Cloudflare. Both see your IP address. [Privacy policy of Render](https://render.com/privacy)
 - **OpenRouter** passes your tasks on to the models. [Privacy policy of OpenRouter](https://openrouter.ai/privacy)
+- **Google** or **GitHub** confirms who you are, only if you choose to sign in with it. It learns that you sign in to Kloster. [Privacy policy of Google](https://policies.google.com/privacy), [privacy statement of GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Resend** sends the emails with the codes, and the ones that say that your credits or your limit are almost used up. You can turn the second kind off on the account page. It gets your email address and the email. [Privacy policy of Resend](https://resend.com/legal/privacy-policy)
 - **Dodo Payments** sells you plans and credits. We give it your email address and an order number. You enter your card and your address on its page, and we do not store them. [Privacy policy of Dodo Payments](https://dodopayments.com/legal/privacy-policy)
 
@@ -191,7 +192,7 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 
 We keep your account, your use, and your payments as long as the account exists. You can delete it at any time: in the app, open **Settings**, then **Account**, and choose **Delete account**, or do it on the [account page](/account/). End your plan first. If you cannot sign in or your account is blocked, write to {{email}} from the address of the account, and we delete it by hand within one month.
 
-When the account is deleted, your email address, your sign-ins on all devices, and your customer number are removed at once, and unused credits are lost. We keep the costs of your requests and your payments without your email address, because we need them for our limits and our books. The number of a payment still leads to you at Dodo Payments, which keeps its own records.
+When the account is deleted, your email address, the number of your Google or GitHub account, your sign-ins on all devices, and your customer number are removed at once, and unused credits are lost. We keep the costs of your requests and your payments without your email address, because we need them for our limits and our books. The number of a payment still leads to you at Dodo Payments, which keeps its own records.
 
 The records of signing in disappear after one day, and copies of the database for emergencies after up to 3 days. For 30 days we also keep a scrambled form of your email address. It only stops the same mailbox from getting the free credits for new accounts again and again.
 

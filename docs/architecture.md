@@ -899,3 +899,4 @@ local-first.
   limits; optional, and separate from own keys.
 - [ADR-0027](adr/0027-commands-off-the-window-thread-and-links.md) — commands that do not freeze the window, and
   links from answers that open after a question.
+- [ADR-0028](adr/0028-sign-in-with-google-and-github.md) — signing in to Kloster with Google and GitHub through our server.

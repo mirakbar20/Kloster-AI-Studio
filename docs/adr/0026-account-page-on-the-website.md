@@ -37,7 +37,7 @@ computer, needs the same account in a browser. Until now the website had no acco
 - **An email when credits run out:** when less than a tenth is left of the newest paid credits, or of the limit. It is
   written down in the same transaction as the charge and sent within about a minute, once for each purchase or limit, and
   not at all when it is no longer true. People can turn it off. The language is that of the last sign-in or saving.
-- Sign-in is the same code by email. Google and GitHub can be added later.
+- Sign-in is the same code by email. Google and GitHub came later (ADR-0028).
 
 ## Later
 

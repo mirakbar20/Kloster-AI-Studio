@@ -1,5 +1,6 @@
 pub mod answer_limit;
 pub mod assembly;
+pub mod browser_sign_in;
 pub mod catalog;
 pub mod commands;
 pub mod config;

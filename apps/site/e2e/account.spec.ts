@@ -44,6 +44,7 @@ async function serve(page: Page, signedIn: boolean) {
     asked: [] as { path: string; body: unknown }[],
     query: new URLSearchParams(),
     limit: { month: 1_000_000 as number | null, spent: 210_000, mail: true },
+    ways: [] as string[],
     devices: [
       device("this", "web", "windows", "edge", true),
       device("laptop", "app", "macos", "", false),
@@ -52,6 +53,7 @@ async function serve(page: Page, signedIn: boolean) {
   };
   const refuse = (status: number, name: string) => ({ status, json: { error: { name } } });
   const answers: Record<string, () => { status: number; json?: unknown }> = {
+    "GET /sign-in/ways": () => ({ status: 200, json: { ways: state.ways } }),
     "POST /sign-in/code": () => ({ status: 204 }),
     "POST /sign-in": () => {
       const { code } = state.asked.at(-1)!.body as { code: string };
@@ -269,6 +271,57 @@ for (const { name, width, height } of sizes) {
   });
 }
 
+for (const { name, width, height } of sizes) {
+  test(`a person signs in with Google or GitHub on ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const server = await serve(page, false);
+    // A name that this page does not know gets no button.
+    server.ways = ["github", "google", "other"];
+    let place = "/uz/account/?sign_in=cancelled";
+    const started: string[] = [];
+    await page.route("http://localhost:8787/v1/sign-in/with/**", (route) => {
+      started.push(route.request().url());
+      return route.fulfill({ status: 303, headers: { Location: `${publishedSite}${place}` } });
+    });
+    await page.goto("/uz/account/");
+    const google = page.getByRole("link", { name: "Google bilan kirish" });
+    const github = page.getByRole("link", { name: "GitHub bilan kirish" });
+    await expect(google).toBeVisible();
+    await expect(github).toBeVisible();
+    await expect(page.getByLabel("Pochta")).toBeVisible();
+    await expectAccessible(page);
+    await expectNoOverflow(page, "/uz/account/");
+    if (process.env.UI_PICTURES) {
+      await page.screenshot({ path: `${process.env.UI_PICTURES}/site-sign-in-${width}.png` });
+    }
+
+    await google.click();
+    await expect(page.getByRole("alert")).toHaveText(/^Kirish tugallanmadi/);
+    await expect(page).toHaveURL("/uz/account/");
+    await expectAccessible(page);
+
+    place = "/uz/account/";
+    server.signedIn = true;
+    await github.click();
+    await expect(page.getByText(EMAIL, { exact: true })).toBeVisible();
+    expect(started).toEqual([
+      "http://localhost:8787/v1/sign-in/with/google?language=uz",
+      "http://localhost:8787/v1/sign-in/with/github?language=uz",
+    ]);
+  });
+}
+
+test("a code from an email works when the server does not tell the other ways", async ({
+  page,
+}) => {
+  await serve(page, false);
+  await page.route("http://localhost:8787/v1/web/sign-in/ways", (route) => route.abort());
+  await page.goto("/account/?sign_in=<b>bad</b>");
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Continue with/ })).toHaveCount(0);
+});
+
 /** What is there only when the part has come from the server. */
 const SIGNS: Record<string, RegExp> = {
   overview: /210/,
@@ -393,7 +446,7 @@ for (const { id, folder } of languages) {
     }
     await page.getByRole("button", { name: /^(Sign out|Выйти|Chiqish)$/ }).click();
     await expect(page.getByRole("textbox")).toBeVisible();
-    expect(server.asked.at(-1)?.path).toBe("/sign-out");
+    expect(server.asked.map(({ path }) => path)).toContain("/sign-out");
   });
 }
 

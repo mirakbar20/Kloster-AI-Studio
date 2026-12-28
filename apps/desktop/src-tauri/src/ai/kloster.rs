@@ -1,6 +1,8 @@
 //! The server that gives models without a key of one's own (`apps/server`, ADR-0024). Signing in gives
 //! a token, which lives in the OS vault like a key and never reaches React.
 
+use super::Cancellation;
+use super::browser_sign_in::{BrowserSignIn, cancelled, unless_cancelled};
 use super::config::{ensure_key_transport, normalize_base_url};
 use super::errors::{http_error, network_error};
 use super::transport::{read_error_text, read_limited_text};
@@ -95,6 +97,23 @@ pub struct Subscription {
     pub status: String,
     pub ends: bool,
     pub next_payment: Option<String>,
+}
+
+/// Companies that can say who a person is, instead of a code from an email.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Way {
+    Google,
+    Github,
+}
+
+impl Way {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Google => "google",
+            Self::Github => "github",
+        }
+    }
 }
 
 /// What can be bought. Prices and the credits of plans are in micro-dollars.
@@ -226,26 +245,111 @@ pub async fn send_code(
     .map(|_| ())
 }
 
+fn token_in(text: &str) -> CommandResult<SecretString> {
+    #[derive(Deserialize)]
+    struct SignedIn {
+        token: String,
+    }
+
+    serde_json::from_str::<SignedIn>(text)
+        .ok()
+        .filter(|signed_in| !signed_in.token.trim().is_empty())
+        .map(|signed_in| SecretString::from(signed_in.token))
+        .ok_or_else(unexpected)
+}
+
 pub async fn sign_in(
     http: &Client,
     base_url: &str,
     email: &str,
     code: &str,
 ) -> CommandResult<SecretString> {
-    #[derive(Deserialize)]
-    struct SignedIn {
-        token: String,
-    }
-
     // The account page of the website lists the signed-in devices, and this tells them apart.
     let body = json!({ "email": email, "code": code, "system": std::env::consts::OS });
     let text = answer(http.post(format!("{base_url}/sign-in")).json(&body), None).await?;
+    token_in(&text)
+}
 
-    serde_json::from_str::<SignedIn>(&text)
-        .ok()
-        .filter(|signed_in| !signed_in.token.trim().is_empty())
-        .map(|signed_in| SecretString::from(signed_in.token))
-        .ok_or_else(unexpected)
+/// The ways that the server offers. A name that this version does not know is left out.
+pub async fn ways(http: &Client, base_url: &str) -> CommandResult<Vec<Way>> {
+    #[derive(Deserialize)]
+    struct Ways {
+        ways: Vec<Value>,
+    }
+
+    let text = answer(http.get(format!("{base_url}/sign-in/ways")), None).await?;
+    let Ways { ways } = serde_json::from_str(&text).map_err(|_| unexpected())?;
+    Ok(ways
+        .into_iter()
+        .filter_map(|way| serde_json::from_value(way).ok())
+        .collect())
+}
+
+fn sign_in_failed() -> CommandError {
+    CommandError::new("kloster_sign_in_failed", "Signing in did not work.")
+}
+
+/// Opens a page of our own server, which goes on to Google or GitHub. The browser brings back a code
+/// that only this app can change into a token.
+pub async fn sign_in_in_browser(
+    http: &Client,
+    base_url: &str,
+    (way, language): (Way, &str),
+    cancellation: &Cancellation,
+    time: Duration,
+    open: impl FnOnce(&Url) -> CommandResult<()>,
+) -> CommandResult<SecretString> {
+    let browser = BrowserSignIn::start().await?;
+    let mut page = Url::parse(&format!("{base_url}/sign-in/with/{}", way.name()))
+        .map_err(|_| sign_in_failed())?;
+    page.query_pairs_mut()
+        .append_pair("language", language)
+        .append_pair("port", &browser.port.to_string())
+        .append_pair("state", &browser.state)
+        .append_pair("challenge", &browser.challenge());
+    open(&page)?;
+
+    unless_cancelled(cancellation, async {
+        let code = browser
+            .answer(time)
+            .await?
+            .map_err(|problem| match problem.as_str() {
+                "cancelled" => cancelled(),
+                "unverified" => CommandError::new(
+                    "kloster_email_unverified",
+                    "The email is not confirmed at the company that signs in.",
+                ),
+                _ => sign_in_failed(),
+            })?;
+        let body = json!({
+            "code": code,
+            "verifier": browser.verifier,
+            "system": std::env::consts::OS,
+        });
+        let text = answer(
+            http.post(format!("{base_url}/sign-in/app")).json(&body),
+            None,
+        )
+        .await
+        .map_err(|error| match error.code.as_str() {
+            // This name is about a code from an email, and here nobody typed one.
+            "kloster_code_wrong" => sign_in_failed(),
+            _ => error,
+        })?;
+        token_in(&text)
+    })
+    .await
+}
+
+pub fn open_sign_in_page(page: &Url) -> CommandResult<()> {
+    if open_page(page.as_str()) {
+        Ok(())
+    } else {
+        Err(CommandError::new(
+            "kloster_browser_not_opened",
+            "Could not open the browser.",
+        ))
+    }
 }
 
 pub async fn sign_out(http: &Client, base_url: &str, key: &SecretString) -> CommandResult<()> {
@@ -321,6 +425,129 @@ pub fn open_payment_page(page: &Url) -> CommandResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn query(url: &Url, name: &str) -> String {
+        url.query_pairs()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.into_owned())
+            .expect("query value")
+    }
+
+    /// Answers each request of the app with the next of these and hands over what it was sent.
+    async fn server(
+        replies: Vec<(u16, &'static str)>,
+    ) -> (String, tokio::task::JoinHandle<Vec<String>>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let address = format!("http://{}/v1", listener.local_addr().expect("address"));
+        let running = tokio::spawn(async move {
+            let mut seen = Vec::new();
+            for (status, body) in replies {
+                let (mut stream, _) = listener.accept().await.expect("accept");
+                let mut bytes = Vec::new();
+                let mut buffer = [0_u8; 4096];
+                while !(bytes.ends_with(b"}")
+                    || bytes.starts_with(b"GET") && bytes.ends_with(b"\r\n\r\n"))
+                {
+                    let read = stream.read(&mut buffer).await.expect("read");
+                    assert!(read > 0);
+                    bytes.extend_from_slice(&buffer[..read]);
+                }
+                let reply = format!(
+                    "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                stream.write_all(reply.as_bytes()).await.expect("write");
+                seen.push(String::from_utf8(bytes).expect("text"));
+            }
+            seen
+        });
+        (address, running)
+    }
+
+    /// Signs in, with a browser that comes back with this.
+    async fn come_back(base_url: &str, result: &'static str) -> (CommandResult<SecretString>, Url) {
+        let http = Client::builder().no_proxy().build().expect("client");
+        let browser = http.clone();
+        let opened = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let page = std::sync::Arc::clone(&opened);
+        let token = sign_in_in_browser(
+            &http,
+            base_url,
+            (Way::Github, "uz"),
+            &Cancellation::new(),
+            Duration::from_secs(10),
+            move |url| {
+                *page.lock().expect("lock") = Some(url.clone());
+                let back = format!(
+                    "http://127.0.0.1:{}/callback?{result}&state={}",
+                    query(url, "port"),
+                    query(url, "state")
+                );
+                tokio::spawn(async move { browser.get(back).send().await.expect("answer") });
+                Ok(())
+            },
+        )
+        .await;
+        let page = opened.lock().expect("lock").take().expect("opened page");
+        (token, page)
+    }
+
+    #[tokio::test]
+    async fn the_browser_brings_a_code_that_becomes_a_token() {
+        use base64::Engine;
+        use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+        use sha2::{Digest, Sha256};
+        let (base_url, running) = server(vec![(200, r#"{"token":"kl_test"}"#)]).await;
+        let (token, page) = come_back(&base_url, "code=real").await;
+        assert_eq!(token.expect("token").expose_secret(), "kl_test");
+        assert!(
+            page.as_str()
+                .starts_with(&format!("{base_url}/sign-in/with/github?"))
+        );
+        assert_eq!(query(&page, "language"), "uz");
+
+        let seen = running.await.expect("server").remove(0);
+        assert!(seen.starts_with("POST /v1/sign-in/app "));
+        let body: Value =
+            serde_json::from_str(seen.split("\r\n\r\n").nth(1).expect("body")).expect("json");
+        assert_eq!(body["code"], "real");
+        let verifier = body["verifier"].as_str().expect("verifier");
+        assert_eq!(
+            query(&page, "challenge"),
+            URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
+        );
+        assert!(!page.as_str().contains(verifier));
+    }
+
+    #[tokio::test]
+    async fn a_sign_in_that_did_not_work_has_its_own_names() {
+        let nowhere = "http://127.0.0.1:1/v1";
+        for (result, code) in [
+            ("error=cancelled", "sign_in_cancelled"),
+            ("error=unverified", "kloster_email_unverified"),
+            ("error=anything", "kloster_sign_in_failed"),
+        ] {
+            let (token, _) = come_back(nowhere, result).await;
+            assert_eq!(token.expect_err("no token").code, code);
+        }
+        let (base_url, _running) = server(vec![(400, r#"{"error":{"name":"code_wrong"}}"#)]).await;
+        let (token, _) = come_back(&base_url, "code=old").await;
+        assert_eq!(token.expect_err("no token").code, "kloster_sign_in_failed");
+    }
+
+    #[tokio::test]
+    async fn unknown_ways_to_sign_in_are_left_out() {
+        let (base_url, _running) =
+            server(vec![(200, r#"{"ways":["github","new",5,"google"]}"#)]).await;
+        let http = Client::builder().no_proxy().build().expect("client");
+        assert_eq!(
+            ways(&http, &base_url).await.expect("ways"),
+            [Way::Github, Way::Google]
+        );
+    }
 
     #[test]
     fn only_a_page_of_the_shop_is_opened() {

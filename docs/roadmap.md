@@ -369,6 +369,9 @@ Remaining:
   balance, buying, spending of the month, deletion. The page also has usage by day and model with a chart and a table to
   save, the requests, payments, where credits came from, signed-in devices, a limit for the month, and emails when credits
   run out.
+- Done locally, not published ([ADR-0028](adr/0028-sign-in-with-google-and-github.md)): signing in with Google and GitHub on the
+  account page and in the app. Tested with stand-ins for both companies. Open: the owner's apps at Google and GitHub, and
+  a try with the real ones.
 - Done locally, not published: pages with the prices and the refund policy. `showPlans` can show them before the sale, because
   Dodo Payments checks the site first.
 - Done locally: a person deletes the Kloster account in the settings of the app, the owner on the owner's page.

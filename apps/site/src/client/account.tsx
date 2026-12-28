@@ -6,6 +6,7 @@ import { account as texts } from "../text/account";
 import {
   accountServer,
   paymentResult,
+  signInProblem,
   type Account,
   type AccountServer,
   type Offers,
@@ -69,6 +70,7 @@ function AccountPage({ language, server }: { language: Language; server: Account
   const [problem, setProblem] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [refreshes, setRefreshes] = useState(0);
+  const [cameBackWith] = useState(() => signInProblem(location.search));
   const content = useRef<HTMLDivElement>(null);
   const part = usePart(content);
 
@@ -102,10 +104,12 @@ function AccountPage({ language, server }: { language: Language; server: Account
       setRefreshes(result === "paid" ? REFRESHES : 0);
       // The address holds the email and the number of the payment. They must not stay in the history.
       history.replaceState(null, "", location.pathname);
+    } else if (cameBackWith) {
+      history.replaceState(null, "", location.pathname);
     }
 
     void load();
-  }, [load, t]);
+  }, [cameBackWith, load, t]);
 
   useEffect(() => {
     if (refreshes === 0 || view !== "ready") {
@@ -156,6 +160,7 @@ function AccountPage({ language, server }: { language: Language; server: Account
           t={t}
           language={language}
           server={server}
+          firstProblem={cameBackWith}
           onSignedIn={async () => {
             setMessage(null);
             await load();

@@ -11,13 +11,14 @@ from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 import psycopg
 import pytest
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from psycopg.rows import dict_row
 
 from kloster_server.accounts import forget_old
@@ -223,6 +224,92 @@ class FakeDodo:
         return name
 
 
+class FakeProviders:
+    """Stands in for Google and GitHub. `person` is who agrees on their page."""
+
+    def __init__(self) -> None:
+        self.app = FastAPI()
+        self.reset()
+        self.app.get("/google/page")(self.agree)
+        self.app.get("/github/authorize")(self.agree)
+        self.app.post("/google/token")(self.google_token)
+        self.app.post("/github/access_token")(self.github_token)
+        self.app.get("/github/user")(self.user)
+        self.app.get("/github/user/emails")(self.emails)
+
+    def reset(self) -> None:
+        self.person: dict[str, Any] = {"id": 1, "email": "ali@example.com", "verified": True}
+        self.claims: dict[str, Any] = {}
+        self.refuses = False
+        self.down = False
+        self.codes: dict[str, dict[str, str]] = {}
+        self.asked: list[dict[str, str]] = []
+
+    def agree(self, request: Request) -> RedirectResponse:
+        query = dict(request.query_params)
+        self.asked.append(query)
+        result = {"error": "access_denied"}
+        if not self.refuses:
+            code = uuid.uuid4().hex
+            self.codes[code] = query
+            result = {"code": code}
+        back = urlencode({**result, "state": query["state"]})
+        return RedirectResponse(f"{query['redirect_uri']}?{back}", 302)
+
+    async def redeem(self, request: Request, secret: str) -> dict[str, str] | None:
+        """Checks what the real ones check: the client, the address, and the secret of the start."""
+        form = {key: str(value) for key, value in (await request.form()).items()}
+        started = self.codes.pop(form["code"], None)
+        if started is None or self.down:
+            return None
+        digest = hashlib.sha256(form["code_verifier"].encode()).digest()
+        right = (
+            form["client_id"] == started["client_id"]
+            and form["client_secret"] == secret
+            and form["redirect_uri"] == started["redirect_uri"]
+            and base64.urlsafe_b64encode(digest).rstrip(b"=").decode() == started["code_challenge"]
+        )
+        return started if right else None
+
+    async def google_token(self, request: Request) -> JSONResponse:
+        started = await self.redeem(request, "google-secret")
+        if started is None:
+            return JSONResponse({"error": "invalid_grant"}, 400)
+        claims = {
+            "iss": "https://accounts.google.com",
+            "aud": started["client_id"],
+            "sub": str(self.person["id"]),
+            "email": self.person["email"],
+            "email_verified": self.person["verified"],
+            "nonce": started["nonce"],
+            "exp": int(time.time()) + 3600,
+            **self.claims,
+        }
+        body = base64.urlsafe_b64encode(json.dumps(claims).encode()).rstrip(b"=").decode()
+        return JSONResponse({"access_token": "google-token", "id_token": f"e30.{body}.x"})
+
+    async def github_token(self, request: Request) -> JSONResponse:
+        if await self.redeem(request, "github-secret") is None:
+            return JSONResponse({"error": "bad_verification_code"})
+        return JSONResponse({"access_token": "github-token", "token_type": "bearer"})
+
+    def user(self, request: Request) -> JSONResponse:
+        if request.headers["authorization"] != "Bearer github-token":
+            return JSONResponse({}, 401)
+        return JSONResponse({"id": self.person["id"], "login": "somebody", "email": None})
+
+    def emails(self, request: Request) -> JSONResponse:
+        if request.headers["authorization"] != "Bearer github-token":
+            return JSONResponse({}, 401)
+        email, verified = self.person["email"], self.person["verified"]
+        return JSONResponse(
+            [
+                {"email": "second@example.com", "primary": False, "verified": True},
+                {"email": email, "primary": True, "verified": verified},
+            ]
+        )
+
+
 class Mail:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str, str]] = []
@@ -238,11 +325,15 @@ class Mail:
         self.notices.append((email, kind, left, language))
 
 
+def free_port(port: int = 0) -> int:
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", port))
+        return int(free.getsockname()[1])
+
+
 class Running:
     def __init__(self, app: Any, port: int = 0) -> None:
-        with socket.socket() as free:
-            free.bind(("127.0.0.1", port))
-            port = free.getsockname()[1]
+        port = free_port(port)
         self.url = f"http://127.0.0.1:{port}"
         self.server = uvicorn.Server(
             uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
@@ -271,8 +362,12 @@ class World:
         port: int = 0,
         dodo_url: str = "",
         site: str = SITE,
+        provider_url: str = "",
+        host: str = "127.0.0.1",
         **settings: Any,
     ) -> None:
+        if not port:
+            port = free_port()
         self.database_url = database_url
         self.fake = fake
         self.mail = Mail()
@@ -284,6 +379,12 @@ class World:
             public=False,
             site=site,
             openrouter_url=fake_url,
+            address=f"http://{host}:{port}" if provider_url else "",
+            google_client="google-client" if provider_url else "",
+            google_secret="google-secret" if provider_url else "",
+            github_client="github-client" if provider_url else "",
+            github_secret="github-secret" if provider_url else "",
+            provider_url=provider_url,
             **settings
             or {
                 "dodo_key": "dodo-test-not-real" if dodo_url else "",
@@ -298,6 +399,7 @@ class World:
         self.shop = app.state.shop
         self.database = app.state.database
         self.dodo = FakeDodo()
+        self.providers = FakeProviders()
         self.running = Running(app, port)
         self.http = httpx.Client(base_url=self.running.url, timeout=30)
 
@@ -391,19 +493,30 @@ def session_world(database_url: str) -> Iterator[World]:
     upstream = Running(fake.app)
     shop = FakeDodo()
     shop_running = Running(shop.app)
-    world = World(database_url, fake, upstream.url, dodo_url=shop_running.url)
+    providers = FakeProviders()
+    providers_running = Running(providers.app)
+    world = World(
+        database_url,
+        fake,
+        upstream.url,
+        dodo_url=shop_running.url,
+        provider_url=providers_running.url,
+    )
     world.dodo = shop
+    world.providers = providers
     yield world
     world.http.close()
     world.running.stop()
     upstream.stop()
     shop_running.stop()
+    providers_running.stop()
 
 
 @pytest.fixture
 def world(session_world: World) -> Iterator[World]:
     session_world.fake.reset()
     session_world.dodo.reset()
+    session_world.providers.reset()
     session_world.mail.sent.clear()
     session_world.mail.notices.clear()
     session_world.mail.broken = False

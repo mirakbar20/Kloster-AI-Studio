@@ -15,7 +15,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from starlette.middleware.cors import CORSMiddleware
 
-from . import accounts, history, notices
+from . import accounts, history, notices, providers
 from .config import Config
 from .db import Conn, Database
 from .errors import Refusal
@@ -24,7 +24,6 @@ from .payments import Payments, offers
 
 COOKIE = "kloster_web"
 PREFIX = "/v1/web"
-LANGUAGES = ("ru", "uz")
 METHODS = ("GET", "POST", "DELETE")
 
 
@@ -42,6 +41,18 @@ class Settings(BaseModel):
     month_limit: int | None = Field(ge=1_000, le=1_000_000_000_000)
     mail: bool
     language: str = Field(default="en", max_length=10)
+
+
+def keep_session(config: Config, answer: Response, token: str) -> None:
+    answer.set_cookie(
+        COOKIE,
+        token,
+        max_age=accounts.SESSION_DAYS["web"] * 86_400,
+        path=PREFIX,
+        secure=config.public,
+        httponly=True,
+        samesite="strict",
+    )
 
 
 def create_web(config: Config, database: Database, sender: Mailer, shop: Payments) -> FastAPI:
@@ -69,10 +80,6 @@ def create_web(config: Config, database: Database, sender: Mailer, shop: Payment
     def token_of(request: Request) -> str:
         return request.cookies.get(COOKIE, "")
 
-    def page_in(language: str) -> str:
-        folder = f"/{language}" if language in LANGUAGES else ""
-        return f"{config.site}{folder}/account/"
-
     def signed_out() -> Response:
         answer = Response(status_code=204)
         answer.delete_cookie(
@@ -83,6 +90,10 @@ def create_web(config: Config, database: Database, sender: Mailer, shop: Payment
     @web.get("/plans")
     def plans() -> dict[str, Any]:
         return offers()
+
+    @web.get("/sign-in/ways")
+    def ways() -> dict[str, list[str]]:
+        return providers.ways(config)
 
     @web.post("/sign-in/code", status_code=204)
     def send_code(wanted: accounts.CodeRequest, request: Request) -> Response:
@@ -95,15 +106,7 @@ def create_web(config: Config, database: Database, sender: Mailer, shop: Payment
             database, config, answer, "web", request.headers.get("user-agent", "")
         )
         done = Response(status_code=204)
-        done.set_cookie(
-            COOKIE,
-            token,
-            max_age=accounts.SESSION_DAYS["web"] * 86_400,
-            path=PREFIX,
-            secure=config.public,
-            httponly=True,
-            samesite="strict",
-        )
+        keep_session(config, done, token)
         return done
 
     @web.post("/sign-out", status_code=204)
@@ -169,11 +172,15 @@ def create_web(config: Config, database: Database, sender: Mailer, shop: Payment
 
     @web.post("/checkout")
     def checkout(wanted: Wanted, request: Request) -> dict[str, str]:
-        back = page_in(wanted.language)
+        back = providers.account_page(config, wanted.language)
         return {"url": shop.checkout(token_of(request), wanted.item, "web", back)}
 
     @web.post("/portal")
     def portal(place: Place, request: Request) -> dict[str, str]:
-        return {"url": shop.portal(token_of(request), "web", page_in(place.language))}
+        return {
+            "url": shop.portal(
+                token_of(request), "web", providers.account_page(config, place.language)
+            )
+        }
 
     return web

@@ -3,6 +3,7 @@ import contextlib
 import json
 import logging
 from collections.abc import AsyncIterator
+from functools import partial
 from typing import Any
 
 import httpx
@@ -10,7 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from . import accounts, notices, owner, payments, web
+from . import accounts, notices, owner, payments, providers, web
 from .catalog import Catalog
 from .config import Config
 from .db import Database
@@ -151,6 +152,7 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
         return await gateway.chat(user_id, await read_body(request))
 
     app.include_router(payments.router(shop))
+    app.include_router(providers.router(config, database, http, partial(web.keep_session, config)))
     app.include_router(owner.router(config, database, sender, shop))
     if config.site:
         site = web.create_web(config, database, sender, shop)

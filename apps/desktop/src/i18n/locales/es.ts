@@ -252,6 +252,11 @@ export const es: Messages = {
         "No hay suficiente memoria libre para este modelo. Cierra otros programas o elige un modelo más pequeño.",
       sign_in_failed: "No se pudo iniciar sesión. Inténtalo de nuevo o pega una clave.",
       kloster_email_invalid: "Esto no parece un correo electrónico.",
+      kloster_sign_in_failed:
+        "No se pudo iniciar sesión. Inténtalo de nuevo o usa un código por correo.",
+      kloster_email_unverified:
+        "Tu correo no está confirmado allí. Confírmalo o usa un código por correo.",
+      kloster_browser_not_opened: "No se pudo abrir el navegador. Usa un código por correo.",
       kloster_code_wrong: "El código es incorrecto o ha caducado. Revísalo o pide otro.",
       kloster_too_many_codes: "Se enviaron demasiados códigos. Inténtalo dentro de una hora.",
       kloster_mail_failed: "No se pudo enviar el código. Inténtalo más tarde.",
@@ -450,6 +455,8 @@ export const es: Messages = {
     freeGroup: "Con saldo gratuito",
     connectDetail: "Inicia sesión en Kloster con tu correo o usa tu propia clave.",
     note: "No necesitas una clave. Escribe tu correo y te enviaremos un código.",
+    continueWith: (name: string) => `Continuar con ${name}`,
+    orByEmail: "O escribe tu correo y te enviaremos un código.",
     email: "Correo electrónico",
     enterEmail: "Escribe tu correo.",
     getCode: "Recibir un código",
