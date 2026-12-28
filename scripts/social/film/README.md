@@ -7,13 +7,15 @@ an AI repairs one line and the project falls; Kloster shows the change and waits
 - `anim.py`: the story. `base(t)` moves everything, `SHOT` has the cameras. `anim.py sim` computes the fall.
 - `tm.json`: the cut: shots, and `knots` that map film time to the time of the story.
 - `voice.py`: records whole takes. `takes.json`: where each line is in a take. `lines.py`: cuts and levels them.
+- `fix_lines.py`: says single lines again in the voice of a take, when a word is unclear (model
+  `Qwen/Qwen3-TTS-12Hz-1.7B-Base` in `b`). Do not run it beside the render: 16 GB is not enough for both.
 - `audio.py`: voice, music, and effects; the knocks come from the simulated fall.
 - `overlay.cjs`: captions, buttons, and the end card.
 
 ## What the owner wants
 
 - One professional narrator, no voices of characters. The voice is Qwen3-TTS (Apache 2.0). The owner rejected the
-  Supertonic voice.
+  Supertonic voice and chose the male take `m`.
 - Friendly helpers in a light studio: a cream face, big dark eyes, soft shapes. The owner found the helpers with the
   dark face of the logo frightening in 3D. The logo in the app is unchanged.
 - Short shots of about two seconds, the caption visible in the first frame.
@@ -28,12 +30,12 @@ python3 -m venv qenv && qenv/bin/pip install torch torchaudio qwen-tts soundfile
 qenv/bin/hf download Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign --local-dir m
 echo '{}' > talk.json
 qenv/bin/python voice.py                     # about 5 minutes for three voices; then fill in takes.json
-python3 lines.py f 1 && cp voice_f.json voice.json   # name of the take, speed
+python3 lines.py m 1.14 && cp voice_m.json voice.json   # name of the take, speed
 env/bin/python anim.py sim
 mkdir -p st && env/bin/python anim.py stills 216 0 4.7 13.4   # look at single moments first
 for i in 0 1 2 3; do env/bin/python anim.py frames $i 519 720 1 4 & done; wait   # more than an hour on 4 cores
-AUDIO_DIR=<audio folder> python3 audio.py f && node overlay.cjs
-ffmpeg -framerate 24 -i fr/%04d.png -framerate 24 -i ov/%04d.png -i mix_f.wav -filter_complex \
+AUDIO_DIR=<audio folder> python3 audio.py m && node overlay.cjs
+ffmpeg -framerate 24 -i fr/%04d.png -framerate 24 -i ov/%04d.png -i mix_m.wav -filter_complex \
   "[0:v]scale=1080:1920:flags=lanczos,unsharp=5:5:0.5,eq=contrast=1.08:saturation=1.15[a];[a][1:v]overlay=format=auto,fps=24" \
   -c:v libx264 -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest film.mp4
 ```
