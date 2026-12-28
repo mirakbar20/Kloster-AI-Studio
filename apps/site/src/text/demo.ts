@@ -82,9 +82,9 @@ export const demo = translations({
     disk: "Diskteki dosya",
     diskCode: "login-form.ts dosyasının içeriği",
     approve: "Değişikliği onayla",
-    write: "Dosyaya yazın",
+    write: "Dosyaya yaz",
     reject: "Reddet",
-    doNotWrite: "Yazmayın",
+    doNotWrite: "Yazma",
     again: "Baştan başla",
     caption: "Düğmeleri deneyin. Kod uydurma, ama uygulama da aynı iki adımla çalışıyor.",
     status: {
@@ -102,7 +102,7 @@ export const demo = translations({
     approve: "批准更改",
     write: "写入文件",
     reject: "拒绝",
-    doNotWrite: "不要写入",
+    doNotWrite: "不写入",
     again: "重新开始",
     caption: "试试这些按钮。代码是虚构的，但应用也是用同样的两步工作。",
     status: {

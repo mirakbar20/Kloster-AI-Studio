@@ -48,6 +48,10 @@ Oʻrnatgichimizdan oʻrnatilgan dastur ochilganda va har 12 soatda GitHubdan yan
 
 Bu qidiruvni sozlamalarning «Yangilanishlar» boʻlimida oʻchirish mumkin. Koddan oʻzingiz yigʻgan dastur hech qachon qidirmaydi.
 
+## Havolalar bilan nima boʻladi
+
+Javobdagi havola brauzeringizda ochiladi, lekin faqat siz ruxsat bersangiz. Avval tizim saytni va butun manzilni koʻrsatadi. Uni oʻqing: model manzilga loyihangizning bir qismini qoʻshib qoʻygan boʻlishi mumkin, sayt esa uni oladi.
+
 ## Nimalar yuborilmaydi
 
 Odatda maxfiy maʼlumot turadigan fayllar modelga koʻrsatilmaydi va ularni qoʻshib boʻlmaydi. Maʼlum turdagi tokenlar buyruq natijasidan olib tashlanadi. Ikkalasi ham teshigi bor himoya toʻri. Ular nimani oʻtkazib yuborishi [«Parol va kalitlarni sunʼiy intellektga yubormaslik»](/guides/keep-secrets-out-of-prompts/) qoʻllanmasida yozilgan.

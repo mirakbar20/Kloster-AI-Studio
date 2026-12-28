@@ -27,7 +27,7 @@ Kaynak kod, tasarım kararları ve bilinen zayıf noktalarla birlikte [GitHub]({
 
 ## Rehberler nasıl hazırlanıyor
 
-Rehberler 0.2.2 sürümünü anlatır ve uygulama hakkında söyledikleri kaynak kodla karşılaştırılmıştır. Genel öneriler uygulamanın yaptıklarından ayrı tutulur, böylece onları başka araçlarda da kullanabilirsiniz. Bir hata bulursanız lütfen [bize yazın](/contact/). Metni düzeltir ve üstteki tarihi değiştiririz.
+Rehberler 0.2.3 sürümünü anlatır ve uygulama hakkında söyledikleri kaynak kodla karşılaştırılmıştır. Genel öneriler uygulamanın yaptıklarından ayrı tutulur, böylece onları başka araçlarda da kullanabilirsiniz. Bir hata bulursanız lütfen [bize yazın](/contact/). Metni düzeltir ve üstteki tarihi değiştiririz.
 
 ## Bu sitenin parası nereden geliyor
 

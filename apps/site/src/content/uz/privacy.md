@@ -151,6 +151,7 @@ Sayt dastur yozadigan kattalar va yoshlar uchun. U 16 yoshga toʻlmagan bolalarg
 - **MCP-serverlarga:** faqat ularni oʻzingiz qoʻshgan boʻlsangiz. Amalga ruxsat berganingizda yoki uni avtopilot bajarganda dastur maʼlumotni shu serverga yuboradi. Kompyuteringizdagi server — bu dastur, u maʼlumotni boshqa joyga uzatishi mumkin. Serverni saqlaganingizda yoki tekshirganingizda ham dastur unga ulanadi va siz kiritgan kalitlarni beradi. Bunda server egasining maxfiylik siyosati amal qiladi.
 - **Saytlarga:** faqat modelga sahifani oʻqishga siz yoki avtopilot ruxsat bergan boʻlsa. Sayt sahifa manzilini, IP manzilingizni, dastur nomi va versiyasini oladi. Sahifa matni model egasiga boradi. Bunda oʻsha saytning maxfiylik siyosati amal qiladi.
 - **GitHubga:** oʻrnatgichimizdan oʻrnatilgan dastur ochilganda va har 12 soatda GitHubdan yangi versiya bor-yoʻqligini soʻraydi. Bunda GitHub IP manzilingizni oladi, loyihalaringiz, versiyangiz va tizimingiz haqida esa hech narsa bilmaydi. Buni dastur sozlamalarida oʻchirish mumkin. Yangilashni tanlasangiz, dastur yangi versiyani GitHubdan yuklab oladi. Bunda GitHubning maxfiylik bayonoti amal qiladi.
+- **Havoladagi saytga:** javobdagi havola faqat siz ruxsat bersangiz brauzerda ochiladi. Avval tizim butun manzilni koʻrsatadi. Shundan keyin sayt IP manzilingizni va shu manzilni oladi, bunda uning oʻz maxfiylik siyosati amal qiladi.
 {{#no-server}}
 - **Bizga:** hech narsa. Loyihalaringiz, yozishmalaringiz va kalitlaringizni koʻrmaymiz, shuning uchun ularni siz uchun oʻchirib ham bera olmaymiz.
 {{/no-server}}

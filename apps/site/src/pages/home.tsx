@@ -31,6 +31,16 @@ function Heading({ title, children }: { title: string; children?: ReactNode }) {
   );
 }
 
+/** The heights of the "Connect a model" pictures, wide and on a phone. The texts differ in length. */
+const START_HEIGHT: Record<Language, [number, number]> = {
+  en: [906, 1110],
+  ru: [946, 1110],
+  uz: [946, 1110],
+  es: [986, 1110],
+  tr: [946, 1110],
+  zh: [866, 1174],
+};
+
 function Picture({
   file,
   alt,
@@ -505,8 +515,8 @@ export function HomePage({ site, language }: { site: SiteConfig; language: Langu
                 <Picture
                   file={`${pictures}/start-2`}
                   alt={t.start.alt}
-                  wide={[1408, 906]}
-                  phone={[716, 1174]}
+                  wide={[1408, START_HEIGHT[language][0]]}
+                  phone={[716, START_HEIGHT[language][1]]}
                 />
               </AppWindow>
             </div>

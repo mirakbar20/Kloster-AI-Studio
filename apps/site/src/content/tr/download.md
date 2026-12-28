@@ -69,7 +69,7 @@ Her sürümün bir [SHA-256 sağlama toplamı]({{repository}}/releases/latest/do
 
 ## Yeni sürümler
 
-Yeni bir sürüm çıkınca uygulama size haber verir ve “Güncelleme ve yeniden başlatma” düğmesine bastığınızda onu kurar. Görevleriniz ve ayarlarınız kalır. `.deb` kendini güncelleyemez: yeni dosyayı eskisinin üzerine kurun.
+Yeni bir sürüm çıkınca uygulama size haber verir ve “Güncelle ve yeniden başlat” düğmesine bastığınızda onu kurar. Görevleriniz ve ayarlarınız kalır. `.deb` kendini güncelleyemez: yeni dosyayı eskisinin üzerine kurun.
 
 {{/published}}
 ## Başka ne gerekir

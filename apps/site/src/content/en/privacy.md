@@ -151,6 +151,7 @@ This site is for adults and young people who write software. It is not made for 
 - **To MCP servers:** only if you add some. When you allow an action, or Autopilot carries it out, the app sends its data to that server. A server on your computer is a program that can pass the data on. The app also connects to a server when you save or check it, with the keys that you entered for it. The privacy policy of its operator applies.
 - **To websites:** only if you allow the model to read a page, or Autopilot does. The site gets the address of the page, your IP address, and the name and version of the app. The text of the page goes to your AI provider. The privacy policy of the site applies.
 - **To GitHub:** an app from our installer asks GitHub for the newest version when it opens and every 12 hours. GitHub receives your IP address with this request, and nothing about your projects, your version, or your system. You can turn this off in the settings of the app. If you choose to update, the app downloads the new version from GitHub. The privacy statement of GitHub applies.
+- **To a website from a link:** a link in an answer opens in your browser only after you allow it. Your system shows the whole address first. The website then receives your IP address and that address, and its own privacy policy applies.
 {{#no-server}}
 - **To us:** nothing. We cannot see your projects, chats, or keys, so we also cannot delete them for you.
 {{/no-server}}

@@ -70,7 +70,7 @@ En los modos Editar y Agente, la ejecución aparece en la conversación. Cuando 
 
 Una ejecución que agota sus rondas o sus llamadas a herramientas se pausa. La aplicación te dice cuántas más permite **Continuar**, y tú decides si el trabajo hecho hasta ahora lo merece.
 
-Puedes cerrar la aplicación mientras una ejecución espera. La próxima vez que la abras, Inicio muestra la tarea en **Esperando por ti**.
+Puedes cerrar la aplicación mientras una ejecución espera. La próxima vez que la abras, Inicio muestra la tarea en **Esperan tu respuesta**.
 
 ¿Has cambiado de opinión sobre un cambio ya escrito? **Deshacer este cambio** devuelve el archivo a como estaba antes de la tarea. Si alguien lo ha modificado desde entonces, se queda como está.
 
