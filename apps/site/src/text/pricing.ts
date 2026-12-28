@@ -184,4 +184,159 @@ export const pricing = translations({
     terms: "使用条款",
     contact: "提问",
   },
+  de: {
+    pageTitle: "Preise",
+    description:
+      "Was Kloster AI Studio kostet: kostenlos mit deinem eigenen Schlüssel oder ein Tarif für unsere Modelle.",
+    title: "Preise",
+    intro:
+      "Die App ist kostenlos. Mit deinem eigenen Schlüssel bezahlst du nur deinen KI-Anbieter. Tarife sind für alle, die Modelle ohne Schlüssel wollen.",
+    soon: "Tarife und Credits werden noch nicht verkauft. Wir öffnen sie zusammen mit den Kloster-Modellen.",
+    toAccount: "Tarif auf der Kontoseite wählen",
+    free: "Kostenlos",
+    freePrice: "$0",
+    freeGives:
+      "Die ganze App mit deinem eigenen Schlüssel oder mit einem Modell auf deinem Computer. Auch für Kloster-Modelle gibt es ein kleines Gratis-Guthaben, für einige der Modelle.",
+    monthly: (price: string) => `${price} im Monat`,
+    planGives: (credits: string) =>
+      `${credits} Credits für Kloster-Modelle jeden Monat. Was übrig bleibt, gilt einen Monat länger.`,
+    pack: (credits: string) => `${credits} Credits`,
+    packPrice: (price: string) => `${price} einmalig`,
+    packGives: "Für Kloster-Modelle, zusätzlich zu einem Tarif oder ohne. Ohne Ablaufdatum.",
+    howTitle: "So funktioniert es",
+    how: [
+      "Du bezahlst Anfragen mit Credits, je nachdem, was das Modell wirklich verbraucht hat. Ein starkes Modell verbraucht sie schneller als ein kleines, und die App zeigt vor dem Start einer Aufgabe, wie viel schneller.",
+      "Alle Preise sind in US-Dollar. Je nach Land können Steuern dazukommen.",
+      "Du bezahlst auf der Seite von Dodo Payments und bekommst von dort die Quittung.",
+      "Ein Tarif verlängert sich jeden Monat, bis du ihn beendest. Das geht jederzeit.",
+      "Du kannst dein Geld innerhalb von 14 Tagen nach einer Zahlung zurückverlangen.",
+    ],
+    refunds: "Erstattungen und Kündigung",
+    terms: "Nutzungsbedingungen",
+    contact: "Frage stellen",
+  },
+  fr: {
+    pageTitle: "Tarifs",
+    description:
+      "Ce que coûte Kloster AI Studio : gratuit avec votre propre clé, ou un abonnement pour nos modèles.",
+    title: "Tarifs",
+    intro:
+      "L’application est gratuite. Avec votre propre clé, vous ne payez que votre fournisseur d’IA. Les abonnements sont pour ceux qui veulent des modèles sans clé.",
+    soon: "Les abonnements et les crédits ne sont pas encore en vente. Nous les ouvrirons en même temps que les modèles Kloster.",
+    toAccount: "Choisir un abonnement sur la page du compte",
+    free: "Gratuit",
+    freePrice: "$0",
+    freeGives:
+      "Toute l’application avec votre propre clé ou avec un modèle sur votre ordinateur. Les modèles Kloster ont aussi un petit solde gratuit, pour certains modèles.",
+    monthly: (price: string) => `${price} par mois`,
+    planGives: (credits: string) =>
+      `${credits} crédits pour les modèles Kloster chaque mois. Ce qui reste est valable un mois de plus.`,
+    pack: (credits: string) => `${credits} crédits`,
+    packPrice: (price: string) => `${price} une seule fois`,
+    packGives: "Pour les modèles Kloster, en plus d’un abonnement ou sans. Sans date de fin.",
+    howTitle: "Comment ça marche",
+    how: [
+      "Vous payez les requêtes en crédits, selon ce que le modèle a vraiment utilisé. Un modèle puissant les dépense plus vite qu’un petit, et l’application montre à quel point avant de commencer une tâche.",
+      "Tous les prix sont en dollars américains. Une taxe peut s’ajouter selon votre pays.",
+      "Vous payez sur la page de Dodo Payments, qui vous envoie le reçu.",
+      "Un abonnement se renouvelle chaque mois jusqu’à ce que vous y mettiez fin. C’est possible à tout moment.",
+      "Vous pouvez demander un remboursement dans les 14 jours qui suivent un paiement.",
+    ],
+    refunds: "Remboursements et résiliation",
+    terms: "Conditions d’utilisation",
+    contact: "Poser une question",
+  },
+  pt: {
+    pageTitle: "Preços",
+    description:
+      "Quanto custa o Kloster AI Studio: grátis com a sua própria chave, ou um plano para os nossos modelos.",
+    title: "Preços",
+    intro:
+      "O aplicativo é grátis. Com a sua própria chave, você paga só o seu provedor de IA. Os planos são para quem quer modelos sem chave.",
+    soon: "Os planos e os créditos ainda não estão à venda. Vamos abri-los junto com os modelos do Kloster.",
+    toAccount: "Escolher um plano na página da conta",
+    free: "Grátis",
+    freePrice: "$0",
+    freeGives:
+      "O aplicativo inteiro com a sua própria chave ou com um modelo no seu computador. Os modelos do Kloster também têm um pequeno saldo grátis, para alguns dos modelos.",
+    monthly: (price: string) => `${price} por mês`,
+    planGives: (credits: string) =>
+      `${credits} créditos para os modelos do Kloster todo mês. O que sobra vale por mais um mês.`,
+    pack: (credits: string) => `${credits} créditos`,
+    packPrice: (price: string) => `${price} uma vez`,
+    packGives: "Para os modelos do Kloster, além de um plano ou sem um. Sem data de validade.",
+    howTitle: "Como funciona",
+    how: [
+      "Você paga os pedidos com créditos, de acordo com o que o modelo realmente usou. Um modelo forte gasta mais rápido do que um pequeno, e o aplicativo mostra quanto mais rápido antes de você começar uma tarefa.",
+      "Todos os preços são em dólares americanos. Pode haver imposto, conforme o seu país.",
+      "Você paga na página da Dodo Payments, e ela envia o recibo.",
+      "Um plano é renovado todo mês até você encerrá-lo. Isso pode ser feito a qualquer momento.",
+      "Você pode pedir o dinheiro de volta em até 14 dias depois de um pagamento.",
+    ],
+    refunds: "Reembolsos e cancelamento",
+    terms: "Termos de uso",
+    contact: "Fazer uma pergunta",
+  },
+  ja: {
+    pageTitle: "料金",
+    description:
+      "Kloster AI Studio の料金。自分のキーなら無料、私たちのモデルを使う場合はプランがあります。",
+    title: "料金",
+    intro:
+      "アプリは無料です。自分のキーなら、払うのは AI プロバイダーの料金だけです。プランは、キーなしでモデルを使いたい人のためのものです。",
+    soon: "プランとクレジットはまだ販売していません。Kloster のモデルと同時に始めます。",
+    toAccount: "アカウントページでプランを選ぶ",
+    free: "無料",
+    freePrice: "$0",
+    freeGives:
+      "自分のキー、または自分のコンピューターのモデルで、アプリの全機能を使えます。Kloster のモデルにも、一部のモデルで使える少しの無料残高があります。",
+    monthly: (price: string) => `月 ${price}`,
+    planGives: (credits: string) =>
+      `Kloster のモデルに使える ${credits} クレジットを毎月。残った分は、もう1か月使えます。`,
+    pack: (credits: string) => `${credits} クレジット`,
+    packPrice: (price: string) => `${price}（1回払い）`,
+    packGives: "Kloster のモデル用。プランに追加しても、プランなしでも使えます。期限はありません。",
+    howTitle: "仕組み",
+    how: [
+      "リクエストの料金は、モデルが実際に使った分だけクレジットで払います。強力なモデルは小さなモデルより早く減ります。どのくらい早いかは、タスクを始める前にアプリに表示されます。",
+      "料金はすべて米ドルです。国によっては税金が加わります。",
+      "支払いは Dodo Payments のページで行い、領収書もそこから届きます。",
+      "プランは、終了するまで毎月更新されます。いつでも終了できます。",
+      "支払いから14日以内なら、返金を求めることができます。",
+    ],
+    refunds: "返金と解約",
+    terms: "利用規約",
+    contact: "質問する",
+  },
+  ko: {
+    pageTitle: "요금",
+    description: "Kloster AI Studio의 비용: 자신의 키를 쓰면 무료, 저희 모델을 쓰려면 요금제.",
+    title: "요금",
+    intro:
+      "앱은 무료입니다. 자신의 키를 쓰면 AI 제공 회사에만 돈을 냅니다. 요금제는 키 없이 모델을 쓰고 싶은 분을 위한 것입니다.",
+    soon: "요금제와 크레딧은 아직 판매하지 않습니다. Kloster 모델과 함께 열겠습니다.",
+    toAccount: "계정 페이지에서 요금제 고르기",
+    free: "무료",
+    freePrice: "$0",
+    freeGives:
+      "자신의 키나 컴퓨터에 있는 모델로 앱 전체를 씁니다. Kloster 모델에도 일부 모델에 쓸 수 있는 작은 무료 잔액이 있습니다.",
+    monthly: (price: string) => `월 ${price}`,
+    planGives: (credits: string) =>
+      `매달 Kloster 모델에 쓸 수 있는 ${credits} 크레딧. 남은 것은 한 달 더 쓸 수 있습니다.`,
+    pack: (credits: string) => `${credits} 크레딧`,
+    packPrice: (price: string) => `${price}, 한 번만`,
+    packGives:
+      "Kloster 모델용. 요금제에 더하거나 요금제 없이 쓸 수 있습니다. 사용 기한이 없습니다.",
+    howTitle: "이용 방법",
+    how: [
+      "요청 비용은 모델이 실제로 쓴 만큼 크레딧으로 냅니다. 강한 모델은 작은 모델보다 크레딧을 빨리 쓰며, 얼마나 더 빠른지는 작업을 시작하기 전에 앱이 보여 줍니다.",
+      "모든 가격은 미국 달러입니다. 나라에 따라 세금이 더해질 수 있습니다.",
+      "Dodo Payments 페이지에서 결제하며, 영수증도 그곳에서 보냅니다.",
+      "요금제는 끝낼 때까지 매달 갱신됩니다. 언제든지 끝낼 수 있습니다.",
+      "결제한 뒤 14일 안에 환불을 요청할 수 있습니다.",
+    ],
+    refunds: "환불과 해지",
+    terms: "이용 약관",
+    contact: "질문하기",
+  },
 });

@@ -30,6 +30,11 @@ const OPEN_GRAPH_LOCALES = {
   es: "es_ES",
   tr: "tr_TR",
   zh: "zh_CN",
+  de: "de_DE",
+  fr: "fr_FR",
+  pt: "pt_BR",
+  ja: "ja_JP",
+  ko: "ko_KR",
 };
 const DEFAULT_VERSION = { language: "x-default", folder: "en" } as const;
 

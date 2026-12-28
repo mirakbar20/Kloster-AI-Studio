@@ -1,13 +1,18 @@
-export type Language = "en" | "ru" | "uz" | "es" | "tr" | "zh";
+export type Language = "en" | "ru" | "uz" | "de" | "es" | "fr" | "pt" | "tr" | "zh" | "ja" | "ko";
 
 /** Every language is listed under its own name, so it can be found on a foreign page. */
 export const LANGUAGES: { id: Language; name: string; locale: string }[] = [
   { id: "uz", name: "Oʻzbekcha", locale: "uz-Latn-UZ" },
   { id: "ru", name: "Русский", locale: "ru-RU" },
   { id: "en", name: "English", locale: "en-GB" },
+  { id: "de", name: "Deutsch", locale: "de-DE" },
   { id: "es", name: "Español", locale: "es-ES" },
+  { id: "fr", name: "Français", locale: "fr-FR" },
+  { id: "pt", name: "Português (Brasil)", locale: "pt-BR" },
   { id: "tr", name: "Türkçe", locale: "tr-TR" },
   { id: "zh", name: "简体中文", locale: "zh-CN" },
+  { id: "ja", name: "日本語", locale: "ja-JP" },
+  { id: "ko", name: "한국어", locale: "ko-KR" },
 ];
 
 /** English is at the root, the other languages are in folders of their own. */
@@ -32,6 +37,11 @@ export const translations = <Text>(texts: {
   es: NoInfer<Text>;
   tr: NoInfer<Text>;
   zh: NoInfer<Text>;
+  de: NoInfer<Text>;
+  fr: NoInfer<Text>;
+  pt: NoInfer<Text>;
+  ja: NoInfer<Text>;
+  ko: NoInfer<Text>;
 }): Record<Language, Text> => texts;
 
 export function formatDate(isoDate: string, language: Language): string {

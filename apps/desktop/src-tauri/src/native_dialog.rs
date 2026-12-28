@@ -425,13 +425,18 @@ async fn pick_folder(window: &WebviewWindow, title: &str) -> CommandResult<Optio
 mod tests {
     use super::*;
 
-    const LANGUAGES: [Language; 6] = [
+    const LANGUAGES: [Language; 11] = [
         Language::En,
         Language::Ru,
         Language::Uz,
         Language::Es,
         Language::Tr,
         Language::Zh,
+        Language::De,
+        Language::Fr,
+        Language::Pt,
+        Language::Ja,
+        Language::Ko,
     ];
 
     fn text_in(language: Language, program: &str, arguments: &[&str]) -> String {
@@ -552,6 +557,38 @@ mod tests {
         let chinese = text_in(Language::Zh, "pnpm", &["test", ""]);
         assert!(chinese.contains("程序: pnpm\n参数 1: test\n参数 2: （空）"));
         assert!(chinese.ends_with("文件夹: 项目文件夹本身\n风险: 高"));
+
+        for (language, start, end) in [
+            (
+                Language::De,
+                "Programm: pnpm\nArgument 1: test\nArgument 2: (leer)",
+                "Ordner: der Projektordner selbst\nRisiko: hoch",
+            ),
+            (
+                Language::Fr,
+                "Programme: pnpm\nArgument 1: test\nArgument 2: (vide)",
+                "Dossier: le dossier du projet lui-même\nRisque: élevé",
+            ),
+            (
+                Language::Pt,
+                "Programa: pnpm\nArgumento 1: test\nArgumento 2: (vazio)",
+                "Pasta: a própria pasta do projeto\nRisco: alto",
+            ),
+            (
+                Language::Ja,
+                "プログラム: pnpm\n引数 1: test\n引数 2: （空）",
+                "フォルダー: プロジェクトフォルダー自体\nリスク: 高",
+            ),
+            (
+                Language::Ko,
+                "프로그램: pnpm\n인수 1: test\n인수 2: (비어 있음)",
+                "폴더: 프로젝트 폴더 자체\n위험: 높음",
+            ),
+        ] {
+            let shown = text_in(language, "pnpm", &["test", ""]);
+            assert!(shown.contains(start), "{shown}");
+            assert!(shown.ends_with(end), "{shown}");
+        }
     }
 
     #[test]

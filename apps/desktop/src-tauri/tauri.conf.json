@@ -46,7 +46,19 @@
       "nsis": {
         "installMode": "currentUser",
         "displayLanguageSelector": true,
-        "languages": ["English", "Russian", "Uzbek", "Spanish", "Turkish", "SimpChinese"],
+        "languages": [
+          "English",
+          "Russian",
+          "Uzbek",
+          "Spanish",
+          "Turkish",
+          "SimpChinese",
+          "German",
+          "French",
+          "PortugueseBR",
+          "Japanese",
+          "Korean"
+        ],
         "customLanguageFiles": {
           "Uzbek": "installer/Uzbek.nsh"
         },

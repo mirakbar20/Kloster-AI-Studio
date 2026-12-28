@@ -70,6 +70,11 @@ test("the language links lead to the same page", async ({ page }) => {
     ["Español", "es"],
     ["Türkçe", "tr"],
     ["简体中文", "zh"],
+    ["Deutsch", "de"],
+    ["Français", "fr"],
+    ["Português (Brasil)", "pt"],
+    ["日本語", "ja"],
+    ["한국어", "ko"],
   ]) {
     await languageMenu.locator("summary").click();
     await languageMenu.getByRole("link", { name }).click();

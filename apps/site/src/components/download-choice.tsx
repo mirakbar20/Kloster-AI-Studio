@@ -69,7 +69,7 @@ export function DownloadChoice({
         {button("macos-arm64")}
         {button("macos-x64", secondaryButton)}
       </>,
-      `${t.systems.macos.needs}${language === "zh" ? "。" : ". "}${t.whichMac}`,
+      `${t.systems.macos.needs}${language === "zh" || language === "ja" ? "。" : ". "}${t.whichMac}`,
     ),
     "macos-arm64": offer(
       "macos",

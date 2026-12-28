@@ -123,6 +123,61 @@ const texts = {
     message: "发送登录表单之前，检查邮箱和密码",
     chats: ["检查登录表单", "解释订单总额怎样计算", "给购物车函数改名", "搜索测试为什么失败？"],
   },
+  de: {
+    model: "Dein Modell",
+    reject: "Ablehnen",
+    message: "Prüfe E-Mail und Passwort, bevor das Anmeldeformular gesendet wird",
+    chats: [
+      "Anmeldeformular prüfen",
+      "Summe der Bestellung erklären",
+      "Funktionen des Warenkorbs umbenennen",
+      "Warum schlägt der Suchtest fehl?",
+    ],
+  },
+  fr: {
+    model: "Votre modèle",
+    reject: "Refuser",
+    message: "Vérifie l’e-mail et le mot de passe avant l’envoi du formulaire de connexion",
+    chats: [
+      "Vérifier le formulaire de connexion",
+      "Expliquer le total de la commande",
+      "Renommer les fonctions du panier",
+      "Pourquoi le test de recherche échoue ?",
+    ],
+  },
+  pt: {
+    model: "O seu modelo",
+    reject: "Recusar",
+    message: "Confira o e-mail e a senha antes de enviar o formulário de login",
+    chats: [
+      "Conferir o formulário de login",
+      "Explicar o total do pedido",
+      "Renomear as funções do carrinho",
+      "Por que o teste de busca falha?",
+    ],
+  },
+  ja: {
+    model: "あなたのモデル",
+    reject: "却下",
+    message: "ログインフォームを送信する前に、メールアドレスとパスワードを確認して",
+    chats: [
+      "ログインフォームを確認する",
+      "注文合計の計算を説明する",
+      "カートの関数名を変える",
+      "検索テストはなぜ失敗する？",
+    ],
+  },
+  ko: {
+    model: "내 모델",
+    reject: "거부",
+    message: "로그인 양식을 보내기 전에 이메일과 비밀번호를 확인해 줘",
+    chats: [
+      "로그인 양식 확인",
+      "주문 합계 계산 설명",
+      "장바구니 함수 이름 바꾸기",
+      "검색 테스트는 왜 실패할까?",
+    ],
+  },
 };
 
 const steps = [
@@ -179,7 +234,19 @@ class ExampleBackend extends DurableMockBackend {
   }
 }
 
-for (const language of ["en", "ru", "uz", "es", "tr", "zh"] as const) {
+for (const language of [
+  "en",
+  "ru",
+  "uz",
+  "es",
+  "tr",
+  "zh",
+  "de",
+  "fr",
+  "pt",
+  "ja",
+  "ko",
+] as const) {
   for (const { name, width, height } of [
     { name: "app", width: 1280, height: 760 },
     { name: "app-phone", width: 390, height: 880 },
@@ -233,6 +300,11 @@ for (const [language, title] of [
   ["es", "Conectar un modelo"],
   ["tr", "Model bağlayın"],
   ["zh", "连接模型"],
+  ["de", "Modell verbinden"],
+  ["fr", "Connecter un modèle"],
+  ["pt", "Conectar um modelo"],
+  ["ja", "モデルを接続"],
+  ["ko", "모델 연결"],
 ] as const) {
   for (const { name, width, side } of [
     { name: "start-2", width: 1280, side: 32 },

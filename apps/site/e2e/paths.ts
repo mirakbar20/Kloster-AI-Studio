@@ -11,6 +11,11 @@ export const languages = [
   { id: "es", folder: "/es" },
   { id: "tr", folder: "/tr" },
   { id: "zh", folder: "/zh" },
+  { id: "de", folder: "/de" },
+  { id: "fr", folder: "/fr" },
+  { id: "pt", folder: "/pt" },
+  { id: "ja", folder: "/ja" },
+  { id: "ko", folder: "/ko" },
 ];
 
 export const pagePaths = [
@@ -33,6 +38,11 @@ export const notFoundPages = [
   { path: "/es/missing/", heading: "Esta página no existe" },
   { path: "/tr/missing/", heading: "Böyle bir sayfa yok" },
   { path: "/zh/guides/missing/", heading: "页面不存在" },
+  { path: "/de/missing/", heading: "Diese Seite gibt es nicht" },
+  { path: "/fr/missing/", heading: "Cette page n’existe pas" },
+  { path: "/pt/missing/", heading: "Esta página não existe" },
+  { path: "/ja/missing/", heading: "このページはありません" },
+  { path: "/ko/missing/", heading: "없는 페이지입니다" },
 ];
 
 /** The same site after the first release, built from `published.config.json`. */

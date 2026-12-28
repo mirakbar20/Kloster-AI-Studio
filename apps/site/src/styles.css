@@ -62,10 +62,11 @@
     background-size: 84px 84px;
   }
 
-  /* The pixel font has one weight. Chinese letters come from the system and look thin next to it. */
-  .font-display:lang(zh),
-  .brace:lang(zh),
-  .prose h2:lang(zh) {
+  /* The pixel font has one weight. Chinese, Japanese, and Korean letters come from
+     the system and look thin next to it. */
+  .font-display:lang(zh, ja, ko),
+  .brace:lang(zh, ja, ko),
+  .prose h2:lang(zh, ja, ko) {
     font-weight: 700;
     font-synthesis: none;
   }

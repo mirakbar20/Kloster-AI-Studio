@@ -17,7 +17,12 @@ import { shell } from "@/i18n/areas/shell";
 import { updates } from "@/i18n/areas/updates";
 import { workflow } from "@/i18n/areas/workflow";
 import { type BaseLanguage, type Language } from "@/i18n/language";
+import { de } from "@/i18n/locales/de";
 import { es } from "@/i18n/locales/es";
+import { fr } from "@/i18n/locales/fr";
+import { ja } from "@/i18n/locales/ja";
+import { ko } from "@/i18n/locales/ko";
+import { pt } from "@/i18n/locales/pt";
 import { tr } from "@/i18n/locales/tr";
 import { zh } from "@/i18n/locales/zh";
 import { useUIStore } from "@/stores/ui-store";
@@ -54,7 +59,12 @@ const BASE_MESSAGES = Object.fromEntries(
 ) as unknown as Record<BaseLanguage, Messages>;
 const MESSAGES: Record<Language, Messages> = {
   ...BASE_MESSAGES,
+  de,
   es,
+  fr,
+  ja,
+  ko,
+  pt,
   tr,
   zh,
 };

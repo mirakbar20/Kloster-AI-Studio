@@ -173,7 +173,7 @@ def test_a_deleted_account_gets_no_email(world: World) -> None:
 def test_the_language_of_the_sign_in_is_remembered(world: World) -> None:
     enter_web(world)
     assert world.sql("SELECT language FROM users") == [{"language": "ru"}]
-    world.http.post("/v1/sign-in/code", json={"email": ALI, "language": "de"})
+    world.http.post("/v1/sign-in/code", json={"email": ALI, "language": "it"})
     world.http.post("/v1/sign-in", json={"email": ALI, "code": world.mail.sent[-1][1]})
     assert world.sql("SELECT language FROM users") == [{"language": "en"}]
 
@@ -188,7 +188,9 @@ def test_settings_need_a_session(world: World) -> None:
     assert save(world, None) == 401
 
 
-@pytest.mark.parametrize("language", ["en", "ru", "uz", "es", "tr", "zh"])
+@pytest.mark.parametrize(
+    "language", ["en", "ru", "uz", "es", "tr", "zh", "de", "fr", "pt", "ja", "ko"]
+)
 @pytest.mark.parametrize("kind", ["low", "limit"])
 def test_every_email_is_whole(kind: str, language: str, monkeypatch: pytest.MonkeyPatch) -> None:
     seen = []
@@ -216,7 +218,8 @@ def test_every_email_is_whole(kind: str, language: str, monkeypatch: pytest.Monk
     mail.SmtpMailer(config).send_notice(ALI, kind, 1_234 * CREDIT + 999, language)
     text = seen[0].get_content()
     assert seen[0]["To"] == ALI and "Kloster" in seen[0]["Subject"]
-    shown = {"en": "1,234", "zh": "1,234", "tr": "1.234"}.get(language, "1\u00a0234")
+    comma, point = ("en", "zh", "ja", "ko"), ("tr", "de", "pt")
+    shown = "1,234" if language in comma else "1.234" if language in point else "1\u00a0234"
     assert shown in text
     folder = "" if language == "en" else f"/{language}"
     assert f"https://www.kloster.example{folder}/account/#settings" in text

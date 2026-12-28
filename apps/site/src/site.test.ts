@@ -11,6 +11,7 @@ import { PACK, PLANS } from "./plans";
 import { splitGuide } from "./pages/guides";
 import { renderPath, renderSite } from "./render";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
+import { common } from "./text/common";
 import { whatsNew } from "./text/whats-new";
 import { notesOf, releasedVersions, VERSIONS } from "./versions";
 
@@ -106,8 +107,9 @@ describe.each([
         expect(html, path).toContain(`href="${localPath(language, target)}"`);
       }
 
-      const switches =
-        /<nav aria-label="(?:Language|Язык|Til|Idioma|Dil|语言)".*?<\/nav>/s.exec(html)?.[0] ?? "";
+      const menu = html.indexOf(`<nav aria-label="${common[language].languageMenu}"`);
+      expect(menu, path).toBeGreaterThan(-1);
+      const switches = html.slice(menu, html.indexOf("</nav>", menu));
       expect(switches.match(/<a /g), path).toHaveLength(LANGUAGES.length);
 
       for (const [, target] of html.replace(switches, "").matchAll(/<a[^>]* href="(\/[^"]*)"/g)) {
@@ -117,7 +119,7 @@ describe.each([
   });
 });
 
-describe("the six languages", () => {
+describe("the eleven languages", () => {
   it("have their own titles and descriptions", () => {
     const all = [...pagesOf(withServer), ...accountPages, ...notFoundPages];
     expect(new Set(all.map((page) => page.title)).size).toBe(all.length);
@@ -176,8 +178,8 @@ describe("the six languages", () => {
     for (const language of languages) {
       for (const guide of guidesIn(language)) {
         // Russian and Uzbek need fewer words for the same text, so this counts characters.
-        // One Chinese character says as much as two or three letters.
-        const enough = language === "zh" ? 1200 : 2800;
+        // One Chinese, Japanese, or Korean character says as much as two or three letters.
+        const enough = { zh: 1200, ja: 1500, ko: 1500 }[language as string] ?? 2800;
         expect(guide.body.length, `${language} ${guide.slug}`).toBeGreaterThan(enough);
       }
     }
@@ -191,6 +193,11 @@ describe("the six languages", () => {
       ["/es/missing/", "es"],
       ["/tr/missing/", "tr"],
       ["/zh/guides/missing/", "zh"],
+      ["/de/missing/", "de"],
+      ["/fr/missing/", "fr"],
+      ["/pt/missing/", "pt"],
+      ["/ja/guides/missing/", "ja"],
+      ["/ko/missing/", "ko"],
     ]) {
       const { found, content } = renderPath(path, assets);
       expect(found, path).toBe(false);
@@ -240,6 +247,11 @@ describe("the texts about the server and payments", () => {
     es: ["no nos envía nada", "A nosotros: nada"],
     tr: ["bize hiçbir şey göndermez", "Bize: hiçbir şey"],
     zh: ["也不向我们发送任何内容", "发给我们：什么都没有"],
+    de: ["sendet uns nichts", "An uns: nichts"],
+    fr: ["ne nous envoie rien", "À nous: rien"],
+    pt: ["não envia nada para nós", "Para nós: nada"],
+    ja: ["私たちには何も送信しません", "私たちへ: 何も送られません"],
+    ko: ["저희에게 아무것도 보내지 않습니다", "저희에게: 아무것도 보내지 않습니다"],
   };
   const legal = (files: Map<string, string>, language: Language, path: string) =>
     textOf(/<main.*<\/main>/s.exec(pageIn(files, language, path))?.[0] ?? "").replace(
@@ -337,6 +349,11 @@ describe("the prices", () => {
       es: "aún no están a la venta",
       tr: "henüz satışta değil",
       zh: "还没有开售",
+      de: "werden noch nicht verkauft",
+      fr: "ne sont pas encore en vente",
+      pt: "ainda não estão à venda",
+      ja: "まだ販売していません",
+      ko: "아직 판매하지 않습니다",
     };
     const before = render(announced);
     const after = render(withServer);
@@ -508,7 +525,7 @@ describe("after launch", () => {
 
     expect(places(pageIn(files, "en", path))).toEqual(["1111111111", "2222222222"]);
     expect(places(pageIn(files, "ru", path))).toEqual(["1111111111", "2222222222"]);
-    for (const language of ["uz", "es", "tr", "zh"] as const) {
+    for (const language of languages.filter((id) => id !== "en" && id !== "ru")) {
       expect(places(pageIn(files, language, path)), language).toEqual([]);
     }
     expect(places(pageIn(files, "en", "/"))).toEqual([]);
@@ -540,6 +557,11 @@ describe("after launch", () => {
       ["es", "https://example.com/es/guides/"],
       ["tr", "https://example.com/tr/guides/"],
       ["zh", "https://example.com/zh/guides/"],
+      ["de", "https://example.com/de/guides/"],
+      ["fr", "https://example.com/fr/guides/"],
+      ["pt", "https://example.com/pt/guides/"],
+      ["ja", "https://example.com/ja/guides/"],
+      ["ko", "https://example.com/ko/guides/"],
       ["x-default", "https://example.com/guides/"],
     ]) {
       expect(russian).toContain(`<link rel="alternate" hrefLang="${language}" href="${address}"/>`);
@@ -552,6 +574,11 @@ describe("after launch", () => {
       "es/404.html",
       "tr/404.html",
       "zh/404.html",
+      "de/404.html",
+      "fr/404.html",
+      "pt/404.html",
+      "ja/404.html",
+      "ko/404.html",
     ]) {
       expect(files.get(path)).toContain("noindex");
       expect(files.get(path)).not.toContain('rel="alternate"');

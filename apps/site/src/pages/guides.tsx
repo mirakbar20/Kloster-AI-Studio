@@ -27,7 +27,8 @@ export function splitGuide(body: string): [string, string] {
 }
 
 /** Counting words would make Russian and Uzbek look faster to read than they are. */
-const charactersPerMinute = (language: Language) => (language === "zh" ? 400 : 1300);
+const slower: Partial<Record<Language, number>> = { zh: 400, ja: 500, ko: 600 };
+const charactersPerMinute = (language: Language) => slower[language] ?? 1300;
 
 export function GuidesPage({ language }: { language: Language }) {
   const t = guideTexts[language];

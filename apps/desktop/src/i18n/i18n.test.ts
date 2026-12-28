@@ -45,11 +45,16 @@ describe("interface languages", () => {
 
   it("starts in the first system language that Kloster speaks", () => {
     expect(detectLanguage(["uz-Cyrl-UZ", "ru-RU"])).toBe("uz");
-    expect(detectLanguage(["de-DE", "ru", "en"])).toBe("ru");
-    expect(detectLanguage(["de-DE", "fr"])).toBe("en");
+    expect(detectLanguage(["it-IT", "ru", "en"])).toBe("ru");
+    expect(detectLanguage(["it-IT", "pl"])).toBe("en");
     expect(detectLanguage(["es-MX", "en"])).toBe("es");
     expect(detectLanguage(["tr-TR"])).toBe("tr");
     expect(detectLanguage(["zh-Hans-CN"])).toBe("zh");
+    expect(detectLanguage(["de-AT", "en"])).toBe("de");
+    expect(detectLanguage(["fr-CA"])).toBe("fr");
+    expect(detectLanguage(["pt-PT", "en"])).toBe("pt");
+    expect(detectLanguage(["ja"])).toBe("ja");
+    expect(detectLanguage(["ko-KR"])).toBe("ko");
     expect(detectLanguage([])).toBe("en");
   });
 
@@ -101,7 +106,7 @@ describe("interface languages", () => {
     expect(es.run.linesChanged(7, 1)).toBe("7 líneas añadidas, 1 eliminada");
     expect(es.home.reasons.decisions(1)).toBe("Falta 1 decisión");
 
-    for (const id of ["tr", "zh"] as const) {
+    for (const id of ["tr", "zh", "ja", "ko"] as const) {
       const { home, run } = messagesIn(id);
       for (const text of [
         run.stepsDone,
@@ -112,6 +117,10 @@ describe("interface languages", () => {
         expect(text(1).replace("1", "5")).toBe(text(5));
       }
     }
+    expect(messagesIn("de").run.stepsDone(1)).toBe("1 Schritt gemacht");
+    expect(messagesIn("de").home.reasons.decisions(2)).toBe("2 Entscheidungen nötig");
+    expect(messagesIn("fr").run.stepsDone(1)).toBe("1 étape faite");
+    expect(messagesIn("pt").run.stepsDone(2)).toBe("2 etapas feitas");
     expect(messagesIn("tr").run.steps.searched(3)).toBe("3 kez arandı");
     expect(messagesIn("zh").run.steps.searched(3)).toBe("搜索了 3 次");
   });
@@ -123,6 +132,10 @@ describe("interface languages", () => {
     expect(of("es", /\b(usted|seleccione|verifique|intente|abra|elija|espere|revise)\b/i)).toEqual(
       [],
     );
+    expect(of("de", /\b(Sie können|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen)\b/)).toEqual([]);
+    expect(of("fr", /(?<!\p{L})(tu|ton|ta|tes|toi)(?!\p{L})/iu)).toEqual([]);
+    expect(of("pt", /(?<!\p{L})(tu|teu|tua|teus|tuas|ficheiro|ecrã)(?!\p{L})/iu)).toEqual([]);
+    expect(of("ko", /(해요|돼요|어요|아요|네요)[.!?]/)).toEqual([]);
   });
 
   it("follows the chosen language outside React", () => {

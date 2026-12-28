@@ -57,6 +57,31 @@ const placeholders: Record<Language, { operator: string; email: string; host: st
     email: "*（网站公开前会补上邮箱地址）*",
     host: "我们的托管服务商",
   },
+  de: {
+    operator: "der Betreiber von Kloster AI Studio",
+    email: "*(die E-Mail-Adresse kommt dazu, bevor diese Website öffentlich wird)*",
+    host: "unserem Hosting-Anbieter",
+  },
+  fr: {
+    operator: "l’auteur de Kloster AI Studio",
+    email: "*(l’adresse e-mail sera ajoutée avant l’ouverture de ce site)*",
+    host: "notre hébergeur",
+  },
+  pt: {
+    operator: "o autor do Kloster AI Studio",
+    email: "*(o endereço de e-mail será adicionado antes de este site ir ao ar)*",
+    host: "nosso provedor de hospedagem",
+  },
+  ja: {
+    operator: "Kloster AI Studio の作者",
+    email: "*（メールアドレスはサイトの公開前に追加します）*",
+    host: "ホスティング会社",
+  },
+  ko: {
+    operator: "Kloster AI Studio의 개발자",
+    email: "*(이메일 주소는 사이트를 공개하기 전에 추가합니다)*",
+    host: "저희 호스팅 업체",
+  },
 };
 
 /**

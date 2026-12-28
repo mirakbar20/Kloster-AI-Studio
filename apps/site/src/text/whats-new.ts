@@ -95,4 +95,82 @@ export const whatsNew = translations({
     files: "所有版本和文件都在 GitHub 上",
     link: "最新版本的更新内容",
   },
+  de: {
+    pageTitle: "Neuigkeiten",
+    description:
+      "Die Versionen von Kloster AI Studio: was jede hinzugefügt, geändert und behoben hat und wann sie erschienen ist.",
+    intro:
+      "Was jede Version hinzugefügt, geändert und behoben hat. Die installierte App sagt dir, wenn eine neue da ist.",
+    titles: {
+      "0.2.3": "Ein neues Aussehen",
+      "0.2.2": "Sicherheitsupdate",
+      "0.2.1": "Kostenlose Modelle zuerst",
+      "0.2.0": "Mehr Modelle, Autopilot und MCP",
+      "0.1.0": "Die erste öffentliche Version",
+    } as Record<string, string>,
+    files: "Alle Versionen mit ihren Dateien stehen auf GitHub",
+    link: "Was in der neuesten Version neu ist",
+  },
+  fr: {
+    pageTitle: "Nouveautés",
+    description:
+      "Les versions de Kloster AI Studio : ce que chacune a ajouté, changé et corrigé, et sa date de sortie.",
+    intro:
+      "Ce que chaque version a ajouté, changé et corrigé. L’application installée vous prévient quand une nouvelle est sortie.",
+    titles: {
+      "0.2.3": "Un nouveau style",
+      "0.2.2": "Mise à jour de sécurité",
+      "0.2.1": "Les modèles gratuits d’abord",
+      "0.2.0": "Plus de modèles, pilote automatique et MCP",
+      "0.1.0": "La première version publique",
+    } as Record<string, string>,
+    files: "Toutes les versions et leurs fichiers sont sur GitHub",
+    link: "Les nouveautés de la dernière version",
+  },
+  pt: {
+    pageTitle: "Novidades",
+    description:
+      "As versões do Kloster AI Studio: o que cada uma adicionou, mudou e corrigiu, e quando saiu.",
+    intro:
+      "O que cada versão adicionou, mudou e corrigiu. O aplicativo instalado avisa quando sai uma nova.",
+    titles: {
+      "0.2.3": "Um visual novo",
+      "0.2.2": "Atualização de segurança",
+      "0.2.1": "Modelos grátis primeiro",
+      "0.2.0": "Mais modelos, piloto automático e MCP",
+      "0.1.0": "A primeira versão pública",
+    } as Record<string, string>,
+    files: "Todas as versões e seus arquivos estão no GitHub",
+    link: "O que há de novo na versão mais recente",
+  },
+  ja: {
+    pageTitle: "新着情報",
+    description:
+      "Kloster AI Studio のバージョン一覧。それぞれの追加、変更、修正と、公開日を載せています。",
+    intro:
+      "各バージョンで追加、変更、修正したこと。新しいバージョンが出ると、インストール済みのアプリが知らせます。",
+    titles: {
+      "0.2.3": "新しいデザイン",
+      "0.2.2": "セキュリティアップデート",
+      "0.2.1": "無料モデルを先に",
+      "0.2.0": "モデルの追加、オートパイロット、MCP",
+      "0.1.0": "最初の公開バージョン",
+    } as Record<string, string>,
+    files: "すべてのバージョンとファイルは GitHub にあります",
+    link: "最新バージョンの新しい点",
+  },
+  ko: {
+    pageTitle: "새로운 소식",
+    description: "Kloster AI Studio의 버전: 각 버전에서 추가하고, 바꾸고, 고친 것과 나온 날짜.",
+    intro: "버전마다 추가하고, 바꾸고, 고친 것입니다. 새 버전이 나오면 설치된 앱이 알려 줍니다.",
+    titles: {
+      "0.2.3": "새로운 모습",
+      "0.2.2": "보안 업데이트",
+      "0.2.1": "무료 모델 먼저",
+      "0.2.0": "더 많은 모델, 자동 실행, MCP",
+      "0.1.0": "첫 공개 버전",
+    } as Record<string, string>,
+    files: "모든 버전과 파일은 GitHub에 있습니다",
+    link: "최신 버전의 새로운 점",
+  },
 });
