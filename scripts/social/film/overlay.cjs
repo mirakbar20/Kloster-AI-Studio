@@ -27,7 +27,7 @@ for (const [k, parts, cls] of L) {
   });
 }
 const html = `<style>*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;background:transparent;font-family:Inter;overflow:hidden;position:relative}
-#c{position:absolute;left:70px;right:70px;top:190px;height:230px;display:flex;align-items:center;justify-content:center;text-align:center;font:800 78px/1.12 'Inter Display',Inter;letter-spacing:-.025em;color:#fff;text-shadow:0 4px 30px rgba(8,12,50,.55)}
+#c{position:absolute;left:70px;right:70px;top:140px;height:230px;display:flex;align-items:center;justify-content:center;text-align:center;font:800 78px/1.12 'Inter Display',Inter;letter-spacing:-.025em;color:#fff;text-shadow:0 4px 30px rgba(8,12,50,.55)}
 #c b{color:#FFE394;font-weight:800}#c.bot{color:#A6F4FF}#c.klo{color:#FFE394}
 #btn{position:absolute;left:50%;top:1650px;padding:0 58px;height:124px;border-radius:62px;background:#fff;color:#1d2652;font:700 46px/124px Inter;letter-spacing:-.015em;box-shadow:0 18px 60px rgba(6,10,50,.45);white-space:nowrap}
 #rip{position:absolute;left:540px;top:1712px;border-radius:50%;border:8px solid #fff}
