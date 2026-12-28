@@ -1,108 +1,281 @@
 {
+  "template": "story.html",
   "mark": "mark.svg",
-  "note": "Интерфейс программы, пример проекта",
+  "note": "Настоящий интерфейс, пример проекта",
   "music": {
-    "file": "cat-walk.mp3",
-    "from": 8,
-    "volume": 0.5
+    "file": "tonight-hiphop.mp3",
+    "volume": 0.5,
+    "from": 12,
+    "pause": [6.1, 8.0]
   },
+  "scenes": [
+    {
+      "start": 0,
+      "end": 2.0,
+      "title": "Просишь\n1 кнопку.\nИИ меняет\n*14* *файлов.*",
+      "size": 140,
+      "top": 330,
+      "bubble": "Сделай кнопку синей 🙏",
+      "bubbleTop": 970,
+      "background": "#FFE394",
+      "color": "#2A1B12",
+      "accent": "#D63A1E"
+    },
+    {
+      "start": 2.0,
+      "end": 4.4,
+      "title": "Смотри, *что*\nон тронул",
+      "size": 120,
+      "top": 290,
+      "files": [
+        "button.tsx",
+        "app.tsx",
+        "header.tsx",
+        "theme.css",
+        "login.ts",
+        "cart.ts",
+        "api.ts",
+        "router.ts",
+        "store.ts",
+        "search.ts",
+        "utils.ts",
+        "package.json",
+        "config.ts",
+        "index.html"
+      ],
+      "background": "#08090d",
+      "color": "#ffffff",
+      "accent": "#FF7A45"
+    },
+    {
+      "start": 4.4,
+      "end": 6.1,
+      "title": "И проект\nбольше\nне работает",
+      "size": 150,
+      "top": 560,
+      "shake": true,
+      "background": "#D92D20",
+      "color": "#fff",
+      "accent": "#fff"
+    },
+    {
+      "start": 6.1,
+      "end": 8.0,
+      "title": "Что именно\nон сломал?",
+      "size": 130,
+      "top": 620,
+      "small": "Ты не знаешь.",
+      "smallTop": 960,
+      "smallAt": 0.8,
+      "background": "#08090d",
+      "color": "#ffffff",
+      "accent": "#FF7A45"
+    },
+    {
+      "start": 8.0,
+      "end": 9.6,
+      "title": "А если бы\nон сначала\n*спросил?*",
+      "size": 150,
+      "top": 520,
+      "background": "#FFE394",
+      "color": "#2A1B12",
+      "accent": "#D63A1E"
+    },
+    {
+      "start": 9.6,
+      "end": 12.6,
+      "title": "Видишь правку\n*до* записи в файл",
+      "size": 100,
+      "top": 260,
+      "image": "before.png",
+      "shotTop": 530,
+      "shotHeight": 860,
+      "from": {
+        "x": 664,
+        "y": 170,
+        "w": 330
+      },
+      "to": {
+        "x": 664,
+        "y": 186,
+        "w": 300
+      },
+      "moveFor": 3,
+      "background": "#08090d",
+      "color": "#ffffff",
+      "accent": "#FF7A45"
+    },
+    {
+      "start": 12.6,
+      "end": 14.8,
+      "title": "Не то?\n*Отклони*",
+      "size": 130,
+      "top": 250,
+      "image": "reject-hover.png",
+      "shotTop": 600,
+      "shotHeight": 430,
+      "from": {
+        "x": 662,
+        "y": 430,
+        "w": 320
+      },
+      "click": {
+        "at": 1.4,
+        "x": 940,
+        "y": 534
+      },
+      "background": "#08090d",
+      "color": "#ffffff",
+      "accent": "#FF7A45"
+    },
+    {
+      "start": 14.8,
+      "end": 16.8,
+      "title": "Файл остался\n*как* *был*",
+      "size": 120,
+      "top": 290,
+      "image": "reject-after.png",
+      "shotTop": 640,
+      "shotHeight": 300,
+      "from": {
+        "x": 266,
+        "y": 355,
+        "w": 364
+      },
+      "background": "#08090d",
+      "color": "#ffffff",
+      "accent": "#FF7A45"
+    },
+    {
+      "start": 16.8,
+      "end": 21,
+      "title": "ИИ предлагает.\nРешаешь *ты.*",
+      "size": 118,
+      "top": 640,
+      "mark": true,
+      "small": "Kloster AI Studio\nНачать можно бесплатно\nkloster-ai.com",
+      "smallTop": 940,
+      "smallAt": 0.5,
+      "background": "#FFE394",
+      "color": "#2A1B12",
+      "accent": "#D63A1E"
+    }
+  ],
   "sounds": [
     {
-      "file": "swoosh-quick.mp3",
-      "at": 3.1,
-      "volume": 0.35
+      "file": "bass-hit-short.mp3",
+      "at": 0,
+      "volume": 0.7
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 2.0,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 2.36,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 2.541,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 2.687,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 2.814,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 2.928,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 3.033,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 3.131,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 3.223,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 3.311,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 3.395,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 3.475,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 3.553,
+      "volume": 0.8
+    },
+    {
+      "file": "typewriter-hit-soft.mp3",
+      "at": 3.627,
+      "volume": 0.8
+    },
+    {
+      "file": "impact-deep-whoosh.mp3",
+      "at": 4.35,
+      "volume": 0.7
+    },
+    {
+      "file": "glitch-electric-small.mp3",
+      "at": 4.45,
+      "volume": 0.5
+    },
+    {
+      "file": "bass-hit-short.mp3",
+      "at": 8.0,
+      "volume": 0.6
     },
     {
       "file": "swoosh-quick.mp3",
-      "at": 7.6,
-      "volume": 0.35
+      "at": 9.6,
+      "volume": 0.4
     },
     {
       "file": "swoosh-quick.mp3",
-      "at": 13.1,
-      "volume": 0.35
+      "at": 12.6,
+      "volume": 0.4
     },
     {
       "file": "switch-tap.mp3",
-      "at": 15.2,
-      "volume": 0.9
-    }
-  ],
-  "scenes": [
-    {
-      "start": -1,
-      "end": 3.2,
-      "title": "ИИ пишет код.\nРешаете вы."
+      "at": 14.0,
+      "volume": 1
     },
     {
-      "start": 3.2,
-      "end": 7.7,
-      "title": "Вы даёте задачу",
-      "image": "before.png",
-      "from": {
-        "x": 262,
-        "y": 52,
-        "w": 374
-      },
-      "to": {
-        "x": 262,
-        "y": 130,
-        "w": 374
-      },
-      "moveAt": 1.6,
-      "moveFor": 1.4
+      "file": "swoosh-quick.mp3",
+      "at": 14.8,
+      "volume": 0.4
     },
     {
-      "start": 7.7,
-      "end": 13.2,
-      "title": "ИИ показывает\nкаждую правку",
-      "image": "before.png",
-      "from": {
-        "x": 664,
-        "y": 105,
-        "w": 390
-      },
-      "to": {
-        "x": 664,
-        "y": 10,
-        "w": 600
-      },
-      "moveAt": 2.6,
-      "moveFor": 1.4,
-      "boxHeight": 820
-    },
-    {
-      "start": 13.2,
-      "end": 18.2,
-      "title": "Без вашего «да»\nфайл не изменится",
-      "image": "hover.png",
-      "imageAfter": "after.png",
-      "from": {
-        "x": 660,
-        "y": 335,
-        "w": 330
-      },
-      "to": {
-        "x": 660,
-        "y": 335,
-        "w": 330
-      },
-      "moveAt": 0,
-      "moveFor": 1,
-      "boxHeight": 700,
-      "click": {
-        "at": 2,
-        "x": 765,
-        "y": 522
-      },
-      "text": "Так программа работает\nпо умолчанию",
-      "textTop": 1350
-    },
-    {
-      "start": 18.2,
-      "end": 22.5,
-      "title": "Kloster\nAI Studio",
-      "text": "Начать можно бесплатно\nWindows · macOS · Linux\n\nkloster-ai.com"
+      "file": "bass-hit-short.mp3",
+      "at": 16.8,
+      "volume": 0.6
     }
   ]
 }

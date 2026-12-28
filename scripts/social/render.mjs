@@ -21,7 +21,10 @@ const length = Math.max(...clip.scenes.map((scene) => scene.end));
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1080, height: clip.height } });
-await page.goto(pathToFileURL(resolve(dirname(fileURLToPath(import.meta.url)), "clip.html")).href);
+await page.goto(
+  pathToFileURL(resolve(dirname(fileURLToPath(import.meta.url)), clip.template ?? "clip.html"))
+    .href,
+);
 await page.evaluate((data) => window.load(data), {
   ...clip,
   mark: url(clip.mark),
@@ -33,13 +36,17 @@ await page.evaluate((data) => window.load(data), {
 });
 
 const sounds = clip.sounds ?? [];
+// A moment without music before the turn of a story.
+const pause = clip.music.pause
+  ? `,volume=0:enable='between(t,${clip.music.pause[0]},${clip.music.pause[1]})'`
+  : "";
 const filters = sounds.map(
   (sound, index) =>
     `[${index + 2}:a]aresample=48000,volume=${sound.volume},adelay=${Math.round(sound.at * 1000)}:all=1[s${index}]`,
 );
 filters.push(
-  `[1:a]aresample=48000,atrim=0:${length},volume=${clip.music.volume},afade=t=in:d=0.3,afade=t=out:st=${length - 1.5}:d=1.5[m]`,
-  `[m]${sounds.map((_, index) => `[s${index}]`).join("")}amix=inputs=${sounds.length + 1}:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`,
+  `[1:a]aresample=48000,atrim=0:${length},volume=${clip.music.volume}${pause},afade=t=in:d=0.3,afade=t=out:st=${length - 1.5}:d=1.5[m]`,
+  `[m]${sounds.map((_, index) => `[s${index}]`).join("")}amix=inputs=${sounds.length + 1}:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.8:level=false[a]`,
 );
 const ffmpeg = spawn(
   "ffmpeg",

@@ -1,0 +1,237 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+  body {
+    width: 1080px;
+    height: var(--height);
+    overflow: hidden;
+    font-family: Inter, sans-serif;
+  }
+  .beat {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .stage {
+    position: absolute;
+    inset: 0;
+    transform-origin: 45% 45%;
+  }
+  h1 {
+    position: absolute;
+    left: 70px;
+    width: 920px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.04;
+  }
+  h1 span {
+    display: inline-block;
+    white-space: pre;
+  }
+  .bubble {
+    position: absolute;
+    left: 70px;
+    padding: 44px 52px;
+    border-radius: 48px 48px 48px 10px;
+    background: #2a1b12;
+    color: #fff8e8;
+    font-size: 60px;
+    font-weight: 600;
+  }
+  .row {
+    position: absolute;
+    left: 70px;
+    width: 900px;
+    height: 92px;
+    padding: 0 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 20px;
+    background: #1b1e26;
+    font:
+      500 38px "JetBrains Mono",
+      monospace;
+    color: #e8eaf0;
+  }
+  .row b {
+    color: #ff6b4a;
+  }
+  .count {
+    position: absolute;
+    right: 100px;
+    font: 800 260px Inter;
+    color: #ff6b4a;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .shot {
+    position: absolute;
+    left: 40px;
+    width: 1000px;
+    overflow: hidden;
+    border-radius: 32px;
+    border: 3px solid #3b404b;
+    background: #0d1015;
+  }
+  .shot img {
+    position: absolute;
+  }
+  .dot {
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    margin: -55px;
+    border-radius: 50%;
+    border: 9px solid #fff;
+    background: #ffffff55;
+  }
+  .mark {
+    position: absolute;
+    left: 60px;
+    top: 330px;
+    width: 260px;
+  }
+  .small {
+    position: absolute;
+    left: 70px;
+    width: 900px;
+    font-size: 50px;
+    line-height: 1.3;
+    font-weight: 600;
+    white-space: pre-line;
+  }
+  .note {
+    position: absolute;
+    left: 70px;
+    font-size: 32px;
+    opacity: 0.65;
+  }
+</style>
+<body></body>
+<script>
+  // A beat is one thought on the screen. `story.html` cuts between beats; words appear one by one.
+  const clamp = (value) => Math.min(1, Math.max(0, value));
+  const out = (value) => 1 - Math.pow(1 - clamp(value), 4);
+  const pop = (value) => {
+    const t = clamp(value) - 1;
+    return 1 + 2.7 * t * t * t + 1.7 * t * t;
+  };
+  const add = (parent, tag, className, props = {}) => {
+    const element = Object.assign(document.createElement(tag), props);
+    element.className = className;
+    parent.append(element);
+    return element;
+  };
+  let beats = [];
+  window.load = async (clip) => {
+    document.body.style.setProperty("--height", `${clip.height}px`);
+    beats = clip.scenes.map((beat) => {
+      const root = add(document.body, "section", "beat");
+      root.style.background = beat.background;
+      root.style.color = beat.color;
+      const stage = add(root, "div", "stage");
+      if (beat.mark) add(stage, "img", "mark", { src: clip.mark });
+      const title = add(stage, "h1", "");
+      title.style.cssText = `top:${beat.top ?? 640}px;font-size:${beat.size ?? 130}px`;
+      const words = [];
+      for (const line of beat.title.split("\n")) {
+        const holder = add(title, "div", "");
+        for (const word of line.split(" ")) {
+          words.push(add(holder, "span", "", { textContent: `${word} ` }));
+          if (word.includes("*")) {
+            words.at(-1).textContent = `${word.replaceAll("*", "")} `;
+            words.at(-1).style.color = beat.accent;
+          }
+        }
+      }
+      const bubble = beat.bubble && add(stage, "div", "bubble", { textContent: beat.bubble });
+      if (bubble) bubble.style.top = `${beat.bubbleTop}px`;
+      const rows = (beat.files ?? []).map((name) => {
+        const row = add(stage, "div", "row", { textContent: name });
+        add(row, "b", "", { textContent: "изменён" });
+        return row;
+      });
+      const count = beat.files && add(stage, "div", "count");
+      if (count) count.style.top = "1240px";
+      const small = beat.small && add(stage, "div", "small", { textContent: beat.small });
+      if (small) small.style.top = `${beat.smallTop}px`;
+      let shot, image, dot;
+      if (beat.image) {
+        shot = add(stage, "div", "shot");
+        shot.style.cssText = `top:${beat.shotTop}px;height:${beat.shotHeight}px`;
+        image = add(shot, "img", "", { src: beat.image });
+        if (beat.click) dot = add(shot, "div", "dot");
+        add(stage, "div", "note", { textContent: clip.note }).style.top =
+          `${beat.shotTop + beat.shotHeight + 22}px`;
+      }
+      return { ...beat, root, stage, words, bubble, rows, count, small, shot, image, dot };
+    });
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((picture) => picture.decode()));
+  };
+  window.seek = (time) => {
+    for (const beat of beats) {
+      const t = time - beat.start;
+      const visible = t >= 0 && time < beat.end;
+      beat.root.style.display = visible ? "block" : "none";
+      if (!visible) continue;
+      const length = beat.end - beat.start;
+      // The first beat of a clip is already on the screen: its first frame is the cover.
+      const lead = beat.start === 0 ? 1 : 0;
+      const hit = beat.shake ? Math.max(0, 1 - t / 0.45) : 0;
+      const x = Math.sin(t * 95) * 26 * hit;
+      const y = Math.cos(t * 80) * 16 * hit;
+      beat.stage.style.transform = `translate(${x}px, ${y}px) scale(${1 + 0.045 * (t / length)})`;
+      beat.words.forEach((word, index) => {
+        const progress = (t + lead - index * (beat.shake ? 0 : 0.09)) / 0.22;
+        word.style.opacity = clamp(progress * 2);
+        word.style.transform = `translateY(${(1 - pop(progress)) * 70}px)`;
+      });
+      if (beat.bubble) {
+        const progress = (t + lead - 0.15) / 0.3;
+        beat.bubble.style.opacity = clamp(progress * 2);
+        beat.bubble.style.transform = `scale(${0.7 + 0.3 * pop(progress)})`;
+        beat.bubble.style.transformOrigin = "0 100%";
+      }
+      if (beat.rows.length) {
+        // The list speeds up, so that the changes feel out of hand.
+        const shown = Math.min(
+          beat.rows.length,
+          Math.floor(Math.pow(clamp(t / (length - 0.7)), 1.7) * beat.rows.length) + 1,
+        );
+        const first = Math.max(0, shown - 6);
+        beat.rows.forEach((row, index) => {
+          row.style.display = index < shown && index >= first ? "flex" : "none";
+          row.style.top = `${600 + (index - first) * 104}px`;
+        });
+        beat.count.textContent = shown;
+      }
+      if (beat.small) beat.small.style.opacity = clamp((t - (beat.smallAt ?? 0.4)) / 0.2);
+      if (beat.shot) {
+        const enter = out((t - 0.05) / 0.4);
+        beat.shot.style.transform = `translateY(${(1 - enter) * 500}px)`;
+        const move = out((t - (beat.moveAt ?? 0)) / (beat.moveFor ?? 1));
+        const at = (key) => beat.from[key] + ((beat.to ?? beat.from)[key] - beat.from[key]) * move;
+        const zoom = 1000 / at("w");
+        // Pictures are taken at four pixels per CSS pixel; coordinates are CSS pixels.
+        beat.image.style.width = `${(beat.image.naturalWidth / 4) * zoom}px`;
+        beat.image.style.left = `${-at("x") * zoom}px`;
+        beat.image.style.top = `${-at("y") * zoom}px`;
+        if (beat.dot) {
+          const near = out((t - beat.click.at + 0.7) / 0.6);
+          const press = Math.max(0, 1 - Math.abs(t - beat.click.at) / 0.12);
+          beat.dot.style.left = `${(beat.click.x - at("x")) * zoom + (1 - near) * 200}px`;
+          beat.dot.style.top = `${(beat.click.y - at("y")) * zoom + (1 - near) * 260}px`;
+          beat.dot.style.opacity = near;
+          beat.dot.style.transform = `scale(${1 - press * 0.35})`;
+        }
+      }
+    }
+  };
+</script>
