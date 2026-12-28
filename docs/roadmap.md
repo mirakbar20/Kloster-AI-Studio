@@ -864,11 +864,13 @@ A static site in `apps/site` explains the app in the six languages of the app
   longer start programs planted in the project ([ADR-0012](adr/0012-security-hardening-after-audit.md)). The tests
   passed on Windows, Linux, and macOS. It is the first release whose build the owner allowed in the environment
   `release` on GitHub.
-- Done, not part of `0.2.2`: the app has the look of the new website: black, square corners, lime for the main action,
+- Done, prepared for `0.2.3`, which is not released yet: the app has the look of the new website: black, square corners, lime for the main action,
   orange only for decisions, JetBrains Mono for the interface and Onest for messages
   ([design](../apps/site/DESIGN.md)). Checked in the browser, not yet in an installed app. After its release, the
   screenshots on the website must be renewed.
-- Done, not part of `0.2.2`: a search, Git, or a busy database no longer freeze the window, and links in answers open in
+- Done, prepared for `0.2.3`: the Spanish, Turkish, and Chinese texts of the app are corrected
+  ([review](i18n/native-review.md)). Native speakers have not read them yet.
+- Done, prepared for `0.2.3`: a search, Git, or a busy database no longer freeze the window, and links in answers open in
   the browser after a question ([ADR-0027](adr/0027-commands-off-the-window-thread-and-links.md)).
 - Done: two ad places on the English and Russian guides, switched off until the owner has an approved AdSense
   account and enters its numbers in `site.config.json`.

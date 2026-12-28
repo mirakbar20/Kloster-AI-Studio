@@ -8,6 +8,7 @@ export const whatsNew = translations({
     intro:
       "What each version added, changed, and fixed. The installed app tells you when a new one is out.",
     titles: {
+      "0.2.3": "A new look",
       "0.2.2": "Security update",
       "0.2.1": "Free models first",
       "0.2.0": "More models, Autopilot, and MCP",
@@ -23,6 +24,7 @@ export const whatsNew = translations({
     intro:
       "Что добавлено, изменено и исправлено в каждой версии. Когда выйдет новая, установленное приложение скажет об этом само.",
     titles: {
+      "0.2.3": "Новый вид",
       "0.2.2": "Обновление безопасности",
       "0.2.1": "Сначала бесплатные модели",
       "0.2.0": "Больше моделей, автопилот и MCP",
@@ -38,6 +40,7 @@ export const whatsNew = translations({
     intro:
       "Har bir versiyada nima qoʻshilgani, oʻzgargani va tuzatilgani. Yangisi chiqsa, oʻrnatilgan dastur buni oʻzi aytadi.",
     titles: {
+      "0.2.3": "Yangi koʻrinish",
       "0.2.2": "Xavfsizlik yangilanishi",
       "0.2.1": "Avval bepul modellar",
       "0.2.0": "Koʻproq model, avtopilot va MCP",
@@ -53,6 +56,7 @@ export const whatsNew = translations({
     intro:
       "Qué añadió, cambió y corrigió cada versión. La aplicación instalada te avisa cuando sale una nueva.",
     titles: {
+      "0.2.3": "Un aspecto nuevo",
       "0.2.2": "Actualización de seguridad",
       "0.2.1": "Primero, los modelos gratuitos",
       "0.2.0": "Más modelos, piloto automático y MCP",
@@ -68,6 +72,7 @@ export const whatsNew = translations({
     intro:
       "Her sürümün neyi eklediği, değiştirdiği ve düzelttiği. Yeni bir sürüm çıkınca kurulu uygulama size haber verir.",
     titles: {
+      "0.2.3": "Yeni görünüm",
       "0.2.2": "Güvenlik güncellemesi",
       "0.2.1": "Ücretsiz modeller başta",
       "0.2.0": "Daha çok model, otomatik pilot ve MCP",
@@ -81,6 +86,7 @@ export const whatsNew = translations({
     description: "Kloster AI Studio 的各个版本：每个版本增加、改变和修复了什么，以及何时发布。",
     intro: "每个版本增加、改变和修复了什么。有新版本时，已安装的应用会告诉你。",
     titles: {
+      "0.2.3": "全新外观",
       "0.2.2": "安全更新",
       "0.2.1": "免费模型排在前面",
       "0.2.0": "更多模型、自动驾驶和 MCP",
