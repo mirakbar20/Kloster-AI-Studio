@@ -36,6 +36,9 @@ function textsIn(language: Language): Map<string, string> {
   return new Map([...texts].map(([path, text]) => [path.slice(language.length + 1), text]));
 }
 
+/** Texts that say the same for every number. */
+const NO_VALUE = ["home.reasons.interrupted", "home.reasons.ready"];
+
 describe("interface languages", () => {
   beforeEach(() => resetUIStoreForTests());
   afterEach(() => resetUIStoreForTests());
@@ -65,6 +68,61 @@ describe("interface languages", () => {
   it("writes Uzbek in the Latin script with its own letters", () => {
     const wrong = [...textsIn("uz")].filter(([, text]) => /[а-яё]|[og]['‘’`]/i.test(text));
     expect(wrong).toEqual([]);
+  });
+
+  it("keeps every value of a text in every language", () => {
+    const values = (value: unknown, path: string, found: Map<string, string>): void => {
+      if (typeof value === "function" && !NO_VALUE.includes(path)) {
+        const words = Array.from({ length: value.length }, (_, index) => `<${index}>`);
+        const text = String((value as (...values: unknown[]) => unknown)(...words));
+        found.set(path, words.filter((word) => text.includes(word)).join(" "));
+      } else if (value && typeof value === "object") {
+        for (const [key, child] of Object.entries(value)) {
+          values(child, path ? `${path}.${key}` : key, found);
+        }
+      }
+    };
+    const english = new Map<string, string>();
+    values(messagesIn("en"), "", english);
+    expect(english.size).toBeGreaterThan(80);
+
+    for (const { id } of LANGUAGES) {
+      const found = new Map<string, string>();
+      values(messagesIn(id), "", found);
+      expect([id, Object.fromEntries(found)]).toEqual([id, Object.fromEntries(english)]);
+      expect([...textsIn(id)].filter(([, text]) => /\{\d+\}|\.\.\./.test(text))).toEqual([]);
+    }
+  });
+
+  it("changes the words with the number where the language does", () => {
+    const es = messagesIn("es");
+    expect(es.run.steps.searched(1)).toBe("Buscó 1 vez");
+    expect(es.run.stepsDone(2)).toBe("2 pasos hechos");
+    expect(es.run.linesChanged(7, 1)).toBe("7 líneas añadidas, 1 eliminada");
+    expect(es.home.reasons.decisions(1)).toBe("Falta 1 decisión");
+
+    for (const id of ["tr", "zh"] as const) {
+      const { home, run } = messagesIn(id);
+      for (const text of [
+        run.stepsDone,
+        run.steps.read,
+        run.steps.searched,
+        home.reasons.decisions,
+      ]) {
+        expect(text(1).replace("1", "5")).toBe(text(5));
+      }
+    }
+    expect(messagesIn("tr").run.steps.searched(3)).toBe("3 kez arandı");
+    expect(messagesIn("zh").run.steps.searched(3)).toBe("搜索了 3 次");
+  });
+
+  it("addresses the reader in one way", () => {
+    const of = (id: Language, wrong: RegExp) =>
+      [...textsIn(id)].filter(([, text]) => wrong.test(text));
+    expect(of("zh", /你/)).toEqual([]);
+    expect(of("es", /\b(usted|seleccione|verifique|intente|abra|elija|espere|revise)\b/i)).toEqual(
+      [],
+    );
   });
 
   it("follows the chosen language outside React", () => {

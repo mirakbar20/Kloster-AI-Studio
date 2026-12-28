@@ -37,16 +37,28 @@ page tells the reviewer what to check and where to change it.
 7. **Website terms:** read the relevant `apps/site/src/content/<lang>/terms.md`; do not translate the
    license into a more permissive promise.
 
-## Known mistakes in the app 0.2.2
+## Corrected after 0.2.2
 
-Seen in the pictures for the website. The website repeats the names of the buttons, so change both together, and take
-the pictures again with `apps/desktop/e2e/site-pictures.spec.ts`.
+On 2026-12-28 every Spanish, Turkish, and Chinese text of the app was compared with the English one, and the wrong
+ones were rewritten. This was not done by native speakers, so the table at the end is still open.
 
-- "Waiting for you" is wrong in Turkish ("Hazır oluyorsunuz" means "you are getting ready").
-- "Searched 1 time" says "time" as in hours: "Busqué en 1 tiempo", "1 zaman araıldı", "搜索了 1 时间".
-- "OpenAI connected" is "is connecting" in Turkish ("bağlanıyor").
-- Forms do not agree in Spanish: "2 pasos completado", "7 líneas añadido, 1 eliminado", "Lee 2 archivos".
-- Chinese mixes "你" and "您".
+The website shows the app 0.2.2. When the next version comes out, take its pictures again with
+`apps/desktop/e2e/site-pictures.spec.ts` and change these names in the guides and the demo:
+
+| Language | In 0.2.2 and on the website | Now in the app |
+| --- | --- | --- |
+| es | Esperando por ti | Esperan tu respuesta |
+| es | Limpiar la lista | Vaciar la lista |
+| tr | Yanıtı devam ettir | Yanıta devam et |
+| tr | Hazır oluyorsunuz | Sizi bekleyenler |
+| tr | Detaylar | Ayrıntılar |
+| tr | Devam Et | Devam et |
+| tr | Dosyaya yazın | Dosyaya yaz |
+| tr | Yazmayın | Yazma |
+| tr | Model ve anahtarlar | Modeller ve anahtarlar |
+| tr | Güncelleme ve yeniden başlatma | Güncelle ve yeniden başlat |
+| zh | 等待中 (home page) | 等待您处理 |
+| zh | 不要写入 | 不写入 |
 
 ## Where the texts live
 
