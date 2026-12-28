@@ -7,6 +7,13 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # typescript-eslint does not work with TypeScript 7 yet, and one failing update holds back all others.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Version 4 has another configuration and other defaults, so it needs a move by hand.
+      - dependency-name: tailwindcss
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: cargo
     directory: /apps/desktop/src-tauri
     schedule:

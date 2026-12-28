@@ -91,6 +91,9 @@ the update signature is made.
    `released: null` and a title in `apps/site/src/text/whats-new.ts`.
 3. Merge to `main`, wait until both workflows are green, and push the tag.
 
+   GitHub takes a commit into `main` only after its web, server, Linux, and Windows checks passed. So push the
+   branch first, wait for the checks, and then push the same commit to `main` or merge the pull request.
+
    ```bash
    git tag v0.2.0
    ```
@@ -116,11 +119,11 @@ If something is wrong after publishing, do not replace the files. Fix it and pub
 
 ## What the workflow checks
 
-| Job           | On                                                                           | What it does                                                                                                                                          |
-| ------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job           | On                                                                                         | What it does                                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Try           | Windows Server 2022 and 2025, macOS 15 (Intel) and 26 (Apple chip), Ubuntu 24.04 and 26.04 | Installs, starts, installs again over the open app, removes. The person's tasks stay. On Windows also through the windows of the installer, in Uzbek. |
-| Update itself | Windows, macOS (Intel), Linux                                                | An old version finds a new one, installs it after a click, and opens again with the same data.                                                        |
-| Rust tests    | macOS here, Windows and Linux in the workflow CI                             | Saves, reads, and deletes a key in the password vault of the system.                                                                                  |
+| Update itself | Windows, macOS (Intel), Linux                                                              | An old version finds a new one, installs it after a click, and opens again with the same data.                                                        |
+| Rust tests    | macOS here, Windows and Linux in the workflow CI                                           | Saves, reads, and deletes a key in the password vault of the system.                                                                                  |
 
 Pictures of each window are attached to the run for 14 days.
 
