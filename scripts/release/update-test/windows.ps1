@@ -10,6 +10,10 @@ New-Item -ItemType Directory -Force $Pictures | Out-Null
 $name = "kloster-ai-studio"
 
 function Get-InstalledVersion { (Get-Item $program).VersionInfo.ProductVersion }
+# Looking at the file itself could hold it at the moment when the installer replaces it.
+function Get-ListedVersion {
+  (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Kloster AI Studio").DisplayVersion
+}
 
 $server = Start-Process node -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $Pictures "server.log") `
   -ArgumentList (Join-Path $PSScriptRoot "server.mjs"), (Resolve-Path $New), $Version
@@ -26,7 +30,8 @@ try {
   Press "Update and restart"
 
   Wait-Until { $app.HasExited } 60 "The old version did not close"
-  Wait-Until { (Get-InstalledVersion) -eq $Version } 60 "The new version was not installed"
+  Wait-Until { (Get-ListedVersion) -eq $Version } 60 "The new version was not installed"
+  Assert ((Get-InstalledVersion) -eq $Version) "The installer kept the old program"
   Wait-Until { Get-Process $name -ErrorAction SilentlyContinue } 60 "The new version did not open by itself"
   Start-Sleep 5
   Save-Picture "after"

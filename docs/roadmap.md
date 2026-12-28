@@ -877,10 +877,12 @@ A static site in `apps/site` explains the app in the eleven languages of the app
   several tasks at once ([ADR-0030](adr/0030-gaps-closed-before-the-beta.md)). Checked by tests, not yet in an installed
   app. Pictures were not yet sent to a live provider. The guides and the privacy policy already describe it, so publish
   them only together with that version and set `privacyUpdated` to that day.
+- Done, for the version after `0.2.3`: the Windows installer waits up to 15 seconds until the program can be replaced. Once
+  in twelve runs, the update test had stopped because the closed program was still held.
 - Done, for the version after `0.2.3`: German, French, Brazilian Portuguese, Japanese, and Korean in the app, the system
   questions, the Windows installer, the website, the emails of the server, and the README
-  ([ADR-0031](adr/0031-five-more-languages.md)). Checked by tests, not by native speakers. The installer was not yet built
-  with them. Publish the website with that version, and make its pictures and version numbers new then.
+  ([ADR-0031](adr/0031-five-more-languages.md)). Checked by tests, not by native speakers. The
+  installers with them passed the tests on GitHub. Publish the website with that version, and make its pictures and version numbers new then.
 - Done: two ad places on the English and Russian guides, switched off until the owner has an approved AdSense
   account and enters its numbers in `site.config.json`.
 - Open: native-speaker review of all eleven interface languages and the Windows installer, review of

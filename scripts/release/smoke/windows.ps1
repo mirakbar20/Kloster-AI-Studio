@@ -36,6 +36,20 @@ Assert ((Get-Item $database).CreationTimeUtc -eq $created) "The database was rep
 Stop-Process $app
 $app.WaitForExit()
 
+Write-Output "== Install it while Windows does not let anyone write the program for some seconds"
+$size = (Get-Item $program).Length
+Add-Content $program "old" -NoNewline
+$me = "*$([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)"
+icacls $program /deny "${me}:(WD,AD)" | Out-Null
+$setup = Start-Process $installer -ArgumentList "/S", "/UPDATE" -PassThru
+$null = $setup.Handle
+Start-Sleep 5
+Assert (-not $setup.HasExited) "The installer did not wait for the program"
+icacls $program /remove:d $me | Out-Null
+$setup.WaitForExit()
+Assert ($setup.ExitCode -eq 0) "The installer ended with code $($setup.ExitCode)"
+Assert ((Get-Item $program).Length -eq $size) "The installer kept the old program"
+
 Write-Output "== Remove it"
 Start-Process (Join-Path $folder "uninstall.exe") -ArgumentList "/S" -Wait
 Wait-Until { -not (Test-Path $program) } 60 "The program is still there"
