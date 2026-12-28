@@ -1,0 +1,108 @@
+{
+  "mark": "mark.svg",
+  "note": "Интерфейс программы, пример проекта",
+  "music": {
+    "file": "cat-walk.mp3",
+    "from": 8,
+    "volume": 0.5
+  },
+  "sounds": [
+    {
+      "file": "swoosh-quick.mp3",
+      "at": 3.1,
+      "volume": 0.35
+    },
+    {
+      "file": "swoosh-quick.mp3",
+      "at": 7.6,
+      "volume": 0.35
+    },
+    {
+      "file": "swoosh-quick.mp3",
+      "at": 13.1,
+      "volume": 0.35
+    },
+    {
+      "file": "switch-tap.mp3",
+      "at": 15.2,
+      "volume": 0.9
+    }
+  ],
+  "scenes": [
+    {
+      "start": -1,
+      "end": 3.2,
+      "title": "ИИ пишет код.\nРешаете вы."
+    },
+    {
+      "start": 3.2,
+      "end": 7.7,
+      "title": "Вы даёте задачу",
+      "image": "before.png",
+      "from": {
+        "x": 262,
+        "y": 52,
+        "w": 374
+      },
+      "to": {
+        "x": 262,
+        "y": 130,
+        "w": 374
+      },
+      "moveAt": 1.6,
+      "moveFor": 1.4
+    },
+    {
+      "start": 7.7,
+      "end": 13.2,
+      "title": "ИИ показывает\nкаждую правку",
+      "image": "before.png",
+      "from": {
+        "x": 664,
+        "y": 105,
+        "w": 390
+      },
+      "to": {
+        "x": 664,
+        "y": 10,
+        "w": 600
+      },
+      "moveAt": 2.6,
+      "moveFor": 1.4,
+      "boxHeight": 820
+    },
+    {
+      "start": 13.2,
+      "end": 18.2,
+      "title": "Без вашего «да»\nфайл не изменится",
+      "image": "hover.png",
+      "imageAfter": "after.png",
+      "from": {
+        "x": 660,
+        "y": 335,
+        "w": 330
+      },
+      "to": {
+        "x": 660,
+        "y": 335,
+        "w": 330
+      },
+      "moveAt": 0,
+      "moveFor": 1,
+      "boxHeight": 700,
+      "click": {
+        "at": 2,
+        "x": 765,
+        "y": 522
+      },
+      "text": "Так программа работает\nпо умолчанию",
+      "textTop": 1350
+    },
+    {
+      "start": 18.2,
+      "end": 22.5,
+      "title": "Kloster\nAI Studio",
+      "text": "Начать можно бесплатно\nWindows · macOS · Linux\n\nkloster-ai.com"
+    }
+  ]
+}

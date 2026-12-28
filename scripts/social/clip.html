@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+  body {
+    width: 1080px;
+    height: var(--height);
+    overflow: hidden;
+    background: #08090d;
+    color: #fff;
+    font-family: Inter, sans-serif;
+  }
+  .scene {
+    position: absolute;
+    inset: 0;
+  }
+  h1 {
+    position: absolute;
+    left: 70px;
+    width: 900px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    white-space: pre-line;
+  }
+  p {
+    position: absolute;
+    left: 70px;
+    width: 900px;
+    font-size: 44px;
+    line-height: 1.35;
+    color: #b9bdc7;
+    white-space: pre-line;
+  }
+  .shot {
+    position: absolute;
+    left: 40px;
+    width: 1000px;
+    overflow: hidden;
+    border-radius: 28px;
+    border: 2px solid #343841;
+    background: #0d1015;
+  }
+  .shot img {
+    position: absolute;
+    transform-origin: 0 0;
+  }
+  .dot {
+    position: absolute;
+    width: 84px;
+    height: 84px;
+    margin: -42px;
+    border-radius: 50%;
+    border: 6px solid #fff;
+    background: #ffffff40;
+  }
+  .mark {
+    position: absolute;
+    left: 60px;
+    width: 300px;
+  }
+  .note {
+    position: absolute;
+    left: 70px;
+    font-size: 32px;
+    color: #9297a3;
+  }
+</style>
+<body></body>
+<script>
+  const ease = (value) => {
+    const t = Math.min(1, Math.max(0, value));
+    return 1 - Math.pow(1 - t, 4);
+  };
+  const smooth = (value) => {
+    const t = Math.min(1, Math.max(0, value));
+    return t * t * (3 - 2 * t);
+  };
+  const add = (parent, tag, className, props = {}) => {
+    const element = Object.assign(document.createElement(tag), props);
+    element.className = className;
+    parent.append(element);
+    return element;
+  };
+  let scenes = [];
+  window.load = async (clip) => {
+    document.body.style.setProperty("--height", `${clip.height}px`);
+    scenes = clip.scenes.map((scene) => {
+      const root = add(document.body, "section", "scene");
+      const card = !scene.image;
+      const mark = card && add(root, "img", "mark", { src: clip.mark });
+      const title = add(root, "h1", "", { textContent: scene.title });
+      title.style.cssText = card ? "top:760px;font-size:116px" : "top:250px;font-size:84px";
+      if (mark) mark.style.top = "420px";
+      const text = scene.text && add(root, "p", "", { textContent: scene.text });
+      if (text) text.style.top = `${scene.textTop ?? 1060}px`;
+      let box,
+        images = [],
+        dot;
+      if (!card) {
+        box = add(root, "div", "shot");
+        box.style.cssText = `top:560px;height:${scene.boxHeight ?? 900}px`;
+        images = [scene.image, scene.imageAfter]
+          .filter(Boolean)
+          .map((src) => add(box, "img", "", { src }));
+        if (scene.click) dot = add(box, "div", "dot");
+        if (clip.note) {
+          add(root, "div", "note", { textContent: clip.note }).style.top =
+            `${560 + (scene.boxHeight ?? 900) + 24}px`;
+        }
+      }
+      return {
+        ...scene,
+        root,
+        titleElement: title,
+        textElement: text,
+        markElement: mark,
+        box,
+        images,
+        dot,
+      };
+    });
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((image) => image.decode()));
+  };
+  window.seek = (time) => {
+    for (const scene of scenes) {
+      const t = time - scene.start;
+      const visible = t >= 0 && time < scene.end;
+      scene.root.style.display = visible ? "block" : "none";
+      if (!visible) continue;
+      const enter = (element, delay, distance) => {
+        if (!element) return;
+        const progress = ease((t - delay) / 0.7);
+        element.style.opacity = progress;
+        element.style.transform = `translateY(${(1 - progress) * distance}px)`;
+      };
+      enter(scene.markElement, 0, 60);
+      enter(scene.titleElement, 0.08, 50);
+      enter(scene.textElement, 0.5, 40);
+      enter(scene.box, 0.15, 160);
+      if (!scene.box) continue;
+      const move = smooth((t - scene.moveAt) / scene.moveFor);
+      const at = (key) => scene.from[key] + (scene.to[key] - scene.from[key]) * move;
+      const zoom = 1000 / at("w");
+      scene.images.forEach((image, index) => {
+        // Pictures are taken at four pixels per CSS pixel; the coordinates of a clip are CSS pixels.
+        image.style.width = `${(image.naturalWidth / 4) * zoom}px`;
+        image.style.left = `${-at("x") * zoom}px`;
+        image.style.top = `${-at("y") * zoom}px`;
+        image.style.visibility = index === 0 || t >= scene.click.at + 0.12 ? "visible" : "hidden";
+      });
+      if (scene.dot) {
+        const near = ease((t - scene.click.at + 0.9) / 0.8);
+        const press = Math.max(0, 1 - Math.abs(t - scene.click.at) / 0.15);
+        const gone = smooth((t - scene.click.at - 0.4) / 0.3);
+        scene.dot.style.left = `${(scene.click.x - at("x")) * zoom + (1 - near) * 260}px`;
+        scene.dot.style.top = `${(scene.click.y - at("y")) * zoom + (1 - near) * 200}px`;
+        scene.dot.style.opacity = near * (1 - gone);
+        scene.dot.style.transform = `scale(${1 - press * 0.3})`;
+      }
+    }
+  };
+</script>
