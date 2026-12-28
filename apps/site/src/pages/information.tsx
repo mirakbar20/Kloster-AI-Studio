@@ -1,5 +1,6 @@
 import { TextPage } from "../components/layout";
 import { Prose } from "../components/prose";
+import { titleText } from "../components/title";
 import { readDocument } from "../content";
 import { formatDate, localPath, type Language } from "../languages";
 import type { SiteConfig } from "../site";
@@ -21,7 +22,7 @@ export function DocumentPage({
 
   return (
     <TextPage
-      title={title}
+      title={titleText(title, language)}
       intro={updated ? common[language].lastUpdated(formatDate(updated, language)) : undefined}
     >
       <Prose text={body} site={site} language={language} />

@@ -46,7 +46,7 @@ hand a multi-step task to an agent — and review every change before it reaches
 | Installers: Windows, macOS (Apple silicon, Intel), Linux (AppImage, deb)        | Built and tried in CI on fresh machines; published, unsigned |
 | Updates from GitHub Releases, installed only on request                         | Live since 0.1.0; update files are signed with our own key |
 | Problem report copied or emailed to `klosteraistudio@gmail.com`; app sends nothing | Implemented; tested against a mock host, native check on Linux   |
-| Public website (`apps/site`) in three languages: downloads, guides, legal pages | Built and tested; not online yet, owner details missing          |
+| Public website (`apps/site`) in six languages: downloads, guides, legal pages | Built and tested; not online yet, owner details missing          |
 | Server for managed models (`apps/server`): sign-in, credits, limits, owner's page | Built and tested locally with a fake OpenRouter; not deployed |
 | Buying plans and credits through Dodo Payments (ADR-0025) | Tested against a fake shop and by hand in the test mode of Dodo Payments; no real money yet |
 | Account page on the website (ADR-0026): plan, balance, buying, usage, payments, devices, own limit | Tested against the local server; the published site does not have it |
@@ -164,7 +164,7 @@ apps/desktop/                 Tauri + React desktop application
     types/                    Shared workspace types
   src-tauri/ai/               BYOK vault, model catalog, HTTP/SSE provider transport
   src-tauri/                  Rust host, SQLite, window config, capabilities
-apps/site/                    Public website: downloads, guides, legal pages in three languages
+apps/site/                    Public website: downloads, guides, legal pages in six languages
 docs/                         Architecture, ADRs, roadmap, UI captures
 packages/ai-protocol/         Shared TypeScript AI request/event/capability contracts
 ```
@@ -185,7 +185,7 @@ it. See [its README](apps/server/README.md) and [ADR-0024](docs/adr/0024-server-
   language change, a new version of the app, work without the internet, desktop navigation, mobile overlays, durable Agent workflow/approval/recovery/run-cancellation scenarios
   including reconciliation, partial verification, interrupted resume and axe WCAG 2.2 A/AA scans.
 - `pnpm --filter @kloster/site test` and `test:e2e` — the public website: links, the same
-  content in three languages, download addresses, the button for each system, required privacy
+  content in six languages, download addresses, the button for each system, required privacy
   statements, where ads may load, layout at two sizes, and axe WCAG 2.2 A/AA scans of every page.
 - `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` — 441 active Rust tests (plus 1
   ignored credential-vault test): migrations (including v1→v12 upgrades), canonical path grants,

@@ -5,6 +5,7 @@ import type { SiteConfig, SystemId } from "../site";
 import { download } from "../text/download";
 import type { Visitor } from "../visitor";
 import { primaryButton, secondaryButton, textLink } from "./layout";
+import { titleText } from "./title";
 
 /**
  * The button for the visitor's own system. Every variant is in the page, and `client.ts` shows the
@@ -41,7 +42,7 @@ export function DownloadChoice({
   ) : null;
   const button = (id: DownloadId, style = primaryButton, label = t.buttons[id]) => (
     <a className={style} href={downloadAddress(site, id)}>
-      {label}
+      {titleText(label, language)}
     </a>
   );
   const offer = (system: SystemId, buttons: ReactNode, note: string = t.systems[system].needs) =>
@@ -65,7 +66,7 @@ export function DownloadChoice({
         {button("macos-arm64")}
         {button("macos-x64", secondaryButton)}
       </>,
-      `${t.systems.macos.needs}. ${t.whichMac}`,
+      `${t.systems.macos.needs}${language === "zh" ? "。" : ". "}${t.whichMac}`,
     ),
     "macos-arm64": offer(
       "macos",

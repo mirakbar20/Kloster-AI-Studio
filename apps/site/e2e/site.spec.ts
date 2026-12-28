@@ -62,11 +62,40 @@ test("the example speaks the language of the page", async ({ page }) => {
 
 test("the language links lead to the same page", async ({ page }) => {
   await page.goto("/guides/check-a-command/");
-  await page.getByRole("link", { name: "Русский" }).click();
-  await expect(page).toHaveURL("/ru/guides/check-a-command/");
-  await page.getByRole("link", { name: "Oʻzbekcha" }).click();
-  await expect(page).toHaveURL("/uz/guides/check-a-command/");
-  await expect(page.locator("html")).toHaveAttribute("lang", "uz");
+  const languageMenu = page.locator("[data-languages]");
+
+  for (const [name, language] of [
+    ["Русский", "ru"],
+    ["Oʻzbekcha", "uz"],
+    ["Español", "es"],
+    ["Türkçe", "tr"],
+    ["简体中文", "zh"],
+  ]) {
+    await languageMenu.locator("summary").click();
+    await languageMenu.getByRole("link", { name }).click();
+    await expect(page).toHaveURL(`/${language}/guides/check-a-command/`);
+    await expect(page.locator("html")).toHaveAttribute("lang", language);
+  }
+});
+
+test("the language menu works with the keyboard and closes by itself", async ({ page }) => {
+  await page.goto("/");
+  const summary = page.locator("[data-languages] summary");
+  const spanish = page.locator("[data-languages]").getByRole("link", { name: "Español" });
+
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(spanish).toBeVisible();
+  await expectAccessible(page);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  await expect(spanish).toBeHidden();
+  await expect(summary).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(spanish).toBeVisible();
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(spanish).toBeHidden();
 });
 
 test("the site offers the files of the published version", async ({ page }) => {

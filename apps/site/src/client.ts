@@ -5,11 +5,13 @@ import "./styles.css";
 import { setUpAds } from "./client/ads";
 import { setUpDemo } from "./client/demo";
 import { setUpDownloads } from "./client/downloads";
+import { setUpLanguageMenu } from "./client/language-menu";
 import { setUpMotionButtons } from "./client/motion";
 import { setUpNewYear } from "./client/new-year";
 import { setUpReveal } from "./client/reveal";
 
 setUpNewYear();
+setUpLanguageMenu();
 setUpMotionButtons();
 setUpReveal();
 document.querySelectorAll<HTMLElement>("[data-demo]").forEach(setUpDemo);

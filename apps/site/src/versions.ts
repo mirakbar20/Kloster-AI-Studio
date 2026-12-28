@@ -1,4 +1,4 @@
-import type { Language } from "./languages";
+import { LANGUAGES, type Language } from "./languages";
 
 const notes = import.meta.glob<string>("../../../docs/releases/notes/*.md", {
   query: "?raw",
@@ -24,14 +24,13 @@ export const releasedVersions = VERSIONS.filter(
   (entry): entry is Version & { released: string } => entry.released !== null,
 );
 
-const HEADINGS: Record<Language, string> = { uz: "Oʻzbekcha", ru: "Русский", en: "English" };
-
 export function notesOf(version: string, language: Language): string {
+  const heading = LANGUAGES.find(({ id }) => id === language)!.name;
   const file = notes[`../../../docs/releases/notes/${version}.md`] ?? "";
-  const text = file.split(`**${HEADINGS[language]}**`)[1]?.split(/^\*\*/m)[0].trim();
+  const text = file.split(`**${heading}**`)[1]?.split(/^\*\*/m)[0].trim();
 
   if (!text) {
-    throw new Error(`docs/releases/notes/${version}.md has no text under ${HEADINGS[language]}.`);
+    throw new Error(`docs/releases/notes/${version}.md has no text under ${heading}.`);
   }
 
   return text;

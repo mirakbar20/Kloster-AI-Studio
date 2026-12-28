@@ -819,8 +819,8 @@ src-tauri/                Tauri host, window config, CSP, capability allowlist
 ```
 
 The public website in `apps/site` is a separate static build. It shares only the color tokens and the
-Tailwind theme with the desktop app and has no connection to it (ADR-0013). Its three reviewed
-languages and its download buttons, which lead to GitHub Releases, are described in ADR-0017.
+Tailwind theme with the desktop app and has no connection to it (ADR-0013). Its six
+languages are described in ADR-0029, and its download buttons, which lead to GitHub Releases, in ADR-0017.
 
 Deliberately absent from the app: cloud sync. Managed models appear only in a build with a server address; the desktop app remains standalone and
 local-first.
@@ -888,7 +888,7 @@ local-first.
 - [ADR-0018](adr/0018-work-that-goes-on-and-problem-reports.md) — work that goes on when the view
   changes, a copy of the database before an update, and problem reports that only the person sends.
 - [ADR-0019](adr/0019-more-interface-languages.md) — Spanish, Turkish, and Simplified Chinese added
-  to the desktop interface and installer; the website keeps its three reviewed languages.
+  to the desktop interface and installer.
 - [ADR-0020](adr/0020-session-only-autopilot.md) — session-only Autopilot after a checked risk
   acceptance; automatic file/command approval with unknown outcomes and errors left to the person.
 - [ADR-0021](adr/0021-mcp-servers-and-skills.md) — MCP servers whose calls are approved like commands, and
@@ -900,3 +900,4 @@ local-first.
 - [ADR-0027](adr/0027-commands-off-the-window-thread-and-links.md) — commands that do not freeze the window, and
   links from answers that open after a question.
 - [ADR-0028](adr/0028-sign-in-with-google-and-github.md) — signing in to Kloster with Google and GitHub through our server.
+- [ADR-0029](adr/0029-website-in-six-languages.md) — the website in the six languages of the app.

@@ -95,6 +95,34 @@ const texts = {
       "Qidiruv testi nega oʻtmayapti?",
     ],
   },
+  es: {
+    model: "Tu modelo",
+    reject: "Rechazar",
+    message: "Comprueba el correo y la contraseña antes de enviar el formulario de acceso",
+    chats: [
+      "Comprobar el formulario de acceso",
+      "Explicar el total del pedido",
+      "Renombrar las funciones del carrito",
+      "¿Por qué falla la prueba de búsqueda?",
+    ],
+  },
+  tr: {
+    model: "Modeliniz",
+    reject: "Reddet",
+    message: "Giriş formu gönderilmeden önce e-postayı ve parolayı denetle",
+    chats: [
+      "Giriş formunu denetle",
+      "Sipariş toplamını açıkla",
+      "Sepet işlevlerini yeniden adlandır",
+      "Arama testi neden başarısız?",
+    ],
+  },
+  zh: {
+    model: "你的模型",
+    reject: "拒绝",
+    message: "发送登录表单之前，检查邮箱和密码",
+    chats: ["检查登录表单", "解释订单总额怎样计算", "给购物车函数改名", "搜索测试为什么失败？"],
+  },
 };
 
 const steps = [
@@ -151,7 +179,7 @@ class ExampleBackend extends DurableMockBackend {
   }
 }
 
-for (const language of ["en", "ru", "uz"] as const) {
+for (const language of ["en", "ru", "uz", "es", "tr", "zh"] as const) {
   for (const { name, width, height } of [
     { name: "app", width: 1280, height: 760 },
     { name: "app-phone", width: 390, height: 880 },
@@ -202,6 +230,9 @@ for (const [language, title] of [
   ["en", "Connect a model"],
   ["ru", "Подключите модель"],
   ["uz", "Modelni ulang"],
+  ["es", "Conectar un modelo"],
+  ["tr", "Model bağlayın"],
+  ["zh", "连接模型"],
 ] as const) {
   for (const { name, width, side } of [
     { name: "start-2", width: 1280, side: 32 },

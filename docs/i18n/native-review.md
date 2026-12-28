@@ -14,7 +14,8 @@ page tells the reviewer what to check and where to change it.
 | Windows installer | All six | NSIS built-in texts for English, Russian, Spanish, Turkish, Simplified Chinese; custom `installer/Uzbek.nsh`. Uzbek is scanned for Cyrillic and wrong apostrophes; native review and one real install per language are still needed. |
 | Beta pages | English, Russian, Uzbek, Spanish, Turkish, Simplified Chinese | `docs/beta/testers.*.md`; Spanish, Turkish, and Chinese added for this round. Needs native review. |
 | Website terms | English, Russian, Uzbek | Updated for the proprietary license. Needs native review. |
-| Website guides and home | English, Russian, Uzbek | Not expanded to the three new interface languages yet. |
+| Website guides and home | English, Russian, Uzbek | Needs native review. |
+| Whole website, emails of the server | Spanish, Turkish, Simplified Chinese | Machine-assisted first pass (ADR-0029), the legal pages included. Needs full native review. |
 
 ## What to check in each language
 
@@ -36,6 +37,17 @@ page tells the reviewer what to check and where to change it.
 7. **Website terms:** read the relevant `apps/site/src/content/<lang>/terms.md`; do not translate the
    license into a more permissive promise.
 
+## Known mistakes in the app 0.2.2
+
+Seen in the pictures for the website. The website repeats the names of the buttons, so change both together, and take
+the pictures again with `apps/desktop/e2e/site-pictures.spec.ts`.
+
+- "Waiting for you" is wrong in Turkish ("Hazır oluyorsunuz" means "you are getting ready").
+- "Searched 1 time" says "time" as in hours: "Busqué en 1 tiempo", "1 zaman araıldı", "搜索了 1 时间".
+- "OpenAI connected" is "is connecting" in Turkish ("bağlanıyor").
+- Forms do not agree in Spanish: "2 pasos completado", "7 líneas añadido, 1 eliminado", "Lee 2 archivos".
+- Chinese mixes "你" and "您".
+
 ## Where the texts live
 
 - Base interface areas: `apps/desktop/src/i18n/areas/*.ts` (`en`, `ru`, `uz` are side by side).
@@ -47,7 +59,7 @@ page tells the reviewer what to check and where to change it.
 - Windows installer: `apps/desktop/src-tauri/installer/Uzbek.nsh` and the `nsis.languages` list in
   `apps/desktop/src-tauri/tauri.conf.json`.
 - Beta pages: `docs/beta/testers.*.md`, `docs/beta/recruitment.md`, `docs/beta/test-plan.md`.
-- Website terms: `apps/site/src/content/{en,ru,uz}/terms.md`.
+- Website terms: `apps/site/src/content/{en,ru,uz,es,tr,zh}/terms.md`.
 
 ## Terminology to keep consistent
 

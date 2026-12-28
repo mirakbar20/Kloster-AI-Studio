@@ -62,6 +62,14 @@
     background-size: 84px 84px;
   }
 
+  /* The pixel font has one weight. Chinese letters come from the system and look thin next to it. */
+  .font-display:lang(zh),
+  .brace:lang(zh),
+  .prose h2:lang(zh) {
+    font-weight: 700;
+    font-synthesis: none;
+  }
+
   /* An action is a word in braces. Screen readers get the word only. */
   .brace {
     @apply -ml-3 inline-block min-h-11 bg-background px-3 py-3 text-left font-display text-[0.9375rem] uppercase leading-relaxed text-lime transition-colors duration-100;

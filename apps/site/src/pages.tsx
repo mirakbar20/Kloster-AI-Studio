@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { readDocument } from "./content";
 import { guidePath, guidesIn } from "./guides";
-import { LANGUAGES, type Language } from "./languages";
+import { hasAds, LANGUAGES, type Language } from "./languages";
 import { AccountPage } from "./pages/account";
 import { DownloadPage } from "./pages/download";
 import { GuidePage, GuidesPage } from "./pages/guides";
@@ -29,8 +29,8 @@ export interface Page {
   updated?: (site: SiteConfig) => string;
   article?: boolean;
   /**
-   * Google allows ads only next to real content and only in languages that AdSense supports, and
-   * Uzbek is not one of them. Contact, legal, error, and download pages stay without ads: near a
+   * Google allows ads only next to real content and only in the languages that the privacy policy
+   * names. Contact, legal, error, and download pages stay without ads: near a
    * download button, an ad can be mistaken for the button.
    */
   ads?: boolean;
@@ -81,7 +81,7 @@ function pagesIn(language: Language): Page[] {
       render: (site: SiteConfig) => <GuidePage guide={guide} site={site} language={language} />,
       updated: () => guide.updated,
       article: true,
-      ads: language !== "uz",
+      ads: hasAds(language),
     })),
     {
       language,

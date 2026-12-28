@@ -1,6 +1,9 @@
 import type { Config } from "tailwindcss";
 import desktopConfig from "../desktop/tailwind.config";
 
+// The fonts of the site have no Chinese letters, so these come from the system of the reader.
+const chinese = ["PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC"];
+
 const config = {
   presets: [desktopConfig],
   darkMode: "class",
@@ -12,12 +15,27 @@ const config = {
         sans: [
           "JetBrains Mono Variable",
           "Onest Variable",
+          ...chinese,
           "ui-monospace",
           "Consolas",
           "monospace",
         ],
-        read: ["Onest Variable", "ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"],
-        display: ["Kloster Letters", '"Press Start 2P"', "ui-monospace", "Consolas", "monospace"],
+        read: [
+          "Onest Variable",
+          ...chinese,
+          "ui-sans-serif",
+          "system-ui",
+          "Segoe UI",
+          "sans-serif",
+        ],
+        display: [
+          "Kloster Letters",
+          '"Press Start 2P"',
+          ...chinese,
+          "ui-monospace",
+          "Consolas",
+          "monospace",
+        ],
       },
       fontSize: {
         // Every pixel letter is as wide as it is high, so these sizes follow the longest words.

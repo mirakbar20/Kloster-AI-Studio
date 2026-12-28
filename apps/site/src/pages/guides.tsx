@@ -1,6 +1,7 @@
 import { AdPlace } from "../components/ad-place";
 import { Container, pageTitle, sectionTitle, TextPage, textLink } from "../components/layout";
 import { Prose } from "../components/prose";
+import { titleText } from "../components/title";
 import { guidePath, guidesIn, type Guide } from "../guides";
 import { formatDate, localPath, type Language } from "../languages";
 import type { SiteConfig } from "../site";
@@ -26,7 +27,7 @@ export function splitGuide(body: string): [string, string] {
 }
 
 /** Counting words would make Russian and Uzbek look faster to read than they are. */
-const CHARACTERS_PER_MINUTE = 1300;
+const charactersPerMinute = (language: Language) => (language === "zh" ? 400 : 1300);
 
 export function GuidesPage({ language }: { language: Language }) {
   const t = guideTexts[language];
@@ -79,12 +80,12 @@ export function GuidePage({
     .filter((other) => other.topic === guide.topic && other.slug !== guide.slug)
     .slice(0, 3);
   const [start, rest] = splitGuide(guide.body);
-  const minutes = Math.max(1, Math.round(guide.body.length / CHARACTERS_PER_MINUTE));
+  const minutes = Math.max(1, Math.round(guide.body.length / charactersPerMinute(language)));
 
   return (
     <article>
       <TextPage
-        title={guide.title}
+        title={titleText(guide.title, language)}
         intro={
           <>
             <p>{guide.description}</p>

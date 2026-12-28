@@ -1,4 +1,4 @@
-import type { Language } from "../languages";
+import { hasAds, type Language } from "../languages";
 import type { AdPlaceId, SiteConfig } from "../site";
 import { common } from "../text/common";
 
@@ -14,7 +14,7 @@ export function AdPlace({
 }) {
   const slot = site.adsenseSlots[place];
 
-  if (!site.adsensePublisherId || !slot || language === "uz") {
+  if (!site.adsensePublisherId || !slot || !hasAds(language)) {
     return null;
   }
 

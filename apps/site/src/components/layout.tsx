@@ -29,23 +29,35 @@ function LanguageLinks({ language, path }: { language: Language; path: string })
   return (
     <nav
       aria-label={common[language].languageMenu}
-      className="-mr-2 flex text-sm sm:-mr-3 xl:border-l xl:border-line-strong xl:pl-3"
+      className="-mr-3 text-sm xl:border-l xl:border-line-strong xl:pl-3"
     >
-      {LANGUAGES.map(({ id, name }) => (
-        <a
-          key={id}
-          href={localPath(id, path === "/404.html" ? "/" : path)}
-          hrefLang={id}
-          lang={id}
-          aria-current={id === language ? "true" : undefined}
-          className={`${headerLink} px-2 sm:px-3`}
+      <details data-languages className="group relative">
+        <summary
+          className={`${headerLink} cursor-pointer select-none gap-2 text-foreground [&::-webkit-details-marker]:hidden`}
         >
-          <span aria-hidden="true" className="uppercase sm:hidden">
-            {id}
-          </span>
-          <span className="sr-only sm:not-sr-only">{name}</span>
-        </a>
-      ))}
+          <span className="sr-only">{common[language].languageMenu}: </span>
+          {LANGUAGES.find(({ id }) => id === language)!.name}
+          <span
+            aria-hidden="true"
+            className="size-2 -translate-y-0.5 rotate-45 border-b-2 border-r-2 border-current group-open:translate-y-0.5 group-open:-rotate-[135deg]"
+          />
+        </summary>
+        <ul className="absolute right-3 top-full z-30 min-w-40 border-2 border-lime bg-background">
+          {LANGUAGES.map(({ id, name }) => (
+            <li key={id}>
+              <a
+                href={localPath(id, path === "/404.html" ? "/" : path)}
+                hrefLang={id}
+                lang={id}
+                aria-current={id === language ? "true" : undefined}
+                className={`${headerLink} w-full aria-[current]:bg-elevated`}
+              >
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
     </nav>
   );
 }
@@ -97,6 +109,7 @@ export function Layout({
           <a
             href={localPath(language, "/")}
             className="mr-auto flex min-h-11 items-center gap-2.5 font-display text-[0.8125rem] uppercase"
+            lang="en"
           >
             <span className="mark size-7">
               <img src="/brand/mark-base.svg" data-winter="/brand/winter/mark-base.svg" alt="" />
@@ -168,7 +181,7 @@ export function TextPage({
   intro,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   intro?: ReactNode;
   children: ReactNode;
 }) {

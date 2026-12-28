@@ -25,6 +25,20 @@ TEXTS = {
         "Klosterga kirish kodingiz: {code}\n\nU 10 daqiqa ishlaydi. "
         "Agar uni soʻramagan boʻlsangiz, bu xatga eʼtibor bermang.",
     ),
+    "es": (
+        "Tu código de Kloster: {code}",
+        "Tu código para iniciar sesión en Kloster: {code}\n\nFunciona durante 10 minutos. "
+        "Si no lo has pedido, ignora este mensaje.",
+    ),
+    "tr": (
+        "Kloster kodunuz: {code}",
+        "Kloster’a giriş kodunuz: {code}\n\n10 dakika geçerlidir. "
+        "Bunu siz istemediyseniz bu iletiyi dikkate almayın.",
+    ),
+    "zh": (
+        "你的 Kloster 验证码：{code}",
+        "你的 Kloster 登录验证码：{code}\n\n10 分钟内有效。如果不是你本人请求的，请忽略这封邮件。",
+    ),
 }
 
 
@@ -46,6 +60,22 @@ NOTICES = {
             "Qolgan toʻlangan kreditlar: {left}. Bu oxirgi berilganining oʻndan biridan kam.\n\n"
             "Ular tugagach, toʻlangan kreditlar bilan ishlaydigan modellar javob bermaydi.",
         ),
+        "es": (
+            "Tus créditos de Kloster se están acabando",
+            "Créditos de pago que quedan: {left}. Es menos de la décima parte de los últimos "
+            "que recibiste.\n\n"
+            "Sin ellos, los modelos que necesitan créditos de pago dejan de responder.",
+        ),
+        "tr": (
+            "Kloster kredileriniz bitiyor",
+            "Kalan ücretli kredi: {left}. Bu, son aldığınızın onda birinden az.\n\n"
+            "Bittiğinde, ücretli kredi gerektiren modeller yanıt vermez.",
+        ),
+        "zh": (
+            "你的 Kloster 积分快用完了",
+            "剩余的付费积分：{left}。不到你上次获得的十分之一。\n\n"
+            "用完之后，需要付费积分的模型将停止回答。",
+        ),
     },
     "limit": {
         "en": (
@@ -66,13 +96,34 @@ NOTICES = {
             "Chegaraga yetgach, toʻlangan kreditlar keyingi oygacha sarflanmaydi. "
             "Chegarani hisob sozlamalarida oʻzgartirish mumkin.",
         ),
+        "es": (
+            "Casi has llegado a tu límite de Kloster de este mes",
+            "Créditos que quedan hasta el límite que pusiste: {left}.\n\n"
+            "Cuando llegues a él, no se gastarán créditos de pago hasta el mes que viene. "
+            "Puedes cambiar el límite en la configuración de tu cuenta.",
+        ),
+        "tr": (
+            "Bu ayki Kloster sınırınıza neredeyse ulaştınız",
+            "Koyduğunuz sınıra kalan kredi: {left}.\n\n"
+            "Sınıra ulaşınca gelecek aya kadar ücretli kredi harcanmaz. "
+            "Sınırı hesabınızın ayarlarında değiştirebilirsiniz.",
+        ),
+        "zh": (
+            "你本月的 Kloster 上限快到了",
+            "距离你设定的上限还剩积分：{left}。\n\n"
+            "达到上限后，下个月之前不会再消耗付费积分。你可以在账户设置中更改上限。",
+        ),
     },
 }
 LINKS = {
     "en": "Your account: {page}\n\nTo stop these emails, turn them off here: {settings}",
     "ru": "Ваш аккаунт: {page}\n\nЧтобы не получать такие письма, выключите их здесь: {settings}",
     "uz": "Hisobingiz: {page}\n\nBunday xatlar kerak boʻlmasa, shu yerda oʻchiring: {settings}",
+    "es": "Tu cuenta: {page}\n\nPara no recibir estos correos, desactívalos aquí: {settings}",
+    "tr": "Hesabınız: {page}\n\nBu e-postaları almamak için buradan kapatın: {settings}",
+    "zh": "你的账户：{page}\n\n如果不想再收到这类邮件，请在这里关闭：{settings}",
 }
+THOUSANDS = {"en": ",", "zh": ",", "tr": "."}
 
 
 def known_language(language: str) -> str:
@@ -82,9 +133,7 @@ def known_language(language: str) -> str:
 def notice_text(kind: str, left: int, language: str, site: str) -> tuple[str, str]:
     language = known_language(language)
     subject, text = NOTICES[kind][language]
-    shown = f"{left // MICROS_PER_CREDIT:,}"
-    if language != "en":
-        shown = shown.replace(",", "\u00a0")
+    shown = f"{left // MICROS_PER_CREDIT:,}".replace(",", THOUSANDS.get(language, "\u00a0"))
     text = text.format(left=shown)
     if site:
         folder = "" if language == "en" else f"/{language}"

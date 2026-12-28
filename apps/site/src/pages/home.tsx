@@ -73,7 +73,7 @@ function AppWindow({ children, reveal }: { children: ReactNode; reveal?: boolean
         aria-hidden="true"
         className="flex min-h-10 items-center justify-between gap-4 bg-lime px-3 font-display text-[0.6875rem] uppercase text-background sm:text-[0.8125rem]"
       >
-        <span>Kloster AI Studio</span>
+        <span lang="en">Kloster AI Studio</span>
         <svg
           viewBox="0 0 44 10"
           shapeRendering="crispEdges"

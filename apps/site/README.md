@@ -1,9 +1,10 @@
 # Kloster website
 
-The public pages for Kloster AI Studio in English, Russian, and Uzbek: a start page, downloads, guides,
-and the pages that Google AdSense asks for. It is a static site, so any host for static files can serve
-it. The reasons behind it are in [ADR-0013](../../docs/adr/0013-public-website-and-ads.md) and
-[ADR-0017](../../docs/adr/0017-website-languages-and-downloads.md), and its look in [DESIGN.md](DESIGN.md).
+The public pages for Kloster AI Studio in English, Russian, Uzbek, Spanish, Turkish, and
+Simplified Chinese: a start page, downloads, guides, and the pages that Google AdSense asks for. It is a static site, so any host for static files can serve
+it. The reasons behind it are in [ADR-0013](../../docs/adr/0013-public-website-and-ads.md),
+[ADR-0017](../../docs/adr/0017-website-languages-and-downloads.md), and
+[ADR-0029](../../docs/adr/0029-website-in-six-languages.md), and its look in [DESIGN.md](DESIGN.md).
 
 ```bash
 pnpm dev:site                            # http://localhost:4321
@@ -35,7 +36,7 @@ engines not to index it.
 The privacy policy, the terms, and the download page follow these values. Without a publisher ID, for
 example, they do not speak of ads.
 
-Then read the privacy policy, the terms, and all guides yourself, in all three languages. They promise things in your name,
+Then read the privacy policy, the terms, and all guides yourself, in all six languages. They promise things in your name,
 for example an answer to a data request within one month and the deletion of messages after twelve
 months. If a promise is not right for you, change the text. When you change the policy or the terms,
 also change `privacyUpdated` or `termsUpdated`. This text is not legal advice.
@@ -47,7 +48,7 @@ privacy policy, the refund and cancellation policy, and a contact. `showPlans` a
 the parts of the terms about plans. All of them say that nothing is on sale yet. The privacy policy does not change,
 because there is still no server.
 
-1. Read the prices, the refund policy, and the terms in all three languages, and show them to a lawyer.
+1. Read the prices, the refund policy, and the terms in all six languages, and show them to a lawyer.
 2. Set `termsUpdated` to the new date.
 3. Read the [acceptance policy](https://docs.dodopayments.com/miscellaneous/merchant-acceptance) of Dodo Payments
    again. In December 2026 it turned away products that cannot be used right after the payment, and the resale of AI
@@ -98,7 +99,7 @@ same headers as `public/_headers`.
    ten digits after `data-ad-slot` into `adsenseSlots`: `middle` is between two sections of a guide and
    `end` is below its text. Leave Auto ads off, or Google adds more ads in places of its own choice.
 7. The ad code is only on the guide articles in English and Russian, so no other page can show an ad.
-   AdSense does not support Uzbek. Do not click on your own ads.
+   AdSense does not support Uzbek, and the privacy policy names only these two languages. Do not click on your own ads.
 
 The desktop app must stay without AdSense code. Google does not allow it in desktop software.
 
@@ -111,7 +112,7 @@ again after the app changes; its first lines say how.
 The page "What's new" shows the notes from `docs/releases/notes`. `src/versions.ts` holds the day of each release, and a
 version without a day is not shown. The names of the services in the models section come from the desktop app.
 
-The guides describe version 0.2.2. When the app changes, update the text in all three languages and the
+The guides describe version 0.2.2. When the app changes, update the text in all six languages and the
 date in `src/guides.ts`. `src/site.test.ts` checks that the languages have the same headings, commands,
 and links, that the download buttons match the files of a release, the required statements in the
 privacy policy, and that ads stay on guide pages.

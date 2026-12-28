@@ -444,7 +444,9 @@ for (const { id, folder } of languages) {
         });
       }
     }
-    await page.getByRole("button", { name: /^(Sign out|Выйти|Chiqish)$/ }).click();
+    await page
+      .getByRole("button", { name: /^(Sign out|Выйти|Chiqish|Cerrar sesión|Çıkış yap|退出登录)$/ })
+      .click();
     await expect(page.getByRole("textbox")).toBeVisible();
     expect(server.asked.map(({ path }) => path)).toContain("/sign-out");
   });

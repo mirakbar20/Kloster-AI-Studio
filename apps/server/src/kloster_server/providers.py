@@ -36,7 +36,6 @@ COOKIE = "kloster_sign_in"
 PATH = "/v1/sign-in/with"
 START_SECONDS = 600
 APP_CODE_MINUTES = 5
-SITE_LANGUAGES = ("ru", "uz")
 STATE = re.compile(r"[A-Za-z0-9_-]{32,128}")
 CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}")
 HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
@@ -53,7 +52,8 @@ class AppCode(BaseModel):
 
 
 def account_page(config: Config, language: str) -> str:
-    folder = f"/{language}" if language in SITE_LANGUAGES else ""
+    language = known_language(language)
+    folder = "" if language == "en" else f"/{language}"
     return f"{config.site}{folder}/account/"
 
 

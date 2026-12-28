@@ -22,8 +22,8 @@ Text never stands directly on the landscape. It has a black or gray panel, or th
 ## Type
 
 - **Press Start 2P**, always in capitals: titles and actions. Each letter is as wide as it is high, so check the
-  longest Russian and Uzbek words on a phone. It has no letter ʻ. `src/fonts/kloster-letters.woff2` holds our own ʻ and
-  ʼ for it.
+  longest words of every language on a phone. It has no letter ʻ. `src/fonts/kloster-letters.woff2` holds our own ʻ and
+  ʼ for it. It has no Chinese letters either: Chinese titles use the bold letters of the reader's system.
 - **JetBrains Mono**: all other text of the interface, at least 14 px, and code.
 - **Onest**: long texts (`.prose`: guides, legal pages) and the letter ʻ in JetBrains Mono.
 

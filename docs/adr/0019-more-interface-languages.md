@@ -1,6 +1,6 @@
 # ADR-0019: More interface languages
 
-Status: Accepted — December 2026. Extends ADR-0015 and ADR-0016.
+Status: Accepted — December 2026. Extends ADR-0015 and ADR-0016. ADR-0029 brings the website to the same languages.
 
 ## Context
 

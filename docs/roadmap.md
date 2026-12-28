@@ -807,8 +807,8 @@ The following review findings remain tracked and are **not implemented** in Phas
 
 ## Public website (December 2026)
 
-A static site in `apps/site` explains the app in English, Russian, and Uzbek, offers the installer for
-the visitor's system, publishes nine guides, and has the pages that Google AdSense asks for
+A static site in `apps/site` explains the app in the six languages of the app
+([ADR-0029](adr/0029-website-in-six-languages.md)), offers the installer for the visitor's system, publishes nine guides, and has the pages that Google AdSense asks for
 ([ADR-0013](adr/0013-public-website-and-ads.md),
 [ADR-0017](adr/0017-website-languages-and-downloads.md)).
 
@@ -873,6 +873,6 @@ the visitor's system, publishes nine guides, and has the pages that Google AdSen
 - Done: two ad places on the English and Russian guides, switched off until the owner has an approved AdSense
   account and enters its numbers in `site.config.json`.
 - Open: native-speaker review of all six interface languages and the Windows installer, review of
-  the three new machine-assisted translations, website translations beyond English/Russian/Uzbek,
+  the three new machine-assisted translations, a native-speaker review of the Spanish, Turkish, and Chinese website,
   live official provider checks, the owner's site domain/operator/hosting details, beta testers, and
   website deployment.

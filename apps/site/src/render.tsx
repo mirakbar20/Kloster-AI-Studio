@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Layout } from "./components/layout";
-import { LANGUAGES, localPath } from "./languages";
+import { folderIn, LANGUAGES, localPath } from "./languages";
 import { accountPages, accountPagesOf, notFoundPages, pagesOf, type Page } from "./pages";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
 
@@ -23,7 +23,14 @@ const alternates = (path: string, origin: string) =>
     ({ language, folder }) => ({ language, href: new URL(localPath(folder, path), origin).href }),
   );
 
-const OPEN_GRAPH_LOCALES = { en: "en_US", ru: "ru_RU", uz: "uz_UZ" };
+const OPEN_GRAPH_LOCALES = {
+  en: "en_US",
+  ru: "ru_RU",
+  uz: "uz_UZ",
+  es: "es_ES",
+  tr: "tr_TR",
+  zh: "zh_CN",
+};
 const DEFAULT_VERSION = { language: "x-default", folder: "en" } as const;
 
 function Document({
@@ -116,36 +123,43 @@ function sitemap(site: SiteConfig, origin: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>\n`;
 }
 
-export function renderSite(assets: Assets, site: SiteConfig = siteConfig): OutputFile[] {
+/** Every file with a function for its content, so that one page can be shown without the others. */
+function filesOf(assets: Assets, site: SiteConfig): { path: string; render: () => string }[] {
   const files = [...pagesOf(site), ...accountPagesOf(site)].map((page) => ({
     path: `${localPath(page.language, page.path).slice(1)}index.html`,
-    content: renderPage(page, assets, site),
+    render: () => renderPage(page, assets, site),
   }));
 
   for (const page of notFoundPages) {
     files.push({
       path: localPath(page.language, page.path).slice(1),
-      content: renderPage(page, assets, site),
+      render: () => renderPage(page, assets, site),
     });
   }
 
   files.push({
     path: "robots.txt",
-    content: `User-agent: *\nAllow: /\n${site.url ? `\nSitemap: ${site.url}/sitemap.xml\n` : ""}`,
+    render: () =>
+      `User-agent: *\nAllow: /\n${site.url ? `\nSitemap: ${site.url}/sitemap.xml\n` : ""}`,
   });
 
-  if (site.url) {
-    files.push({ path: "sitemap.xml", content: sitemap(site, site.url) });
+  const { url } = site;
+  if (url) {
+    files.push({ path: "sitemap.xml", render: () => sitemap(site, url) });
   }
 
   if (site.adsensePublisherId) {
     files.push({
       path: "ads.txt",
-      content: `google.com, ${site.adsensePublisherId}, DIRECT, f08c47fec0942fa0\n`,
+      render: () => `google.com, ${site.adsensePublisherId}, DIRECT, f08c47fec0942fa0\n`,
     });
   }
 
   return files;
+}
+
+export function renderSite(assets: Assets, site: SiteConfig = siteConfig): OutputFile[] {
+  return filesOf(assets, site).map(({ path, render }) => ({ path, content: render() }));
 }
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -156,18 +170,17 @@ const CONTENT_TYPES: Record<string, string> = {
 
 /** One file of the site for the development server. */
 export function renderPath(pathname: string, assets: Assets) {
-  const files = renderSite(assets);
+  const files = filesOf(assets, siteConfig);
   const path = pathname.slice(1);
   const file =
     files.find(
       (candidate) => candidate.path === (/(^|\/)$/.test(path) ? `${path}index.html` : path),
     ) ?? null;
-  const folder = /^(ru|uz)\//.exec(path)?.[0] ?? "";
-  const shown = file ?? files.find((candidate) => candidate.path === `${folder}404.html`)!;
+  const shown = file ?? files.find((candidate) => candidate.path === `${folderIn(path)}404.html`)!;
 
   return {
     found: file !== null,
-    content: shown.content,
+    content: shown.render(),
     contentType: CONTENT_TYPES[shown.path.split(".").at(-1) ?? "html"],
   };
 }

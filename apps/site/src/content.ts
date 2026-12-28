@@ -42,6 +42,21 @@ const placeholders: Record<Language, { operator: string; email: string; host: st
     email: "*(pochta manzili sayt ochilishidan oldin qoʻshiladi)*",
     host: "xosting kompaniyamiz",
   },
+  es: {
+    operator: "el autor de Kloster AI Studio",
+    email: "*(la dirección de correo se añadirá antes de publicar el sitio)*",
+    host: "nuestro proveedor de alojamiento",
+  },
+  tr: {
+    operator: "Kloster AI Studio geliştiricisi",
+    email: "*(e-posta adresi site yayına girmeden önce eklenecek)*",
+    host: "barındırma sağlayıcımız",
+  },
+  zh: {
+    operator: "Kloster AI Studio 的作者",
+    email: "*（网站公开前会补上邮箱地址）*",
+    host: "我们的托管服务商",
+  },
 };
 
 /**

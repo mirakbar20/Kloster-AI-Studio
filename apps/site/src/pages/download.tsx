@@ -7,6 +7,7 @@ import {
   textLink,
 } from "../components/layout";
 import { Prose } from "../components/prose";
+import { titleText } from "../components/title";
 import { readDocument } from "../content";
 import { downloadAddress, downloadsOf, SYSTEMS } from "../downloads";
 import { localPath, type Language } from "../languages";
@@ -19,7 +20,7 @@ export function DownloadPage({ site, language }: { site: SiteConfig; language: L
 
   return (
     <Container className="pt-12 sm:pt-20">
-      <h1 className={pageTitle}>{t.title}</h1>
+      <h1 className={pageTitle}>{titleText(t.title, language)}</h1>
       <div className="mt-8">
         <DownloadChoice site={site} language={language} />
       </div>

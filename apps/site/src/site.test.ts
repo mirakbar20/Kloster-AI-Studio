@@ -106,7 +106,8 @@ describe.each([
         expect(html, path).toContain(`href="${localPath(language, target)}"`);
       }
 
-      const switches = /<nav aria-label="(?:Language|Язык|Til)".*?<\/nav>/s.exec(html)?.[0] ?? "";
+      const switches =
+        /<nav aria-label="(?:Language|Язык|Til|Idioma|Dil|语言)".*?<\/nav>/s.exec(html)?.[0] ?? "";
       expect(switches.match(/<a /g), path).toHaveLength(LANGUAGES.length);
 
       for (const [, target] of html.replace(switches, "").matchAll(/<a[^>]* href="(\/[^"]*)"/g)) {
@@ -116,7 +117,7 @@ describe.each([
   });
 });
 
-describe("the three languages", () => {
+describe("the six languages", () => {
   it("have their own titles and descriptions", () => {
     const all = [...pagesOf(withServer), ...accountPages, ...notFoundPages];
     expect(new Set(all.map((page) => page.title)).size).toBe(all.length);
@@ -140,8 +141,9 @@ describe("the three languages", () => {
 
     for (const name of names) {
       const english = outline("en", name);
-      expect(outline("ru", name), name).toEqual(english);
-      expect(outline("uz", name), name).toEqual(english);
+      for (const language of languages) {
+        expect(outline(language, name), `${language} ${name}`).toEqual(english);
+      }
     }
   });
 
@@ -164,6 +166,8 @@ describe("the three languages", () => {
         const text = main.replace(/Подробнее|Выполнить в любом случае/g, "");
         expect(text, path).not.toMatch(/[а-яё]/i);
         expect(textOf(main), path).not.toMatch(/[og]['‘’`]|[a-z]['’‘`][a-z]/i);
+      } else if (languageOf(path) !== "ru") {
+        expect(/<main.*<\/main>/s.exec(html)?.[0], path).not.toMatch(/[а-яё]/i);
       }
     }
   });
@@ -172,7 +176,9 @@ describe("the three languages", () => {
     for (const language of languages) {
       for (const guide of guidesIn(language)) {
         // Russian and Uzbek need fewer words for the same text, so this counts characters.
-        expect(guide.body.length, `${language} ${guide.slug}`).toBeGreaterThan(2800);
+        // One Chinese character says as much as two or three letters.
+        const enough = language === "zh" ? 1200 : 2800;
+        expect(guide.body.length, `${language} ${guide.slug}`).toBeGreaterThan(enough);
       }
     }
   });
@@ -182,6 +188,9 @@ describe("the three languages", () => {
       ["/missing/", "en"],
       ["/ru/missing/", "ru"],
       ["/uz/guides/missing/", "uz"],
+      ["/es/missing/", "es"],
+      ["/tr/missing/", "tr"],
+      ["/zh/guides/missing/", "zh"],
     ]) {
       const { found, content } = renderPath(path, assets);
       expect(found, path).toBe(false);
@@ -224,8 +233,19 @@ describe("the page with the versions", () => {
 
 describe("the texts about the server and payments", () => {
   const companies = ["Render", "Resend", "OpenRouter", "Dodo Payments"];
+  const untrue = {
+    en: ["sends nothing to us", "To us: nothing"],
+    ru: ["нам оно ничего не отправляет", "Нам: ничего"],
+    uz: ["bizga hech narsa yubormaydi", "Bizga: hech narsa"],
+    es: ["no nos envía nada", "A nosotros: nada"],
+    tr: ["bize hiçbir şey göndermez", "Bize: hiçbir şey"],
+    zh: ["也不向我们发送任何内容", "发给我们：什么都没有"],
+  };
   const legal = (files: Map<string, string>, language: Language, path: string) =>
-    textOf(/<main.*<\/main>/s.exec(pageIn(files, language, path))?.[0] ?? "");
+    textOf(/<main.*<\/main>/s.exec(pageIn(files, language, path))?.[0] ?? "").replace(
+      / +([:：])/g,
+      "$1",
+    );
 
   it("stay hidden while the server is not online", () => {
     const files = render({ ...launched, managedModels: false });
@@ -238,19 +258,17 @@ describe("the texts about the server and payments", () => {
           expect(text, `${language} ${path}`).not.toContain(company);
         }
       }
+      for (const sentence of untrue[language]) {
+        expect(legal(files, language, "/privacy/"), language).toContain(sentence);
+      }
     }
   });
 
   it("name every company that gets data, and replace what is no longer true", () => {
     const files = render(withServer);
-    const untrue = {
-      en: ["sends nothing to us", "To us: nothing"],
-      ru: ["нам оно ничего не отправляет", "Нам: ничего"],
-      uz: ["bizga hech narsa yubormaydi", "Bizga: hech narsa"],
-    };
 
     for (const language of languages) {
-      const policy = legal(files, language, "/privacy/").replace(/ +:/g, ":");
+      const policy = legal(files, language, "/privacy/");
       for (const company of [...companies, "Cloudflare"]) {
         expect(policy, language).toContain(company);
       }
@@ -316,6 +334,9 @@ describe("the prices", () => {
       en: "not on sale yet",
       ru: "пока не продаются",
       uz: "hali sotilmayapti",
+      es: "aún no están a la venta",
+      tr: "henüz satışta değil",
+      zh: "还没有开售",
     };
     const before = render(announced);
     const after = render(withServer);
@@ -480,14 +501,16 @@ describe("after launch", () => {
     );
   });
 
-  it("has two ad places in a guide, and none in Uzbek or without an account", () => {
+  it("has two ad places in a guide, and none in other languages or without an account", () => {
     const places = (html: string) =>
       [...html.matchAll(/data-ad-slot="(\d+)"/g)].map(([, id]) => id);
     const path = `/guides/${guidesIn("en")[0].slug}/`;
 
     expect(places(pageIn(files, "en", path))).toEqual(["1111111111", "2222222222"]);
     expect(places(pageIn(files, "ru", path))).toEqual(["1111111111", "2222222222"]);
-    expect(places(pageIn(files, "uz", path))).toEqual([]);
+    for (const language of ["uz", "es", "tr", "zh"] as const) {
+      expect(places(pageIn(files, language, path)), language).toEqual([]);
+    }
     expect(places(pageIn(files, "en", "/"))).toEqual([]);
     expect(places(pageIn(files, "en", "/download/"))).toEqual([]);
     expect(places(pageIn(render(withoutAccount), "en", path))).toEqual([]);
@@ -514,12 +537,22 @@ describe("after launch", () => {
       ["en", "https://example.com/guides/"],
       ["ru", "https://example.com/ru/guides/"],
       ["uz", "https://example.com/uz/guides/"],
+      ["es", "https://example.com/es/guides/"],
+      ["tr", "https://example.com/tr/guides/"],
+      ["zh", "https://example.com/zh/guides/"],
       ["x-default", "https://example.com/guides/"],
     ]) {
       expect(russian).toContain(`<link rel="alternate" hrefLang="${language}" href="${address}"/>`);
     }
 
-    for (const path of ["404.html", "ru/404.html", "uz/404.html"]) {
+    for (const path of [
+      "404.html",
+      "ru/404.html",
+      "uz/404.html",
+      "es/404.html",
+      "tr/404.html",
+      "zh/404.html",
+    ]) {
       expect(files.get(path)).toContain("noindex");
       expect(files.get(path)).not.toContain('rel="alternate"');
     }

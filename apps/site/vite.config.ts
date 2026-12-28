@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import type { Plugin } from "vite";
+import { folderIn } from "./src/languages";
 
 /** Renders pages on request, so `pnpm dev` shows the same HTML that the build writes. */
 function renderPages(): Plugin {
@@ -53,9 +54,7 @@ function previewNotFound(): Plugin {
 
           response.statusCode = 404;
           response.setHeader("Content-Type", "text/html; charset=utf-8");
-          response.end(
-            readFileSync(join(output, /^\/(ru|uz)\//.exec(pathname)?.[0] ?? "", "404.html")),
-          );
+          response.end(readFileSync(join(output, folderIn(pathname.slice(1)), "404.html")));
         });
       };
     },
