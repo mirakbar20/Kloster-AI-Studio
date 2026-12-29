@@ -89,6 +89,9 @@ function Document({
         {about ? (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: about }} />
         ) : null}
+        {site.googleSiteVerification && page.language === "en" && page.path === "/" ? (
+          <meta name="google-site-verification" content={site.googleSiteVerification} />
+        ) : null}
         {publisher ? <meta name="google-adsense-account" content={publisher} /> : null}
         {assets.styles.map((href) => (
           <link key={href} rel="stylesheet" href={href} />

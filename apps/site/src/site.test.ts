@@ -583,6 +583,15 @@ describe("after launch", () => {
     expect(dataOf(render(unfilled).get("index.html") ?? "")).toEqual([]);
   });
 
+  it("shows the code of Search Console only on the first page", () => {
+    const verified = render({ ...launched, googleSiteVerification: "code" });
+    const tag = '<meta name="google-site-verification" content="code"/>';
+
+    expect([...verified].filter(([, html]) => html.includes(tag)).map(([path]) => path)).toEqual([
+      "index.html",
+    ]);
+  });
+
   it("publishes a privacy policy with everything that AdSense asks for", () => {
     const text = textOf(pageIn(files, "en", "/privacy/"));
 

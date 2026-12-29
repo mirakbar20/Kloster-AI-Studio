@@ -17,6 +17,8 @@ export interface SiteConfig {
   adsensePublisherId: string | null;
   /** The number of the ad unit for each place. A place without a number is not on the page. */
   adsenseSlots: Record<AdPlaceId, string | null>;
+  /** The public code that shows Google Search Console who owns the site. It has to stay on the first page. */
+  googleSiteVerification?: string;
   /** Systems whose installers are in the newest release on GitHub and passed their tests. */
   installers: SystemId[];
   /** Systems whose installers carry a signature that Windows or macOS accepts. */
