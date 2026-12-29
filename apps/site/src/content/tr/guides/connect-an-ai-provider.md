@@ -27,7 +27,7 @@ Anahtarı şu sayfalardan birinde oluşturun ve hemen kopyalayın, çünkü sağ
 
 Uygulamayı ilk başlattığınızda sizden bir proje klasörü, sonra anahtarı ister. Daha sonra aynısını ayarlarda yaparsınız:
 
-1. **Ayarlar**’ı açın ve **Model ve anahtarlar** bölümünü bulun.
+1. **Ayarlar**’ı açın ve **Modeller ve anahtarlar** bölümünü bulun.
 2. Sağlayıcınızın anahtarını yapıştırın ve **Bağlan** seçeneğini seçin. Uygulama sağlayıcıdan model listesini ister. Bu olursa anahtar çalışıyor demektir.
 3. Bir modele deneme sorusu göndermek için altındaki **Modeller**’i açın.
 4. Modeli ana sayfada ya da bir görevde, ileti kutusunda seçin.

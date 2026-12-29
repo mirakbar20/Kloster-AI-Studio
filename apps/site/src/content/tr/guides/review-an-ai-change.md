@@ -42,7 +42,7 @@ Düzenle ve Ajan modlarında değişen her dosya sohbette bir satır olarak gör
 Görev için otomatik pilotu açmadıysanız ardından iki ayrı adım gelir:
 
 1. **Değişikliği onayla** kararınızı kaydeder. Diskteki dosya hâlâ eski dosyadır.
-2. **Dosyaya yazın** dosyayı değiştirir.
+2. **Dosyaya yaz** dosyayı değiştirir.
 
 İkinci adım, birkaç dosyayı onaylayıp yeniden düşünebilmeniz ve yine de durabilmeniz için vardır. Uygulama yazmadan önce dosyayı, farkın hazırlandığı sürümle karşılaştırır. Bu arada siz ya da başka bir program dosyayı düzenlediyse yazmayı reddeder, böylece kendi düzenlemeniz silinmez.
 

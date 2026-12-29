@@ -38,9 +38,13 @@ Siz **Ayarlar** içinde, **MCP sunucuları** altında bir tane ekleyene kadar hi
 
 ## GitHub ne görür
 
-Bizim kurulum dosyamızla kurulan uygulama, açıldığında ve her 12 saatte bir GitHub’a yeni sürüm olup olmadığını sorar. İstek, sürümünüzü, sisteminizi ya da sizinle ilgili bir şey içermez. Her web sunucusu gibi GitHub da IP adresinizi görür. “Güncelleme ve yeniden başlatma” düğmesine basarsanız uygulama yeni sürümü GitHub’dan indirir. Kendi başına hiçbir şey kurmaz.
+Bizim kurulum dosyamızla kurulan uygulama, açıldığında ve her 12 saatte bir GitHub’a yeni sürüm olup olmadığını sorar. İstek, sürümünüzü, sisteminizi ya da sizinle ilgili bir şey içermez. Her web sunucusu gibi GitHub da IP adresinizi görür. “Güncelle ve yeniden başlat” düğmesine basarsanız uygulama yeni sürümü GitHub’dan indirir. Kendi başına hiçbir şey kurmaz.
 
 Bu aramayı Ayarlar’da, Güncellemeler altında kapatabilirsiniz. Kaynak koddan derlediğiniz bir kopya hiç arama yapmaz.
+
+## Bağlantılara ne olur
+
+Yanıttaki bir bağlantı tarayıcınızda açılır, ama yalnızca siz izin verirseniz. Önce sisteminiz siteyi ve adresin tamamını gösterir. Adresi okuyun: model, projenizin bir parçasını adrese koymuş olabilir ve site onu alır.
 
 ## Neler geri tutulur
 

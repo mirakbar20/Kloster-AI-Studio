@@ -42,6 +42,10 @@ La aplicación instalada con nuestro instalador pregunta a GitHub si hay una ver
 
 Puedes desactivar esa búsqueda en Configuración, en Actualizaciones. Una copia que hayas compilado desde el código fuente nunca busca.
 
+## Qué pasa con los enlaces
+
+Un enlace de una respuesta se abre en tu navegador, pero solo si lo permites. Antes, el sistema muestra el sitio y la dirección completa. Léela: un modelo podría poner en la dirección una parte de tu proyecto, y el sitio la recibiría.
+
 ## Qué se retiene
 
 Los archivos que suelen contener secretos no se muestran al modelo y no se pueden adjuntar. Los formatos de token conocidos se quitan de la salida de los comandos. Ambas cosas son redes de seguridad con agujeros. [No dejes contraseñas ni claves en los prompts](/guides/keep-secrets-out-of-prompts/) explica qué se les escapa.
@@ -59,7 +63,7 @@ Los archivos que suelen contener secretos no se muestran al modelo y no se puede
 ## Borra tus datos
 
 - Para borrar una tarea con sus mensajes, ábrela y elige la papelera junto a su título. Si la aplicación se actualizó en los últimos 30 días, la copia anterior a la actualización todavía puede contener la tarea. Es el archivo `kloster-before-update.db` de la carpeta de arriba, y puedes borrarlo.
-- Para borrar la lista de problemas, elige **Limpiar la lista** en la configuración, en **Ayuda**.
+- Para borrar la lista de problemas, elige **Vaciar la lista** en la configuración, en **Ayuda**.
 - Para borrarlo todo, cierra la aplicación y borra la carpeta de arriba. Después quita del almacén de credenciales de tu sistema las entradas que empiezan por `ai.kloster.studio`.
 
 Borrar los datos locales no borra lo que ha guardado un proveedor. Usa para eso las herramientas del propio proveedor.

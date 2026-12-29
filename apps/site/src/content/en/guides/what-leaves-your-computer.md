@@ -42,6 +42,10 @@ An app from our installer asks GitHub whether there is a new version: when it op
 
 You can turn the search off in Settings, under Updates. A copy that you built from the source code never searches.
 
+## What happens with links
+
+A link in an answer opens in your browser, but only after you allow it. First your system shows the site and the whole address. Read it: a model could put a part of your project into the address, and the site would receive it.
+
 ## What is held back
 
 Files that usually hold secrets are not shown to the model and cannot be attached. Known token formats are removed from command output. Both are safety nets with holes. [Keep passwords and keys out of AI prompts](/guides/keep-secrets-out-of-prompts/) explains what they miss.
