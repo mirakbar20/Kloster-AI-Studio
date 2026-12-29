@@ -5,12 +5,13 @@
   "hosting": { "name": "Vercel", "privacyUrl": "https://vercel.com/legal/privacy-notice" },
   "adsensePublisherId": "pub-6363945241741545",
   "adsenseSlots": { "middle": null, "end": null },
+  "googleSiteVerification": "-d7xYFJ5TovPHNVw8nqDYUWmpFvKPML7fpucmrz0QQg",
   "installers": ["windows", "macos", "linux"],
   "signed": [],
   "showPlans": false,
   "managedModels": false,
   "accountServer": null,
   "repositoryUrl": "https://github.com/mirakbar20/Kloster-AI-Studio",
-  "privacyUpdated": "2026-12-28",
+  "privacyUpdated": "2026-12-29",
   "termsUpdated": "2026-12-26"
 }

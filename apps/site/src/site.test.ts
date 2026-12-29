@@ -591,6 +591,34 @@ describe("after launch", () => {
     expect(sitemap).not.toContain("404");
   });
 
+  it("tells search engines on the first page what the site and the app are called", () => {
+    const dataOf = (html: string) =>
+      [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
+        ([, json]) => JSON.parse(json)["@graph"],
+      );
+    const [english] = dataOf(files.get("index.html") ?? "");
+    const [russian] = dataOf(files.get("ru/index.html") ?? "");
+
+    expect(english).toMatchObject([
+      { "@type": "WebSite", name: "Kloster AI Studio", url: "https://example.com/" },
+      { "@type": "SoftwareApplication", offers: { price: 0 } },
+    ]);
+    expect(russian).toMatchObject([
+      { "@type": "SoftwareApplication", downloadUrl: "https://example.com/ru/download/" },
+    ]);
+    expect(dataOf(files.get("guides/index.html") ?? "")).toEqual([]);
+    expect(dataOf(render(unfilled).get("index.html") ?? "")).toEqual([]);
+  });
+
+  it("shows the code of Search Console only on the first page", () => {
+    const verified = render({ ...launched, googleSiteVerification: "code" });
+    const tag = '<meta name="google-site-verification" content="code"/>';
+
+    expect([...verified].filter(([, html]) => html.includes(tag)).map(([path]) => path)).toEqual([
+      "index.html",
+    ]);
+  });
+
   it("publishes a privacy policy with everything that AdSense asks for", () => {
     const text = textOf(pageIn(files, "en", "/privacy/"));
 
@@ -599,7 +627,7 @@ describe("after launch", () => {
       "Google's use of advertising cookies enables it and its partners to serve ads to you",
       "web beacons and IP addresses",
       "described here: Example Person.",
-      "Last updated: 28 December 2026",
+      "Last updated: 29 December 2026",
     ]) {
       expect(text).toContain(statement);
     }

@@ -864,13 +864,12 @@ A static site in `apps/site` explains the app in the eleven languages of the app
   longer start programs planted in the project ([ADR-0012](adr/0012-security-hardening-after-audit.md)). The tests
   passed on Windows, Linux, and macOS. It is the first release whose build the owner allowed in the environment
   `release` on GitHub.
-- Done, prepared for `0.2.3`, which is not released yet: the app has the look of the new website: black, square corners, lime for the main action,
-  orange only for decisions, JetBrains Mono for the interface and Onest for messages
-  ([design](../apps/site/DESIGN.md)). Checked in the browser, not yet in an installed app. After its release, the
-  screenshots on the website must be renewed.
-- Done, prepared for `0.2.3`: the Spanish, Turkish, and Chinese texts of the app are corrected
+- Done, released as `0.2.3` on 29 December 2026: the app has the look of the new website: black, square corners,
+  lime for the main action, orange only for decisions, JetBrains Mono for the interface and Onest for messages
+  ([design](../apps/site/DESIGN.md)). The website shows it in its pictures.
+- Done, part of `0.2.3`: the Spanish, Turkish, and Chinese texts of the app are corrected
   ([review](i18n/native-review.md)). Native speakers have not read them yet.
-- Done, prepared for `0.2.3`: a search, Git, or a busy database no longer freeze the window, and links in answers open in
+- Done, part of `0.2.3`: a search, Git, or a busy database no longer freeze the window, and links in answers open in
   the browser after a question ([ADR-0027](adr/0027-commands-off-the-window-thread-and-links.md)).
 - Done, for the version after `0.2.3`: Enter no longer allows in the system questions; undo of written changes, project rules from `AGENTS.md` or `CLAUDE.md`, pictures
   in messages, reading a public web page after approval, the memory size of the model, saving a conversation, and

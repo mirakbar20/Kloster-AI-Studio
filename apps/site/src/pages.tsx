@@ -65,6 +65,7 @@ function pagesIn(language: Language): Page[] {
       title: home[language].pageTitle,
       description: home[language].description,
       render: (site) => <HomePage site={site} language={language} />,
+      updated: () => releasedVersions[0].released,
     },
     {
       language,
@@ -86,9 +87,10 @@ function pagesIn(language: Language): Page[] {
     {
       language,
       path: "/download/",
-      title: named(download[language].pageTitle),
+      title: download[language].pageTitle,
       description: download[language].description,
       render: (site) => <DownloadPage site={site} language={language} />,
+      updated: () => releasedVersions[0].released,
     },
     {
       language,

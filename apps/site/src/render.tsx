@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Layout } from "./components/layout";
 import { folderIn, LANGUAGES, localPath } from "./languages";
 import { accountPages, accountPagesOf, notFoundPages, pagesOf, type Page } from "./pages";
+import { structuredData } from "./structured-data";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
 
 export { missingBeforeLaunch } from "./site";
@@ -53,6 +54,7 @@ function Document({
   const indexed =
     !notFoundPages.includes(page) && !isAccount && missingBeforeLaunch(site).length === 0;
   const address = site.url ? new URL(localPath(page.language, page.path), site.url).href : null;
+  const about = indexed ? structuredData(page, site) : null;
   const publisher = site.adsensePublisherId ? `ca-${site.adsensePublisherId}` : null;
 
   return (
@@ -88,6 +90,12 @@ function Document({
             <meta property="og:image" content={new URL("/images/share.png", site.url).href} />
             <meta name="twitter:card" content="summary_large_image" />
           </>
+        ) : null}
+        {about ? (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: about }} />
+        ) : null}
+        {site.googleSiteVerification && page.language === "en" && page.path === "/" ? (
+          <meta name="google-site-verification" content={site.googleSiteVerification} />
         ) : null}
         {publisher ? <meta name="google-adsense-account" content={publisher} /> : null}
         {assets.styles.map((href) => (
