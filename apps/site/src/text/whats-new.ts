@@ -8,6 +8,7 @@ export const whatsNew = translations({
     intro:
       "What each version added, changed, and fixed. The installed app tells you when a new one is out.",
     titles: {
+      "0.2.4": "Undo, pictures, and five more languages",
       "0.2.3": "A new look",
       "0.2.2": "Security update",
       "0.2.1": "Free models first",
@@ -24,6 +25,7 @@ export const whatsNew = translations({
     intro:
       "Что добавлено, изменено и исправлено в каждой версии. Когда выйдет новая, установленное приложение скажет об этом само.",
     titles: {
+      "0.2.4": "Отмена правок, картинки и ещё пять языков",
       "0.2.3": "Новый вид",
       "0.2.2": "Обновление безопасности",
       "0.2.1": "Сначала бесплатные модели",
@@ -40,6 +42,7 @@ export const whatsNew = translations({
     intro:
       "Har bir versiyada nima qoʻshilgani, oʻzgargani va tuzatilgani. Yangisi chiqsa, oʻrnatilgan dastur buni oʻzi aytadi.",
     titles: {
+      "0.2.4": "Qaytarish, rasmlar va yana beshta til",
       "0.2.3": "Yangi koʻrinish",
       "0.2.2": "Xavfsizlik yangilanishi",
       "0.2.1": "Avval bepul modellar",
@@ -56,6 +59,7 @@ export const whatsNew = translations({
     intro:
       "Qué añadió, cambió y corrigió cada versión. La aplicación instalada te avisa cuando sale una nueva.",
     titles: {
+      "0.2.4": "Deshacer, imágenes y cinco idiomas más",
       "0.2.3": "Un aspecto nuevo",
       "0.2.2": "Actualización de seguridad",
       "0.2.1": "Primero, los modelos gratuitos",
@@ -72,6 +76,7 @@ export const whatsNew = translations({
     intro:
       "Her sürümün neyi eklediği, değiştirdiği ve düzelttiği. Yeni bir sürüm çıkınca kurulu uygulama size haber verir.",
     titles: {
+      "0.2.4": "Geri alma, resimler ve beş dil daha",
       "0.2.3": "Yeni görünüm",
       "0.2.2": "Güvenlik güncellemesi",
       "0.2.1": "Ücretsiz modeller başta",
@@ -86,6 +91,7 @@ export const whatsNew = translations({
     description: "Kloster AI Studio 的各个版本：每个版本增加、改变和修复了什么，以及何时发布。",
     intro: "每个版本增加、改变和修复了什么。有新版本时，已安装的应用会告诉你。",
     titles: {
+      "0.2.4": "撤销、图片和另外五种语言",
       "0.2.3": "全新外观",
       "0.2.2": "安全更新",
       "0.2.1": "免费模型排在前面",
@@ -102,6 +108,7 @@ export const whatsNew = translations({
     intro:
       "Was jede Version hinzugefügt, geändert und behoben hat. Die installierte App sagt dir, wenn eine neue da ist.",
     titles: {
+      "0.2.4": "Rückgängig, Bilder und fünf weitere Sprachen",
       "0.2.3": "Ein neues Aussehen",
       "0.2.2": "Sicherheitsupdate",
       "0.2.1": "Kostenlose Modelle zuerst",
@@ -118,6 +125,7 @@ export const whatsNew = translations({
     intro:
       "Ce que chaque version a ajouté, changé et corrigé. L’application installée vous prévient quand une nouvelle est sortie.",
     titles: {
+      "0.2.4": "Annulation, images et cinq langues de plus",
       "0.2.3": "Un nouveau style",
       "0.2.2": "Mise à jour de sécurité",
       "0.2.1": "Les modèles gratuits d’abord",
@@ -134,6 +142,7 @@ export const whatsNew = translations({
     intro:
       "O que cada versão adicionou, mudou e corrigiu. O aplicativo instalado avisa quando sai uma nova.",
     titles: {
+      "0.2.4": "Desfazer, imagens e mais cinco idiomas",
       "0.2.3": "Um visual novo",
       "0.2.2": "Atualização de segurança",
       "0.2.1": "Modelos grátis primeiro",
@@ -150,6 +159,7 @@ export const whatsNew = translations({
     intro:
       "各バージョンで追加、変更、修正したこと。新しいバージョンが出ると、インストール済みのアプリが知らせます。",
     titles: {
+      "0.2.4": "元に戻す、画像、さらに 5 つの言語",
       "0.2.3": "新しいデザイン",
       "0.2.2": "セキュリティアップデート",
       "0.2.1": "無料モデルを先に",
@@ -164,6 +174,7 @@ export const whatsNew = translations({
     description: "Kloster AI Studio의 버전: 각 버전에서 추가하고, 바꾸고, 고친 것과 나온 날짜.",
     intro: "버전마다 추가하고, 바꾸고, 고친 것입니다. 새 버전이 나오면 설치된 앱이 알려 줍니다.",
     titles: {
+      "0.2.4": "되돌리기, 그림, 다섯 가지 새 언어",
       "0.2.3": "새로운 모습",
       "0.2.2": "보안 업데이트",
       "0.2.1": "무료 모델 먼저",

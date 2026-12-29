@@ -1,6 +1,6 @@
 {
   "name": "kloster-ai-studio",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "AI-first desktop coding workspace",
   "packageManager": "pnpm@12.29.0",

@@ -27,7 +27,7 @@ O código-fonte está público no [GitHub]({{repository}}), com as decisões de 
 
 ## Como os guias são feitos
 
-Os guias descrevem a versão 0.2.3, e o que eles dizem sobre o aplicativo foi conferido com o código-fonte. Os conselhos gerais ficam separados do que o aplicativo faz, para você poder usá-los com qualquer outra ferramenta. Se encontrar um erro, [avise a gente](/contact/). Nós corrigimos o texto e mudamos a data no topo.
+Os guias descrevem a versão 0.2.4, e o que eles dizem sobre o aplicativo foi conferido com o código-fonte. Os conselhos gerais ficam separados do que o aplicativo faz, para você poder usá-los com qualquer outra ferramenta. Se encontrar um erro, [avise a gente](/contact/). Nós corrigimos o texto e mudamos a data no topo.
 
 ## Como este site é pago
 

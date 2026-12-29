@@ -27,7 +27,7 @@ Der Quellcode steht öffentlich auf [GitHub]({{repository}}), mit den Entwurfsen
 
 ## Wie die Anleitungen entstehen
 
-Die Anleitungen beschreiben Version 0.2.3, und was sie über die App sagen, wurde mit ihrem Quellcode abgeglichen. Allgemeine Ratschläge stehen getrennt von dem, was die App tut, damit du sie auch mit jedem anderen Werkzeug nutzen kannst. Wenn du einen Fehler findest, [sag uns bitte Bescheid](/contact/). Wir korrigieren den Text und ändern das Datum oben.
+Die Anleitungen beschreiben Version 0.2.4, und was sie über die App sagen, wurde mit ihrem Quellcode abgeglichen. Allgemeine Ratschläge stehen getrennt von dem, was die App tut, damit du sie auch mit jedem anderen Werkzeug nutzen kannst. Wenn du einen Fehler findest, [sag uns bitte Bescheid](/contact/). Wir korrigieren den Text und ändern das Datum oben.
 
 ## Wie diese Website bezahlt wird
 

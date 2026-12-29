@@ -13,7 +13,7 @@ export const home = translations({
       "An app for your computer. The AI works in your project, and you see every change first.",
     windowAlt:
       "The app window with the task “Check the login form”. The proposed change to login-form.ts has one removed line and seven added lines, and below it are the buttons Approve change and Reject.",
-    windowCaption: "The desktop app, version 0.2.3, with an example project.",
+    windowCaption: "The desktop app, version 0.2.4, with an example project.",
     start: {
       title: "Start in three steps",
       lead: "The app leads you through them when you open it for the first time.",
@@ -171,7 +171,7 @@ export const home = translations({
     },
     limits: {
       title: "What it does not do yet",
-      lead: "This is version 0.2.3. Know these limits before you use it for real work.",
+      lead: "This is version 0.2.4. Know these limits before you use it for real work.",
       unpublished: {
         title: "There is no public installer.",
         text: "The installers work in our tests, but they are not out yet. For now, you build the app yourself.",
@@ -243,7 +243,7 @@ export const home = translations({
       "Приложение для компьютера. ИИ работает в вашем проекте, а каждое изменение вы видите заранее.",
     windowAlt:
       "Окно приложения с задачей «Проверка формы входа». В предложенном изменении файла login-form.ts одна строка удалена и семь добавлены, под ним кнопки «Одобрить изменение» и «Отклонить».",
-    windowCaption: "Приложение, версия 0.2.3, с примером проекта.",
+    windowCaption: "Приложение, версия 0.2.4, с примером проекта.",
     start: {
       title: "Начать можно за три шага",
       lead: "При первом запуске приложение само проведёт вас по ним.",
@@ -401,7 +401,7 @@ export const home = translations({
     },
     limits: {
       title: "Чего приложение пока не умеет",
-      lead: "Это версия 0.2.3. Узнайте об ограничениях до того, как использовать её в настоящей работе.",
+      lead: "Это версия 0.2.4. Узнайте об ограничениях до того, как использовать её в настоящей работе.",
       unpublished: {
         title: "Готового установщика пока нет.",
         text: "Установщики работают в наших тестах, но ещё не вышли. Пока приложение нужно собрать самому.",
@@ -473,7 +473,7 @@ export const home = translations({
       "Kompyuter uchun dastur. AI loyihangizda ishlaydi, har bir oʻzgarishni esa avval siz koʻrasiz.",
     windowAlt:
       "Dastur oynasida «Kirish formasini tekshirish» vazifasi. login-form.ts uchun taklif qilingan oʻzgarishda bir qator oʻchirilgan, yetti qator qoʻshilgan, pastida «Oʻzgarishni tasdiqlash» va «Rad etish» tugmalari bor.",
-    windowCaption: "Dasturning 0.2.3 versiyasi, misol uchun olingan loyiha bilan.",
+    windowCaption: "Dasturning 0.2.4 versiyasi, misol uchun olingan loyiha bilan.",
     start: {
       title: "Uch qadamda boshlang",
       lead: "Birinchi marta ochganingizda dasturning oʻzi shu qadamlardan olib oʻtadi.",
@@ -632,7 +632,7 @@ export const home = translations({
     },
     limits: {
       title: "Hozircha nimalar yoʻq",
-      lead: "Bu 0.2.3 versiyasi. Haqiqiy ishda foydalanishdan oldin shu cheklovlarni bilib oling.",
+      lead: "Bu 0.2.4 versiyasi. Haqiqiy ishda foydalanishdan oldin shu cheklovlarni bilib oling.",
       unpublished: {
         title: "Tayyor oʻrnatgich hali yoʻq.",
         text: "Oʻrnatgichlar sinovlarimizda ishlayapti, lekin hali chiqarilmagan. Hozircha dasturni oʻzingiz yigʻishingiz kerak.",
@@ -704,7 +704,7 @@ export const home = translations({
       "Una aplicación para tu ordenador. La IA trabaja en tu proyecto y tú ves antes cada cambio.",
     windowAlt:
       "La ventana de la aplicación con la tarea «Revisar el formulario de acceso». El cambio propuesto en login-form.ts tiene una línea eliminada y siete añadidas, y debajo están los botones Aprobar cambio y Rechazar.",
-    windowCaption: "La aplicación de escritorio, versión 0.2.3, con un proyecto de ejemplo.",
+    windowCaption: "La aplicación de escritorio, versión 0.2.4, con un proyecto de ejemplo.",
     start: {
       title: "Empieza en tres pasos",
       lead: "La aplicación te guía por ellos cuando la abres por primera vez.",
@@ -863,7 +863,7 @@ export const home = translations({
     },
     limits: {
       title: "Lo que aún no hace",
-      lead: "Esta es la versión 0.2.3. Conoce estos límites antes de usarla para un trabajo de verdad.",
+      lead: "Esta es la versión 0.2.4. Conoce estos límites antes de usarla para un trabajo de verdad.",
       unpublished: {
         title: "No hay un instalador público.",
         text: "Los instaladores funcionan en nuestras pruebas, pero aún no han salido. De momento, compilas la aplicación tú.",
@@ -935,7 +935,7 @@ export const home = translations({
       "Bilgisayarınız için bir uygulama. Yapay zekâ projenizde çalışır, her değişikliği önce siz görürsünüz.",
     windowAlt:
       "“Giriş formunu denetle” göreviyle uygulama penceresi. login-form.ts için önerilen değişiklikte bir satır silinmiş, yedi satır eklenmiş, altında da Değişikliği onayla ve Reddet düğmeleri var.",
-    windowCaption: "Masaüstü uygulaması, sürüm 0.2.3, örnek bir projeyle.",
+    windowCaption: "Masaüstü uygulaması, sürüm 0.2.4, örnek bir projeyle.",
     start: {
       title: "Üç adımda başlayın",
       lead: "Uygulama ilk açılışta sizi bu adımlardan geçirir.",
@@ -1093,7 +1093,7 @@ export const home = translations({
     },
     limits: {
       title: "Henüz yapamadıkları",
-      lead: "Bu, 0.2.3 sürümüdür. Gerçek işte kullanmadan önce bu sınırları bilin.",
+      lead: "Bu, 0.2.4 sürümüdür. Gerçek işte kullanmadan önce bu sınırları bilin.",
       unpublished: {
         title: "Herkese açık bir kurulum dosyası yok.",
         text: "Kurulum dosyaları testlerimizde çalışıyor ama henüz çıkmadı. Şimdilik uygulamayı kendiniz derlersiniz.",
@@ -1164,7 +1164,7 @@ export const home = translations({
     introShort: "电脑上的应用。AI 在你的项目里工作，每处更改都先给你看。",
     windowAlt:
       "应用窗口，任务是“检查登录表单”。login-form.ts 的建议更改删除了一行，增加了七行，下面是“批准更改”和“拒绝”按钮。",
-    windowCaption: "桌面应用 0.2.3 版，打开的是示例项目。",
+    windowCaption: "桌面应用 0.2.4 版，打开的是示例项目。",
     start: {
       title: "三步开始",
       lead: "第一次打开时，应用会带你走完这几步。",
@@ -1321,7 +1321,7 @@ export const home = translations({
     },
     limits: {
       title: "它还做不到的事",
-      lead: "这是 0.2.3 版。用于正式工作之前，请先了解这些限制。",
+      lead: "这是 0.2.4 版。用于正式工作之前，请先了解这些限制。",
       unpublished: {
         title: "还没有公开的安装程序。",
         text: "安装程序在我们的测试中可以使用，但还没有发布。目前需要你自己构建应用。",
@@ -1390,7 +1390,7 @@ export const home = translations({
       "Eine App für deinen Computer. Die KI arbeitet in deinem Projekt, und du siehst jede Änderung zuerst.",
     windowAlt:
       "Das App-Fenster mit der Aufgabe „Anmeldeformular prüfen“. Die vorgeschlagene Änderung an login-form.ts hat eine entfernte und sieben hinzugefügte Zeilen, darunter stehen die Schaltflächen Änderung genehmigen und Ablehnen.",
-    windowCaption: "Die Desktop-App, Version 0.2.3, mit einem Beispielprojekt.",
+    windowCaption: "Die Desktop-App, Version 0.2.4, mit einem Beispielprojekt.",
     start: {
       title: "In drei Schritten loslegen",
       lead: "Die App führt dich hindurch, wenn du sie zum ersten Mal öffnest.",
@@ -1549,7 +1549,7 @@ export const home = translations({
     },
     limits: {
       title: "Was sie noch nicht kann",
-      lead: "Das ist Version 0.2.3. Kenne diese Grenzen, bevor du sie für echte Arbeit nutzt.",
+      lead: "Das ist Version 0.2.4. Kenne diese Grenzen, bevor du sie für echte Arbeit nutzt.",
       unpublished: {
         title: "Es gibt kein öffentliches Installationsprogramm.",
         text: "Die Installationsprogramme laufen in unseren Tests, sind aber noch nicht veröffentlicht. Bis dahin baust du die App selbst.",
@@ -1621,7 +1621,7 @@ export const home = translations({
       "Une application pour votre ordinateur. L’IA travaille dans votre projet, et vous voyez d’abord chaque modification.",
     windowAlt:
       "La fenêtre de l’application avec la tâche « Vérifier le formulaire de connexion ». La modification proposée de login-form.ts a une ligne supprimée et sept lignes ajoutées ; en dessous se trouvent les boutons Approuver la modification et Refuser.",
-    windowCaption: "L’application de bureau, version 0.2.3, avec un projet d’exemple.",
+    windowCaption: "L’application de bureau, version 0.2.4, avec un projet d’exemple.",
     start: {
       title: "Commencer en trois étapes",
       lead: "L’application vous guide à la première ouverture.",
@@ -1780,7 +1780,7 @@ export const home = translations({
     },
     limits: {
       title: "Ce qu’elle ne fait pas encore",
-      lead: "C’est la version 0.2.3. Connaissez ces limites avant de l’utiliser pour un vrai travail.",
+      lead: "C’est la version 0.2.4. Connaissez ces limites avant de l’utiliser pour un vrai travail.",
       unpublished: {
         title: "Il n’y a pas d’installateur public.",
         text: "Les installateurs fonctionnent dans nos tests, mais ils ne sont pas encore publiés. Pour l’instant, vous compilez l’application vous-même.",
@@ -1852,7 +1852,7 @@ export const home = translations({
       "Um aplicativo para o seu computador. A IA trabalha no seu projeto, e você vê cada mudança antes.",
     windowAlt:
       "A janela do aplicativo com a tarefa “Conferir o formulário de login”. A mudança proposta em login-form.ts tem uma linha removida e sete adicionadas; abaixo estão os botões Aprovar mudança e Recusar.",
-    windowCaption: "O aplicativo para computador, versão 0.2.3, com um projeto de exemplo.",
+    windowCaption: "O aplicativo para computador, versão 0.2.4, com um projeto de exemplo.",
     start: {
       title: "Comece em três etapas",
       lead: "O aplicativo guia você por elas quando é aberto pela primeira vez.",
@@ -2011,7 +2011,7 @@ export const home = translations({
     },
     limits: {
       title: "O que ele ainda não faz",
-      lead: "Esta é a versão 0.2.3. Conheça estes limites antes de usar em trabalho de verdade.",
+      lead: "Esta é a versão 0.2.4. Conheça estes limites antes de usar em trabalho de verdade.",
       unpublished: {
         title: "Não há instalador público.",
         text: "Os instaladores funcionam nos nossos testes, mas ainda não saíram. Por enquanto, você mesmo compila o aplicativo.",
@@ -2083,7 +2083,7 @@ export const home = translations({
       "あなたのコンピューターで動くアプリです。AI がプロジェクトで作業し、変更は必ず先に確認できます。",
     windowAlt:
       "タスク「ログインフォームを確認する」を開いたアプリの画面。login-form.ts への変更案では1行が削除され、7行が追加されています。その下に「変更を承認」と「却下」のボタンがあります。",
-    windowCaption: "デスクトップアプリ、バージョン 0.2.3。プロジェクトは見本です。",
+    windowCaption: "デスクトップアプリ、バージョン 0.2.4。プロジェクトは見本です。",
     start: {
       title: "3つのステップで始める",
       lead: "初めて開いたときに、アプリが順番に案内します。",
@@ -2241,7 +2241,7 @@ export const home = translations({
     },
     limits: {
       title: "まだできないこと",
-      lead: "これはバージョン 0.2.3 です。本格的な仕事に使う前に、次の制限を知っておいてください。",
+      lead: "これはバージョン 0.2.4 です。本格的な仕事に使う前に、次の制限を知っておいてください。",
       unpublished: {
         title: "公開のインストーラーはありません。",
         text: "インストーラーは私たちのテストでは動いていますが、まだ公開していません。今のところ、アプリは自分でビルドします。",
@@ -2313,7 +2313,7 @@ export const home = translations({
       "컴퓨터에서 쓰는 앱입니다. AI가 프로젝트에서 작업하고, 모든 변경을 먼저 볼 수 있습니다.",
     windowAlt:
       "‘로그인 양식 확인’ 작업이 열린 앱 창. login-form.ts에 제안된 변경에는 제거된 줄 1개와 추가된 줄 7개가 있고, 그 아래에 ‘변경 승인’과 ‘거부’ 버튼이 있습니다.",
-    windowCaption: "데스크톱 앱 0.2.3 버전. 예시 프로젝트입니다.",
+    windowCaption: "데스크톱 앱 0.2.4 버전. 예시 프로젝트입니다.",
     start: {
       title: "세 단계로 시작하기",
       lead: "앱을 처음 열면 단계마다 안내합니다.",
@@ -2471,7 +2471,7 @@ export const home = translations({
     },
     limits: {
       title: "아직 못 하는 것",
-      lead: "0.2.3 버전입니다. 실제 업무에 쓰기 전에 이 한계를 알아 두세요.",
+      lead: "0.2.4 버전입니다. 실제 업무에 쓰기 전에 이 한계를 알아 두세요.",
       unpublished: {
         title: "공개된 설치 파일이 없습니다.",
         text: "설치 파일은 저희 테스트에서 작동하지만 아직 나오지 않았습니다. 지금은 앱을 직접 빌드해야 합니다.",
