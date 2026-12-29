@@ -15,7 +15,7 @@ const entries: Pick<Guide, "slug" | "updated" | "topic">[] = [
   { slug: "write-a-task-for-an-agent", updated: "2026-12-23", topic: "code" },
   { slug: "connect-an-ai-provider", updated: "2026-12-26", topic: "kloster" },
   { slug: "ask-edit-or-agent", updated: "2026-12-25", topic: "kloster" },
-  { slug: "what-leaves-your-computer", updated: "2026-12-28", topic: "kloster" },
+  { slug: "what-leaves-your-computer", updated: "2026-12-29", topic: "kloster" },
   { slug: "build-from-source", updated: "2026-12-25", topic: "kloster" },
 ];
 
