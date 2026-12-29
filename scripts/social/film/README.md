@@ -48,3 +48,8 @@ write "Клостер Эй-Ай Студио" the way it sounds.
 - `button/`: "The red button". The robot presses it without looking and the project is gone; Kloster covers the button
   and shows the command first. It uses `scene.py` and the narrator of the first film (`fix_lines.py` with new texts),
   and frames 370 to 518 of the first film as its end card (416 to 564 here).
+
+## Pictures for the profiles
+
+`brand.py avatar|yt|x` renders the avatar and the two headers with the same helpers; `brand_text.cjs` adds the name
+and the line to the headers (the Inter font must be installed). The finished files are in `../brand/`.
