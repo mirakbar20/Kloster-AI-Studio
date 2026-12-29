@@ -564,6 +564,25 @@ describe("after launch", () => {
     expect(sitemap).not.toContain("404");
   });
 
+  it("tells search engines on the first page what the site and the app are called", () => {
+    const dataOf = (html: string) =>
+      [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
+        ([, json]) => JSON.parse(json)["@graph"],
+      );
+    const [english] = dataOf(files.get("index.html") ?? "");
+    const [russian] = dataOf(files.get("ru/index.html") ?? "");
+
+    expect(english).toMatchObject([
+      { "@type": "WebSite", name: "Kloster AI Studio", url: "https://example.com/" },
+      { "@type": "SoftwareApplication", offers: { price: 0 } },
+    ]);
+    expect(russian).toMatchObject([
+      { "@type": "SoftwareApplication", downloadUrl: "https://example.com/ru/download/" },
+    ]);
+    expect(dataOf(files.get("guides/index.html") ?? "")).toEqual([]);
+    expect(dataOf(render(unfilled).get("index.html") ?? "")).toEqual([]);
+  });
+
   it("publishes a privacy policy with everything that AdSense asks for", () => {
     const text = textOf(pageIn(files, "en", "/privacy/"));
 

@@ -2,7 +2,7 @@ import { translations } from "../languages";
 
 export const download = translations({
   en: {
-    pageTitle: "Download",
+    pageTitle: "Download Kloster AI Studio for Windows, macOS, and Linux",
     description:
       "Kloster AI Studio for Windows, macOS, and Linux: which file you need, how to open it the first time, and what else you need.",
     title: "Download Kloster AI Studio",
@@ -44,7 +44,7 @@ export const download = translations({
     noFile: "Not available yet",
   },
   ru: {
-    pageTitle: "Скачать",
+    pageTitle: "Скачать Kloster AI Studio для Windows, macOS и Linux",
     description:
       "Kloster AI Studio для Windows, macOS и Linux: какой файл нужен, как открыть его в первый раз и что ещё понадобится.",
     title: "Скачать Kloster AI Studio",
@@ -89,7 +89,7 @@ export const download = translations({
     noFile: "Пока нет",
   },
   uz: {
-    pageTitle: "Yuklab olish",
+    pageTitle: "Windows, macOS va Linux uchun Kloster AI Studio dasturini yuklab olish",
     description:
       "Windows, macOS va Linux uchun Kloster AI Studio: qaysi fayl kerak, uni birinchi marta qanday ochish va yana nimalar kerak boʻladi.",
     title: "Kloster AI Studio dasturini yuklab olish",
@@ -135,7 +135,7 @@ export const download = translations({
     noFile: "Hali yoʻq",
   },
   es: {
-    pageTitle: "Descargar",
+    pageTitle: "Descargar Kloster AI Studio para Windows, macOS y Linux",
     description:
       "Kloster AI Studio para Windows, macOS y Linux: qué archivo necesitas, cómo abrirlo la primera vez y qué más te hace falta.",
     title: "Descargar Kloster AI Studio",
@@ -181,7 +181,7 @@ export const download = translations({
     noFile: "Aún no disponible",
   },
   tr: {
-    pageTitle: "İndir",
+    pageTitle: "Windows, macOS ve Linux için Kloster AI Studio’yu indirin",
     description:
       "Windows, macOS ve Linux için Kloster AI Studio: hangi dosya gerekli, ilk kez nasıl açılır ve başka neye ihtiyacınız var.",
     title: "Kloster AI Studio’yu indirin",
@@ -226,7 +226,7 @@ export const download = translations({
     noFile: "Henüz yok",
   },
   zh: {
-    pageTitle: "下载",
+    pageTitle: "下载 Kloster AI Studio（Windows、macOS、Linux）",
     description:
       "适用于 Windows、macOS 和 Linux 的 Kloster AI Studio：需要哪个文件、第一次怎么打开，以及还需要准备什么。",
     title: "下载 Kloster AI Studio",

@@ -2,7 +2,7 @@ import { translations } from "../languages";
 
 export const home = translations({
   en: {
-    pageTitle: "Kloster AI Studio: an AI coding app that asks first",
+    pageTitle: "Kloster AI Studio: free AI coding app for Windows, macOS, and Linux",
     description:
       "A desktop app for coding with AI. It works in the folder you choose, with your own key, and shows every file change and command before anything happens.",
     title: ["Your code.", "Your rules."],
@@ -232,7 +232,7 @@ export const home = translations({
     },
   },
   ru: {
-    pageTitle: "Kloster AI Studio: ИИ для кода, который сначала спрашивает",
+    pageTitle: "Kloster AI Studio: бесплатное приложение с ИИ для кода",
     description:
       "Приложение для работы с кодом вместе с ИИ. Работает в выбранной папке, с вашим ключом, и показывает каждое изменение и каждую команду до того, как что-то произойдёт.",
     title: ["Ваш код.", "Ваши правила."],
@@ -462,7 +462,7 @@ export const home = translations({
     },
   },
   uz: {
-    pageTitle: "Kloster AI Studio: avval soʻraydigan kod yordamchisi",
+    pageTitle: "Kloster AI Studio: kod yozish uchun bepul AI dastur",
     description:
       "Kod ustida sunʼiy intellekt bilan ishlash uchun dastur. Siz tanlagan papkada, sizning kalitingiz bilan ishlaydi va har bir oʻzgarish hamda buyruqni oldindan koʻrsatadi.",
     title: ["Kod sizniki.", "Qoida ham."],
@@ -693,7 +693,7 @@ export const home = translations({
     },
   },
   es: {
-    pageTitle: "Kloster AI Studio: programar con una IA que pregunta antes",
+    pageTitle: "Kloster AI Studio: aplicación gratuita para programar con IA",
     description:
       "Una aplicación de escritorio para programar con IA. Trabaja en la carpeta que eliges, con tu propia clave, y te enseña cada cambio y cada comando antes de que pase nada.",
     title: ["Tu código.", "Tus reglas."],
@@ -924,7 +924,7 @@ export const home = translations({
     },
   },
   tr: {
-    pageTitle: "Kloster AI Studio: önce soran yapay zekâ ile kod yazın",
+    pageTitle: "Kloster AI Studio: yapay zekâ ile ücretsiz kodlama uygulaması",
     description:
       "Yapay zekâ ile kod yazmak için bir masaüstü uygulaması. Seçtiğiniz klasörde, kendi anahtarınızla çalışır ve bir şey olmadan önce her değişikliği ve komutu gösterir.",
     title: ["Kod sizin.", "Kural sizin."],
@@ -1154,7 +1154,7 @@ export const home = translations({
     },
   },
   zh: {
-    pageTitle: "Kloster AI Studio：先问你再动手的 AI 编程应用",
+    pageTitle: "Kloster AI Studio：免费的 AI 编程桌面应用",
     description:
       "用 AI 写代码的桌面应用。它在你选择的文件夹里工作，使用你自己的密钥，并在任何事情发生之前把每处更改和每条命令给你看。",
     title: ["你的代码。", "你说了算。"],
