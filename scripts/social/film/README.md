@@ -42,3 +42,9 @@ ffmpeg -framerate 24 -i fr/%04d.png -framerate 24 -i ov/%04d.png -i mix_m.wav -f
 
 Music and effects are Mixkit files and stay out of git. Check the words of every take with speech recognition, and
 write "Клостер Эй-Ай Студио" the way it sounds.
+
+## More films
+
+- `button/`: "The red button". The robot presses it without looking and the project is gone; Kloster covers the button
+  and shows the command first. It uses `scene.py` and the narrator of the first film (`fix_lines.py` with new texts),
+  and frames 370 to 518 of the first film as its end card (416 to 564 here).
