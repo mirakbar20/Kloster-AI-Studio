@@ -53,3 +53,14 @@ write "Клостер Эй-Ай Студио" the way it sounds.
 
 `brand.py avatar|yt|x` renders the avatar and the two headers with the same helpers; `brand_text.cjs` adds the name
 and the line to the headers (the Inter font must be installed). The finished files are in `../brand/`.
+
+## English versions
+
+The owner's profiles are in English, so both films have an English version in `en/`. The frames stay the same.
+
+1. `narrator.py` makes the voice from a description (Qwen3-TTS VoiceDesign, a native American narrator). Take 2 is used.
+   It is not a clone of the Russian voice, because a clone keeps the accent.
+2. `lines.py` says the other lines in that voice. Seed 6 with `...` between the sentences gave the clearest pauses.
+3. `voice.py` reads `takes_en.json` (here `tower_takes.json` or `button_takes.json`) and puts every piece on its
+   second. `at` holds the second at which each caption starts.
+4. The two `*_overlay.cjs` files draw the captions, the buttons, and the end card; `audio.py en` mixes the sound.
