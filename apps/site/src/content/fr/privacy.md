@@ -220,13 +220,14 @@ Un compte Kloster est un seul compte pour l’application et ce site. Il est gra
 ### Ce que nous gardons
 
 - **Votre compte :** votre adresse e-mail, le jour de votre inscription, la langue des e-mails, et si le compte est bloqué.
-- **La connexion :** votre adresse e-mail, votre adresse IP et une forme brouillée du code que nous avons envoyé. Nous les utilisons pour empêcher les gens de deviner des codes. Ils sont supprimés après un jour. Si vous utilisez Google ou GitHub au lieu d’un code, nous recevons votre adresse e-mail confirmée et le numéro de votre compte là-bas, et nous les gardons avec votre compte. Nous copions aussi de là-bas, une seule fois, quand vous le connectez, votre nom (chez GitHub, votre nom d’utilisateur si vous n’en avez pas donné) et votre photo. La page du compte ne les montre qu’à vous, et vous pouvez y modifier le nom et retirer la photo à tout moment. Nous ne recevons pas votre mot de passe et ne gardons aucun accès à quoi que ce soit là-bas. L’application reste connectée jusqu’à 90 jours, et un navigateur jusqu’à 30 jours.
+- **La connexion :** votre adresse e-mail, votre adresse IP et une forme brouillée du code que nous avons envoyé. Nous les utilisons pour empêcher les gens de deviner des codes. Ils sont supprimés dans les deux jours. Si vous utilisez Google ou GitHub au lieu d’un code, nous recevons votre adresse e-mail confirmée et le numéro de votre compte là-bas, et nous les gardons avec votre compte. Nous copions aussi de là-bas, une seule fois, quand vous le connectez, votre nom (chez GitHub, votre nom d’utilisateur si vous n’en avez pas donné) et votre photo. La page du compte ne les montre qu’à vous, et vous pouvez y modifier le nom et retirer la photo à tout moment. Nous ne recevons pas votre mot de passe et ne gardons aucun accès à quoi que ce soit là-bas. L’application reste connectée jusqu’à 90 jours, et un navigateur jusqu’à 30 jours.
 - **Vos appareils :** pour chaque endroit où vous êtes connecté, application ou navigateur, le nom du système et du navigateur, le jour de la connexion et le jour de la dernière utilisation. Vous voyez la liste sur la page du compte et pouvez déconnecter chaque appareil. L’entrée est supprimée quand vous vous y déconnectez, ou après la fin de la connexion.
 - **Nos propres changements :** une note quand nous changeons quelque chose à la main dans votre compte, par exemple quand nous le bloquons.
 
 ### Qui travaille pour nous
 
-- **Render** fait tourner notre serveur et sa base de données à Francfort, en Allemagne. La connexion passe par Cloudflare. Les deux voient votre adresse IP. [Politique de confidentialité de Render](https://render.com/privacy)
+- **Vercel** fait tourner notre serveur à Francfort, en Allemagne, et voit votre adresse IP. [Avis de confidentialité de Vercel](https://vercel.com/legal/privacy-notice)
+- **Neon**, une société de Databricks, conserve notre base de données à Francfort. [Avis de confidentialité de Databricks](https://www.databricks.com/legal/privacynotice)
 - **Google** ou **GitHub** confirme qui vous êtes, seulement si vous choisissez de vous connecter avec. Cette entreprise apprend que vous vous connectez à Kloster. [Règles de confidentialité de Google](https://policies.google.com/privacy), [déclaration de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Resend** envoie les e-mails avec les codes, seulement si vous choisissez de vous connecter avec un code. Resend reçoit votre adresse e-mail et l’e-mail. [Politique de confidentialité de Resend](https://resend.com/legal/privacy-policy)
 
@@ -236,7 +237,7 @@ Nous gardons votre compte tant qu’il existe. Vous pouvez le supprimer à tout 
 
 Quand le compte est supprimé, votre adresse e-mail, votre nom et votre photo, le numéro de votre compte Google ou GitHub et vos connexions sur tous les appareils sont retirés tout de suite.
 
-Les traces de connexion disparaissent après un jour, et les copies de secours de la base de données après 3 jours au plus.
+Les traces de connexion disparaissent dans les deux jours. En cas d’urgence, notre base de données peut revenir à n’importe quel moment des 6 dernières heures.
 
 {{/accounts-only}}
 ## Liens vers d’autres sites

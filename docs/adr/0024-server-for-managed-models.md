@@ -62,8 +62,8 @@ the cost has to be limited before a request leaves, not counted afterwards.
 - The terms of OpenRouter forbid reselling access to its API. The server is part of our own product, but a
   written confirmation is needed before paid plans are sold.
 - Payments are described in ADR-0025.
-- The planned host is Render in Frankfurt, described in `render.yaml` and `apps/server/DEPLOY.md`: it runs the
-  container and a database that can go back to any moment of the last three days, so there is little to look after.
+- The planned host for models is Render in Frankfurt, described in `render.yaml` and `apps/server/DEPLOY.md`
+  (accounts alone start elsewhere: [ADR-0034](0034-accounts-on-a-host-that-sleeps.md)). It runs the container and a database that can go back to any moment of the last three days, so there is little to look after.
 - Before launch: hosting with HTTPS and backups, a mail service, and a new privacy policy, because the
   website says today that there is no Kloster server.
 - Somebody with many mailboxes can collect free credits many times. The shared monthly limit bounds the loss.

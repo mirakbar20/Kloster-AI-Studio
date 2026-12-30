@@ -220,13 +220,14 @@ Kloster hesabı, uygulama ve bu site için tek bir hesaptır. Ücretsizdir. Bu b
 ### Neleri saklıyoruz
 
 - **Hesabınız:** e-posta adresiniz, kaydolduğunuz gün, e-postaların dili, bir de hesabın engellenip engellenmediği.
-- **Giriş:** e-posta adresiniz, IP adresiniz ve gönderdiğimiz kodun okunamaz hale getirilmiş biçimi. Bunları, kodların tahmin edilmesini önlemek için kullanırız. Bir gün sonra silinirler. Kod yerine Google ya da GitHub kullanırsanız onaylanmış e-posta adresinizi ve oradaki hesabınızın numarasını alır, hesabınızla birlikte saklarız. Ayrıca bağladığınızda adınızı (GitHub’da ad vermediyseniz kullanıcı adınızı) ve resminizi oradan bir kez kopyalarız. Hesap sayfası bunları yalnızca size gösterir; orada istediğiniz zaman adı değiştirebilir ve resmi kaldırabilirsiniz. Parolanızı almayız ve oradaki herhangi bir şeye erişimi saklamayız. Uygulamada oturum en çok 90 gün, tarayıcıda en çok 30 gün açık kalır.
+- **Giriş:** e-posta adresiniz, IP adresiniz ve gönderdiğimiz kodun okunamaz hale getirilmiş biçimi. Bunları, kodların tahmin edilmesini önlemek için kullanırız. İki gün içinde silinirler. Kod yerine Google ya da GitHub kullanırsanız onaylanmış e-posta adresinizi ve oradaki hesabınızın numarasını alır, hesabınızla birlikte saklarız. Ayrıca bağladığınızda adınızı (GitHub’da ad vermediyseniz kullanıcı adınızı) ve resminizi oradan bir kez kopyalarız. Hesap sayfası bunları yalnızca size gösterir; orada istediğiniz zaman adı değiştirebilir ve resmi kaldırabilirsiniz. Parolanızı almayız ve oradaki herhangi bir şeye erişimi saklamayız. Uygulamada oturum en çok 90 gün, tarayıcıda en çok 30 gün açık kalır.
 - **Cihazlarınız:** oturumunuzun açık olduğu her yer için bunun uygulama mı tarayıcı mı olduğu, sistemin ve tarayıcının adı, giriş yaptığınız gün ve son kullanım günü. Listeyi hesap sayfasında görür ve her cihazın oturumunu kapatabilirsiniz. Kayıt, oradaki oturumu kapattığınızda ya da oturum sona erdikten sonra silinir.
 - **Kendi değişikliklerimiz:** hesabınızda elle bir şey değiştirdiğimizde, örneğin hesabı engellediğimizde, bir not.
 
 ### Bizim için kimler çalışıyor
 
-- **Render** sunucumuzu ve veritabanını Almanya’nın Frankfurt şehrinde çalıştırır. Bağlantı Cloudflare üzerinden geçer. İkisi de IP adresinizi görür. [Render gizlilik politikası](https://render.com/privacy)
+- **Vercel** sunucumuzu Almanya’nın Frankfurt şehrinde çalıştırır ve IP adresinizi görür. [Vercel gizlilik bildirimi](https://vercel.com/legal/privacy-notice)
+- Bir Databricks şirketi olan **Neon**, veritabanımızı Frankfurt’ta saklar. [Databricks gizlilik bildirimi](https://www.databricks.com/legal/privacynotice)
 - **Google** ya da **GitHub**, yalnızca onunla giriş yapmayı seçerseniz kim olduğunuzu doğrular. Kloster’a giriş yaptığınızı öğrenir. [Google gizlilik politikası](https://policies.google.com/privacy), [GitHub gizlilik bildirimi](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Resend**, yalnızca kodla giriş yapmayı seçerseniz kodları içeren e-postaları gönderir. E-posta adresinizi ve iletiyi alır. [Resend gizlilik politikası](https://resend.com/legal/privacy-policy)
 
@@ -236,7 +237,7 @@ Hesabınızı var olduğu sürece saklarız. Hesabı istediğiniz zaman silebili
 
 Hesap silindiğinde e-posta adresiniz, adınız ve resminiz, Google ya da GitHub hesabınızın numarası ve tüm cihazlardaki oturumlarınız hemen kaldırılır.
 
-Giriş kayıtları bir gün sonra, veritabanının acil durum kopyaları en çok 3 gün sonra yok olur.
+Giriş kayıtları iki gün içinde yok olur. Acil durumda veritabanımız son 6 saatin herhangi bir anına geri döndürülebilir.
 
 {{/accounts-only}}
 ## Başka web sitelerine bağlantılar

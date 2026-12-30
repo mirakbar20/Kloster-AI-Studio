@@ -220,13 +220,14 @@ Una cuenta de Kloster es una sola cuenta para la aplicación y este sitio. Es gr
 ### Qué guardamos
 
 - **Tu cuenta:** tu correo, el día en que te registraste, el idioma de los correos y si la cuenta está bloqueada.
-- **Inicio de sesión:** tu correo, tu dirección IP y una forma irreconocible del código que enviamos. Los usamos para impedir que alguien adivine los códigos. Se borran después de un día. Si usas Google o GitHub en lugar de un código, recibimos tu correo confirmado y el número de tu cuenta allí, y los guardamos con tu cuenta. También copiamos de allí una sola vez, cuando lo conectas, tu nombre (en GitHub, tu nombre de usuario si no diste ninguno) y tu foto. La página de la cuenta solo te los muestra a ti, y allí puedes cambiar el nombre y quitar la foto en cualquier momento. No recibimos tu contraseña y no guardamos acceso a nada de allí. La sesión dura hasta 90 días en la aplicación y hasta 30 días en un navegador.
+- **Inicio de sesión:** tu correo, tu dirección IP y una forma irreconocible del código que enviamos. Los usamos para impedir que alguien adivine los códigos. Se borran en un plazo de dos días. Si usas Google o GitHub en lugar de un código, recibimos tu correo confirmado y el número de tu cuenta allí, y los guardamos con tu cuenta. También copiamos de allí una sola vez, cuando lo conectas, tu nombre (en GitHub, tu nombre de usuario si no diste ninguno) y tu foto. La página de la cuenta solo te los muestra a ti, y allí puedes cambiar el nombre y quitar la foto en cualquier momento. No recibimos tu contraseña y no guardamos acceso a nada de allí. La sesión dura hasta 90 días en la aplicación y hasta 30 días en un navegador.
 - **Tus dispositivos:** de cada lugar donde tienes la sesión iniciada, si es la aplicación o un navegador, el nombre del sistema y del navegador, el día en que iniciaste sesión y el día del último uso. Ves la lista en la página de la cuenta y puedes cerrar la sesión de cada dispositivo. El registro se borra cuando cierras esa sesión o después de que haya terminado.
 - **Nuestros propios cambios:** una nota cuando cambiamos algo en tu cuenta a mano, por ejemplo cuando la bloqueamos.
 
 ### Quién trabaja para nosotros
 
-- **Render** ejecuta nuestro servidor y su base de datos en Fráncfort, Alemania. La conexión pasa por Cloudflare. Ambos ven tu dirección IP. [Política de privacidad de Render](https://render.com/privacy)
+- **Vercel** ejecuta nuestro servidor en Fráncfort, Alemania, y ve tu dirección IP. [Aviso de privacidad de Vercel](https://vercel.com/legal/privacy-notice)
+- **Neon**, una empresa de Databricks, guarda nuestra base de datos en Fráncfort. [Aviso de privacidad de Databricks](https://www.databricks.com/legal/privacynotice)
 - **Google** o **GitHub** confirma quién eres, solo si eliges iniciar sesión así. Se entera de que inicias sesión en Kloster. [Política de privacidad de Google](https://policies.google.com/privacy), [declaración de privacidad de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Resend** envía los correos con los códigos, solo si eliges iniciar sesión con un código. Recibe tu dirección de correo y el mensaje. [Política de privacidad de Resend](https://resend.com/legal/privacy-policy)
 
@@ -236,7 +237,7 @@ Guardamos tu cuenta mientras exista. Puedes borrarla en cualquier momento: en la
 
 Cuando se elimina la cuenta, tu correo, tu nombre y tu foto, el número de tu cuenta de Google o GitHub y tus sesiones en todos los dispositivos se borran enseguida.
 
-Los registros de inicio de sesión desaparecen después de un día, y las copias de la base de datos para emergencias, después de 3 días como máximo.
+Los registros de inicio de sesión desaparecen en un plazo de dos días. En una emergencia, nuestra base de datos puede volver a cualquier momento de las últimas 6 horas.
 
 {{/accounts-only}}
 ## Enlaces a otros sitios web

@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import hmac
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -70,7 +71,7 @@ def add_models(app: FastAPI, database: Database, gateway: Gateway, catalog: Cata
 
 
 def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
-    database = Database(config.database_url)
+    database = Database(config.database_url, config.sleeps)
     sender = mail or mailer(config)
     http = httpx.AsyncClient(limits=httpx.Limits(max_connections=500))
     catalog = Catalog(http, config.openrouter_url)
@@ -103,7 +104,11 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
     @contextlib.asynccontextmanager
     async def life(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(database.open)
-        running = [asyncio.create_task(keep_tidy()), asyncio.create_task(look_for_payments())]
+        running = []
+        if config.sleeps:
+            await asyncio.to_thread(forget_old)
+        else:
+            running = [asyncio.create_task(keep_tidy()), asyncio.create_task(look_for_payments())]
         try:
             yield
         finally:
@@ -127,6 +132,16 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
         with database.transaction() as conn:
             conn.execute("SELECT 1")
         return {"ok": True}
+
+    if config.cron_secret:
+
+        @app.get("/v1/tidy", status_code=204)
+        def tidy(request: Request) -> Response:
+            told = accounts.bearer(request).encode()
+            if not hmac.compare_digest(told, config.cron_secret.encode()):
+                raise Refusal(401, "signed_out", "This is not for you.")
+            forget_old()
+            return Response(status_code=204)
 
     @app.post("/v1/sign-in/code", status_code=204)
     def send_code(wanted: accounts.CodeRequest, request: Request) -> Response:

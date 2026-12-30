@@ -220,13 +220,14 @@ A Kloster account is one account for the app and this website. It is free. This 
 ### What we keep
 
 - **Your account:** your email address, the day you signed up, the language for emails, and whether the account is blocked.
-- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. If you use Google or GitHub instead of a code, we get your confirmed email address and the number of your account there, and keep them with your account. We also copy your name (at GitHub your username, if you gave no name) and your picture from there once, when you connect it. The account page shows them only to you, and you can change the name and remove the picture there at any time. We do not get your password and keep no access to anything there. The app stays signed in for up to 90 days, and a browser for up to 30 days.
+- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted within two days. If you use Google or GitHub instead of a code, we get your confirmed email address and the number of your account there, and keep them with your account. We also copy your name (at GitHub your username, if you gave no name) and your picture from there once, when you connect it. The account page shows them only to you, and you can change the name and remove the picture there at any time. We do not get your password and keep no access to anything there. The app stays signed in for up to 90 days, and a browser for up to 30 days.
 - **Your devices:** for each place where you are signed in, whether it is the app or a browser, the name of the system and of the browser, the day you signed in, and the day of the last use. You see the list on the account page and can sign out each device. The record is deleted when you sign out there, or after the sign-in has ended.
 - **Our own changes:** a note when we change something in your account by hand, for example when we block it.
 
 ### Who works for us
 
-- **Render** runs our server and its database in Frankfurt, Germany. The connection to it passes through Cloudflare. Both see your IP address. [Privacy policy of Render](https://render.com/privacy)
+- **Vercel** runs our server in Frankfurt, Germany, and sees your IP address. [Privacy notice of Vercel](https://vercel.com/legal/privacy-notice)
+- **Neon**, a company of Databricks, keeps our database in Frankfurt. [Privacy notice of Databricks](https://www.databricks.com/legal/privacynotice)
 - **Google** or **GitHub** confirms who you are, only if you choose to sign in with it. It learns that you sign in to Kloster. [Privacy policy of Google](https://policies.google.com/privacy), [privacy statement of GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Resend** sends the emails with the codes, only if you choose to sign in with a code. It gets your email address and the email. [Privacy policy of Resend](https://resend.com/legal/privacy-policy)
 
@@ -236,7 +237,7 @@ We keep your account as long as it exists. You can delete it at any time: in the
 
 When the account is deleted, your email address, your name and picture, the number of your Google or GitHub account, and your sign-ins on all devices are removed at once.
 
-The records of signing in disappear after one day, and copies of the database for emergencies after up to 3 days.
+The records of signing in disappear within two days. For emergencies, our database can be put back to any moment of the last 6 hours.
 
 {{/accounts-only}}
 ## Links to other websites

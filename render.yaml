@@ -1,4 +1,4 @@
-# The server for accounts, and later for models, on Render. Nothing is created until the owner connects this file there.
+# The server with models on Render. Accounts alone run on Vercel first (ADR-0034). Nothing is created until the owner connects this file there.
 # Steps: apps/server/DEPLOY.md
 services:
   - type: web

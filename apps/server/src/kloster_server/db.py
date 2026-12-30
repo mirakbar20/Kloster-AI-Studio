@@ -12,15 +12,20 @@ Conn = Connection[Row]
 
 
 class Database:
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, sleeps: bool = False) -> None:
+        kwargs: dict[str, Any] = {"row_factory": dict_row}
+        if sleeps:
+            # Such a host has many small servers that share connections through PgBouncer. It gives
+            # out another connection for each transaction, so nothing may be prepared on one.
+            kwargs["prepare_threshold"] = None
         self._pool: ConnectionPool[Conn] = ConnectionPool(
             url,
-            min_size=1,
-            max_size=10,
+            min_size=0 if sleeps else 1,
+            max_size=4 if sleeps else 10,
             open=False,
             # Connections die when the database restarts, so each is tried before use.
             check=ConnectionPool.check_connection,
-            kwargs={"row_factory": dict_row},
+            kwargs=kwargs,
         )
 
     def open(self) -> None:

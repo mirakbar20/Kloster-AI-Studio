@@ -220,13 +220,14 @@ Uma conta Kloster é uma só conta para o aplicativo e este site. Ela é grátis
 ### O que guardamos
 
 - **A sua conta:** o seu endereço de e-mail, o dia em que você se cadastrou, o idioma dos e-mails e se a conta está bloqueada.
-- **A entrada na conta:** o seu endereço de e-mail, o seu endereço IP e uma forma embaralhada do código que enviamos. Usamos isso para impedir que alguém adivinhe códigos. Esses dados são apagados depois de um dia. Se você usar o Google ou o GitHub em vez de um código, recebemos o seu endereço de e-mail confirmado e o número da sua conta lá, e os guardamos com a sua conta. Também copiamos de lá, uma única vez, quando você o conecta, o seu nome (no GitHub, o seu nome de usuário, se você não informou um nome) e a sua foto. A página da conta os mostra só a você, e lá você pode mudar o nome e remover a foto a qualquer momento. Não recebemos a sua senha e não guardamos acesso a nada de lá. O aplicativo fica conectado por até 90 dias, e um navegador, por até 30 dias.
+- **A entrada na conta:** o seu endereço de e-mail, o seu endereço IP e uma forma embaralhada do código que enviamos. Usamos isso para impedir que alguém adivinhe códigos. Esses dados são apagados em até dois dias. Se você usar o Google ou o GitHub em vez de um código, recebemos o seu endereço de e-mail confirmado e o número da sua conta lá, e os guardamos com a sua conta. Também copiamos de lá, uma única vez, quando você o conecta, o seu nome (no GitHub, o seu nome de usuário, se você não informou um nome) e a sua foto. A página da conta os mostra só a você, e lá você pode mudar o nome e remover a foto a qualquer momento. Não recebemos a sua senha e não guardamos acesso a nada de lá. O aplicativo fica conectado por até 90 dias, e um navegador, por até 30 dias.
 - **Os seus aparelhos:** para cada lugar em que você está conectado, aplicativo ou navegador, o nome do sistema e do navegador, o dia em que você entrou e o dia em que foi usado pela última vez. Você vê a lista na página da conta e pode desconectar cada aparelho. O registro é apagado quando você sai ali ou depois que a conexão vence.
 - **As nossas próprias mudanças:** uma anotação quando mudamos algo na sua conta à mão, por exemplo quando a bloqueamos.
 
 ### Quem trabalha para nós
 
-- **Render** opera o nosso servidor e o banco de dados dele em Frankfurt, na Alemanha. A conexão até lá passa pela Cloudflare. As duas veem o seu endereço IP. [Política de privacidade da Render](https://render.com/privacy)
+- **Vercel** opera o nosso servidor em Frankfurt, na Alemanha, e vê o seu endereço IP. [Aviso de privacidade da Vercel](https://vercel.com/legal/privacy-notice)
+- **Neon**, uma empresa da Databricks, guarda o nosso banco de dados em Frankfurt. [Aviso de privacidade da Databricks](https://www.databricks.com/legal/privacynotice)
 - **Google** ou **GitHub** confirma quem você é, só se você escolher entrar com um deles. A empresa fica sabendo que você entra no Kloster. [Política de privacidade do Google](https://policies.google.com/privacy), [declaração de privacidade do GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Resend** envia os e-mails com os códigos, só se você escolher entrar com um código. A Resend recebe o seu endereço de e-mail e o e-mail. [Política de privacidade da Resend](https://resend.com/legal/privacy-policy)
 
@@ -236,7 +237,7 @@ Guardamos a sua conta enquanto ela existir. Você pode apagá-la quando quiser: 
 
 Quando a conta é apagada, o seu endereço de e-mail, o seu nome e a sua foto, o número da sua conta do Google ou do GitHub e as suas conexões em todos os aparelhos são removidos na hora.
 
-Os registros de entrada somem depois de um dia, e as cópias de emergência do banco de dados, depois de até 3 dias.
+Os registros de entrada somem em até dois dias. Em uma emergência, o nosso banco de dados pode voltar a qualquer momento das últimas 6 horas.
 
 {{/accounts-only}}
 ## Links para outros sites

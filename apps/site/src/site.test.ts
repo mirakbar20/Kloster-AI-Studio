@@ -294,10 +294,16 @@ describe("the texts about the server and payments", () => {
 
     for (const language of languages) {
       const policy = legal(files, language, "/privacy/");
-      for (const company of ["Render", "Cloudflare", "Resend"]) {
+      for (const company of ["Vercel", "Neon", "Databricks", "Resend"]) {
         expect(policy, language).toContain(company);
       }
-      for (const wrong of [...untrue[language], "OpenRouter", "Dodo Payments"]) {
+      for (const wrong of [
+        ...untrue[language],
+        "Render",
+        "Cloudflare",
+        "OpenRouter",
+        "Dodo Payments",
+      ]) {
         expect(policy, language).not.toContain(wrong);
       }
       const terms = legal(files, language, "/terms/");

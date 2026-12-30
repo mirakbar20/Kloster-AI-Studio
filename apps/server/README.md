@@ -71,7 +71,7 @@ Google and GitHub are optional ([ADR-0028](../../docs/adr/0028-sign-in-with-goog
 own pair of `…_CLIENT_ID` and `…_CLIENT_SECRET`, and both need `KLOSTER_ADDRESS`. Codes by email need `SMTP_HOST` on a
 public server. The forms show only the ways that work.
 
-How to put it online with Render: [DEPLOY.md](DEPLOY.md).
+How to put it online, first with Vercel and Neon, later with Render: [DEPLOY.md](DEPLOY.md).
 
 ## Addresses
 

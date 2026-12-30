@@ -163,7 +163,8 @@ through our own OpenRouter key, and the owner's page (ADR-0024). Plans and packs
 sold on pages of Dodo Payments, so far only in its test mode (ADR-0025). It is not deployed. The desktop
 app talks to it through `src-tauri/src/ai/kloster.rs` when it is built with `KLOSTER_SERVER`; without that
 address Kloster is not offered. Without a key for models the server has only accounts, and the app shows only the account
-unless it is built with `KLOSTER_MODELS=1` (ADR-0032). The local BYOK app must keep working when the server is unreachable. Credits are held before
+unless it is built with `KLOSTER_MODELS=1` (ADR-0032). That stage is prepared for Vercel, which stops the server between
+requests (`vercel.py`, ADR-0034). The local BYOK app must keep working when the server is unreachable. Credits are held before
 a request leaves and the real cost is charged when it ends; texts of requests and answers are never stored.
 
 ## Security model
@@ -920,3 +921,4 @@ local-first.
 - [ADR-0031](adr/0031-five-more-languages.md) — German, French, Brazilian Portuguese, Japanese, and Korean.
 - [ADR-0032](adr/0032-accounts-before-models.md) — accounts that work before our own models and payments are open.
 - [ADR-0033](adr/0033-a-profile-in-the-account.md) — a name, a picture, and ways to sign in on the account page.
+- [ADR-0034](adr/0034-accounts-on-a-host-that-sleeps.md) — accounts alone on Vercel and Neon, which stop between requests.

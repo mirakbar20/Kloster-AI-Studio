@@ -380,7 +380,8 @@ Remaining:
   Dodo Payments checks the site first.
 - Done locally: a person deletes the Kloster account in the settings of the app, the owner on the owner's page.
 - Built, test mode only (ADR-0025): plans and packs through Dodo Payments, with buttons in the app.
-- Prepared, not online: files to run the server on Render ([guide](../apps/server/DEPLOY.md)).
+- Prepared, not online: accounts on Vercel with a database at Neon (ADR-0034), and later models on Render
+  ([guide](../apps/server/DEPLOY.md)).
 - Drafted, not shown: the privacy policy and terms with the server, plans, and refunds, in three languages, behind
   `managedModels` of the website ([what to check first](../apps/site/README.md)).
 - Open: written confirmation from OpenRouter, real payments, a lawyer's look at these drafts, hosting, mail,

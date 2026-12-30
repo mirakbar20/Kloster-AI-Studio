@@ -22,6 +22,10 @@ class Config:
     public: bool
     # The header in which the proxy in front of a public server writes the address of the visitor.
     address_header: str = ""
+    # The host stops the server between requests, so nothing can run in the background (ADR-0034).
+    sleeps: bool = False
+    # What the host sends with the daily call that removes old records. Empty: there is no call.
+    cron_secret: str = field(default="", repr=False)
     # The website whose account page may use this server. Empty: there is no such page.
     site: str = ""
     openrouter_url: str = "https://openrouter.ai/api/v1"
@@ -96,6 +100,7 @@ def load() -> Config:
         ),
         public=public,
         address_header=os.environ.get("KLOSTER_ADDRESS_HEADER", "").strip(),
+        cron_secret=os.environ.get("CRON_SECRET", "").strip(),
         site=os.environ.get("KLOSTER_SITE", "").strip(),
         openrouter_url=os.environ.get("OPENROUTER_URL", Config.openrouter_url).rstrip("/"),
         smtp_host=os.environ.get("SMTP_HOST", ""),
@@ -119,6 +124,8 @@ def load() -> Config:
     )
     if len(config.secret) < 32:
         raise ConfigError("KLOSTER_SECRET needs at least 32 characters.")
+    if config.cron_secret and len(config.cron_secret) < 32:
+        raise ConfigError("CRON_SECRET needs at least 32 characters.")
     if public and config.models and not config.smtp_host:
         raise ConfigError("A public server with models needs SMTP_HOST and MAIL_FROM.")
     if public and config.smtp_host and not config.mail_from:

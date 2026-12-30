@@ -220,13 +220,14 @@ Kloster hisobi dastur va shu sayt uchun bitta. U bepul. Bu qism faqat dasturda y
 ### Nimani saqlaymiz
 
 - **Hisobingiz:** pochta manzilingiz, roʻyxatdan oʻtgan kuningiz, xatlar tili va hisob bloklangan boʻlsa, shu haqdagi belgi.
-- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Kod oʻrniga Google yoki GitHub orqali kirsangiz, u yerdan tasdiqlangan pochta manzilingizni va hisobingiz raqamini olamiz hamda Kloster hisobingiz bilan birga saqlaymiz. Shuningdek, ulaganingizda u yerdan ismingizni (GitHubda ism koʻrsatilmagan boʻlsa, foydalanuvchi nomingizni) va rasmingizni bir marta nusxalab olamiz. Hisob sahifasida ularni faqat siz koʻrasiz, u yerda istalgan vaqtda ismni oʻzgartirish va rasmni olib tashlash mumkin. Parolingizni olmaymiz va u yerdagi maʼlumotlaringizga ruxsatni saqlamaymiz. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
+- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar ikki kun ichida oʻchiriladi. Kod oʻrniga Google yoki GitHub orqali kirsangiz, u yerdan tasdiqlangan pochta manzilingizni va hisobingiz raqamini olamiz hamda Kloster hisobingiz bilan birga saqlaymiz. Shuningdek, ulaganingizda u yerdan ismingizni (GitHubda ism koʻrsatilmagan boʻlsa, foydalanuvchi nomingizni) va rasmingizni bir marta nusxalab olamiz. Hisob sahifasida ularni faqat siz koʻrasiz, u yerda istalgan vaqtda ismni oʻzgartirish va rasmni olib tashlash mumkin. Parolingizni olmaymiz va u yerdagi maʼlumotlaringizga ruxsatni saqlamaymiz. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
 - **Qurilmalaringiz:** kirgan har bir joyingiz uchun bu dastur yoki brauzer ekani, tizim va brauzer nomi, kirgan kuningiz va oxirgi foydalangan kuningiz. Roʻyxat hisob sahifasida koʻrinadi, u yerda har bir qurilmani uzish mumkin. Yozuv oʻsha qurilmada chiqqaningizda yoki uni uzganingizda, yoxud kirish muddati tugagandan keyin oʻchiriladi.
 - **Oʻzimiz kiritgan oʻzgarishlar:** hisobingizda qoʻlda nimani oʻzgartirganimiz haqidagi yozuv, masalan uni bloklaganimiz.
 
 ### Biz uchun kim ishlaydi
 
-- **Render** serverimizni va uning bazasini Germaniyaning Frankfurt shahrida ishlatadi. Unga ulanish Cloudflare orqali oʻtadi. Ikkala kompaniya ham IP manzilingizni koʻradi. [Render maxfiylik siyosati](https://render.com/privacy)
+- **Vercel** serverimizni Germaniyaning Frankfurt shahrida ishlatadi va IP manzilingizni koʻradi. [Vercel maxfiylik siyosati](https://vercel.com/legal/privacy-notice)
+- **Neon**, Databricks kompaniyasi, bazamizni Frankfurtda saqlaydi. [Databricks maxfiylik siyosati](https://www.databricks.com/legal/privacynotice)
 - **Google** yoki **GitHub** bu siz ekaningizni tasdiqlaydi, lekin faqat shunday kirishni oʻzingiz tanlasangiz. Kompaniya Klosterga kirayotganingizni biladi. [Google maxfiylik siyosati](https://policies.google.com/privacy), [GitHub maxfiylik bayonoti](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Resend** kodli xatlarni yuboradi, lekin faqat kod bilan kirishni oʻzingiz tanlasangiz. Resend pochta manzilingizni va xatning oʻzini oladi. [Resend maxfiylik siyosati](https://resend.com/legal/privacy-policy)
 
@@ -236,7 +237,7 @@ Hisobingizni u mavjud boʻlgan vaqt davomida saqlaymiz. Uni istalgan vaqtda oʻc
 
 Hisob oʻchirilganda pochta manzilingiz, ismingiz va rasmingiz, Google yoki GitHub hisobingiz raqami va barcha qurilmalardagi kirishlar darhol oʻchadi.
 
-Kirish yozuvlari bir kundan keyin, bazaning zaxira nusxalari esa koʻpi bilan 3 kunda yoʻqoladi.
+Kirish yozuvlari ikki kun ichida yoʻqoladi. Favqulodda holatda bazamizni oxirgi 6 soatning istalgan paytiga qaytarish mumkin.
 
 {{/accounts-only}}
 ## Boshqa saytlarga havolalar

@@ -106,7 +106,8 @@ def _mailbox_hash(secret: str, mailbox: str) -> str:
 
 
 def forget_old(conn: Conn) -> None:
-    conn.execute("DELETE FROM login_codes WHERE created_at < now() - interval '1 day'")
+    # A server that sleeps does this once a day, and the policy promises two days (ADR-0034).
+    conn.execute("DELETE FROM login_codes WHERE created_at < now() - interval '12 hours'")
     conn.execute("DELETE FROM app_codes WHERE created_at < now() - interval '1 hour'")
     conn.execute(
         "DELETE FROM deleted_mailboxes WHERE created_at < now() - make_interval(days => %s)",
@@ -296,7 +297,7 @@ def lock_for_deletion(conn: Conn, user_id: int) -> Row:
 def erase(conn: Conn, secret: str, user: Row) -> None:
     """Removes the person and leaves numbers without a name: costs, credits, and payments.
 
-    The records of codes stay for their one day. Without them the limit of codes would start anew.
+    The records of codes stay for their hours. Without them the limit of codes would start anew.
     """
     user_id, email = user["id"], user["email"]
     conn.execute(

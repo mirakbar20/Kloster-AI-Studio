@@ -65,7 +65,7 @@ policy, the terms, and the guide `what-leaves-your-computer` speak only of accou
 
 1. Put the server online: [its guide](../server/DEPLOY.md).
 2. Read the part "Kloster account" in the policy and the terms, and compare it with what the server really does and with
-   the current terms of Render, Google, GitHub, and, if codes by email are on, Resend.
+   the current terms of Vercel, Neon, Google, GitHub, and, if codes by email are on, Resend.
 3. Set `accountServer`, and set `privacyUpdated` and `termsUpdated` to the new date.
 
 ### Before `managedModels` becomes `true`

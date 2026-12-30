@@ -220,13 +220,14 @@ Ein Kloster-Konto ist ein Konto für die App und diese Website. Es ist kostenlos
 ### Was wir aufbewahren
 
 - **Dein Konto:** deine E-Mail-Adresse, den Tag deiner Registrierung, die Sprache für E-Mails und ob das Konto gesperrt ist.
-- **Das Anmelden:** deine E-Mail-Adresse, deine IP-Adresse und eine unkenntlich gemachte Form des Codes, den wir geschickt haben. Damit verhindern wir, dass jemand Codes errät. Diese Daten werden nach einem Tag gelöscht. Wenn du statt eines Codes Google oder GitHub benutzt, bekommen wir deine bestätigte E-Mail-Adresse und die Nummer deines Kontos dort und bewahren sie bei deinem Konto auf. Außerdem kopieren wir von dort einmal, beim Verbinden, deinen Namen (bei GitHub deinen Benutzernamen, wenn du keinen Namen angegeben hast) und dein Bild. Die Kontoseite zeigt sie nur dir, und du kannst dort jederzeit den Namen ändern und das Bild entfernen. Wir bekommen dein Passwort nicht und bewahren keinen Zugang zu irgendetwas dort auf. Die App bleibt bis zu 90 Tage angemeldet, ein Browser bis zu 30 Tage.
+- **Das Anmelden:** deine E-Mail-Adresse, deine IP-Adresse und eine unkenntlich gemachte Form des Codes, den wir geschickt haben. Damit verhindern wir, dass jemand Codes errät. Diese Daten werden innerhalb von zwei Tagen gelöscht. Wenn du statt eines Codes Google oder GitHub benutzt, bekommen wir deine bestätigte E-Mail-Adresse und die Nummer deines Kontos dort und bewahren sie bei deinem Konto auf. Außerdem kopieren wir von dort einmal, beim Verbinden, deinen Namen (bei GitHub deinen Benutzernamen, wenn du keinen Namen angegeben hast) und dein Bild. Die Kontoseite zeigt sie nur dir, und du kannst dort jederzeit den Namen ändern und das Bild entfernen. Wir bekommen dein Passwort nicht und bewahren keinen Zugang zu irgendetwas dort auf. Die App bleibt bis zu 90 Tage angemeldet, ein Browser bis zu 30 Tage.
 - **Deine Geräte:** für jeden Ort, an dem du angemeldet bist, ob App oder Browser, den Namen des Systems und des Browsers, den Tag der Anmeldung und den Tag der letzten Nutzung. Du siehst die Liste auf der Kontoseite und kannst jedes Gerät abmelden. Der Eintrag wird gelöscht, wenn du dich dort abmeldest oder nachdem die Anmeldung abgelaufen ist.
 - **Unsere eigenen Änderungen:** eine Notiz, wenn wir in deinem Konto etwas von Hand ändern, zum Beispiel es sperren.
 
 ### Wer für uns arbeitet
 
-- **Render** betreibt unseren Server und seine Datenbank in Frankfurt, Deutschland. Die Verbindung dorthin läuft über Cloudflare. Beide sehen deine IP-Adresse. [Datenschutzerklärung von Render](https://render.com/privacy)
+- **Vercel** betreibt unseren Server in Frankfurt, Deutschland, und sieht deine IP-Adresse. [Datenschutzhinweise von Vercel](https://vercel.com/legal/privacy-notice)
+- **Neon**, ein Unternehmen von Databricks, speichert unsere Datenbank in Frankfurt. [Datenschutzhinweise von Databricks](https://www.databricks.com/legal/privacynotice)
 - **Google** oder **GitHub** bestätigt, wer du bist, nur wenn du dich damit anmelden willst. Dort erfährt man, dass du dich bei Kloster anmeldest. [Datenschutzerklärung von Google](https://policies.google.com/privacy), [Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Resend** verschickt die E-Mails mit den Codes, nur wenn du dich mit einem Code anmelden möchtest. Resend bekommt deine E-Mail-Adresse und die E-Mail. [Datenschutzerklärung von Resend](https://resend.com/legal/privacy-policy)
 
@@ -236,7 +237,7 @@ Wir bewahren dein Konto auf, solange es besteht. Du kannst es jederzeit löschen
 
 Wenn das Konto gelöscht wird, werden deine E-Mail-Adresse, dein Name und dein Bild, die Nummer deines Google- oder GitHub-Kontos und deine Anmeldungen auf allen Geräten sofort entfernt.
 
-Die Einträge über das Anmelden verschwinden nach einem Tag und Kopien der Datenbank für Notfälle nach bis zu 3 Tagen.
+Die Einträge über das Anmelden verschwinden innerhalb von zwei Tagen. In einem Notfall lässt sich unsere Datenbank auf jeden Moment der letzten 6 Stunden zurücksetzen.
 
 {{/accounts-only}}
 ## Links zu anderen Websites
