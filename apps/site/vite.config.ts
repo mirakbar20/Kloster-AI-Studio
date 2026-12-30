@@ -77,5 +77,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    // Some tests render the whole site in eleven languages.
+    testTimeout: 30_000,
   },
 });

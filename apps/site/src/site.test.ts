@@ -51,15 +51,22 @@ const unfilled: SiteConfig = {
   signed: [],
 };
 
-function render(site: SiteConfig): Map<string, string> {
-  return new Map(renderSite(assets, site).map(({ path, content }) => [path, content]));
+const rendered = new WeakMap<SiteConfig, ReadonlyMap<string, string>>();
+
+/** Many tests look at the same site, so each one is rendered once. */
+function render(site: SiteConfig): ReadonlyMap<string, string> {
+  const known = rendered.get(site);
+  if (known) return known;
+  const files = new Map(renderSite(assets, site).map(({ path, content }) => [path, content]));
+  rendered.set(site, files);
+  return files;
 }
 
-const htmlOf = (files: Map<string, string>) =>
+const htmlOf = (files: ReadonlyMap<string, string>) =>
   [...files].filter(([path]) => path.endsWith(".html"));
 const languageOf = (path: string): Language =>
   languages.find((id) => path.startsWith(`${id}/`)) ?? "en";
-const pageIn = (files: Map<string, string>, language: Language, path: string) =>
+const pageIn = (files: ReadonlyMap<string, string>, language: Language, path: string) =>
   files.get(`${localPath(language, path).slice(1)}index.html`) ?? "";
 const textOf = (html: string) =>
   html
@@ -253,7 +260,7 @@ describe("the texts about the server and payments", () => {
     ja: ["私たちには何も送信しません", "私たちへ: 何も送られません"],
     ko: ["저희에게 아무것도 보내지 않습니다", "저희에게: 아무것도 보내지 않습니다"],
   };
-  const legal = (files: Map<string, string>, language: Language, path: string) =>
+  const legal = (files: ReadonlyMap<string, string>, language: Language, path: string) =>
     textOf(/<main.*<\/main>/s.exec(pageIn(files, language, path))?.[0] ?? "").replace(
       / +([:：])/g,
       "$1",
