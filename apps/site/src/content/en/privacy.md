@@ -188,7 +188,7 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 ### What we keep
 
 - **Your account:** your email address, the day you signed up, your plan and credits, and whether the account is blocked.
-- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. If you use Google or GitHub instead of a code, we get your confirmed email address and the number of your account there, and keep them with your account. We do not get your password and do not keep your name, your picture, or access to anything there. The app stays signed in for up to 90 days, and a browser for up to 30 days.
+- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. If you use Google or GitHub instead of a code, we get your confirmed email address and the number of your account there, and keep them with your account. We also copy your name (at GitHub your username, if you gave no name) and your picture from there once, when you connect it. The account page shows them only to you, and you can change the name and remove the picture there at any time. We do not get your password and keep no access to anything there. The app stays signed in for up to 90 days, and a browser for up to 30 days.
 - **Your devices:** for each place where you are signed in, whether it is the app or a browser, the name of the system and of the browser, the day you signed in, and the day of the last use. You see the list on the account page and can sign out each device. The record is deleted when you sign out there, or after the sign-in has ended.
 - **Your settings:** the limit you set for a month, whether we may write to you when credits run out, the language for emails, and which of these emails were sent.
 - **Your use:** for each request, the model, the time, the number of tokens, the cost, and the number that OpenRouter gave it. No texts.
@@ -207,7 +207,7 @@ With each task, OpenRouter gets a code that stands for your account, but not you
 
 We keep your account, your use, and your payments as long as the account exists. You can delete it at any time: in the app, open **Settings**, then **Account**, and choose **Delete account**, or do it on the [account page](/account/). End your plan first. If you cannot sign in or your account is blocked, write to {{email}} from the address of the account, and we delete it by hand within one month.
 
-When the account is deleted, your email address, the number of your Google or GitHub account, your sign-ins on all devices, and your customer number are removed at once, and unused credits are lost. We keep the costs of your requests and your payments without your email address, because we need them for our limits and our books. The number of a payment still leads to you at Dodo Payments, which keeps its own records.
+When the account is deleted, your email address, your name and picture, the number of your Google or GitHub account, your sign-ins on all devices, and your customer number are removed at once, and unused credits are lost. We keep the costs of your requests and your payments without your email address, because we need them for our limits and our books. The number of a payment still leads to you at Dodo Payments, which keeps its own records.
 
 The records of signing in disappear after one day, and copies of the database for emergencies after up to 3 days. For 30 days we also keep a scrambled form of your email address. It only stops the same mailbox from getting the free credits for new accounts again and again.
 
@@ -220,7 +220,7 @@ A Kloster account is one account for the app and this website. It is free. This 
 ### What we keep
 
 - **Your account:** your email address, the day you signed up, the language for emails, and whether the account is blocked.
-- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. If you use Google or GitHub instead of a code, we get your confirmed email address and the number of your account there, and keep them with your account. We do not get your password and do not keep your name, your picture, or access to anything there. The app stays signed in for up to 90 days, and a browser for up to 30 days.
+- **Signing in:** your email address, your IP address, and a scrambled form of the code that we sent. We use them to stop people from guessing codes. They are deleted after one day. If you use Google or GitHub instead of a code, we get your confirmed email address and the number of your account there, and keep them with your account. We also copy your name (at GitHub your username, if you gave no name) and your picture from there once, when you connect it. The account page shows them only to you, and you can change the name and remove the picture there at any time. We do not get your password and keep no access to anything there. The app stays signed in for up to 90 days, and a browser for up to 30 days.
 - **Your devices:** for each place where you are signed in, whether it is the app or a browser, the name of the system and of the browser, the day you signed in, and the day of the last use. You see the list on the account page and can sign out each device. The record is deleted when you sign out there, or after the sign-in has ended.
 - **Our own changes:** a note when we change something in your account by hand, for example when we block it.
 
@@ -234,7 +234,7 @@ A Kloster account is one account for the app and this website. It is free. This 
 
 We keep your account as long as it exists. You can delete it at any time: in the app, open **Settings**, then **Account**, and choose **Delete account**, or do it on the [account page](/account/). If you cannot sign in or your account is blocked, write to {{email}} from the address of the account, and we delete it by hand within one month.
 
-When the account is deleted, your email address, the number of your Google or GitHub account, and your sign-ins on all devices are removed at once.
+When the account is deleted, your email address, your name and picture, the number of your Google or GitHub account, and your sign-ins on all devices are removed at once.
 
 The records of signing in disappear after one day, and copies of the database for emergencies after up to 3 days.
 

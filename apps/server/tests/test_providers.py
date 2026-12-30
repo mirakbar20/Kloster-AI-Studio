@@ -55,9 +55,9 @@ def test_the_website_gets_a_new_account(world: World, way: str) -> None:
     found = account(world)
     assert (found["email"], found["credits"]["free"]) == ("ali@example.com", 230_000)
     assert world.sql("SELECT language FROM users") == [{"language": "ru"}]
-    # Only the number of the person is kept: no name and no token.
+    # The number, the name, and the picture of the person are kept, but no token.
     left = everything(world)
-    assert "somebody" not in left and "-token" not in left
+    assert "Ali Valiyev" in left and "somebody" not in left and "-token" not in left
 
 
 @pytest.mark.parametrize("way", WAYS)
@@ -207,7 +207,8 @@ def test_a_deleted_account_forgets_the_way_in(world: World) -> None:
     go(world, "google")
     account(world)
     world.http.delete("/v1/web/account", headers={"Origin": SITE})
-    assert world.sql("SELECT 1 FROM identities") == []
+    assert world.sql("SELECT 1 FROM identities") == world.sql("SELECT 1 FROM pictures") == []
+    assert "Ali Valiyev" not in everything(world)
     go(world, "google")
     assert account(world)["credits"]["free"] == 0
 

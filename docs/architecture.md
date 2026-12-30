@@ -919,3 +919,4 @@ local-first.
 - [ADR-0030](adr/0030-gaps-closed-before-the-beta.md) — undo, project rules, pictures, web pages, and several tasks at once.
 - [ADR-0031](adr/0031-five-more-languages.md) — German, French, Brazilian Portuguese, Japanese, and Korean.
 - [ADR-0032](adr/0032-accounts-before-models.md) — accounts that work before our own models and payments are open.
+- [ADR-0033](adr/0033-a-profile-in-the-account.md) — a name, a picture, and ways to sign in on the account page.

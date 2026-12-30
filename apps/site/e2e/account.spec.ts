@@ -8,6 +8,9 @@ test.use({ baseURL: publishedSite });
 const EMAIL = "a.long.address.for.this.test@example.com";
 const PAYMENT_PAGE = "https://test.checkout.dodopayments.com/session/cks_1";
 
+const PICTURE =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
 const LONG_MODEL = "anthropic/claude-with-a-long-name";
 
 const device = (name: string, kind: string, system: string, browser: string, current: boolean) => ({
@@ -47,6 +50,12 @@ async function serve(page: Page, signedIn: boolean) {
     ways: [] as string[],
     email: true,
     models: true,
+    profile: {
+      name: "Alexandra Constantinopolitanskaya",
+      picture: PICTURE as string | null,
+      since: "2026-12-01T10:00:00Z",
+      ways: ["google"],
+    },
     devices: [
       device("this", "web", "windows", "edge", true),
       device("laptop", "app", "macos", "", false),
@@ -158,6 +167,24 @@ async function serve(page: Page, signedIn: boolean) {
         ],
       },
     }),
+    "GET /profile": () => ({ status: 200, json: state.profile }),
+    "POST /profile": () => {
+      state.profile.name = (state.asked.at(-1)!.body as { name: string }).name;
+      return { status: 204 };
+    },
+    "DELETE /profile/picture": () => {
+      state.profile.picture = null;
+      return { status: 204 };
+    },
+    "POST /ways/github": () => ({ status: 200, json: { url: `${publishedSite}/connect` } }),
+    "DELETE /ways/google": () => {
+      if (state.profile.ways.length === 1 && !state.email) {
+        return refuse(409, "last_way");
+      }
+      state.profile.ways = state.profile.ways.filter((way) => way !== "google");
+      return { status: 204 };
+    },
+    "GET /data": () => ({ status: 200, json: { account: { email: EMAIL } } }),
     "GET /devices": () => ({ status: 200, json: { devices: state.devices } }),
     "DELETE /devices": () => {
       state.devices = state.devices.filter(({ current }) => current);
@@ -332,8 +359,19 @@ for (const { name, width, height } of sizes) {
     // The address of a part that this account does not have still shows the account.
     await page.goto("/account/#credits");
     await page.reload();
-    await expect(page.getByText(EMAIL, { exact: true })).toBeVisible();
+    await expect(page.getByText("Alexandra Constantinopolitanskaya")).toBeVisible();
+    await expect(page.locator("[data-account]").getByText(/plan|balance/i)).toHaveCount(0);
+    await expectNoOverflow(page, "/account/");
+    await expectAccessible(page);
+    if (process.env.UI_PICTURES) {
+      await page.screenshot({
+        path: `${process.env.UI_PICTURES}/site-profile-${width}.png`,
+        fullPage: true,
+      });
+    }
+    await page.getByRole("link", { name: "Devices" }).click();
     await expect(page.getByText("Edge, Windows")).toBeVisible();
+    await page.getByRole("link", { name: "Settings" }).click();
     await expect(page.getByText("A question about your account?")).toBeVisible();
     await expect(page.locator("[data-account]").getByText(/credits|plan|balance/i)).toHaveCount(0);
     await expectNoOverflow(page, "/account/");
@@ -369,7 +407,9 @@ const SIGNS: Record<string, RegExp> = {
   usage: /41.?900/,
   credits: /10.?000/,
   payments: /19[.,]04/,
-  settings: /macOS/,
+  profile: /Alexandra/,
+  devices: /macOS/,
+  settings: /./,
 };
 
 test("a person looks at the use of a time and takes it along", async ({ page }) => {
@@ -436,10 +476,58 @@ test("a person sets a limit for the month", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Change the limit" })).toHaveCount(0);
 });
 
+test("a person changes the profile, connects GitHub, and takes a copy", async ({ page }) => {
+  const server = await serve(page, true);
+  Object.assign(server, { ways: ["google", "github"], email: false });
+  await page.goto("/account/#profile");
+  await expect(page.getByText("With us since 1 December 2026")).toBeVisible();
+  const picture = page.locator("[data-account] img");
+  await expect(picture).toHaveAttribute("src", PICTURE);
+
+  await page.getByRole("button", { name: "Change" }).click();
+  const name = page.getByLabel("Name", { exact: true });
+  await expect(name).toBeFocused();
+  await name.fill("Alex");
+  await expectAccessible(page);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Alex", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change" })).toBeFocused();
+  await page.getByRole("button", { name: "Change" }).click();
+  await page.getByRole("button", { name: "Remove the picture" }).click();
+  await expect(page.getByText("The picture is removed.")).toBeVisible();
+  await expect(picture).toHaveAttribute("src", "/kloster-mark.svg");
+
+  await page.getByRole("button", { name: "Disconnect Google" }).click();
+  await expect(page.getByRole("alert")).toContainText("the only way");
+  await page.route("**/connect", (route) => {
+    server.profile.ways.push("github");
+    return route.fulfill({
+      status: 303,
+      headers: { Location: `${publishedSite}/account/?sign_in=taken#profile` },
+    });
+  });
+  await page.getByRole("button", { name: "Connect GitHub" }).click();
+  await expect(page.getByRole("alert")).toContainText("another Kloster account");
+  await expect(page).toHaveURL("/account/#profile");
+  await expect(page.getByRole("button", { name: "Disconnect GitHub" })).toBeVisible();
+  await page.getByRole("button", { name: "Disconnect Google" }).click();
+  await expect(page.getByText("Done. Disconnected.")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Connect Google" })).toBeVisible();
+
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download a copy" }).click();
+  const file = await waiting;
+  expect(file.suggestedFilename()).toBe("kloster-account.json");
+  expect(JSON.parse(await readFile(await file.path(), "utf8"))).toEqual({
+    account: { email: EMAIL },
+  });
+});
+
 test("a person signs out other devices and goes back through the parts", async ({ page }) => {
   const server = await serve(page, true);
   await page.goto("/account/");
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Devices" }).click();
   await expect(page.getByText("Edge, Windows")).toBeVisible();
   await page.getByRole("button", { name: /^Sign out: Kloster app, macOS/ }).click();
   await expect(page.getByText("Done. Signed out.")).toBeVisible();
@@ -470,7 +558,15 @@ for (const { id, folder } of languages) {
     const server = await serve(page, true);
     await page.goto(`${folder}/account/`);
     const menu = page.getByRole("navigation").filter({ has: page.locator('[href="#usage"]') });
-    for (const part of ["overview", "usage", "credits", "payments", "settings"]) {
+    for (const part of [
+      "overview",
+      "usage",
+      "credits",
+      "payments",
+      "profile",
+      "devices",
+      "settings",
+    ]) {
       await menu.locator(`[href="#${part}"]`).click();
       await expect(menu.locator("[aria-current]")).toHaveAttribute("href", `#${part}`);
       await expect(

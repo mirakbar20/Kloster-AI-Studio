@@ -36,7 +36,7 @@ const deviceName = (t: Texts, { kind, system, browser }: Device) =>
     .filter(Boolean)
     .join(", ");
 
-function Devices({ t, language, server, onSignedOut }: Place) {
+export function Devices({ t, language, server, onSignedOut }: Place) {
   const format = formats(language);
   const load = useCallback(() => server.devices(), [server]);
   const { data, problem, again } = useLoaded(load, onSignedOut);
@@ -130,7 +130,6 @@ export function SettingsView({
   return (
     <>
       {account.models ? <Limit {...place} account={account} onSaved={onSaved} /> : null}
-      <Devices {...place} />
       <Section title={t.help}>
         <p className="max-w-2xl leading-7">
           {account.models ? t.helpDetail : t.accountsOnly.helpDetail}{" "}

@@ -46,6 +46,7 @@ how to install it, see the [README](../README.md).
 | Account page on the website (ADR-0026): plan, balance, buying, usage, payments, devices, own limit   | Tested against the local server; the published site does not have it                        |
 | Signing in with Google and GitHub, on the website and in the app (ADR-0028)                          | Tested with stand-ins for both; the real ones need the keys of the owner                    |
 | Accounts without models and payments (ADR-0032)                                                      | Tested against the local server and with mock hosts; not online                             |
+| Profile, ways to sign in, and a copy of the data on the account page (ADR-0033)                      | Tested with stand-ins for Google and GitHub; not online                                    |
 | Kloster as a provider in the app: sign-in by email, account, model rates                             | Tested against the local server; hidden in builds without a server address                  |
 
 ### Verified toolchain

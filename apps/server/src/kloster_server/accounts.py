@@ -211,6 +211,15 @@ def session_user(conn: Conn, token: str, kind: str) -> Row:
     return user
 
 
+def session_name(conn: Conn, user_id: int, token: str) -> str:
+    row = credits.one(
+        conn,
+        "SELECT name FROM sessions WHERE user_id = %s AND token_hash = %s",
+        (user_id, token_hash(token)),
+    )
+    return str(row["name"])
+
+
 def note_use(database: Database, token: str) -> None:
     """Remembers the day a device was used. Its own transaction, so that it never waits for the lock
     of a person while it holds the row that deleting the account wants to remove."""
@@ -299,6 +308,7 @@ def erase(conn: Conn, secret: str, user: Row) -> None:
     )
     conn.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
     conn.execute("DELETE FROM identities WHERE user_id = %s", (user_id,))
+    conn.execute("DELETE FROM pictures WHERE user_id = %s", (user_id,))
     conn.execute("DELETE FROM app_codes WHERE user_id = %s", (user_id,))
     conn.execute("DELETE FROM notices WHERE user_id = %s", (user_id,))
     conn.execute(
@@ -321,8 +331,8 @@ def erase(conn: Conn, secret: str, user: Row) -> None:
         {"email": email, "nobody": nobody},
     )
     conn.execute(
-        """UPDATE users SET email = %s, mailbox = %s, free_credits = false, plan = 'free',
-                  plan_until = NULL, month_limit = NULL, language = 'en',
+        """UPDATE users SET email = %s, mailbox = %s, name = '', free_credits = false,
+                  plan = 'free', plan_until = NULL, month_limit = NULL, language = 'en',
                   deleted_at = now() WHERE id = %s""",
         (nobody, nobody, user_id),
     )

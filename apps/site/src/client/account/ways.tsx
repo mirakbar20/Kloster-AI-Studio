@@ -4,7 +4,7 @@ import type { AccountServer, Way } from "../account-server";
 import type { Texts } from "./parts";
 
 /** The marks of both companies as their own rules want them: not recoloured, and on white. */
-const MARKS: Record<Way, ReactNode> = {
+export const MARKS: Record<Way, ReactNode> = {
   google: (
     <svg viewBox="0 0 48 48" className="size-5 shrink-0" aria-hidden="true">
       <path

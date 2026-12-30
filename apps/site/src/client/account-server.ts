@@ -78,6 +78,15 @@ export interface Ways {
   email: boolean;
 }
 
+export interface Profile {
+  /** Empty when nobody gave one. */
+  name: string;
+  /** The picture itself as a `data:` address, so that this page loads nothing from elsewhere. */
+  picture: string | null;
+  since: string;
+  ways: Way[];
+}
+
 /** The name of a refusal of the server, or `offline` when it did not answer. */
 export class Refused extends Error {}
 
@@ -150,6 +159,22 @@ export function accountServer(address: string) {
         more: boolean;
       }>,
     money: () => ask("GET", "/money") as Promise<Money>,
+    profile: () => ask("GET", "/profile") as Promise<Profile>,
+    saveName: (name: string) => ask("POST", "/profile", { name }),
+    removePicture: () => ask("DELETE", "/profile/picture"),
+    /** The page of Google or GitHub that adds it to this account and leads back here. */
+    connectPage: async (way: Way, language: string): Promise<string> => {
+      const { url } = (await ask("POST", `/ways/${way}`, { language })) as { url: string };
+
+      if (!/^https?:$/.test(new URL(url).protocol)) {
+        throw new Refused("other");
+      }
+
+      return url;
+    },
+    disconnect: (way: Way) => ask("DELETE", `/ways/${way}`),
+    /** What the server keeps about the person. */
+    data: () => ask("GET", "/data"),
     devices: () => ask("GET", "/devices") as Promise<{ devices: Device[] }>,
     /** Without a name, it signs out every device but this one. */
     signOutDevice: (name?: string) =>
@@ -178,7 +203,7 @@ export function paymentResult(search: string): "paid" | "notPaid" | null {
 /** How signing in with Google or GitHub went wrong, as a name of our own errors. */
 export function signInProblem(search: string): string | null {
   const result = new URLSearchParams(search).get("sign_in");
-  return result && ["cancelled", "failed", "unverified"].includes(result)
+  return result && ["cancelled", "failed", "unverified", "taken"].includes(result)
     ? `sign_in_${result}`
     : null;
 }

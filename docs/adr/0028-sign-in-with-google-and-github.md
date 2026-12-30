@@ -1,6 +1,7 @@
 # ADR-0028: Signing in with Google and GitHub
 
-Status: Accepted, not online — December 2026. Extends ADR-0024 and ADR-0026.
+Status: Accepted, not online — December 2026. Extends ADR-0024 and ADR-0026. ADR-0033 changes what is asked for and kept,
+and adds connecting and disconnecting.
 
 ## Context
 

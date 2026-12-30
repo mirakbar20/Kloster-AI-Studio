@@ -90,6 +90,9 @@ How to put it online with Render: [DEPLOY.md](DEPLOY.md).
 | `/v1/web/…`                                            | The same for the account page of the website, with a cookie; only with `KLOSTER_SITE` |
 | `GET /v1/web/usage`, `/requests`, `/money`            | Use by day and model, the requests without texts, payments and credits                |
 | `GET`, `DELETE /v1/web/devices`                        | Where the person is signed in, and signing out there                                  |
+| `/v1/web/profile`, `/v1/web/profile/picture`           | Name, picture, sign-up date, and connected ways; changing the name, removing the picture |
+| `POST`, `DELETE /v1/web/ways/{google or github}`       | Connects it to the account of this browser, or takes it off                           |
+| `GET /v1/web/data`                                     | A copy of what is kept about the person                                               |
 | `POST /v1/web/settings`                                | The limit for a month, and whether to write when credits run out                      |
 | `/owner`                                               | Costs, limits, people, and the stop button                                            |
 

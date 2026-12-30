@@ -188,7 +188,7 @@ OpenRouter her görevle birlikte hesabınızı temsil eden bir kod alır, ama e-
 ### Neleri saklıyoruz
 
 - **Hesabınız:** e-posta adresiniz, kaydolduğunuz gün, planınız ve kredileriniz, bir de hesabın engellenip engellenmediği.
-- **Giriş:** e-posta adresiniz, IP adresiniz ve gönderdiğimiz kodun okunamaz hale getirilmiş biçimi. Bunları, kodların tahmin edilmesini önlemek için kullanırız. Bir gün sonra silinirler. Kod yerine Google ya da GitHub kullanırsanız onaylanmış e-posta adresinizi ve oradaki hesabınızın numarasını alır, hesabınızla birlikte saklarız. Parolanızı almayız; adınızı, resminizi ya da oradaki herhangi bir şeye erişimi saklamayız. Uygulamada oturum en çok 90 gün, tarayıcıda en çok 30 gün açık kalır.
+- **Giriş:** e-posta adresiniz, IP adresiniz ve gönderdiğimiz kodun okunamaz hale getirilmiş biçimi. Bunları, kodların tahmin edilmesini önlemek için kullanırız. Bir gün sonra silinirler. Kod yerine Google ya da GitHub kullanırsanız onaylanmış e-posta adresinizi ve oradaki hesabınızın numarasını alır, hesabınızla birlikte saklarız. Ayrıca bağladığınızda adınızı (GitHub’da ad vermediyseniz kullanıcı adınızı) ve resminizi oradan bir kez kopyalarız. Hesap sayfası bunları yalnızca size gösterir; orada istediğiniz zaman adı değiştirebilir ve resmi kaldırabilirsiniz. Parolanızı almayız ve oradaki herhangi bir şeye erişimi saklamayız. Uygulamada oturum en çok 90 gün, tarayıcıda en çok 30 gün açık kalır.
 - **Cihazlarınız:** oturumunuzun açık olduğu her yer için bunun uygulama mı tarayıcı mı olduğu, sistemin ve tarayıcının adı, giriş yaptığınız gün ve son kullanım günü. Listeyi hesap sayfasında görür ve her cihazın oturumunu kapatabilirsiniz. Kayıt, oradaki oturumu kapattığınızda ya da oturum sona erdikten sonra silinir.
 - **Ayarlarınız:** bir ay için koyduğunuz sınır, krediler azaldığında size yazıp yazamayacağımız, e-postaların dili ve bu e-postalardan hangilerinin gönderildiği.
 - **Kullanımınız:** her istek için model, saat, token sayısı, maliyet ve OpenRouter’ın verdiği numara. Metin yok.
@@ -207,7 +207,7 @@ OpenRouter her görevle birlikte hesabınızı temsil eden bir kod alır, ama e-
 
 Hesabınızı, kullanımınızı ve ödemelerinizi hesap var olduğu sürece saklarız. Hesabı istediğiniz zaman silebilirsiniz: uygulamada **Ayarlar**’ı, sonra **Hesap** bölümünü açın ve **Hesabı sil** seçeneğini seçin ya da bunu [hesap sayfasında](/account/) yapın. Önce planınızı bitirin. Giriş yapamıyorsanız ya da hesabınız engellendiyse hesabın adresinden {{email}} adresine yazın, hesabı bir ay içinde elle sileriz.
 
-Hesap silindiğinde e-posta adresiniz, Google ya da GitHub hesabınızın numarası, tüm cihazlardaki oturumlarınız ve müşteri numaranız hemen kaldırılır, kullanılmamış krediler de kaybolur. İsteklerinizin maliyetini ve ödemelerinizi e-posta adresiniz olmadan saklarız, çünkü sınırlarımız ve muhasebemiz için gerekirler. Bir ödemenin numarası Dodo Payments’ta hâlâ size ulaşır; o kendi kayıtlarını tutar.
+Hesap silindiğinde e-posta adresiniz, adınız ve resminiz, Google ya da GitHub hesabınızın numarası, tüm cihazlardaki oturumlarınız ve müşteri numaranız hemen kaldırılır, kullanılmamış krediler de kaybolur. İsteklerinizin maliyetini ve ödemelerinizi e-posta adresiniz olmadan saklarız, çünkü sınırlarımız ve muhasebemiz için gerekirler. Bir ödemenin numarası Dodo Payments’ta hâlâ size ulaşır; o kendi kayıtlarını tutar.
 
 Giriş kayıtları bir gün sonra, veritabanının acil durum kopyaları en çok 3 gün sonra yok olur. Ayrıca e-posta adresinizin okunamaz hale getirilmiş bir biçimini 30 gün saklarız. Bu yalnızca, aynı posta kutusunun yeni hesaplara verilen ücretsiz kredileri tekrar tekrar almasını önler.
 
@@ -220,7 +220,7 @@ Kloster hesabı, uygulama ve bu site için tek bir hesaptır. Ücretsizdir. Bu b
 ### Neleri saklıyoruz
 
 - **Hesabınız:** e-posta adresiniz, kaydolduğunuz gün, e-postaların dili, bir de hesabın engellenip engellenmediği.
-- **Giriş:** e-posta adresiniz, IP adresiniz ve gönderdiğimiz kodun okunamaz hale getirilmiş biçimi. Bunları, kodların tahmin edilmesini önlemek için kullanırız. Bir gün sonra silinirler. Kod yerine Google ya da GitHub kullanırsanız onaylanmış e-posta adresinizi ve oradaki hesabınızın numarasını alır, hesabınızla birlikte saklarız. Parolanızı almayız; adınızı, resminizi ya da oradaki herhangi bir şeye erişimi saklamayız. Uygulamada oturum en çok 90 gün, tarayıcıda en çok 30 gün açık kalır.
+- **Giriş:** e-posta adresiniz, IP adresiniz ve gönderdiğimiz kodun okunamaz hale getirilmiş biçimi. Bunları, kodların tahmin edilmesini önlemek için kullanırız. Bir gün sonra silinirler. Kod yerine Google ya da GitHub kullanırsanız onaylanmış e-posta adresinizi ve oradaki hesabınızın numarasını alır, hesabınızla birlikte saklarız. Ayrıca bağladığınızda adınızı (GitHub’da ad vermediyseniz kullanıcı adınızı) ve resminizi oradan bir kez kopyalarız. Hesap sayfası bunları yalnızca size gösterir; orada istediğiniz zaman adı değiştirebilir ve resmi kaldırabilirsiniz. Parolanızı almayız ve oradaki herhangi bir şeye erişimi saklamayız. Uygulamada oturum en çok 90 gün, tarayıcıda en çok 30 gün açık kalır.
 - **Cihazlarınız:** oturumunuzun açık olduğu her yer için bunun uygulama mı tarayıcı mı olduğu, sistemin ve tarayıcının adı, giriş yaptığınız gün ve son kullanım günü. Listeyi hesap sayfasında görür ve her cihazın oturumunu kapatabilirsiniz. Kayıt, oradaki oturumu kapattığınızda ya da oturum sona erdikten sonra silinir.
 - **Kendi değişikliklerimiz:** hesabınızda elle bir şey değiştirdiğimizde, örneğin hesabı engellediğimizde, bir not.
 
@@ -234,7 +234,7 @@ Kloster hesabı, uygulama ve bu site için tek bir hesaptır. Ücretsizdir. Bu b
 
 Hesabınızı var olduğu sürece saklarız. Hesabı istediğiniz zaman silebilirsiniz: uygulamada **Ayarlar**’ı, sonra **Hesap** bölümünü açın ve **Hesabı sil** seçeneğini seçin ya da bunu [hesap sayfasında](/account/) yapın. Giriş yapamıyorsanız ya da hesabınız engellendiyse hesabın adresinden {{email}} adresine yazın, hesabı bir ay içinde elle sileriz.
 
-Hesap silindiğinde e-posta adresiniz, Google ya da GitHub hesabınızın numarası ve tüm cihazlardaki oturumlarınız hemen kaldırılır.
+Hesap silindiğinde e-posta adresiniz, adınız ve resminiz, Google ya da GitHub hesabınızın numarası ve tüm cihazlardaki oturumlarınız hemen kaldırılır.
 
 Giriş kayıtları bir gün sonra, veritabanının acil durum kopyaları en çok 3 gün sonra yok olur.
 

@@ -11,11 +11,11 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import FastAPI, Request
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from starlette.middleware.cors import CORSMiddleware
 
-from . import accounts, history, notices, providers
+from . import accounts, history, notices, profile, providers
 from .config import Config
 from .db import Conn, Database
 from .errors import Refusal
@@ -34,6 +34,10 @@ class Wanted(BaseModel):
 
 class Place(BaseModel):
     language: str = Field(default="en", max_length=10)
+
+
+class Profile(BaseModel):
+    name: str = Field(max_length=200)
 
 
 class Settings(BaseModel):
@@ -136,6 +140,45 @@ def create_web(config: Config, database: Database, sender: Mailer, shop: Payment
     def sign_out_device(name: UUID, request: Request) -> Response:
         with person(request) as (conn, user_id):
             history.sign_out_device(conn, user_id, name)
+        return Response(status_code=204)
+
+    @web.get("/profile")
+    def show_profile(request: Request) -> dict[str, Any]:
+        with person(request) as (conn, user_id):
+            return profile.read(conn, user_id)
+
+    @web.post("/profile", status_code=204)
+    def save_profile(wanted: Profile, request: Request) -> Response:
+        with person(request) as (conn, user_id):
+            profile.save_name(conn, user_id, wanted.name)
+        return Response(status_code=204)
+
+    @web.delete("/profile/picture", status_code=204)
+    def remove_picture(request: Request) -> Response:
+        with person(request) as (conn, user_id):
+            profile.remove_picture(conn, user_id)
+        return Response(status_code=204)
+
+    @web.get("/data")
+    def data(request: Request) -> dict[str, Any]:
+        with person(request) as (conn, user_id):
+            return profile.copy(conn, user_id)
+
+    @web.post("/ways/{way}")
+    def connect_way(way: str, place: Place, request: Request) -> Response:
+        """Only the page of the account can start this. The cookie ties the end to this browser, so
+        nobody can be led to connect their Google to the account of somebody else."""
+        with person(request) as (conn, user_id):
+            session = accounts.session_name(conn, user_id, token_of(request))
+        page, cookie = providers.begin(config, way, place.language, session=session)
+        answer = JSONResponse({"url": page})
+        providers.keep_start(config, answer, cookie)
+        return answer
+
+    @web.delete("/ways/{way}", status_code=204)
+    def disconnect_way(way: str, request: Request) -> Response:
+        with person(request) as (conn, user_id):
+            profile.disconnect(conn, config, user_id, way)
         return Response(status_code=204)
 
     @web.delete("/account", status_code=204)

@@ -51,6 +51,9 @@ def main() -> None:
         # The buttons of Google and GitHub sign in as this invented person at once.
         providers = FakeProviders()
         providers.person["email"] = "google-or-github@example.com"
+        providers.name = "Alex Example"
+        icons = Path(__file__).parents[2] / "desktop" / "src-tauri" / "icons"
+        providers.image = (icons / "128x128.png").read_bytes()
         site = os.environ.get("KLOSTER_SITE", "http://localhost:4321")
         port = int(os.environ.get("PORT", "0"))
         world = World(

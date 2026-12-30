@@ -188,7 +188,7 @@ Com cada tarefa, o OpenRouter recebe um código que representa a sua conta, mas 
 ### O que guardamos
 
 - **A sua conta:** o seu endereço de e-mail, o dia em que você se cadastrou, o seu plano e os seus créditos, e se a conta está bloqueada.
-- **A entrada na conta:** o seu endereço de e-mail, o seu endereço IP e uma forma embaralhada do código que enviamos. Usamos isso para impedir que alguém adivinhe códigos. Esses dados são apagados depois de um dia. Se você usar o Google ou o GitHub em vez de um código, recebemos o seu endereço de e-mail confirmado e o número da sua conta lá, e os guardamos com a sua conta. Não recebemos a sua senha e não guardamos o seu nome, a sua foto nem acesso a nada de lá. O aplicativo fica conectado por até 90 dias, e um navegador, por até 30 dias.
+- **A entrada na conta:** o seu endereço de e-mail, o seu endereço IP e uma forma embaralhada do código que enviamos. Usamos isso para impedir que alguém adivinhe códigos. Esses dados são apagados depois de um dia. Se você usar o Google ou o GitHub em vez de um código, recebemos o seu endereço de e-mail confirmado e o número da sua conta lá, e os guardamos com a sua conta. Também copiamos de lá, uma única vez, quando você o conecta, o seu nome (no GitHub, o seu nome de usuário, se você não informou um nome) e a sua foto. A página da conta os mostra só a você, e lá você pode mudar o nome e remover a foto a qualquer momento. Não recebemos a sua senha e não guardamos acesso a nada de lá. O aplicativo fica conectado por até 90 dias, e um navegador, por até 30 dias.
 - **Os seus aparelhos:** para cada lugar em que você está conectado, aplicativo ou navegador, o nome do sistema e do navegador, o dia em que você entrou e o dia em que foi usado pela última vez. Você vê a lista na página da conta e pode desconectar cada aparelho. O registro é apagado quando você sai ali ou depois que a conexão vence.
 - **As suas configurações:** o limite que você definiu para um mês, se podemos escrever quando os créditos estão acabando, o idioma dos e-mails e quais desses e-mails já foram enviados.
 - **O seu uso:** para cada pedido, o modelo, a hora, a quantidade de tokens, o custo e o número que o OpenRouter deu a ele. Nenhum texto.
@@ -207,7 +207,7 @@ Com cada tarefa, o OpenRouter recebe um código que representa a sua conta, mas 
 
 Guardamos a sua conta, o seu uso e os seus pagamentos enquanto a conta existir. Você pode apagá-la quando quiser: no aplicativo, abra **Configurações**, depois **Conta**, e escolha **Excluir conta**, ou faça isso na [página da conta](/account/). Encerre o seu plano antes. Se você não consegue entrar ou a sua conta está bloqueada, escreva para {{email}} do endereço da conta, e nós a apagamos à mão em até um mês.
 
-Quando a conta é apagada, o seu endereço de e-mail, o número da sua conta do Google ou do GitHub, as suas conexões em todos os aparelhos e o seu número de cliente são removidos na hora, e os créditos não usados se perdem. Guardamos os custos dos seus pedidos e os seus pagamentos sem o seu endereço de e-mail, porque precisamos deles para os nossos limites e a nossa contabilidade. O número de um pagamento ainda leva a você na Dodo Payments, que mantém os próprios registros.
+Quando a conta é apagada, o seu endereço de e-mail, o seu nome e a sua foto, o número da sua conta do Google ou do GitHub, as suas conexões em todos os aparelhos e o seu número de cliente são removidos na hora, e os créditos não usados se perdem. Guardamos os custos dos seus pedidos e os seus pagamentos sem o seu endereço de e-mail, porque precisamos deles para os nossos limites e a nossa contabilidade. O número de um pagamento ainda leva a você na Dodo Payments, que mantém os próprios registros.
 
 Os registros de entrada somem depois de um dia, e as cópias de emergência do banco de dados, depois de até 3 dias. Por 30 dias também guardamos uma forma embaralhada do seu endereço de e-mail. Ela só impede que a mesma caixa receba os créditos grátis de contas novas várias vezes.
 
@@ -220,7 +220,7 @@ Uma conta Kloster é uma só conta para o aplicativo e este site. Ela é grátis
 ### O que guardamos
 
 - **A sua conta:** o seu endereço de e-mail, o dia em que você se cadastrou, o idioma dos e-mails e se a conta está bloqueada.
-- **A entrada na conta:** o seu endereço de e-mail, o seu endereço IP e uma forma embaralhada do código que enviamos. Usamos isso para impedir que alguém adivinhe códigos. Esses dados são apagados depois de um dia. Se você usar o Google ou o GitHub em vez de um código, recebemos o seu endereço de e-mail confirmado e o número da sua conta lá, e os guardamos com a sua conta. Não recebemos a sua senha e não guardamos o seu nome, a sua foto nem acesso a nada de lá. O aplicativo fica conectado por até 90 dias, e um navegador, por até 30 dias.
+- **A entrada na conta:** o seu endereço de e-mail, o seu endereço IP e uma forma embaralhada do código que enviamos. Usamos isso para impedir que alguém adivinhe códigos. Esses dados são apagados depois de um dia. Se você usar o Google ou o GitHub em vez de um código, recebemos o seu endereço de e-mail confirmado e o número da sua conta lá, e os guardamos com a sua conta. Também copiamos de lá, uma única vez, quando você o conecta, o seu nome (no GitHub, o seu nome de usuário, se você não informou um nome) e a sua foto. A página da conta os mostra só a você, e lá você pode mudar o nome e remover a foto a qualquer momento. Não recebemos a sua senha e não guardamos acesso a nada de lá. O aplicativo fica conectado por até 90 dias, e um navegador, por até 30 dias.
 - **Os seus aparelhos:** para cada lugar em que você está conectado, aplicativo ou navegador, o nome do sistema e do navegador, o dia em que você entrou e o dia em que foi usado pela última vez. Você vê a lista na página da conta e pode desconectar cada aparelho. O registro é apagado quando você sai ali ou depois que a conexão vence.
 - **As nossas próprias mudanças:** uma anotação quando mudamos algo na sua conta à mão, por exemplo quando a bloqueamos.
 
@@ -234,7 +234,7 @@ Uma conta Kloster é uma só conta para o aplicativo e este site. Ela é grátis
 
 Guardamos a sua conta enquanto ela existir. Você pode apagá-la quando quiser: no aplicativo, abra **Configurações**, depois **Conta**, e escolha **Excluir conta**, ou faça isso na [página da conta](/account/). Se você não consegue entrar ou a sua conta está bloqueada, escreva para {{email}} do endereço da conta, e nós a apagamos à mão em até um mês.
 
-Quando a conta é apagada, o seu endereço de e-mail, o número da sua conta do Google ou do GitHub e as suas conexões em todos os aparelhos são removidos na hora.
+Quando a conta é apagada, o seu endereço de e-mail, o seu nome e a sua foto, o número da sua conta do Google ou do GitHub e as suas conexões em todos os aparelhos são removidos na hora.
 
 Os registros de entrada somem depois de um dia, e as cópias de emergência do banco de dados, depois de até 3 dias.
 

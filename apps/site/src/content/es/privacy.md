@@ -188,7 +188,7 @@ Con cada tarea, OpenRouter recibe un código que representa tu cuenta, pero no t
 ### Qué guardamos
 
 - **Tu cuenta:** tu correo, el día en que te registraste, tu plan y tus créditos, y si la cuenta está bloqueada.
-- **Inicio de sesión:** tu correo, tu dirección IP y una forma irreconocible del código que enviamos. Los usamos para impedir que alguien adivine los códigos. Se borran después de un día. Si usas Google o GitHub en lugar de un código, recibimos tu correo confirmado y el número de tu cuenta allí, y los guardamos con tu cuenta. No recibimos tu contraseña y no guardamos tu nombre, tu foto ni acceso a nada de allí. La sesión dura hasta 90 días en la aplicación y hasta 30 días en un navegador.
+- **Inicio de sesión:** tu correo, tu dirección IP y una forma irreconocible del código que enviamos. Los usamos para impedir que alguien adivine los códigos. Se borran después de un día. Si usas Google o GitHub en lugar de un código, recibimos tu correo confirmado y el número de tu cuenta allí, y los guardamos con tu cuenta. También copiamos de allí una sola vez, cuando lo conectas, tu nombre (en GitHub, tu nombre de usuario si no diste ninguno) y tu foto. La página de la cuenta solo te los muestra a ti, y allí puedes cambiar el nombre y quitar la foto en cualquier momento. No recibimos tu contraseña y no guardamos acceso a nada de allí. La sesión dura hasta 90 días en la aplicación y hasta 30 días en un navegador.
 - **Tus dispositivos:** de cada lugar donde tienes la sesión iniciada, si es la aplicación o un navegador, el nombre del sistema y del navegador, el día en que iniciaste sesión y el día del último uso. Ves la lista en la página de la cuenta y puedes cerrar la sesión de cada dispositivo. El registro se borra cuando cierras esa sesión o después de que haya terminado.
 - **Tu configuración:** el límite que pones para un mes, si podemos escribirte cuando se acaban los créditos, el idioma de los correos y cuáles de esos correos se han enviado.
 - **Tu uso:** de cada petición, el modelo, la hora, el número de tokens, el coste y el número que le dio OpenRouter. Ningún texto.
@@ -207,7 +207,7 @@ Con cada tarea, OpenRouter recibe un código que representa tu cuenta, pero no t
 
 Guardamos tu cuenta, tu uso y tus pagos mientras exista la cuenta. Puedes borrarla en cualquier momento: en la aplicación, abre **Configuración**, después **Cuenta**, y elige **Eliminar cuenta**, o hazlo en la [página de la cuenta](/account/). Termina antes tu plan. Si no puedes iniciar sesión o tu cuenta está bloqueada, escribe a {{email}} desde la dirección de la cuenta y la borraremos a mano en el plazo de un mes.
 
-Cuando se elimina la cuenta, tu correo, el número de tu cuenta de Google o GitHub, tus sesiones en todos los dispositivos y tu número de cliente se borran enseguida, y los créditos sin usar se pierden. Conservamos el coste de tus peticiones y tus pagos sin tu correo, porque los necesitamos para nuestros límites y nuestra contabilidad. El número de un pago todavía lleva hasta ti en Dodo Payments, que guarda sus propios registros.
+Cuando se elimina la cuenta, tu correo, tu nombre y tu foto, el número de tu cuenta de Google o GitHub, tus sesiones en todos los dispositivos y tu número de cliente se borran enseguida, y los créditos sin usar se pierden. Conservamos el coste de tus peticiones y tus pagos sin tu correo, porque los necesitamos para nuestros límites y nuestra contabilidad. El número de un pago todavía lleva hasta ti en Dodo Payments, que guarda sus propios registros.
 
 Los registros de inicio de sesión desaparecen después de un día, y las copias de la base de datos para emergencias, después de 3 días como máximo. Durante 30 días guardamos también una forma irreconocible de tu correo. Solo sirve para que el mismo buzón no reciba una y otra vez los créditos gratuitos de las cuentas nuevas.
 
@@ -220,7 +220,7 @@ Una cuenta de Kloster es una sola cuenta para la aplicación y este sitio. Es gr
 ### Qué guardamos
 
 - **Tu cuenta:** tu correo, el día en que te registraste, el idioma de los correos y si la cuenta está bloqueada.
-- **Inicio de sesión:** tu correo, tu dirección IP y una forma irreconocible del código que enviamos. Los usamos para impedir que alguien adivine los códigos. Se borran después de un día. Si usas Google o GitHub en lugar de un código, recibimos tu correo confirmado y el número de tu cuenta allí, y los guardamos con tu cuenta. No recibimos tu contraseña y no guardamos tu nombre, tu foto ni acceso a nada de allí. La sesión dura hasta 90 días en la aplicación y hasta 30 días en un navegador.
+- **Inicio de sesión:** tu correo, tu dirección IP y una forma irreconocible del código que enviamos. Los usamos para impedir que alguien adivine los códigos. Se borran después de un día. Si usas Google o GitHub en lugar de un código, recibimos tu correo confirmado y el número de tu cuenta allí, y los guardamos con tu cuenta. También copiamos de allí una sola vez, cuando lo conectas, tu nombre (en GitHub, tu nombre de usuario si no diste ninguno) y tu foto. La página de la cuenta solo te los muestra a ti, y allí puedes cambiar el nombre y quitar la foto en cualquier momento. No recibimos tu contraseña y no guardamos acceso a nada de allí. La sesión dura hasta 90 días en la aplicación y hasta 30 días en un navegador.
 - **Tus dispositivos:** de cada lugar donde tienes la sesión iniciada, si es la aplicación o un navegador, el nombre del sistema y del navegador, el día en que iniciaste sesión y el día del último uso. Ves la lista en la página de la cuenta y puedes cerrar la sesión de cada dispositivo. El registro se borra cuando cierras esa sesión o después de que haya terminado.
 - **Nuestros propios cambios:** una nota cuando cambiamos algo en tu cuenta a mano, por ejemplo cuando la bloqueamos.
 
@@ -234,7 +234,7 @@ Una cuenta de Kloster es una sola cuenta para la aplicación y este sitio. Es gr
 
 Guardamos tu cuenta mientras exista. Puedes borrarla en cualquier momento: en la aplicación, abre **Configuración**, después **Cuenta**, y elige **Eliminar cuenta**, o hazlo en la [página de la cuenta](/account/). Si no puedes iniciar sesión o tu cuenta está bloqueada, escribe a {{email}} desde la dirección de la cuenta y la borraremos a mano en el plazo de un mes.
 
-Cuando se elimina la cuenta, tu correo, el número de tu cuenta de Google o GitHub y tus sesiones en todos los dispositivos se borran enseguida.
+Cuando se elimina la cuenta, tu correo, tu nombre y tu foto, el número de tu cuenta de Google o GitHub y tus sesiones en todos los dispositivos se borran enseguida.
 
 Los registros de inicio de sesión desaparecen después de un día, y las copias de la base de datos para emergencias, después de 3 días como máximo.
 

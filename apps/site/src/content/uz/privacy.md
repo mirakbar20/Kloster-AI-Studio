@@ -188,7 +188,7 @@ Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pocht
 ### Nimani saqlaymiz
 
 - **Hisobingiz:** pochta manzilingiz, roʻyxatdan oʻtgan kuningiz, tarifingiz, qoldigʻingiz va hisob bloklangan boʻlsa, shu haqdagi belgi.
-- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Kod oʻrniga Google yoki GitHub orqali kirsangiz, u yerdan tasdiqlangan pochta manzilingizni va hisobingiz raqamini olamiz hamda Kloster hisobingiz bilan birga saqlaymiz. Parolingizni olmaymiz, ismingiz, rasmingiz va u yerdagi maʼlumotlaringizga ruxsatni saqlamaymiz. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
+- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Kod oʻrniga Google yoki GitHub orqali kirsangiz, u yerdan tasdiqlangan pochta manzilingizni va hisobingiz raqamini olamiz hamda Kloster hisobingiz bilan birga saqlaymiz. Shuningdek, ulaganingizda u yerdan ismingizni (GitHubda ism koʻrsatilmagan boʻlsa, foydalanuvchi nomingizni) va rasmingizni bir marta nusxalab olamiz. Hisob sahifasida ularni faqat siz koʻrasiz, u yerda istalgan vaqtda ismni oʻzgartirish va rasmni olib tashlash mumkin. Parolingizni olmaymiz va u yerdagi maʼlumotlaringizga ruxsatni saqlamaymiz. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
 - **Qurilmalaringiz:** kirgan har bir joyingiz uchun bu dastur yoki brauzer ekani, tizim va brauzer nomi, kirgan kuningiz va oxirgi foydalangan kuningiz. Roʻyxat hisob sahifasida koʻrinadi, u yerda har bir qurilmani uzish mumkin. Yozuv oʻsha qurilmada chiqqaningizda yoki uni uzganingizda, yoxud kirish muddati tugagandan keyin oʻchiriladi.
 - **Sozlamalaringiz:** oʻzingiz qoʻygan oylik chegara, kreditlar tugayotganda sizga yozish mumkinmi, xatlar tili va shu xatlardan qaysilari yuborilgani.
 - **Foydalanishingiz:** har bir soʻrov uchun model, vaqt, tokenlar soni, narx va OpenRouter bergan raqam. Matnlarsiz.
@@ -207,7 +207,7 @@ Vazifa bilan birga OpenRouter hisobingizni bildiradigan kodni oladi, lekin pocht
 
 Hisobingiz, foydalanish maʼlumotlari va toʻlovlaringizni hisob mavjud boʻlgan vaqt davomida saqlaymiz. Uni istalgan vaqtda oʻchirish mumkin: dasturda **Sozlamalar**, keyin **Hisob** boʻlimini oching va **Hisobni oʻchirish** tugmasini tanlang yoki buni [hisob sahifasida](/account/) qiling. Avval tarifni tugating. Hisobga kira olmasangiz yoki u bloklangan boʻlsa, shu hisobning pochtasidan {{email}} manziliga yozing, uni bir oy ichida qoʻlda oʻchiramiz.
 
-Hisob oʻchirilganda pochta manzilingiz, Google yoki GitHub hisobingiz raqami, barcha qurilmalardagi kirishlar va xaridor raqamingiz darhol oʻchadi, ishlatilmagan qoldiq esa yoʻqoladi. Soʻrovlaringiz narxi va toʻlovlaringizni pochta manzilingizsiz qoldiramiz: ular chegaralarimiz va hisob-kitobimiz uchun kerak. Toʻlov raqami orqali sizni Dodo Payments hali ham topa oladi, uning oʻz yozuvlari bor.
+Hisob oʻchirilganda pochta manzilingiz, ismingiz va rasmingiz, Google yoki GitHub hisobingiz raqami, barcha qurilmalardagi kirishlar va xaridor raqamingiz darhol oʻchadi, ishlatilmagan qoldiq esa yoʻqoladi. Soʻrovlaringiz narxi va toʻlovlaringizni pochta manzilingizsiz qoldiramiz: ular chegaralarimiz va hisob-kitobimiz uchun kerak. Toʻlov raqami orqali sizni Dodo Payments hali ham topa oladi, uning oʻz yozuvlari bor.
 
 Kirish yozuvlari bir kundan keyin, bazaning zaxira nusxalari esa koʻpi bilan 3 kunda yoʻqoladi. Pochta manzilingizning shifrlangan izini yana 30 kun saqlaymiz. U faqat bitta pochta qutisi yangi hisoblar uchun bepul qoldiqni qayta-qayta olmasligi uchun kerak.
 
@@ -220,7 +220,7 @@ Kloster hisobi dastur va shu sayt uchun bitta. U bepul. Bu qism faqat dasturda y
 ### Nimani saqlaymiz
 
 - **Hisobingiz:** pochta manzilingiz, roʻyxatdan oʻtgan kuningiz, xatlar tili va hisob bloklangan boʻlsa, shu haqdagi belgi.
-- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Kod oʻrniga Google yoki GitHub orqali kirsangiz, u yerdan tasdiqlangan pochta manzilingizni va hisobingiz raqamini olamiz hamda Kloster hisobingiz bilan birga saqlaymiz. Parolingizni olmaymiz, ismingiz, rasmingiz va u yerdagi maʼlumotlaringizga ruxsatni saqlamaymiz. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
+- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Kod oʻrniga Google yoki GitHub orqali kirsangiz, u yerdan tasdiqlangan pochta manzilingizni va hisobingiz raqamini olamiz hamda Kloster hisobingiz bilan birga saqlaymiz. Shuningdek, ulaganingizda u yerdan ismingizni (GitHubda ism koʻrsatilmagan boʻlsa, foydalanuvchi nomingizni) va rasmingizni bir marta nusxalab olamiz. Hisob sahifasida ularni faqat siz koʻrasiz, u yerda istalgan vaqtda ismni oʻzgartirish va rasmni olib tashlash mumkin. Parolingizni olmaymiz va u yerdagi maʼlumotlaringizga ruxsatni saqlamaymiz. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
 - **Qurilmalaringiz:** kirgan har bir joyingiz uchun bu dastur yoki brauzer ekani, tizim va brauzer nomi, kirgan kuningiz va oxirgi foydalangan kuningiz. Roʻyxat hisob sahifasida koʻrinadi, u yerda har bir qurilmani uzish mumkin. Yozuv oʻsha qurilmada chiqqaningizda yoki uni uzganingizda, yoxud kirish muddati tugagandan keyin oʻchiriladi.
 - **Oʻzimiz kiritgan oʻzgarishlar:** hisobingizda qoʻlda nimani oʻzgartirganimiz haqidagi yozuv, masalan uni bloklaganimiz.
 
@@ -234,7 +234,7 @@ Kloster hisobi dastur va shu sayt uchun bitta. U bepul. Bu qism faqat dasturda y
 
 Hisobingizni u mavjud boʻlgan vaqt davomida saqlaymiz. Uni istalgan vaqtda oʻchirish mumkin: dasturda **Sozlamalar**, keyin **Hisob** boʻlimini oching va **Hisobni oʻchirish** tugmasini tanlang yoki buni [hisob sahifasida](/account/) qiling. Hisobga kira olmasangiz yoki u bloklangan boʻlsa, shu hisobning pochtasidan {{email}} manziliga yozing, uni bir oy ichida qoʻlda oʻchiramiz.
 
-Hisob oʻchirilganda pochta manzilingiz, Google yoki GitHub hisobingiz raqami va barcha qurilmalardagi kirishlar darhol oʻchadi.
+Hisob oʻchirilganda pochta manzilingiz, ismingiz va rasmingiz, Google yoki GitHub hisobingiz raqami va barcha qurilmalardagi kirishlar darhol oʻchadi.
 
 Kirish yozuvlari bir kundan keyin, bazaning zaxira nusxalari esa koʻpi bilan 3 kunda yoʻqoladi.
 

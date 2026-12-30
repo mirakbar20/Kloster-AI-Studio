@@ -17,6 +17,7 @@ import re
 import secrets
 import time
 from collections.abc import Callable
+from dataclasses import dataclass, replace
 from typing import Any
 from urllib.parse import urlencode
 
@@ -25,7 +26,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel, Field
 
-from . import accounts
+from . import accounts, profile
 from .config import Config
 from .db import Conn, Database
 from .errors import Refusal
@@ -43,6 +44,16 @@ HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 
 class SignInProblem(Exception):
     """Its text is a word from our own list. The website and the app know what to say about it."""
+
+
+@dataclass(frozen=True)
+class Person:
+    """Whom a company says it is. The number stays, everything else can change there."""
+
+    subject: str
+    email: str
+    name: str
+    picture: str
 
 
 class AppCode(BaseModel):
@@ -108,11 +119,11 @@ class Google:
             f"{test}/google/page" if test else "https://accounts.google.com/o/oauth2/v2/auth"
         )
         self.token = f"{test}/google/token" if test else "https://oauth2.googleapis.com/token"
-        self.scope = "openid email"
+        self.scope = "openid email profile"
 
     async def person(
         self, http: httpx.AsyncClient, token: dict[str, Any], client: str, nonce: str
-    ) -> tuple[str, str]:
+    ) -> Person:
         """The token came straight from Google over TLS, so its signature adds nothing (OpenID
         Connect Core 3.1.3.7). Whom it is for still has to be checked."""
         try:
@@ -126,13 +137,14 @@ class Google:
             )
             subject, email = str(claims["sub"]), claims.get("email")
             verified = claims.get("email_verified") in (True, "true")
+            name, picture = str(claims.get("name") or ""), str(claims.get("picture") or "")
         except (KeyError, IndexError, TypeError, ValueError, binascii.Error) as error:
             raise SignInProblem("failed") from error
         if not right or not subject:
             raise SignInProblem("failed")
         if not email or not verified:
             raise SignInProblem("unverified")
-        return subject, str(email)
+        return Person(subject, str(email), name, picture)
 
 
 class GitHub:
@@ -146,7 +158,7 @@ class GitHub:
 
     async def person(
         self, http: httpx.AsyncClient, token: dict[str, Any], client: str, nonce: str
-    ) -> tuple[str, str]:
+    ) -> Person:
         headers = {
             "Authorization": f"Bearer {token['access_token']}",
             "Accept": "application/vnd.github+json",
@@ -159,6 +171,8 @@ class GitHub:
         )
         try:
             subject = str(int(user["id"]))
+            name = str(user.get("name") or user.get("login") or "")
+            picture = str(user.get("avatar_url") or "")
             email = next(
                 (str(one["email"]) for one in emails if one["primary"] and one["verified"]), ""
             )
@@ -166,32 +180,70 @@ class GitHub:
             raise SignInProblem("failed") from error
         if not email or email.lower().endswith("noreply.github.com"):
             raise SignInProblem("unverified")
-        return subject, email
+        return Person(subject, email, name, picture)
 
 
-def user_of(conn: Conn, secret: str, provider: str, subject: str, email: str) -> int:
+def _known(conn: Conn, provider: str, subject: str) -> int | None:
+    row = conn.execute(
+        "SELECT user_id FROM identities WHERE provider = %s AND subject = %s", (provider, subject)
+    ).fetchone()
+    return int(row["user_id"]) if row else None
+
+
+def _lock(conn: Conn, provider: str, subject: str) -> None:
+    conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended(%s, 4))", (f"{provider}:{subject}",)
+    )
+
+
+def _attach(
+    conn: Conn, user_id: int, provider: str, person: Person, picture: profile.Picture | None
+) -> None:
+    conn.execute(
+        """INSERT INTO identities (provider, subject, user_id) VALUES (%s, %s, %s)
+           ON CONFLICT (user_id, provider)
+           DO UPDATE SET subject = excluded.subject, created_at = now()""",
+        (provider, person.subject, user_id),
+    )
+    profile.fill(conn, user_id, person.name, picture)
+
+
+def user_of(
+    conn: Conn, secret: str, provider: str, person: Person, picture: profile.Picture | None
+) -> int:
     """The account that this person used before, or the one of the confirmed email.
 
     Whoever can read the mailbox can sign in with a code anyway, so the email may lead to an
     account that exists. The newest person of a provider replaces an older one at the same account:
     a mailbox can get a new owner.
     """
-    conn.execute(
-        "SELECT pg_advisory_xact_lock(hashtextextended(%s, 4))", (f"{provider}:{subject}",)
-    )
-    known = conn.execute(
-        "SELECT user_id FROM identities WHERE provider = %s AND subject = %s", (provider, subject)
-    ).fetchone()
+    _lock(conn, provider, person.subject)
+    known = _known(conn, provider, person.subject)
     if known is not None:
-        return int(known["user_id"])
-    user_id = accounts.user_for(conn, secret, email)
-    conn.execute(
-        """INSERT INTO identities (provider, subject, user_id) VALUES (%s, %s, %s)
-           ON CONFLICT (user_id, provider)
-           DO UPDATE SET subject = excluded.subject, created_at = now()""",
-        (provider, subject, user_id),
-    )
+        return known
+    user_id = accounts.user_for(conn, secret, person.email)
+    _attach(conn, user_id, provider, person, picture)
     return user_id
+
+
+def connect(
+    conn: Conn, session: str, provider: str, person: Person, picture: profile.Picture | None
+) -> None:
+    """Adds a way in to the account of the browser that asked for it while it was signed in."""
+    _lock(conn, provider, person.subject)
+    user = conn.execute(
+        """SELECT u.id FROM sessions s JOIN users u ON u.id = s.user_id
+           WHERE s.name = %s AND s.kind = 'web' AND s.expires_at > now() AND u.deleted_at IS NULL
+           FOR UPDATE OF u""",
+        (session,),
+    ).fetchone()
+    if user is None:
+        raise SignInProblem("failed")
+    known = _known(conn, provider, person.subject)
+    if known is None:
+        _attach(conn, user["id"], provider, person, picture)
+    elif known != user["id"]:
+        raise SignInProblem("taken")
 
 
 def change_code(database: Database, answer: AppCode) -> str:
@@ -214,6 +266,74 @@ def change_code(database: Database, answer: AppCode) -> str:
     raise Refusal(400, "code_wrong", "The code is wrong or too old.")
 
 
+def _companies(config: Config) -> dict[str, Google | GitHub]:
+    return {"google": Google(config), "github": GitHub(config)}
+
+
+def _client_of(config: Config, provider: str) -> tuple[str, str]:
+    for name, client, secret in config.sign_in_clients:
+        if client and name == provider:
+            return client, secret
+    raise Refusal(404, "way_unknown", "Signing in this way is not possible.")
+
+
+def _callback(config: Config, provider: str) -> str:
+    return f"{config.address}{PATH}/{provider}/callback"
+
+
+def begin(
+    config: Config,
+    provider: str,
+    language: str,
+    *,
+    port: int = 0,
+    app_state: str = "",
+    challenge: str = "",
+    session: str = "",
+) -> tuple[str, str]:
+    """The page of the company, and the cookie for the browser that goes there. With a session, the
+    company is added to its account instead of signing in."""
+    client, _ = _client_of(config, provider)
+    company = _companies(config)[provider]
+    own_state = secrets.token_urlsafe(32)
+    started = {
+        "provider": provider,
+        "state": own_state,
+        "language": known_language(language),
+        "port": port,
+        "app_state": app_state,
+        "challenge": challenge,
+        "session": session,
+        "until": int(time.time()) + START_SECONDS,
+    }
+    query = {
+        "client_id": client,
+        "redirect_uri": _callback(config, provider),
+        "response_type": "code",
+        "scope": company.scope,
+        "state": own_state,
+        "code_challenge": _challenge(_derived(config.secret, "verifier", own_state)),
+        "code_challenge_method": "S256",
+        "prompt": "select_account",
+    }
+    if provider == "google":
+        query["nonce"] = _derived(config.secret, "nonce", own_state)
+    return f"{company.page}?{urlencode(query)}", _packed(config.secret, started)
+
+
+def keep_start(config: Config, answer: Response, cookie: str) -> None:
+    # Lax, because the provider sends the browser back from another website.
+    answer.set_cookie(
+        COOKIE,
+        cookie,
+        max_age=START_SECONDS,
+        path=PATH,
+        secure=config.public,
+        httponly=True,
+        samesite="lax",
+    )
+
+
 def router(
     config: Config,
     database: Database,
@@ -221,17 +341,7 @@ def router(
     keep_web_session: Callable[[Response, str], None],
 ) -> APIRouter:
     routes = APIRouter()
-    providers: dict[str, Google | GitHub] = {"google": Google(config), "github": GitHub(config)}
-    clients = {name: (client, secret) for name, client, secret in config.sign_in_clients}
-
-    def client_of(provider: str) -> tuple[str, str]:
-        client, secret = clients.get(provider, ("", ""))
-        if not client:
-            raise Refusal(404, "way_unknown", "Signing in this way is not possible.")
-        return client, secret
-
-    def callback(provider: str) -> str:
-        return f"{config.address}{PATH}/{provider}/callback"
+    providers = _companies(config)
 
     def back(started: dict[str, Any] | None, **result: str) -> Response:
         """Back to where the person came from, with a code for the app or a word about a problem."""
@@ -241,6 +351,7 @@ def router(
         elif config.site:
             place = account_page(config, started["language"] if started else "en")
             place += f"?{urlencode({'sign_in': result['error']})}" if "error" in result else ""
+            place += "#profile" if started and started["session"] else ""
         else:
             raise Refusal(400, "sign_in_failed", "Start signing in again.")
         answer = RedirectResponse(place, 303, headers=HEADERS)
@@ -260,7 +371,7 @@ def router(
         challenge: str = "",
     ) -> Response:
         """With a port it is the app that waits on this computer. Without one it is the website."""
-        client, _ = client_of(provider)
+        _client_of(config, provider)
         if port:
             right = bool(
                 1024 <= port <= 65_535 and STATE.fullmatch(state) and CHALLENGE.fullmatch(challenge)
@@ -269,47 +380,27 @@ def router(
             right = bool(config.site)
         if not right:
             raise Refusal(400, "request_invalid", "The request is not valid.")
-        own_state = secrets.token_urlsafe(32)
-        started = {
-            "provider": provider,
-            "state": own_state,
-            "language": known_language(language),
-            "port": port,
-            "app_state": state,
-            "challenge": challenge,
-            "until": int(time.time()) + START_SECONDS,
-        }
-        query = {
-            "client_id": client,
-            "redirect_uri": callback(provider),
-            "response_type": "code",
-            "scope": providers[provider].scope,
-            "state": own_state,
-            "code_challenge": _challenge(_derived(config.secret, "verifier", own_state)),
-            "code_challenge_method": "S256",
-            "prompt": "select_account",
-        }
-        if provider == "google":
-            query["nonce"] = _derived(config.secret, "nonce", own_state)
-        answer = RedirectResponse(
-            f"{providers[provider].page}?{urlencode(query)}", 303, headers=HEADERS
+        page, cookie = begin(
+            config, provider, language, port=port, app_state=state, challenge=challenge
         )
-        # Lax, because the provider sends the browser back from another website.
-        answer.set_cookie(
-            COOKIE,
-            _packed(config.secret, started),
-            max_age=START_SECONDS,
-            path=PATH,
-            secure=config.public,
-            httponly=True,
-            samesite="lax",
-        )
+        answer = RedirectResponse(page, 303, headers=HEADERS)
+        keep_start(config, answer, cookie)
         return answer
 
-    def enter(started: dict[str, Any], subject: str, email: str, browser: str) -> str:
-        """A code for the app or the token of a session of the website."""
+    def is_new(provider: str, person: Person) -> bool:
         with database.transaction() as conn:
-            user_id = user_of(conn, config.secret, started["provider"], subject, email)
+            return _known(conn, provider, person.subject) is None
+
+    def enter(
+        started: dict[str, Any], person: Person, picture: profile.Picture | None, browser: str
+    ) -> str:
+        """A code for the app, the token of a session of the website, or nothing when the browser
+        was signed in before."""
+        with database.transaction() as conn:
+            if started["session"]:
+                connect(conn, started["session"], started["provider"], person, picture)
+                return ""
+            user_id = user_of(conn, config.secret, started["provider"], person, picture)
             conn.execute(
                 "UPDATE users SET language = %s WHERE id = %s", (started["language"], user_id)
             )
@@ -322,8 +413,8 @@ def router(
             )
             return code
 
-    async def identify(provider: str, code: str, state: str) -> tuple[str, str]:
-        client, secret = client_of(provider)
+    async def identify(provider: str, code: str, state: str) -> Person:
+        client, secret = _client_of(config, provider)
         token = await _asked(
             http.post(
                 providers[provider].token,
@@ -333,7 +424,7 @@ def router(
                     "code": code,
                     "code_verifier": _derived(config.secret, "verifier", state),
                     "grant_type": "authorization_code",
-                    "redirect_uri": callback(provider),
+                    "redirect_uri": _callback(config, provider),
                 },
                 headers={"Accept": "application/json"},
                 timeout=10,
@@ -344,9 +435,9 @@ def router(
             log.error("A sign-in provider gave no token")
             raise SignInProblem("failed")
         nonce = _derived(config.secret, "nonce", state)
-        subject, email = await providers[provider].person(http, token, client, nonce)
+        person = await providers[provider].person(http, token, client, nonce)
         try:
-            return subject, accounts.clean_email(email)
+            return replace(person, email=accounts.clean_email(person.email))
         except Refusal as refusal:
             raise SignInProblem("unverified") from refusal
 
@@ -354,7 +445,7 @@ def router(
     async def finish(
         provider: str, request: Request, code: str = "", state: str = "", error: str = ""
     ) -> Response:
-        client_of(provider)
+        _client_of(config, provider)
         started = _unpacked(config.secret, request.cookies.get(COOKIE, ""))
         if (
             started is None
@@ -366,15 +457,20 @@ def router(
         if error or not code:
             return back(started, error="cancelled" if error == "access_denied" else "failed")
         try:
-            subject, email = await identify(provider, code, state)
+            person = await identify(provider, code, state)
+            new = await asyncio.to_thread(is_new, provider, person)
+            picture = None
+            if new:
+                picture = await profile.fetch_picture(http, person.picture, config.provider_url)
+            browser = request.headers.get("user-agent", "")
+            result = await asyncio.to_thread(enter, started, person, picture, browser)
         except SignInProblem as problem:
             return back(started, error=str(problem))
-        browser = request.headers.get("user-agent", "")
-        result = await asyncio.to_thread(enter, started, subject, email, browser)
         if started["port"]:
             return back(started, code=result)
         answer = back(started)
-        keep_web_session(answer, result)
+        if result:
+            keep_web_session(answer, result)
         return answer
 
     @routes.post("/v1/sign-in/app")

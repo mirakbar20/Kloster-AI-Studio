@@ -14,19 +14,30 @@ import {
 import { CreditsView, PaymentsView } from "./account/money";
 import { Overview } from "./account/overview";
 import { errorText, nameOf, Problem, quietButton, type Texts } from "./account/parts";
-import { SettingsView } from "./account/settings";
+import { ProfileView } from "./account/profile";
+import { Devices, SettingsView } from "./account/settings";
 import { SignIn } from "./account/sign-in";
 import { UsageView } from "./account/usage";
 
 const REFRESH_SECONDS = 5;
 const REFRESHES = 24;
-const PARTS = ["overview", "usage", "credits", "payments", "settings"] as const;
+const PARTS = [
+  "overview",
+  "usage",
+  "credits",
+  "payments",
+  "profile",
+  "devices",
+  "settings",
+] as const;
 type Part = (typeof PARTS)[number];
+/** What is left without models and payments. */
+const ACCOUNT_PARTS: readonly Part[] = ["profile", "devices", "settings"];
 
-const partInAddress = (): Part => PARTS.find((part) => location.hash === `#${part}`) ?? "overview";
+const partInAddress = () => PARTS.find((part) => location.hash === `#${part}`) ?? null;
 
 /** The part of the page stands in the address, so that the back button and links work. */
-function usePart(content: RefObject<HTMLDivElement | null>): Part {
+function usePart(content: RefObject<HTMLDivElement | null>): Part | null {
   const [part, setPart] = useState(partInAddress);
 
   useEffect(() => {
@@ -42,11 +53,11 @@ function usePart(content: RefObject<HTMLDivElement | null>): Part {
   return part;
 }
 
-function Menu({ t, view }: { t: Texts; view: Part }) {
+function Menu({ t, parts, view }: { t: Texts; parts: readonly Part[]; view: Part }) {
   return (
     <nav aria-label={t.menu} className="mb-10 md:mb-0">
       <ul className="flex flex-wrap gap-1 md:sticky md:top-24 md:flex-col">
-        {PARTS.map((part) => (
+        {parts.map((part) => (
           <li key={part}>
             <a
               href={`#${part}`}
@@ -81,7 +92,9 @@ function AccountPage({
   const [refreshes, setRefreshes] = useState(0);
   const [cameBackWith] = useState(() => signInProblem(location.search));
   const content = useRef<HTMLDivElement>(null);
-  const part = usePart(content);
+  const partWanted = usePart(content);
+  const parts = account?.models ? PARTS : ACCOUNT_PARTS;
+  const part = partWanted && parts.includes(partWanted) ? partWanted : parts[0];
 
   const signedOut = useCallback(() => {
     setAccount(null);
@@ -115,7 +128,7 @@ function AccountPage({
       // The address holds the email and the number of the payment. They must not stay in the history.
       history.replaceState(null, "", location.pathname);
     } else if (cameBackWith) {
-      history.replaceState(null, "", location.pathname);
+      history.replaceState(null, "", location.pathname + location.hash);
     }
 
     void load();
@@ -196,22 +209,22 @@ function AccountPage({
               {t.signOut}
             </button>
           </div>
-          {offers === null ? (
-            <SettingsView {...settings} account={account} />
-          ) : (
-            <div className="gap-x-12 md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
-              <Menu t={t} view={part} />
-              <div ref={content} tabIndex={-1} className="min-w-0 outline-none">
-                {part === "overview" ? <Overview {...place} account={account} /> : null}
-                {part === "usage" ? <UsageView {...place} /> : null}
-                {part === "credits" ? (
-                  <CreditsView {...place} account={account} offers={offers} />
-                ) : null}
-                {part === "payments" ? <PaymentsView {...place} /> : null}
-                {part === "settings" ? <SettingsView {...settings} account={account} /> : null}
-              </div>
+          <div className="gap-x-12 md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+            <Menu t={t} parts={parts} view={part} />
+            <div ref={content} tabIndex={-1} className="min-w-0 outline-none">
+              {part === "overview" ? <Overview {...place} account={account} /> : null}
+              {part === "usage" ? <UsageView {...place} /> : null}
+              {part === "credits" && offers ? (
+                <CreditsView {...place} account={account} offers={offers} />
+              ) : null}
+              {part === "payments" ? <PaymentsView {...place} /> : null}
+              {part === "profile" ? (
+                <ProfileView {...place} account={account} firstProblem={cameBackWith} />
+              ) : null}
+              {part === "devices" ? <Devices {...place} /> : null}
+              {part === "settings" ? <SettingsView {...settings} account={account} /> : null}
             </div>
-          )}
+          </div>
         </>
       ) : null}
     </>

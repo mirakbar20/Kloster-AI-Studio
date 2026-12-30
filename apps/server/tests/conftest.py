@@ -18,7 +18,7 @@ import psycopg
 import pytest
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 from psycopg.rows import dict_row
 
 from kloster_server.accounts import forget_old
@@ -224,6 +224,11 @@ class FakeDodo:
         return name
 
 
+PICTURE = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+)
+
+
 class FakeProviders:
     """Stands in for Google and GitHub. `person` is who agrees on their page."""
 
@@ -236,14 +241,23 @@ class FakeProviders:
         self.app.post("/github/access_token")(self.github_token)
         self.app.get("/github/user")(self.user)
         self.app.get("/github/user/emails")(self.emails)
+        self.app.get("/picture")(self.picture)
 
     def reset(self) -> None:
         self.person: dict[str, Any] = {"id": 1, "email": "ali@example.com", "verified": True}
+        self.name: str | None = "Ali Valiyev"
+        self.image = PICTURE
+        self.pictures = 0
         self.claims: dict[str, Any] = {}
         self.refuses = False
         self.down = False
         self.codes: dict[str, dict[str, str]] = {}
         self.asked: list[dict[str, str]] = []
+
+    def picture(self) -> Response:
+        self.pictures += 1
+        # The type is wrong on purpose: only the bytes count.
+        return Response(self.image, media_type="text/html")
 
     def agree(self, request: Request) -> RedirectResponse:
         query = dict(request.query_params)
@@ -282,6 +296,8 @@ class FakeProviders:
             "email": self.person["email"],
             "email_verified": self.person["verified"],
             "nonce": started["nonce"],
+            "name": self.name,
+            "picture": f"{request.base_url}picture",
             "exp": int(time.time()) + 3600,
             **self.claims,
         }
@@ -296,7 +312,15 @@ class FakeProviders:
     def user(self, request: Request) -> JSONResponse:
         if request.headers["authorization"] != "Bearer github-token":
             return JSONResponse({}, 401)
-        return JSONResponse({"id": self.person["id"], "login": "somebody", "email": None})
+        return JSONResponse(
+            {
+                "id": self.person["id"],
+                "login": "somebody",
+                "name": self.name,
+                "email": None,
+                "avatar_url": f"{request.base_url}picture",
+            }
+        )
 
     def emails(self, request: Request) -> JSONResponse:
         if request.headers["authorization"] != "Bearer github-token":

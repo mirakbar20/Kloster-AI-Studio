@@ -20,7 +20,8 @@ only into Render.
 
 1. **Google.** In the [Google Cloud console](https://console.cloud.google.com), make a project and open **Google Auth
    Platform**. Audience: **External**. Branding: the name, `https://www.kloster-ai.com`, the addresses of the privacy
-   policy and the terms, and the domain `kloster-ai.com`. Data access: only `openid` and `.../auth/userinfo.email`.
+   policy and the terms, and the domain `kloster-ai.com`. Data access: only `openid`,
+   `.../auth/userinfo.email`, and `.../auth/userinfo.profile`.
    Then **Clients → Create client → Web application** with this redirect address:
    `https://api.kloster-ai.com/v1/sign-in/with/google/callback`. At the end, publish the app under **Audience**;
    before that only the test people you list can sign in.
