@@ -16,7 +16,7 @@ Kloster AI Studio läuft auf deinem Computer und speichert seine Daten dort. Ein
 - **Eine kurze Liste von Problemen.** Wenn etwas fehlschlägt, notiert die App die Uhrzeit, ihre Version und einen Code, aber keinen Code aus deinem Projekt, keine Schlüssel und keine Nachrichten. Sie behält höchstens 50 Einträge für 30 Tage.
 - **Eine Kopie der Datenbank von vor einem Update,** wenn das Update die Datenbank ändert. Die App löscht sie, wenn sie nach 30 Tagen startet.
 
-Es gibt kein Kloster-Konto. Die App sendet keine Nutzungsstatistik und keine Absturzberichte. Wenn du Hilfe möchtest, öffne **Einstellungen**, dann **Hilfe**. Lies unter **Problem melden** den Text und kopiere ihn dann oder wähle **E-Mail schreiben**, was ihn in dein Mailprogramm übernimmt. Nichts geht hinaus, bevor du es sendest.
+{{#accounts-only}}Du kannst ein Kloster-Konto anlegen, aber nichts in der App braucht es. Wenn du es tust, bekommt unser Server deine E-Mail-Adresse und deine IP-Adresse, aber nie deine Aufgaben, Dateien oder Schlüssel.{{/accounts-only}}{{#no-accounts}}Es gibt kein Kloster-Konto.{{/no-accounts}} Die App sendet keine Nutzungsstatistik und keine Absturzberichte. Wenn du Hilfe möchtest, öffne **Einstellungen**, dann **Hilfe**. Lies unter **Problem melden** den Text und kopiere ihn dann oder wähle **E-Mail schreiben**, was ihn in dein Mailprogramm übernimmt. Nichts geht hinaus, bevor du es sendest.
 
 ## Was an deinen Anbieter geht
 

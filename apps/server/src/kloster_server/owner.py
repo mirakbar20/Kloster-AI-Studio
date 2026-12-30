@@ -109,6 +109,7 @@ def router(config: Config, database: Database, sender: Mailer, shop: Payments) -
     routes = APIRouter(prefix="/owner")
     pages = Environment(loader=PackageLoader("kloster_server"), autoescape=select_autoescape())
     pages.filters["dollars"] = dollars
+    pages.globals["with_models"] = config.models
     # A form that is sent twice gives credits once.
     pages.globals["form_id"] = lambda: secrets.token_hex(8)
     style = resources.files(__package__).joinpath("templates/owner.css").read_text("utf-8")

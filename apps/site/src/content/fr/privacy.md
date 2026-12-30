@@ -7,29 +7,32 @@ Cette politique explique ce qui arrive à vos données quand vous visitez ce sit
 
 ## En bref
 
-{{#no-server}}
+{{#no-accounts}}
 - Le site n’a ni comptes, ni formulaires, ni statistiques de visite.
-{{/no-server}}
-{{#server}}
+{{/no-accounts}}
+{{#accounts}}
 - Le site n’a pas de statistiques de visite. Seule la page du compte vous demande quelque chose : l’adresse e-mail avec laquelle vous vous connectez.
-{{/server}}
+{{/accounts}}
 {{#ads}}
 - Les pages de guides en anglais et en russe affichent des publicités de Google. Google et ses partenaires utilisent des cookies pour cela. Vous pouvez désactiver les publicités personnalisées.
 {{/ads}}
 {{#no-ads}}
-{{#no-server}}
+{{#no-accounts}}
 - Le site n’affiche pas de publicité et ne dépose aucun cookie.
-{{/no-server}}
-{{#server}}
+{{/no-accounts}}
+{{#accounts}}
 - Le site n’affiche pas de publicité. Seule la page du compte dépose un cookie, pour que vous restiez connecté.
-{{/server}}
+{{/accounts}}
 {{/no-ads}}
-{{#no-server}}
+{{#no-accounts}}
 - L’application n’a pas de publicité et ne nous envoie rien.
-{{/no-server}}
+{{/no-accounts}}
 {{#server}}
 - L’application n’a pas de publicité. Elle ne nous envoie des données que si vous utilisez les modèles Kloster. Nous ne gardons ni vos tâches ni les réponses.
 {{/server}}
+{{#accounts-only}}
+- L’application n’a pas de publicité. Elle ne nous envoie des données que si vous créez un compte Kloster, et jamais vos tâches, vos fichiers ni vos clés.
+{{/accounts-only}}
 
 ## Qui est responsable
 
@@ -60,7 +63,7 @@ Nous n’utilisons ni Google Analytics ni un autre service de statistiques. Nous
 {{#no-ads}}
 ## Cookies
 
-Un cookie est un petit fichier qu’un site enregistre dans votre navigateur. {{#no-server}}Nos pages n’en déposent aucun et n’enregistrent rien d’autre dans votre navigateur.{{/no-server}}{{#server}}Seule la page du compte en dépose, et nos pages n’enregistrent rien d’autre dans votre navigateur. Le cookie vous garde connecté jusqu’à 30 jours. Les scripts ne peuvent pas le lire, et il est supprimé quand vous vous déconnectez. La page du compte ne fonctionne pas sans lui. Si vous vous connectez avec Google ou GitHub, un second cookie retient la page d’où vous êtes parti jusqu’à votre retour, pendant 10 minutes au plus.{{/server}}
+Un cookie est un petit fichier qu’un site enregistre dans votre navigateur. {{#no-accounts}}Nos pages n’en déposent aucun et n’enregistrent rien d’autre dans votre navigateur.{{/no-accounts}}{{#accounts}}Seule la page du compte en dépose, et nos pages n’enregistrent rien d’autre dans votre navigateur. Le cookie vous garde connecté jusqu’à 30 jours. Les scripts ne peuvent pas le lire, et il est supprimé quand vous vous déconnectez. La page du compte ne fonctionne pas sans lui. Si vous vous connectez avec Google ou GitHub, un second cookie retient la page d’où vous êtes parti jusqu’à votre retour, pendant 10 minutes au plus.{{/accounts}}
 
 {{/no-ads}}
 {{#ads}}
@@ -68,7 +71,7 @@ Un cookie est un petit fichier qu’un site enregistre dans votre navigateur. {{
 
 Un cookie est un petit fichier qu’un site enregistre dans votre navigateur. Une balise web est une image minuscule ou un morceau de code qui signale qu’une page a été ouverte. Les navigateurs peuvent aussi garder des données semblables dans le stockage local.
 
-{{#no-server}}Nos propres pages ne déposent aucun cookie.{{/no-server}}{{#server}}Parmi nos propres pages, seule celle du compte dépose un cookie. Il vous garde connecté jusqu’à 30 jours. Les scripts ne peuvent pas le lire, et il est supprimé quand vous vous déconnectez. La page du compte n’a pas de publicité et ne fonctionne pas sans ce cookie. Si vous vous connectez avec Google ou GitHub, un second cookie retient la page d’où vous êtes parti jusqu’à votre retour, pendant 10 minutes au plus.{{/server}} Les publicités de Google sur les pages de guides utilisent des cookies, des balises web, des adresses IP et d’autres identifiants, comme décrit ci-après. Vous pouvez supprimer et bloquer les cookies dans les réglages de votre navigateur. {{#no-server}}Le site fonctionne sans eux.{{/no-server}}{{#server}}Le reste du site fonctionne sans eux.{{/server}}
+{{#no-accounts}}Nos propres pages ne déposent aucun cookie.{{/no-accounts}}{{#accounts}}Parmi nos propres pages, seule celle du compte dépose un cookie. Il vous garde connecté jusqu’à 30 jours. Les scripts ne peuvent pas le lire, et il est supprimé quand vous vous déconnectez. La page du compte n’a pas de publicité et ne fonctionne pas sans ce cookie. Si vous vous connectez avec Google ou GitHub, un second cookie retient la page d’où vous êtes parti jusqu’à votre retour, pendant 10 minutes au plus.{{/accounts}} Les publicités de Google sur les pages de guides utilisent des cookies, des balises web, des adresses IP et d’autres identifiants, comme décrit ci-après. Vous pouvez supprimer et bloquer les cookies dans les réglages de votre navigateur. {{#no-accounts}}Le site fonctionne sans eux.{{/no-accounts}}{{#accounts}}Le reste du site fonctionne sans eux.{{/accounts}}
 
 ## Publicités de Google AdSense
 
@@ -103,6 +106,10 @@ Si vous êtes dans l’un de ces endroits, un message de l’outil de consenteme
 - **Notre contrat avec vous :** votre compte Kloster, les réponses des modèles Kloster, vos crédits et vos paiements.
 - **Notre intérêt pour un usage correct :** arrêter les abus, par exemple de nombreux comptes pour obtenir des crédits gratuits.
 {{/server}}
+{{#accounts-only}}
+- **Notre contrat avec vous :** votre compte Kloster.
+- **Notre intérêt pour des comptes sûrs :** empêcher de deviner des codes et bloquer les comptes qui nuisent.
+{{/accounts-only}}
 - **La loi :** quand nous devons garder ou remettre des données.
 
 ## Qui reçoit des données
@@ -116,6 +123,9 @@ L’hébergeur, nos fournisseurs d’e-mail et GitHub reçoivent des données co
 {{#server}}
 Si vous utilisez les modèles Kloster, les entreprises citées dans la partie « Modèles Kloster » reçoivent aussi des données.
 {{/server}}
+{{#accounts-only}}
+Si vous avez un compte Kloster, les entreprises citées dans la partie « Compte Kloster » reçoivent aussi des données.
+{{/accounts-only}}
 Nous remettons des données aux autorités si la loi l’exige. Nous ne vendons pas vos données contre de l’argent.
 
 Certaines de ces entreprises travaillent dans d’autres pays, dont les États-Unis. La protection des données peut y être différente des règles de votre pays. Leurs politiques de confidentialité décrivent les garanties qu’elles utilisent pour ces transferts.
@@ -144,7 +154,7 @@ Ce site s’adresse aux adultes et aux jeunes qui écrivent des logiciels. Il n�
 
 ## L’application de bureau
 
-{{#no-server}}Kloster AI Studio fonctionne sans compte.{{/no-server}}{{#server}}Avec votre propre fournisseur, Kloster AI Studio fonctionne sans compte. Seuls les modèles Kloster en demandent un.{{/server}} Elle n’affiche pas de publicité et n’utilise pas de cookies publicitaires. Elle ne nous envoie ni statistiques d’utilisation ni rapports de plantage.
+{{#no-accounts}}Kloster AI Studio fonctionne sans compte.{{/no-accounts}}{{#accounts-only}}Kloster AI Studio fonctionne sans compte. Vous pouvez en créer un, mais rien dans l’application n’en a besoin.{{/accounts-only}}{{#server}}Avec votre propre fournisseur, Kloster AI Studio fonctionne sans compte. Seuls les modèles Kloster en demandent un.{{/server}} Elle n’affiche pas de publicité et n’utilise pas de cookies publicitaires. Elle ne nous envoie ni statistiques d’utilisation ni rapports de plantage.
 
 - **Sur votre ordinateur :** les conversations, les modifications proposées et la sortie des commandes sont dans une base de données locale qui n’est pas chiffrée. Tant qu’une exécution est ouverte, la base contient aussi les notes de travail que le fournisseur attend en retour ; elles sont supprimées à la fin de l’exécution. Vos clés de fournisseur et les clés des serveurs MCP sont dans le coffre à mots de passe de votre système. L’application garde aussi pendant 30 jours une liste de 50 problèmes au plus, avec seulement des heures et des codes d’erreur, et, après certaines mises à jour, une copie de la base de données d’avant la mise à jour, qu’elle supprime quand elle démarre après 30 jours. La liste ne quitte votre ordinateur que si vous la copiez ou l’envoyez par e-mail à quelqu’un. Les images jointes sont aussi dans cette base.
 - **À votre fournisseur d’IA :** quand vous envoyez une tâche, l’application envoie votre message et les parties de votre projet dont elle a besoin directement au fournisseur que vous avez connecté. La politique de confidentialité de ce fournisseur s’applique.
@@ -152,12 +162,15 @@ Ce site s’adresse aux adultes et aux jeunes qui écrivent des logiciels. Il n�
 - **À des sites web :** seulement si vous autorisez le modèle à lire une page, ou que le pilote automatique le fait. Le site reçoit l’adresse de la page, votre adresse IP, ainsi que le nom et la version de l’application. Le texte de la page va à votre fournisseur d’IA. La politique de confidentialité du site s’applique.
 - **À GitHub :** une application installée avec notre installateur demande à GitHub la dernière version quand elle s’ouvre et toutes les 12 heures. Avec cette demande, GitHub reçoit votre adresse IP et rien sur vos projets, votre version ou votre système. Vous pouvez désactiver cela dans les réglages de l’application. Si vous choisissez de mettre à jour, l’application télécharge la nouvelle version depuis GitHub. La déclaration de confidentialité de GitHub s’applique.
 - **À un site depuis un lien :** un lien dans une réponse ne s’ouvre dans votre navigateur qu’après votre accord. Votre système affiche d’abord l’adresse entière. Le site reçoit ensuite votre adresse IP et cette adresse, et sa propre politique de confidentialité s’applique.
-{{#no-server}}
+{{#no-accounts}}
 - **À nous :** rien. Nous ne pouvons pas voir vos projets, vos conversations ni vos clés, donc nous ne pouvons pas non plus les supprimer pour vous.
-{{/no-server}}
+{{/no-accounts}}
 {{#server}}
 - **À nous :** seulement ce que décrit la partie « Modèles Kloster », et seulement si vous les utilisez. Les conversations et les clés sur votre ordinateur y restent, donc nous ne pouvons pas les supprimer pour vous.
 {{/server}}
+{{#accounts-only}}
+- **À nous :** seulement ce que décrit la partie « Compte Kloster », et seulement si vous vous connectez. Les conversations et les clés sur votre ordinateur y restent, donc nous ne pouvons pas les supprimer pour vous.
+{{/accounts-only}}
 
 Le guide [Voir ce qui quitte votre ordinateur](/guides/what-leaves-your-computer/) donne la liste complète et montre comment tout supprimer.
 
@@ -199,6 +212,33 @@ Quand le compte est supprimé, votre adresse e-mail, le numéro de votre compte 
 Les traces de connexion disparaissent après un jour, et les copies de secours de la base de données après 3 jours au plus. Pendant 30 jours, nous gardons aussi une forme brouillée de votre adresse e-mail. Elle sert seulement à empêcher la même boîte de recevoir encore et encore les crédits gratuits des nouveaux comptes.
 
 {{/server}}
+{{#accounts-only}}
+## Compte Kloster
+
+Un compte Kloster est un seul compte pour l’application et ce site. Il est gratuit. Cette partie ne s’applique que si vous vous y connectez dans l’application ou sur la [page du compte](/account/) de ce site. Vos tâches, les réponses, vos fichiers et vos clés ne vont jamais sur notre serveur.
+
+### Ce que nous gardons
+
+- **Votre compte :** votre adresse e-mail, le jour de votre inscription, la langue des e-mails, et si le compte est bloqué.
+- **La connexion :** votre adresse e-mail, votre adresse IP et une forme brouillée du code que nous avons envoyé. Nous les utilisons pour empêcher les gens de deviner des codes. Ils sont supprimés après un jour. Si vous utilisez Google ou GitHub au lieu d’un code, nous recevons votre adresse e-mail confirmée et le numéro de votre compte là-bas, et nous les gardons avec votre compte. Nous ne recevons pas votre mot de passe et ne gardons ni votre nom, ni votre photo, ni un accès à quoi que ce soit là-bas. L’application reste connectée jusqu’à 90 jours, et un navigateur jusqu’à 30 jours.
+- **Vos appareils :** pour chaque endroit où vous êtes connecté, application ou navigateur, le nom du système et du navigateur, le jour de la connexion et le jour de la dernière utilisation. Vous voyez la liste sur la page du compte et pouvez déconnecter chaque appareil. L’entrée est supprimée quand vous vous y déconnectez, ou après la fin de la connexion.
+- **Nos propres changements :** une note quand nous changeons quelque chose à la main dans votre compte, par exemple quand nous le bloquons.
+
+### Qui travaille pour nous
+
+- **Render** fait tourner notre serveur et sa base de données à Francfort, en Allemagne. La connexion passe par Cloudflare. Les deux voient votre adresse IP. [Politique de confidentialité de Render](https://render.com/privacy)
+- **Google** ou **GitHub** confirme qui vous êtes, seulement si vous choisissez de vous connecter avec. Cette entreprise apprend que vous vous connectez à Kloster. [Règles de confidentialité de Google](https://policies.google.com/privacy), [déclaration de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+- **Resend** envoie les e-mails avec les codes, seulement si vous choisissez de vous connecter avec un code. Resend reçoit votre adresse e-mail et l’e-mail. [Politique de confidentialité de Resend](https://resend.com/legal/privacy-policy)
+
+### Combien de temps nous gardons ces données
+
+Nous gardons votre compte tant qu’il existe. Vous pouvez le supprimer à tout moment : dans l’application, ouvrez **Réglages**, puis **Compte**, et choisissez **Supprimer le compte**, ou faites-le sur la [page du compte](/account/). Si vous ne pouvez pas vous connecter ou si votre compte est bloqué, écrivez à {{email}} depuis l’adresse du compte, et nous le supprimons à la main dans un délai d’un mois.
+
+Quand le compte est supprimé, votre adresse e-mail, le numéro de votre compte Google ou GitHub et vos connexions sur tous les appareils sont retirés tout de suite.
+
+Les traces de connexion disparaissent après un jour, et les copies de secours de la base de données après 3 jours au plus.
+
+{{/accounts-only}}
 ## Liens vers d’autres sites
 
 Nous donnons des liens vers d’autres sites, par exemple GitHub. Quand vous suivez un lien, la politique de confidentialité de ce site s’applique.

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Layout } from "./components/layout";
 import { folderIn, LANGUAGES, localPath } from "./languages";
-import { accountPages, accountPagesOf, notFoundPages, pagesOf, type Page } from "./pages";
+import { ACCOUNT_PATH, accountPagesOf, notFoundPages, pagesOf, type Page } from "./pages";
 import { structuredData } from "./structured-data";
 import { missingBeforeLaunch, siteConfig, type SiteConfig } from "./site";
 
@@ -50,7 +50,7 @@ function Document({
   assets: Assets;
   children: ReactNode;
 }) {
-  const isAccount = accountPages.includes(page);
+  const isAccount = page.path === ACCOUNT_PATH;
   const indexed =
     !notFoundPages.includes(page) && !isAccount && missingBeforeLaunch(site).length === 0;
   const address = site.url ? new URL(localPath(page.language, page.path), site.url).href : null;

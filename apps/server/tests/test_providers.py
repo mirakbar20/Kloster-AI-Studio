@@ -85,11 +85,15 @@ def test_a_code_without_its_secret_is_lost(world: World) -> None:
 
 
 def test_all_ways_lead_to_one_account_and_one_gift(world: World) -> None:
-    world.sign_in("ali@example.com")
+    who = world.sign_in("ali@example.com")
+    world.account(who)
     go(world, "google")
     go(world, "github")
+    account(world)
     assert len(world.sql("SELECT id FROM users")) == 1
-    assert world.sql("SELECT source FROM grants") == [{"source": "gift:start"}]
+    assert world.sql("SELECT source FROM grants WHERE source LIKE 'gift:%%'") == [
+        {"source": "gift:start"}
+    ]
     assert len(world.sql("SELECT 1 FROM identities")) == 2
 
 
@@ -201,6 +205,7 @@ def test_the_start_is_checked(world: World) -> None:
 
 def test_a_deleted_account_forgets_the_way_in(world: World) -> None:
     go(world, "google")
+    account(world)
     world.http.delete("/v1/web/account", headers={"Origin": SITE})
     assert world.sql("SELECT 1 FROM identities") == []
     go(world, "google")
@@ -208,7 +213,7 @@ def test_a_deleted_account_forgets_the_way_in(world: World) -> None:
 
 
 def test_the_ways_are_told_to_the_website_and_the_app(world: World) -> None:
-    ways = {"ways": ["google", "github"]}
+    ways = {"ways": ["google", "github"], "email": True}
     assert world.http.get("/v1/sign-in/ways").json() == ways
     assert world.http.get("/v1/web/sign-in/ways", headers={"Origin": SITE}).json() == ways
 

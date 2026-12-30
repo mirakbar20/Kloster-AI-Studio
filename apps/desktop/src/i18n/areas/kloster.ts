@@ -37,6 +37,18 @@ export const kloster = translations({
     rateName: "Spending rate",
     rateNote:
       "The number shows how fast a model uses your balance: 2x is twice as fast as 1x. A long task uses more.",
+    accountOnly: {
+      note: "Enter your email and we will send you a code.",
+      privacy:
+        "Our server keeps your email and the list of places where you are signed in. Your tasks, files, and keys never go there.",
+      detail: "One account for the app and the website. The app works without it too.",
+      noModels: "The account has no models yet. To work, connect a provider of your own.",
+      signOutConfirm: "Sign out of Kloster on this computer? Your account stays.",
+      deleteDetail:
+        "This deletes your Kloster account on the server for good. The chats on this computer stay.",
+    },
+    networkSignedIn: "If you sign in to Kloster, our server gets your email and your IP address.",
+    networkNothing: "Nothing is sent to Kloster.",
     account: "Account",
     accountDetail: "Your plan, balance, and spending for Kloster models.",
     openAccount: "Open account",
@@ -104,6 +116,18 @@ export const kloster = translations({
     rateName: "Скорость расхода",
     rateNote:
       "Число показывает, как быстро модель тратит остаток: 2x — вдвое быстрее, чем 1x. Длинная задача тратит больше.",
+    accountOnly: {
+      note: "Введите почту, и мы пришлём код.",
+      privacy:
+        "На нашем сервере хранятся ваша почта и список мест, где выполнен вход. Задачи, файлы и ключи туда не попадают.",
+      detail: "Один аккаунт для программы и сайта. Программа работает и без него.",
+      noModels: "Моделей в аккаунте пока нет. Чтобы работать, подключите свой сервис.",
+      signOutConfirm: "Выйти из Kloster на этом компьютере? Аккаунт останется.",
+      deleteDetail:
+        "Аккаунт Kloster на сервере будет удалён навсегда. Чаты на этом компьютере останутся.",
+    },
+    networkSignedIn: "Если вы войдёте в Kloster, наш сервер получит вашу почту и IP-адрес.",
+    networkNothing: "В Kloster ничего не отправляется.",
     account: "Аккаунт",
     accountDetail: "Ваш тариф, остаток и расход на модели Kloster.",
     openAccount: "Открыть аккаунт",
@@ -171,6 +195,18 @@ export const kloster = translations({
     rateName: "Sarflash tezligi",
     rateNote:
       "Raqam model qoldiqni qanchalik tez sarflashini koʻrsatadi: 2x 1x ga qaraganda ikki baravar tez. Uzun vazifa koʻproq sarflaydi.",
+    accountOnly: {
+      note: "Pochtangizni kiriting, biz kod yuboramiz.",
+      privacy:
+        "Serverimizda pochtangiz va qayerlarda kirganingiz roʻyxati saqlanadi. Vazifalar, fayllar va kalitlar u yerga yuborilmaydi.",
+      detail: "Dastur va sayt uchun bitta hisob. Dastur usiz ham ishlaydi.",
+      noModels: "Hisobda hozircha modellar yoʻq. Ishlash uchun oʻz xizmatingizni ulang.",
+      signOutConfirm: "Bu kompyuterda Kloster’dan chiqilsinmi? Hisobingiz qoladi.",
+      deleteDetail:
+        "Serverdagi Kloster hisobingiz butunlay oʻchiriladi. Bu kompyuterdagi suhbatlar qoladi.",
+    },
+    networkSignedIn: "Kloster’ga kirsangiz, serverimiz pochtangiz va IP manzilingizni oladi.",
+    networkNothing: "Klosterga hech narsa yuborilmaydi.",
     account: "Hisob",
     accountDetail: "Kloster modellari uchun tarifingiz, qoldigʻingiz va sarfingiz.",
     openAccount: "Hisobni ochish",

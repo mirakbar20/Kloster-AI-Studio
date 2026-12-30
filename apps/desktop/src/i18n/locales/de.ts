@@ -257,11 +257,10 @@ export const de: Messages = {
         "Die Anmeldung hat nicht geklappt. Versuch es noch einmal oder füge einen Schlüssel ein.",
       kloster_email_invalid: "Das sieht nicht wie eine E-Mail-Adresse aus.",
       kloster_sign_in_failed:
-        "Die Anmeldung hat nicht geklappt. Versuch es noch einmal oder nutze einen Code aus einer E-Mail.",
+        "Die Anmeldung hat nicht geklappt. Versuch es noch einmal oder wähle einen anderen Weg.",
       kloster_email_unverified:
-        "Deine E-Mail-Adresse ist dort nicht bestätigt. Bestätige sie oder nutze einen Code aus einer E-Mail.",
-      kloster_browser_not_opened:
-        "Der Browser ließ sich nicht öffnen. Nutze einen Code aus einer E-Mail.",
+        "Deine E-Mail-Adresse ist dort nicht bestätigt. Bestätige sie oder wähle einen anderen Weg.",
+      kloster_browser_not_opened: "Der Browser ließ sich nicht öffnen. Wähle einen anderen Weg.",
       kloster_code_wrong: "Der Code ist falsch oder zu alt. Prüfe ihn oder hol dir einen neuen.",
       kloster_too_many_codes:
         "Es wurden zu viele Codes gesendet. Versuch es in einer Stunde noch einmal.",
@@ -509,6 +508,20 @@ export const de: Messages = {
     rateName: "Verbrauchsrate",
     rateNote:
       "Die Zahl zeigt, wie schnell ein Modell dein Guthaben verbraucht: 2x ist doppelt so schnell wie 1x. Eine lange Aufgabe verbraucht mehr.",
+    accountOnly: {
+      note: "Gib deine E-Mail ein, und wir schicken dir einen Code.",
+      privacy:
+        "Unser Server speichert deine E-Mail und die Liste der Orte, an denen du angemeldet bist. Deine Aufgaben, Dateien und Schlüssel gelangen nie dorthin.",
+      detail: "Ein Konto für die App und die Website. Die App funktioniert auch ohne.",
+      noModels:
+        "Das Konto enthält noch keine Modelle. Verbinde zum Arbeiten deinen eigenen Anbieter.",
+      signOutConfirm: "Auf diesem Computer von Kloster abmelden? Dein Konto bleibt bestehen.",
+      deleteDetail:
+        "Das löscht dein Kloster-Konto auf dem Server endgültig. Die Unterhaltungen auf diesem Computer bleiben.",
+    },
+    networkSignedIn:
+      "Wenn du dich bei Kloster anmeldest, bekommt unser Server deine E-Mail und deine IP-Adresse.",
+    networkNothing: "An Kloster wird nichts gesendet.",
     account: "Konto",
     accountDetail: "Dein Tarif, dein Guthaben und deine Ausgaben für Kloster-Modelle.",
     openAccount: "Konto öffnen",
@@ -1133,9 +1146,9 @@ export const de: Messages = {
     privacyLocal:
       "Aufgaben, Projekte und Einstellungen bleiben in der lokalen Datenbank auf diesem Computer.",
     privacyNoTracking:
-      "Kein Konto, keine Analyse, keine Telemetrie. Ein Problembericht geht nur raus, wenn du ihn kopierst oder per E-Mail schickst.",
+      "Keine Analyse, keine Telemetrie, und du brauchst kein Konto. Ein Problembericht geht nur raus, wenn du ihn kopierst oder per E-Mail schickst.",
     privacyNetwork:
-      "Netzwerkanfragen gehen an den Anbieter deines Modells, an die MCP-Server, die du hinzufügst, an die Websites der Seiten, die du erlaubst, und für die Suche nach Updates an GitHub. An Kloster wird nichts gesendet.",
+      "Netzwerkanfragen gehen an den Anbieter deines Modells, an die MCP-Server, die du hinzufügst, an die Websites der Seiten, die du erlaubst, und für die Suche nach Updates an GitHub.",
     language: "Sprache",
     languageDetail: "Das Modell antwortet weiterhin in der Sprache, in der du schreibst.",
     modelsTitle: "Modelle und Schlüssel",

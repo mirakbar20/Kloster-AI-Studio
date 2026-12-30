@@ -61,11 +61,24 @@ def subscription_of(conn: Conn, user_id: int) -> Row | None:
     ).fetchone()
 
 
+# The account of a server without models. The app and the website read the same fields everywhere.
+NOTHING: dict[str, Any] = {
+    "plan": "free",
+    "plan_until": None,
+    "credits": {"free": 0, "paid": 0, "pack": 0},
+    "limit": {"month": None, "spent": 0, "mail": False},
+    "month": [],
+    "payments": False,
+    "subscription": None,
+}
+
+
 class Payments:
     def __init__(self, config: Config, database: Database) -> None:
         self._database = database
         self._secret = config.dodo_webhook_secret
         self._server_secret = config.secret
+        self._models = config.models
         self._products = dict(config.dodo_products)
         self._items = {product: item for item, product in config.dodo_products}
         self.on = bool(config.dodo_key and self._products)
@@ -96,7 +109,10 @@ class Payments:
     def account(self, token: str, kind: str) -> dict[str, Any]:
         with self._database.transaction() as conn:
             user = accounts.session_user(conn, token, kind)
+            if not self._models:
+                return {"email": user["email"], "models": False, **NOTHING}
             return {
+                "models": True,
                 **credits.balance(conn, user["id"]),
                 "payments": self.on,
                 "subscription": subscription_of(conn, user["id"]),

@@ -10,6 +10,14 @@ export const account = translations({
   en: {
     pageTitle: "Account",
     description: "Sign in to Kloster to see your plan, balance, and spending, and to buy credits.",
+    accountsOnly: {
+      description:
+        "Sign in to your Kloster account to see your devices, sign them out, or delete the account.",
+      intro: "One account for the app and this website. The app works without it too.",
+      removeDetail:
+        "This deletes your Kloster account for good and signs you out everywhere. The chats on your computer stay.",
+      helpDetail: "A question about your account?",
+    },
     title: "Your account",
     intro: "The same account as in the app: your plan, your balance, and what the models cost.",
     needsScript: "This page needs JavaScript.",
@@ -152,10 +160,9 @@ export const account = translations({
       `Your limit of ${limit} credits is reached. Paid credits work again on ${date}.`,
     changeLimit: "Change the limit",
     errors: {
-      sign_in_cancelled: "You did not finish signing in. Try again or use a code from an email.",
-      sign_in_failed: "Signing in did not work. Try again or use a code from an email.",
-      sign_in_unverified:
-        "Your email is not confirmed there. Confirm it, or use a code from an email here.",
+      sign_in_cancelled: "You did not finish signing in. Try again or choose another way.",
+      sign_in_failed: "Signing in did not work. Try again or choose another way.",
+      sign_in_unverified: "Your email is not confirmed there. Confirm it, or choose another way.",
       email_invalid: "This does not look like an email address.",
       code_wrong: "The code is wrong or too old.",
       too_many_codes: "Too many codes were asked for. Try again later.",
@@ -174,6 +181,14 @@ export const account = translations({
   ru: {
     pageTitle: "Аккаунт",
     description: "Войдите в Kloster, чтобы увидеть тариф, остаток и расход и купить кредиты.",
+    accountsOnly: {
+      description:
+        "Войдите в аккаунт Kloster, чтобы увидеть свои устройства, выйти на них или удалить аккаунт.",
+      intro: "Один аккаунт для приложения и этого сайта. Приложение работает и без него.",
+      removeDetail:
+        "Аккаунт Kloster удалится навсегда, и вы выйдете из него на всех устройствах. Переписка на компьютере останется.",
+      helpDetail: "Есть вопрос об аккаунте?",
+    },
     title: "Ваш аккаунт",
     intro: "Тот же аккаунт, что и в приложении: тариф, остаток и расход на модели.",
     needsScript: "Для этой страницы нужен JavaScript.",
@@ -312,10 +327,10 @@ export const account = translations({
       `Ваш лимит исчерпан: ${limit}. Оплаченные кредиты снова заработают ${date}.`,
     changeLimit: "Изменить лимит",
     errors: {
-      sign_in_cancelled: "Вход не завершён. Попробуйте ещё раз или войдите по коду из письма.",
-      sign_in_failed: "Войти не получилось. Попробуйте ещё раз или войдите по коду из письма.",
+      sign_in_cancelled: "Вход не завершён. Попробуйте ещё раз или войдите другим способом.",
+      sign_in_failed: "Войти не получилось. Попробуйте ещё раз или войдите другим способом.",
       sign_in_unverified:
-        "Ваша почта там не подтверждена. Подтвердите её или войдите здесь по коду из письма.",
+        "Ваша почта там не подтверждена. Подтвердите её или войдите другим способом.",
       email_invalid: "Это не похоже на адрес почты.",
       code_wrong: "Код неверный или устарел.",
       too_many_codes: "Слишком много запросов кода. Попробуйте позже.",
@@ -334,6 +349,14 @@ export const account = translations({
   uz: {
     pageTitle: "Hisob",
     description: "Tarif, qoldiq va sarfni koʻrish hamda kredit olish uchun Klosterga kiring.",
+    accountsOnly: {
+      description:
+        "Qurilmalaringizni koʻrish, ularda hisobdan chiqish yoki hisobni oʻchirish uchun Kloster hisobiga kiring.",
+      intro: "Dastur va shu sayt uchun bitta hisob. Dastur usiz ham ishlaydi.",
+      removeDetail:
+        "Kloster hisobingiz butunlay oʻchadi va barcha qurilmalarda undan chiqasiz. Kompyuteringizdagi yozishmalar qoladi.",
+      helpDetail: "Hisob haqida savol bormi?",
+    },
     title: "Hisobingiz",
     intro: "Dasturdagi hisobning oʻzi: tarif, qoldiq va modellarga sarf.",
     needsScript: "Bu sahifaga JavaScript kerak.",
@@ -473,10 +496,10 @@ export const account = translations({
       `Chegarangizga yetdingiz: ${limit} kredit. Toʻlangan kreditlar yana ishlaydigan kun: ${date}.`,
     changeLimit: "Chegarani oʻzgartirish",
     errors: {
-      sign_in_cancelled: "Kirish tugallanmadi. Qayta urining yoki xatdagi kod bilan kiring.",
-      sign_in_failed: "Kirib boʻlmadi. Qayta urining yoki xatdagi kod bilan kiring.",
+      sign_in_cancelled: "Kirish tugallanmadi. Qayta urining yoki boshqa usul bilan kiring.",
+      sign_in_failed: "Kirib boʻlmadi. Qayta urining yoki boshqa usul bilan kiring.",
       sign_in_unverified:
-        "Pochtangiz u yerda tasdiqlanmagan. Uni tasdiqlang yoki shu yerda xatdagi kod bilan kiring.",
+        "Pochtangiz u yerda tasdiqlanmagan. Uni tasdiqlang yoki boshqa usul bilan kiring.",
       email_invalid: "Bu pochta manziliga oʻxshamaydi.",
       code_wrong: "Kod notoʻgʻri yoki eskirgan.",
       too_many_codes: "Kod juda koʻp soʻraldi. Keyinroq urinib koʻring.",
@@ -496,6 +519,15 @@ export const account = translations({
     pageTitle: "Cuenta",
     description:
       "Inicia sesión en Kloster para ver tu plan, tu saldo y tu gasto, y para comprar créditos.",
+    accountsOnly: {
+      description:
+        "Inicia sesión en tu cuenta de Kloster para ver tus dispositivos, cerrar su sesión o eliminar la cuenta.",
+      intro:
+        "Una sola cuenta para la aplicación y este sitio. La aplicación también funciona sin ella.",
+      removeDetail:
+        "Esto elimina tu cuenta de Kloster para siempre y cierra la sesión en todas partes. Los chats de tu ordenador se quedan.",
+      helpDetail: "¿Tienes una pregunta sobre tu cuenta?",
+    },
     title: "Tu cuenta",
     intro: "La misma cuenta que en la aplicación: tu plan, tu saldo y lo que cuestan los modelos.",
     needsScript: "Esta página necesita JavaScript.",
@@ -638,11 +670,9 @@ export const account = translations({
     changeLimit: "Cambiar el límite",
     errors: {
       sign_in_cancelled:
-        "No has terminado de iniciar sesión. Inténtalo de nuevo o usa un código por correo.",
-      sign_in_failed:
-        "No se ha podido iniciar sesión. Inténtalo de nuevo o usa un código por correo.",
-      sign_in_unverified:
-        "Tu correo no está confirmado allí. Confírmalo o usa aquí un código por correo.",
+        "No has terminado de iniciar sesión. Inténtalo de nuevo o elige otra forma.",
+      sign_in_failed: "No se ha podido iniciar sesión. Inténtalo de nuevo o elige otra forma.",
+      sign_in_unverified: "Tu correo no está confirmado allí. Confírmalo o elige otra forma.",
       email_invalid: "Esto no parece una dirección de correo.",
       code_wrong: "El código es incorrecto o demasiado antiguo.",
       too_many_codes: "Se han pedido demasiados códigos. Inténtalo más tarde.",
@@ -662,6 +692,14 @@ export const account = translations({
     pageTitle: "Hesap",
     description:
       "Planınızı, bakiyenizi ve harcamanızı görmek, kredi almak için Kloster’da oturum açın.",
+    accountsOnly: {
+      description:
+        "Cihazlarınızı görmek, oturumlarını kapatmak ya da hesabı silmek için Kloster hesabınızda oturum açın.",
+      intro: "Uygulama ve bu site için tek hesap. Uygulama hesap olmadan da çalışır.",
+      removeDetail:
+        "Bu, Kloster hesabınızı kalıcı olarak siler ve her yerde oturumunuzu kapatır. Bilgisayarınızdaki sohbetler kalır.",
+      helpDetail: "Hesabınız hakkında sorunuz mu var?",
+    },
     title: "Hesabınız",
     intro: "Uygulamadaki hesabın aynısı: planınız, bakiyeniz ve modellerin maliyeti.",
     needsScript: "Bu sayfa için JavaScript gerekir.",
@@ -800,10 +838,9 @@ export const account = translations({
       `${limit} kredilik sınırınıza ulaştınız. Ücretli krediler yeniden şu tarihte çalışır: ${date}.`,
     changeLimit: "Sınırı değiştir",
     errors: {
-      sign_in_cancelled: "Girişi tamamlamadınız. Tekrar deneyin ya da e-postadaki kodu kullanın.",
-      sign_in_failed: "Giriş yapılamadı. Tekrar deneyin ya da e-postadaki kodu kullanın.",
-      sign_in_unverified:
-        "E-postanız orada doğrulanmamış. Doğrulayın ya da burada e-postadaki kodu kullanın.",
+      sign_in_cancelled: "Girişi tamamlamadınız. Tekrar deneyin ya da başka bir yol seçin.",
+      sign_in_failed: "Giriş yapılamadı. Tekrar deneyin ya da başka bir yol seçin.",
+      sign_in_unverified: "E-postanız orada doğrulanmamış. Doğrulayın ya da başka bir yol seçin.",
       email_invalid: "Bu bir e-posta adresine benzemiyor.",
       code_wrong: "Kod yanlış ya da çok eski.",
       too_many_codes: "Çok fazla kod istendi. Daha sonra deneyin.",
@@ -822,6 +859,12 @@ export const account = translations({
   zh: {
     pageTitle: "账户",
     description: "登录 Kloster，查看套餐、余额和消耗，并购买积分。",
+    accountsOnly: {
+      description: "登录你的 Kloster 账户，查看你的设备、让设备退出登录，或删除账户。",
+      intro: "应用和本网站共用一个账户。没有账户，应用也能使用。",
+      removeDetail: "这会永久删除你的 Kloster 账户，并在所有地方退出登录。你电脑上的对话会保留。",
+      helpDetail: "对账户有疑问？",
+    },
     title: "你的账户",
     intro: "和应用里是同一个账户：你的套餐、余额，以及模型的花费。",
     needsScript: "这个页面需要 JavaScript。",
@@ -949,9 +992,9 @@ export const account = translations({
     limitReached: (limit, date) => `你已达到 ${limit} 积分的上限。付费积分将于 ${date} 恢复可用。`,
     changeLimit: "更改上限",
     errors: {
-      sign_in_cancelled: "你没有完成登录。请重试，或使用邮件验证码。",
-      sign_in_failed: "登录没有成功。请重试，或使用邮件验证码。",
-      sign_in_unverified: "你的邮箱在那边还没有验证。请先验证，或在这里使用邮件验证码。",
+      sign_in_cancelled: "你没有完成登录。请重试，或换一种登录方式。",
+      sign_in_failed: "登录没有成功。请重试，或换一种登录方式。",
+      sign_in_unverified: "你的邮箱在那边还没有验证。请先验证，或换一种登录方式。",
       email_invalid: "这看起来不像邮箱地址。",
       code_wrong: "验证码错误或已过期。",
       too_many_codes: "请求验证码的次数太多。请稍后再试。",
@@ -971,6 +1014,14 @@ export const account = translations({
     pageTitle: "Konto",
     description:
       "Melde dich bei Kloster an, um Tarif, Guthaben und Verbrauch zu sehen und Credits zu kaufen.",
+    accountsOnly: {
+      description:
+        "Melde dich bei deinem Kloster-Konto an, um deine Geräte zu sehen, sie abzumelden oder das Konto zu löschen.",
+      intro: "Ein Konto für die App und diese Website. Die App funktioniert auch ohne.",
+      removeDetail:
+        "Das löscht dein Kloster-Konto endgültig und meldet dich überall ab. Die Unterhaltungen auf deinem Computer bleiben.",
+      helpDetail: "Eine Frage zu deinem Konto?",
+    },
     title: "Dein Konto",
     intro: "Dasselbe Konto wie in der App: dein Tarif, dein Guthaben und was die Modelle kosten.",
     needsScript: "Diese Seite braucht JavaScript.",
@@ -1118,11 +1169,11 @@ export const account = translations({
     changeLimit: "Limit ändern",
     errors: {
       sign_in_cancelled:
-        "Du hast die Anmeldung nicht beendet. Versuch es noch einmal oder nutze einen Code aus einer E-Mail.",
+        "Du hast die Anmeldung nicht beendet. Versuch es noch einmal oder wähle einen anderen Weg.",
       sign_in_failed:
-        "Die Anmeldung hat nicht geklappt. Versuch es noch einmal oder nutze einen Code aus einer E-Mail.",
+        "Die Anmeldung hat nicht geklappt. Versuch es noch einmal oder wähle einen anderen Weg.",
       sign_in_unverified:
-        "Deine E-Mail-Adresse ist dort nicht bestätigt. Bestätige sie oder nutze hier einen Code aus einer E-Mail.",
+        "Deine E-Mail-Adresse ist dort nicht bestätigt. Bestätige sie oder wähle einen anderen Weg.",
       email_invalid: "Das sieht nicht wie eine E-Mail-Adresse aus.",
       code_wrong: "Der Code ist falsch oder zu alt.",
       too_many_codes: "Es wurden zu viele Codes angefordert. Versuch es später noch einmal.",
@@ -1143,6 +1194,15 @@ export const account = translations({
     pageTitle: "Compte",
     description:
       "Connectez-vous à Kloster pour voir votre abonnement, votre solde et vos dépenses, et pour acheter des crédits.",
+    accountsOnly: {
+      description:
+        "Connectez-vous à votre compte Kloster pour voir vos appareils, les déconnecter ou supprimer le compte.",
+      intro:
+        "Un seul compte pour l’application et ce site. L’application fonctionne aussi sans lui.",
+      removeDetail:
+        "Cela supprime définitivement votre compte Kloster et vous déconnecte partout. Les conversations sur votre ordinateur restent.",
+      helpDetail: "Une question sur votre compte ?",
+    },
     title: "Votre compte",
     intro:
       "Le même compte que dans l’application : votre abonnement, votre solde et ce que coûtent les modèles.",
@@ -1294,11 +1354,10 @@ export const account = translations({
     changeLimit: "Changer la limite",
     errors: {
       sign_in_cancelled:
-        "Vous n’avez pas terminé la connexion. Réessayez ou utilisez un code reçu par e-mail.",
-      sign_in_failed:
-        "La connexion n’a pas fonctionné. Réessayez ou utilisez un code reçu par e-mail.",
+        "Vous n’avez pas terminé la connexion. Réessayez ou choisissez un autre moyen.",
+      sign_in_failed: "La connexion n’a pas fonctionné. Réessayez ou choisissez un autre moyen.",
       sign_in_unverified:
-        "Votre adresse e-mail n’est pas confirmée là-bas. Confirmez-la, ou utilisez ici un code reçu par e-mail.",
+        "Votre adresse e-mail n’est pas confirmée là-bas. Confirmez-la, ou choisissez un autre moyen.",
       email_invalid: "Cela ne ressemble pas à une adresse e-mail.",
       code_wrong: "Le code est faux ou trop ancien.",
       too_many_codes: "Trop de codes ont été demandés. Réessayez plus tard.",
@@ -1317,6 +1376,14 @@ export const account = translations({
   pt: {
     pageTitle: "Conta",
     description: "Entre no Kloster para ver o seu plano, saldo e gastos, e para comprar créditos.",
+    accountsOnly: {
+      description:
+        "Entre na sua conta Kloster para ver os seus aparelhos, desconectá-los ou excluir a conta.",
+      intro: "Uma só conta para o aplicativo e este site. O aplicativo também funciona sem ela.",
+      removeDetail:
+        "Isto exclui a sua conta do Kloster para sempre e encerra todas as sessões. As conversas no seu computador ficam.",
+      helpDetail: "Uma dúvida sobre a sua conta?",
+    },
     title: "A sua conta",
     intro: "A mesma conta do aplicativo: o seu plano, o seu saldo e quanto os modelos custam.",
     needsScript: "Esta página precisa de JavaScript.",
@@ -1460,11 +1527,9 @@ export const account = translations({
       `O seu limite de ${limit} créditos foi atingido. Os créditos pagos voltam a funcionar em ${date}.`,
     changeLimit: "Mudar o limite",
     errors: {
-      sign_in_cancelled:
-        "Você não terminou de entrar. Tente de novo ou use um código enviado por e-mail.",
-      sign_in_failed: "Não foi possível entrar. Tente de novo ou use um código enviado por e-mail.",
-      sign_in_unverified:
-        "O seu e-mail não está confirmado lá. Confirme-o ou use aqui um código enviado por e-mail.",
+      sign_in_cancelled: "Você não terminou de entrar. Tente de novo ou escolha outra forma.",
+      sign_in_failed: "Não foi possível entrar. Tente de novo ou escolha outra forma.",
+      sign_in_unverified: "O seu e-mail não está confirmado lá. Confirme-o ou escolha outra forma.",
       email_invalid: "Isto não parece um endereço de e-mail.",
       code_wrong: "O código está errado ou é antigo demais.",
       too_many_codes: "Foram pedidos códigos demais. Tente de novo mais tarde.",
@@ -1484,6 +1549,14 @@ export const account = translations({
     pageTitle: "アカウント",
     description:
       "Kloster にサインインして、プラン、残高、利用状況を確認し、クレジットを購入できます。",
+    accountsOnly: {
+      description:
+        "Kloster アカウントにサインインすると、機器の一覧の確認、機器のサインアウト、アカウントの削除ができます。",
+      intro: "アプリとこのサイトで共通のアカウントです。アプリはアカウントなしでも動きます。",
+      removeDetail:
+        "Kloster のアカウントを完全に削除し、すべての場所でサインアウトします。コンピューターの会話は残ります。",
+      helpDetail: "アカウントについて質問がありますか？",
+    },
     title: "あなたのアカウント",
     intro: "アプリと同じアカウントです。プラン、残高、モデルにかかった分を見られます。",
     needsScript: "このページには JavaScript が必要です。",
@@ -1626,12 +1699,10 @@ export const account = translations({
       `上限の ${limit} クレジットに達しました。有料クレジットは ${date} からまた使えます。`,
     changeLimit: "上限を変更",
     errors: {
-      sign_in_cancelled:
-        "サインインが完了していません。もう一度試すか、メールで届くコードを使ってください。",
-      sign_in_failed:
-        "サインインできませんでした。もう一度試すか、メールで届くコードを使ってください。",
+      sign_in_cancelled: "サインインが完了していません。もう一度試すか、別の方法を選んでください。",
+      sign_in_failed: "サインインできませんでした。もう一度試すか、別の方法を選んでください。",
       sign_in_unverified:
-        "そちらでメールアドレスが確認されていません。確認するか、ここでメールで届くコードを使ってください。",
+        "そちらでメールアドレスが確認されていません。確認するか、別の方法を選んでください。",
       email_invalid: "メールアドレスではないようです。",
       code_wrong: "コードが違うか、古すぎます。",
       too_many_codes: "コードの請求が多すぎます。後でもう一度試してください。",
@@ -1651,6 +1722,14 @@ export const account = translations({
   ko: {
     pageTitle: "계정",
     description: "Kloster에 로그인해 요금제, 잔액, 사용량을 보고 크레딧을 구매하세요.",
+    accountsOnly: {
+      description:
+        "Kloster 계정에 로그인해 기기를 확인하고, 기기에서 로그아웃하거나, 계정을 삭제하세요.",
+      intro: "앱과 이 사이트에서 함께 쓰는 계정입니다. 앱은 계정 없이도 작동합니다.",
+      removeDetail:
+        "Kloster 계정을 영구히 삭제하고 모든 곳에서 로그아웃합니다. 컴퓨터의 대화는 남습니다.",
+      helpDetail: "계정에 대해 궁금한 점이 있나요?",
+    },
     title: "내 계정",
     intro: "앱과 같은 계정입니다. 요금제, 잔액, 모델에 든 비용을 봅니다.",
     needsScript: "이 페이지에는 JavaScript가 필요합니다.",
@@ -1787,10 +1866,9 @@ export const account = translations({
       `한도인 ${limit} 크레딧에 도달했습니다. 유료 크레딧은 ${date}부터 다시 쓸 수 있습니다.`,
     changeLimit: "한도 바꾸기",
     errors: {
-      sign_in_cancelled: "로그인을 끝내지 않았습니다. 다시 시도하거나 이메일로 받은 코드를 쓰세요.",
-      sign_in_failed: "로그인하지 못했습니다. 다시 시도하거나 이메일로 받은 코드를 쓰세요.",
-      sign_in_unverified:
-        "그곳에서 이메일이 확인되지 않았습니다. 확인하거나 여기서 이메일로 받은 코드를 쓰세요.",
+      sign_in_cancelled: "로그인을 끝내지 않았습니다. 다시 시도하거나 다른 방법을 고르세요.",
+      sign_in_failed: "로그인하지 못했습니다. 다시 시도하거나 다른 방법을 고르세요.",
+      sign_in_unverified: "그곳에서 이메일이 확인되지 않았습니다. 확인하거나 다른 방법을 고르세요.",
       email_invalid: "이메일 주소가 아닌 것 같습니다.",
       code_wrong: "코드가 틀렸거나 너무 오래되었습니다.",
       too_many_codes: "코드를 너무 많이 요청했습니다. 나중에 다시 시도하세요.",

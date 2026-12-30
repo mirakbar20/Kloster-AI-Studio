@@ -4,7 +4,12 @@ description: As regras para usar este site, os textos e os exemplos de código d
 ---
 
 {{#no-plans}}
+{{#no-accounts}}
 Estes termos valem para este site. Ao usá-lo, você concorda com eles. Se não concordar, por favor não use o site.
+{{/no-accounts}}
+{{#accounts-only}}
+Estes termos valem para este site e para a sua conta Kloster. Ao usá-los, você concorda com estes termos. Se não concordar, por favor não use o site nem a conta.
+{{/accounts-only}}
 {{/no-plans}}
 {{#plans}}
 Estes termos valem para este site, para a sua conta nele e para os modelos do Kloster no aplicativo. Ao usá-los, você concorda com estes termos. Se não concordar, por favor não use o site nem os modelos do Kloster.
@@ -26,6 +31,14 @@ Os textos, as imagens e o nome Kloster AI Studio pertencem a nós, a menos que h
 
 O aplicativo é algo à parte. {{#no-plans}}Você pode usá-lo de graça, inclusive para trabalho comercial:{{/no-plans}}{{#plans}}Você pode usá-lo de graça, inclusive para trabalho comercial. Só os planos e os créditos dos modelos do Kloster custam dinheiro. Você pode{{/plans}} instalá-lo em quantos aparelhos seus quiser, ler o código-fonte dele no GitHub e compilá-lo para uso próprio. O que você faz com ele é seu. Ele continua sendo software proprietário: Copyright (c) 2026 mirakbar20, todos os direitos reservados. Você não pode distribuí-lo, vendê-lo, modificá-lo nem usar o código dele em outro produto sem permissão prévia por escrito, a menos que a lei permita. O arquivo LICENSE do repositório tem os termos completos.
 
+{{#accounts-only}}
+## Conta Kloster
+
+Uma conta Kloster é grátis, e o aplicativo funciona sem ela. Você entra com o Google ou o GitHub, ou com um código que enviamos para o seu e-mail. Quem consegue ler a sua caixa de e-mail ou usar a sua conta lá também pode abrir a sua conta Kloster, então proteja as duas. Você precisa ter pelo menos 16 anos.
+
+Não use a conta para prejudicar o nosso servidor ou outras pessoas. Se fizer isso, podemos bloqueá-la. Se você acha que foi um engano, escreva para nós. Você pode apagar a conta quando quiser.
+
+{{/accounts-only}}
 {{#plans}}
 ## Modelos do Kloster
 

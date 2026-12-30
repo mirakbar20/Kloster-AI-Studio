@@ -23,7 +23,7 @@ import { UpdateSettings } from "@/components/settings/update-settings";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAppInfo } from "@/hooks/use-app-info";
-import { useKlosterProvider } from "@/hooks/use-kloster";
+import { useKlosterProvider } from "@/hooks/use-ai";
 import { useSlidingMark } from "@/hooks/use-sliding-mark";
 import { useT } from "@/i18n";
 import { isNewYearSeason } from "@/lib/new-year";
@@ -106,7 +106,8 @@ export function SettingsView() {
   const { common, extensions, kloster, report, settings: t, updates } = useT();
   const appInfo = useAppInfo();
   const desktop = isDesktopRuntime();
-  const klosterOffered = useKlosterProvider() !== undefined;
+  const klosterProvider = useKlosterProvider();
+  const klosterOffered = klosterProvider !== undefined;
   const reduceMotion = useUIStore((state) => state.reduceMotion);
   const setReduceMotion = useUIStore((state) => state.setReduceMotion);
   const newYearLook = useUIStore((state) => state.newYearLook);
@@ -261,7 +262,9 @@ export function SettingsView() {
             {activeTab === "account" ? (
               <SettingsSection
                 title={kloster.account}
-                description={kloster.accountDetail}
+                description={
+                  klosterProvider?.accountOnly ? kloster.accountOnly.detail : kloster.accountDetail
+                }
                 headingRef={tabHeading}
               >
                 <AccountSettings />
@@ -368,6 +371,13 @@ export function SettingsView() {
                     <li>{t.privacyLocal}</li>
                     <li>{t.privacyNoTracking}</li>
                     <li>{t.privacyNetwork}</li>
+                    <li>
+                      {klosterProvider === undefined
+                        ? kloster.networkNothing
+                        : klosterProvider.accountOnly
+                          ? kloster.networkSignedIn
+                          : kloster.privacy}
+                    </li>
                   </ul>
                 </SettingsGroup>
               </SettingsSection>

@@ -16,7 +16,7 @@ Kloster AI Studio kompyuteringizda ishlaydi va maʼlumotlarini ham oʻsha yerda 
 - **Muammolarning qisqa roʻyxati.** Biror narsa ishlamasa, dastur vaqtni, oʻz versiyasini va xato kodini yozib qoʻyadi. Loyihangiz kodi, kalitlar va xabarlar unda yoʻq. Koʻpi bilan 50 ta yozuv 30 kun saqlanadi.
 - **Bazaning yangilanishdan oldingi nusxasi,** agar yangilanish bazani oʻzgartirsa. 30 kun oʻtgach, dastur uni ochilganda oʻchiradi.
 
-Kloster hisobi yoʻq. Dastur statistika va nosozlik hisobotlarini yubormaydi. Yordam kerak boʻlsa, **Sozlamalar**, keyin **Yordam** boʻlimini oching. **Muammo haqida xabar berish** qismida matnni oʻqing, soʻng nusxalang yoki **Email yozish** tugmasini bosing: matn pochta dasturingizda ochiladi. Oʻzingiz yubormaguningizcha hech narsa ketmaydi.
+{{#accounts-only}}Kloster hisobini ochish mumkin, lekin dasturning ishlashi uchun u kerak emas. Hisobga kirsangiz, serverimiz pochta va IP manzilingizni oladi, vazifalar, fayllar va kalitlarni esa hech qachon olmaydi.{{/accounts-only}}{{#no-accounts}}Kloster hisobi yoʻq.{{/no-accounts}} Dastur statistika va nosozlik hisobotlarini yubormaydi. Yordam kerak boʻlsa, **Sozlamalar**, keyin **Yordam** boʻlimini oching. **Muammo haqida xabar berish** qismida matnni oʻqing, soʻng nusxalang yoki **Email yozish** tugmasini bosing: matn pochta dasturingizda ochiladi. Oʻzingiz yubormaguningizcha hech narsa ketmaydi.
 
 ## Model egasiga nima ketadi
 

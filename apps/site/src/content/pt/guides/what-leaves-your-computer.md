@@ -16,7 +16,7 @@ O Kloster AI Studio roda no seu computador e guarda os dados dele ali. Alguns da
 - **Uma lista curta de problemas.** Quando algo falha, o aplicativo anota a hora, a versão dele e um código, mas nenhum código do seu projeto, nenhuma chave e nenhuma mensagem. Ele guarda até 50 registros por 30 dias.
 - **Uma cópia do banco de dados de antes de uma atualização,** quando a atualização muda o banco. O aplicativo a apaga quando abre depois de 30 dias.
 
-Não existe conta do Kloster. O aplicativo não envia estatísticas de uso nem relatórios de falhas. Se quiser ajuda, abra **Configurações**, depois **Ajuda**. Em **Relatar um problema**, leia o texto e então copie ou escolha **Escrever um e-mail**, que o coloca no seu programa de e-mail. Nada sai antes de você enviar.
+{{#accounts-only}}Você pode criar uma conta Kloster, mas nada no aplicativo precisa dela. Se criar, o nosso servidor recebe o seu endereço de e-mail e o seu endereço IP, e nunca as suas tarefas, arquivos ou chaves.{{/accounts-only}}{{#no-accounts}}Não existe conta do Kloster.{{/no-accounts}} O aplicativo não envia estatísticas de uso nem relatórios de falhas. Se quiser ajuda, abra **Configurações**, depois **Ajuda**. Em **Relatar um problema**, leia o texto e então copie ou escolha **Escrever um e-mail**, que o coloca no seu programa de e-mail. Nada sai antes de você enviar.
 
 ## O que vai para o seu provedor
 

@@ -27,9 +27,9 @@ export const settings = translations({
     privacyTitle: "Privacy and network",
     privacyLocal: "Tasks, projects, and settings stay in the local database on this computer.",
     privacyNoTracking:
-      "No account, analytics, or telemetry. A problem report leaves only when you copy or email it.",
+      "No analytics or telemetry, and no account is needed. A problem report leaves only when you copy or email it.",
     privacyNetwork:
-      "Your model provider, the MCP servers you add, the sites of pages you allow, and GitHub for update checks receive network requests. Nothing is sent to Kloster.",
+      "Your model provider, the MCP servers you add, the sites of pages you allow, and GitHub for update checks receive network requests.",
     language: "Language",
     languageDetail: "The model still answers in the language you write in.",
     modelsTitle: "Models and keys",
@@ -110,9 +110,9 @@ export const settings = translations({
     privacyLocal:
       "Задачи, проекты и настройки хранятся в локальной базе данных на этом компьютере.",
     privacyNoTracking:
-      "Без аккаунта, аналитики и телеметрии. Отчёт о проблеме уходит только тогда, когда вы скопируете или отправите его сами.",
+      "Без аналитики и телеметрии. Аккаунт не обязателен. Отчёт о проблеме уходит только тогда, когда вы скопируете или отправите его сами.",
     privacyNetwork:
-      "Запросы в сеть получают только ваш сервис с моделью, добавленные вами MCP-серверы, сайты разрешённых вами страниц и GitHub при проверке обновлений. В Kloster ничего не отправляется.",
+      "Запросы в сеть получают только ваш сервис с моделью, добавленные вами MCP-серверы, сайты разрешённых вами страниц и GitHub при проверке обновлений.",
     language: "Язык",
     languageDetail: "Модель по-прежнему отвечает на том языке, на котором вы пишете.",
     modelsTitle: "Модели и ключи",
@@ -192,9 +192,9 @@ export const settings = translations({
     privacyLocal:
       "Vazifalar, loyihalar va sozlamalar shu kompyuterdagi mahalliy maʼlumotlar bazasida saqlanadi.",
     privacyNoTracking:
-      "Hisob, analitika va telemetriya yoʻq. Muammo hisoboti faqat siz uni nusxalab yoki oʻzingiz yuborganda chiqadi.",
+      "Analitika va telemetriya yoʻq. Hisob ochish shart emas. Muammo hisoboti faqat siz uni nusxalab yoki oʻzingiz yuborganda chiqadi.",
     privacyNetwork:
-      "Tarmoq soʻrovlarini faqat siz ulagan model xizmati, siz qoʻshgan MCP-serverlar, siz ruxsat bergan sahifalar saytlari va yangilanishni tekshirishda GitHub oladi. Klosterga hech narsa yuborilmaydi.",
+      "Tarmoq soʻrovlarini faqat siz ulagan model xizmati, siz qoʻshgan MCP-serverlar, siz ruxsat bergan sahifalar saytlari va yangilanishni tekshirishda GitHub oladi.",
     language: "Til",
     languageDetail: "Model baribir siz yozgan tilda javob beradi.",
     modelsTitle: "Modellar va kalitlar",

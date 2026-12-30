@@ -47,6 +47,17 @@ class Config:
     provider_url: str = ""
 
     @property
+    def models(self) -> bool:
+        """Without a key for models the server only keeps accounts (ADR-0032)."""
+        return bool(self.openrouter_key)
+
+    @property
+    def codes(self) -> bool:
+        """Whether people can sign in with a code from an email. A server on your own computer
+        shows the code in its window instead."""
+        return bool(self.smtp_host) or not self.public
+
+    @property
     def sign_in_clients(self) -> tuple[tuple[str, str, str], ...]:
         return (
             ("google", self.google_client, self.google_secret),
@@ -76,7 +87,7 @@ def load() -> Config:
     public = os.environ.get("KLOSTER_PUBLIC", "") == "1"
     config = Config(
         database_url=_needed("DATABASE_URL"),
-        openrouter_key=_needed("OPENROUTER_API_KEY"),
+        openrouter_key=os.environ.get("OPENROUTER_API_KEY", "").strip(),
         secret=_needed("KLOSTER_SECRET"),
         owners=frozenset(
             address.strip().lower()
@@ -108,8 +119,20 @@ def load() -> Config:
     )
     if len(config.secret) < 32:
         raise ConfigError("KLOSTER_SECRET needs at least 32 characters.")
-    if public and not (config.smtp_host and config.mail_from):
-        raise ConfigError("A public server needs SMTP_HOST and MAIL_FROM to send sign-in codes.")
+    if public and config.models and not config.smtp_host:
+        raise ConfigError("A public server with models needs SMTP_HOST and MAIL_FROM.")
+    if public and config.smtp_host and not config.mail_from:
+        raise ConfigError("SMTP_HOST needs MAIL_FROM.")
+    if (
+        public
+        and not config.smtp_host
+        and not any(client for _, client, _ in config.sign_in_clients)
+    ):
+        raise ConfigError("People need a way to sign in: set SMTP_HOST, or Google, or GitHub.")
+    if config.dodo_key and not config.models:
+        raise ConfigError(
+            "Without OPENROUTER_API_KEY there is nothing to sell. Leave out DODO_API_KEY."
+        )
     _check_origin("KLOSTER_SITE", config.site, public)
     _check_origin("KLOSTER_ADDRESS", config.address, public)
     for name, client, secret in config.sign_in_clients:

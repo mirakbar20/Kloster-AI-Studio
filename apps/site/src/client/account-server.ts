@@ -1,6 +1,8 @@
 /** Money is in micro-dollars: 1,000,000 is one dollar. */
 export interface Account {
   email: string;
+  /** Whether this server gives models. Without them, the rest of the numbers are zeros. */
+  models: boolean;
   plan: string;
   plan_until: string | null;
   credits: { free: number; paid: number; pack: number };
@@ -70,6 +72,12 @@ export interface Device {
 export const WAYS = ["google", "github"] as const;
 export type Way = (typeof WAYS)[number];
 
+export interface Ways {
+  ways: Way[];
+  /** Whether a code from an email works too. */
+  email: boolean;
+}
+
 /** The name of a refusal of the server, or `offline` when it did not answer. */
 export class Refused extends Error {}
 
@@ -117,12 +125,12 @@ export function accountServer(address: string) {
 
   return {
     /** The ones that this server is set up for. Without an answer, a code still works. */
-    ways: async (): Promise<Way[]> => {
+    ways: async (): Promise<Ways> => {
       try {
-        const { ways } = (await ask("GET", "/sign-in/ways")) as { ways: string[] };
-        return WAYS.filter((way) => ways.includes(way));
+        const offered = (await ask("GET", "/sign-in/ways")) as { ways: string[]; email: boolean };
+        return { ways: WAYS.filter((way) => offered.ways.includes(way)), email: offered.email };
       } catch {
-        return [];
+        return { ways: [], email: true };
       }
     },
     /** The browser goes there and comes back to this page with the cookie. */

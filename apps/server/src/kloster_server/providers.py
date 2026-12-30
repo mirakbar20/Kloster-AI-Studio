@@ -57,8 +57,11 @@ def account_page(config: Config, language: str) -> str:
     return f"{config.site}{folder}/account/"
 
 
-def ways(config: Config) -> dict[str, list[str]]:
-    return {"ways": [name for name, client, _ in config.sign_in_clients if client]}
+def ways(config: Config) -> dict[str, Any]:
+    return {
+        "ways": [name for name, client, _ in config.sign_in_clients if client],
+        "email": config.codes,
+    }
 
 
 def _challenge(verifier: str) -> str:
@@ -245,7 +248,7 @@ def router(
         return answer
 
     @routes.get("/v1/sign-in/ways")
-    def shown_ways() -> dict[str, list[str]]:
+    def shown_ways() -> dict[str, Any]:
         return ways(config)
 
     @routes.get(PATH + "/{provider}")

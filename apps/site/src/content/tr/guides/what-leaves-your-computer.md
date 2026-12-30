@@ -16,7 +16,7 @@ Kloster AI Studio bilgisayarınızda çalışır ve verilerini orada saklar. Mod
 - **Kısa bir sorun listesi.** Bir şey başarısız olduğunda uygulama saati, kendi sürümünü ve bir kodu not eder; projenizden kod, anahtar ya da ileti yazmaz. En çok 50 kaydı 30 gün tutar.
 - **Veritabanının güncellemeden önceki bir kopyası,** güncelleme veritabanını değiştiriyorsa. Uygulama onu 30 gün geçtikten sonraki açılışta siler.
 
-Kloster hesabı yoktur. Uygulama kullanım istatistiği ve çökme raporu göndermez. Yardım isterseniz **Ayarlar**’ı, sonra **Yardım**’ı açın. **Bir sorun bildirin** altında metni okuyun, sonra kopyalayın ya da onu e-posta programınıza koyan **E-posta yaz** seçeneğini seçin. Siz gönderene kadar hiçbir şey çıkmaz.
+{{#accounts-only}}Bir Kloster hesabı açabilirsiniz ama uygulamadaki hiçbir şey için gerekmez. Açarsanız sunucumuz e-posta adresinizi ve IP adresinizi alır; görevlerinizi, dosyalarınızı ve anahtarlarınızı hiçbir zaman almaz.{{/accounts-only}}{{#no-accounts}}Kloster hesabı yoktur.{{/no-accounts}} Uygulama kullanım istatistiği ve çökme raporu göndermez. Yardım isterseniz **Ayarlar**’ı, sonra **Yardım**’ı açın. **Bir sorun bildirin** altında metni okuyun, sonra kopyalayın ya da onu e-posta programınıza koyan **E-posta yaz** seçeneğini seçin. Siz gönderene kadar hiçbir şey çıkmaz.
 
 ## Sağlayıcınıza gidenler
 

@@ -129,11 +129,11 @@ export function SettingsView({
 
   return (
     <>
-      <Limit {...place} account={account} onSaved={onSaved} />
+      {account.models ? <Limit {...place} account={account} onSaved={onSaved} /> : null}
       <Devices {...place} />
       <Section title={t.help}>
         <p className="max-w-2xl leading-7">
-          {t.helpDetail}{" "}
+          {account.models ? t.helpDetail : t.accountsOnly.helpDetail}{" "}
           <a className={textLink} href={localPath(language, "/contact/")}>
             {t.contact}
           </a>

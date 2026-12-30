@@ -4,7 +4,12 @@ description: Les règles pour utiliser ce site, ses textes et ses exemples de co
 ---
 
 {{#no-plans}}
+{{#no-accounts}}
 Ces conditions concernent ce site. En l’utilisant, vous les acceptez. Si vous n’êtes pas d’accord, n’utilisez pas le site.
+{{/no-accounts}}
+{{#accounts-only}}
+Ces conditions concernent ce site et votre compte Kloster. En les utilisant, vous acceptez ces conditions. Si vous n’êtes pas d’accord, n’utilisez ni le site ni le compte.
+{{/accounts-only}}
 {{/no-plans}}
 {{#plans}}
 Ces conditions concernent ce site, votre compte sur ce site et les modèles Kloster dans l’application. En les utilisant, vous acceptez ces conditions. Si vous n’êtes pas d’accord, n’utilisez ni le site ni les modèles Kloster.
@@ -26,6 +31,14 @@ Les textes, les images et le nom Kloster AI Studio nous appartiennent, sauf si a
 
 L’application est une chose à part. {{#no-plans}}Vous pouvez l’utiliser gratuitement, y compris pour un travail commercial :{{/no-plans}}{{#plans}}Vous pouvez l’utiliser gratuitement, y compris pour un travail commercial. Seuls les abonnements et les crédits pour les modèles Kloster sont payants. Vous pouvez{{/plans}} l’installer sur autant de vos appareils que vous voulez, lire son code source sur GitHub et la compiler pour votre propre usage. Ce que vous faites avec elle reste à vous. Elle reste un logiciel propriétaire : Copyright (c) 2026 mirakbar20, tous droits réservés. Vous ne pouvez pas la distribuer, la vendre, la modifier ni utiliser son code dans un autre produit sans autorisation écrite préalable, sauf si la loi le permet. Le fichier LICENSE du dépôt contient les conditions complètes.
 
+{{#accounts-only}}
+## Compte Kloster
+
+Un compte Kloster est gratuit, et l’application fonctionne sans lui. Vous vous connectez avec Google ou GitHub, ou avec un code que nous envoyons à votre adresse e-mail. Toute personne qui peut lire votre boîte mail ou utiliser votre compte là-bas peut aussi ouvrir votre compte Kloster, alors protégez-les bien. Vous devez avoir au moins 16 ans.
+
+N’utilisez pas le compte pour nuire à notre serveur ou à d’autres personnes. Sinon, nous pouvons le bloquer. Si vous pensez que c’était une erreur, écrivez-nous. Vous pouvez supprimer le compte à tout moment.
+
+{{/accounts-only}}
 {{#plans}}
 ## Modèles Kloster
 

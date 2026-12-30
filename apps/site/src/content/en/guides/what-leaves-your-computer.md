@@ -16,7 +16,7 @@ Kloster AI Studio runs on your computer and stores its data there. Some data has
 - **A short list of problems.** When something fails, the app notes the time, its version, and a code, but no code from your project, no keys, and no messages. It keeps at most 50 entries for 30 days.
 - **A copy of the database from before an update,** when the update changes the database. The app deletes it when it starts after 30 days.
 
-There is no Kloster account. The app sends no usage statistics and no crash reports. If you want help, open **Settings**, then **Help**. Under **Report a problem**, read the text, then copy it or choose **Write an email**, which puts it into your mail program. Nothing leaves until you send it.
+{{#accounts-only}}You can make a Kloster account, but nothing in the app needs it. If you do, our server gets your email address and your IP address, and never your tasks, files, or keys.{{/accounts-only}}{{#no-accounts}}There is no Kloster account.{{/no-accounts}} The app sends no usage statistics and no crash reports. If you want help, open **Settings**, then **Help**. Under **Report a problem**, read the text, then copy it or choose **Write an email**, which puts it into your mail program. Nothing leaves until you send it.
 
 ## What goes to your provider
 

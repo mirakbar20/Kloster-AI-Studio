@@ -87,12 +87,8 @@ def create_web(config: Config, database: Database, sender: Mailer, shop: Payment
         )
         return answer
 
-    @web.get("/plans")
-    def plans() -> dict[str, Any]:
-        return offers()
-
     @web.get("/sign-in/ways")
-    def ways() -> dict[str, list[str]]:
+    def ways() -> dict[str, Any]:
         return providers.ways(config)
 
     @web.post("/sign-in/code", status_code=204)
@@ -125,6 +121,35 @@ def create_web(config: Config, database: Database, sender: Mailer, shop: Payment
         with database.transaction() as conn:
             yield conn, int(accounts.session_user(conn, token_of(request), "web")["id"])
 
+    @web.get("/devices")
+    def devices(request: Request) -> dict[str, Any]:
+        with person(request) as (conn, user_id):
+            return {"devices": history.devices(conn, user_id, token_of(request))}
+
+    @web.delete("/devices", status_code=204)
+    def sign_out_others(request: Request) -> Response:
+        with person(request) as (conn, user_id):
+            history.sign_out_others(conn, user_id, token_of(request))
+        return Response(status_code=204)
+
+    @web.delete("/devices/{name}", status_code=204)
+    def sign_out_device(name: UUID, request: Request) -> Response:
+        with person(request) as (conn, user_id):
+            history.sign_out_device(conn, user_id, name)
+        return Response(status_code=204)
+
+    @web.delete("/account", status_code=204)
+    def delete_account(request: Request) -> Response:
+        shop.delete_own_account(token_of(request), "web")
+        return signed_out()
+
+    if not config.models:
+        return web
+
+    @web.get("/plans")
+    def plans() -> dict[str, Any]:
+        return offers()
+
     @web.post("/settings", status_code=204)
     def save_settings(wanted: Settings, request: Request) -> Response:
         with person(request) as (conn, user_id):
@@ -147,28 +172,6 @@ def create_web(config: Config, database: Database, sender: Mailer, shop: Payment
     def money(request: Request) -> dict[str, Any]:
         with person(request) as (conn, user_id):
             return history.money(conn, user_id)
-
-    @web.get("/devices")
-    def devices(request: Request) -> dict[str, Any]:
-        with person(request) as (conn, user_id):
-            return {"devices": history.devices(conn, user_id, token_of(request))}
-
-    @web.delete("/devices", status_code=204)
-    def sign_out_others(request: Request) -> Response:
-        with person(request) as (conn, user_id):
-            history.sign_out_others(conn, user_id, token_of(request))
-        return Response(status_code=204)
-
-    @web.delete("/devices/{name}", status_code=204)
-    def sign_out_device(name: UUID, request: Request) -> Response:
-        with person(request) as (conn, user_id):
-            history.sign_out_device(conn, user_id, name)
-        return Response(status_code=204)
-
-    @web.delete("/account", status_code=204)
-    def delete_account(request: Request) -> Response:
-        shop.delete_own_account(token_of(request), "web")
-        return signed_out()
 
     @web.post("/checkout")
     def checkout(wanted: Wanted, request: Request) -> dict[str, str]:

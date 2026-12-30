@@ -4,15 +4,15 @@ import { ConnectKloster } from "@/components/models/connect-kloster";
 import { KlosterDelete } from "@/components/models/kloster-delete";
 import { KlosterPlans } from "@/components/models/kloster-plans";
 import { Button } from "@/components/ui/button";
-import { aiKeys } from "@/hooks/use-ai";
-import { klosterAccountKey, useKlosterAccount, useKlosterProvider } from "@/hooks/use-kloster";
+import { aiKeys, useKlosterProvider } from "@/hooks/use-ai";
+import { klosterAccountKey, useKlosterAccount } from "@/hooks/use-kloster";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
 import { creditBalance, creditCost, formatDate, formatNumber } from "@/i18n/format";
 import { removeProviderCredentials } from "@/services/ai";
 import { useUIStore } from "@/stores/ui-store";
 
-function AccountFacts() {
+function AccountFacts({ accountOnly }: { accountOnly: boolean }) {
   const t = useT().kloster;
   const account = useKlosterAccount(true);
 
@@ -26,6 +26,15 @@ function AccountFacts() {
 
   if (!account.data) {
     return null;
+  }
+
+  if (accountOnly) {
+    return (
+      <>
+        <p className="break-words text-sm font-medium text-foreground">{account.data.email}</p>
+        <p className="mt-1 text-[0.8125rem] leading-5 text-ink-muted">{t.accountOnly.noModels}</p>
+      </>
+    );
   }
 
   const { credits, email, month, plan, planUntil, subscription } = account.data;
@@ -88,6 +97,7 @@ export function AccountSettings() {
   const queryClient = useQueryClient();
   const provider = useKlosterProvider();
   const signedIn = provider?.configured ?? false;
+  const accountOnly = provider?.accountOnly ?? false;
   const account = useKlosterAccount(signedIn);
   const selectedModel = useUIStore((state) => state.selectedModel);
   const setSelectedModel = useUIStore((state) => state.setSelectedModel);
@@ -148,7 +158,7 @@ export function AccountSettings() {
           onCancel={signingIn ? () => setSigningIn(false) : undefined}
           onConnected={({ modelCount }) => {
             setSigningIn(false);
-            setMessage(t.models.connected(modelCount));
+            setMessage(accountOnly ? null : t.models.connected(modelCount));
           }}
         />
       </>
@@ -158,12 +168,12 @@ export function AccountSettings() {
   return (
     <>
       {status}
-      {selectedModel ? null : (
+      {selectedModel || accountOnly ? null : (
         <Button size="sm" className="mb-4" onClick={() => openSettings("models")}>
           {t.shell.chooseModel}
         </Button>
       )}
-      <AccountFacts />
+      <AccountFacts accountOnly={accountOnly} />
       <div className="mt-6 border-t border-line pt-4">
         <div className="-ml-3 flex flex-wrap items-center gap-1">
           {account.isError ? (
@@ -188,7 +198,7 @@ export function AccountSettings() {
             className="mt-2 flex flex-wrap items-center gap-2"
           >
             <p className="min-w-0 flex-1 basis-60 text-[0.8125rem] leading-5 text-ink-muted">
-              {t.kloster.signOutConfirm}
+              {accountOnly ? t.kloster.accountOnly.signOutConfirm : t.kloster.signOutConfirm}
             </p>
             <Button variant="danger" size="sm" disabled={busy} onClick={() => void handleSignOut()}>
               {t.kloster.signOut}

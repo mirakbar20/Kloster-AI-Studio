@@ -7,29 +7,32 @@ Diese Erklärung beschreibt, was mit deinen Daten passiert, wenn du diese Websit
 
 ## Kurz gesagt
 
-{{#no-server}}
+{{#no-accounts}}
 - Die Website hat keine Konten, keine Formulare und keine Besucherstatistik.
-{{/no-server}}
-{{#server}}
+{{/no-accounts}}
+{{#accounts}}
 - Die Website hat keine Besucherstatistik. Nur die Kontoseite fragt dich nach etwas: der E-Mail-Adresse, mit der du dich anmeldest.
-{{/server}}
+{{/accounts}}
 {{#ads}}
 - Die Seiten mit Anleitungen in Englisch und Russisch zeigen Werbung von Google. Google und seine Partner verwenden dafür Cookies. Personalisierte Werbung kannst du ausschalten.
 {{/ads}}
 {{#no-ads}}
-{{#no-server}}
+{{#no-accounts}}
 - Die Website zeigt keine Werbung und setzt keine Cookies.
-{{/no-server}}
-{{#server}}
+{{/no-accounts}}
+{{#accounts}}
 - Die Website zeigt keine Werbung. Nur die Kontoseite setzt ein Cookie, damit du angemeldet bleibst.
-{{/server}}
+{{/accounts}}
 {{/no-ads}}
-{{#no-server}}
+{{#no-accounts}}
 - Die App hat keine Werbung und sendet uns nichts.
-{{/no-server}}
+{{/no-accounts}}
 {{#server}}
 - Die App hat keine Werbung. Sie sendet uns nur dann Daten, wenn du Kloster-Modelle benutzt. Deine Aufgaben und die Antworten bewahren wir nicht auf.
 {{/server}}
+{{#accounts-only}}
+- Die App hat keine Werbung. Sie sendet uns nur dann Daten, wenn du ein Kloster-Konto anlegst, und nie deine Aufgaben, Dateien oder Schlüssel.
+{{/accounts-only}}
 
 ## Wer verantwortlich ist
 
@@ -60,7 +63,7 @@ Wir verwenden weder Google Analytics noch einen anderen Statistikdienst. Wir hab
 {{#no-ads}}
 ## Cookies
 
-Ein Cookie ist eine kleine Datei, die eine Website in deinem Browser speichert. {{#no-server}}Unsere Seiten setzen keine und speichern auch sonst nichts in deinem Browser.{{/no-server}}{{#server}}Nur die Kontoseite setzt welche, und sonst speichern unsere Seiten nichts in deinem Browser. Das Cookie hält dich bis zu 30 Tage angemeldet. Skripte können es nicht lesen, und es wird gelöscht, wenn du dich abmeldest. Ohne das Cookie funktioniert die Kontoseite nicht. Wenn du dich mit Google oder GitHub anmeldest, merkt sich ein zweites Cookie die Seite, von der du gekommen bist, bis du zurück bist, höchstens 10 Minuten lang.{{/server}}
+Ein Cookie ist eine kleine Datei, die eine Website in deinem Browser speichert. {{#no-accounts}}Unsere Seiten setzen keine und speichern auch sonst nichts in deinem Browser.{{/no-accounts}}{{#accounts}}Nur die Kontoseite setzt welche, und sonst speichern unsere Seiten nichts in deinem Browser. Das Cookie hält dich bis zu 30 Tage angemeldet. Skripte können es nicht lesen, und es wird gelöscht, wenn du dich abmeldest. Ohne das Cookie funktioniert die Kontoseite nicht. Wenn du dich mit Google oder GitHub anmeldest, merkt sich ein zweites Cookie die Seite, von der du gekommen bist, bis du zurück bist, höchstens 10 Minuten lang.{{/accounts}}
 
 {{/no-ads}}
 {{#ads}}
@@ -68,7 +71,7 @@ Ein Cookie ist eine kleine Datei, die eine Website in deinem Browser speichert. 
 
 Ein Cookie ist eine kleine Datei, die eine Website in deinem Browser speichert. Ein Web-Beacon ist ein winziges Bild oder ein Stück Code, das meldet, dass eine Seite geöffnet wurde. Browser können ähnliche Daten auch im lokalen Speicher aufbewahren.
 
-{{#no-server}}Unsere eigenen Seiten setzen keine Cookies.{{/no-server}}{{#server}}Von unseren eigenen Seiten setzt nur die Kontoseite ein Cookie. Es hält dich bis zu 30 Tage angemeldet. Skripte können es nicht lesen, und es wird gelöscht, wenn du dich abmeldest. Die Kontoseite hat keine Werbung und funktioniert ohne dieses Cookie nicht. Wenn du dich mit Google oder GitHub anmeldest, merkt sich ein zweites Cookie die Seite, von der du gekommen bist, bis du zurück bist, höchstens 10 Minuten lang.{{/server}} Die Werbung von Google auf den Seiten mit Anleitungen verwendet Cookies, Web-Beacons, IP-Adressen und andere Kennungen, wie im Folgenden beschrieben. Du kannst Cookies in den Einstellungen deines Browsers löschen und blockieren. {{#no-server}}Die Website funktioniert auch ohne sie.{{/no-server}}{{#server}}Der Rest der Website funktioniert auch ohne sie.{{/server}}
+{{#no-accounts}}Unsere eigenen Seiten setzen keine Cookies.{{/no-accounts}}{{#accounts}}Von unseren eigenen Seiten setzt nur die Kontoseite ein Cookie. Es hält dich bis zu 30 Tage angemeldet. Skripte können es nicht lesen, und es wird gelöscht, wenn du dich abmeldest. Die Kontoseite hat keine Werbung und funktioniert ohne dieses Cookie nicht. Wenn du dich mit Google oder GitHub anmeldest, merkt sich ein zweites Cookie die Seite, von der du gekommen bist, bis du zurück bist, höchstens 10 Minuten lang.{{/accounts}} Die Werbung von Google auf den Seiten mit Anleitungen verwendet Cookies, Web-Beacons, IP-Adressen und andere Kennungen, wie im Folgenden beschrieben. Du kannst Cookies in den Einstellungen deines Browsers löschen und blockieren. {{#no-accounts}}Die Website funktioniert auch ohne sie.{{/no-accounts}}{{#accounts}}Der Rest der Website funktioniert auch ohne sie.{{/accounts}}
 
 ## Werbung von Google AdSense
 
@@ -103,6 +106,10 @@ Wenn du dich dort befindest, fragt dich eine Nachricht des Einwilligungswerkzeug
 - **Unser Vertrag mit dir:** dein Kloster-Konto, die Antworten der Kloster-Modelle, deine Credits und deine Zahlungen.
 - **Unser Interesse an fairer Nutzung:** Missbrauch stoppen, zum Beispiel viele Konten für Gratis-Credits.
 {{/server}}
+{{#accounts-only}}
+- **Unser Vertrag mit dir:** dein Kloster-Konto.
+- **Unser Interesse an sicheren Konten:** verhindern, dass jemand Codes errät, und Konten sperren, die Schaden anrichten.
+{{/accounts-only}}
 - **Das Gesetz:** wenn wir Daten aufbewahren oder herausgeben müssen.
 
 ## Wer Daten bekommt
@@ -116,6 +123,9 @@ Der Hosting-Anbieter, unsere E-Mail-Anbieter und GitHub bekommen Daten wie oben 
 {{#server}}
 Wenn du Kloster-Modelle benutzt, bekommen auch die Firmen Daten, die im Teil „Kloster-Modelle“ genannt sind.
 {{/server}}
+{{#accounts-only}}
+Wenn du ein Kloster-Konto hast, bekommen auch die Firmen Daten, die im Teil „Kloster-Konto“ genannt sind.
+{{/accounts-only}}
 Wir geben Daten an Behörden heraus, wenn das Gesetz es verlangt. Wir verkaufen deine Daten nicht gegen Geld.
 
 Einige dieser Firmen arbeiten in anderen Ländern, auch in den USA. Der Datenschutz dort kann sich von den Regeln in deinem Land unterscheiden. Ihre Datenschutzerklärungen beschreiben, wie sie solche Übermittlungen absichern.
@@ -144,7 +154,7 @@ Diese Website ist für Erwachsene und junge Menschen, die Software schreiben. Si
 
 ## Die Desktop-App
 
-{{#no-server}}Kloster AI Studio funktioniert ohne Konto.{{/no-server}}{{#server}}Mit deinem eigenen Anbieter funktioniert Kloster AI Studio ohne Konto. Nur Kloster-Modelle brauchen eines.{{/server}} Die App zeigt keine Werbung und verwendet keine Werbe-Cookies. Sie sendet uns keine Nutzungsstatistik und keine Absturzberichte.
+{{#no-accounts}}Kloster AI Studio funktioniert ohne Konto.{{/no-accounts}}{{#accounts-only}}Kloster AI Studio funktioniert ohne Konto. Du kannst eines anlegen, aber nichts in der App braucht es.{{/accounts-only}}{{#server}}Mit deinem eigenen Anbieter funktioniert Kloster AI Studio ohne Konto. Nur Kloster-Modelle brauchen eines.{{/server}} Die App zeigt keine Werbung und verwendet keine Werbe-Cookies. Sie sendet uns keine Nutzungsstatistik und keine Absturzberichte.
 
 - **Auf deinem Computer:** Unterhaltungen, vorgeschlagene Änderungen und Ausgaben von Befehlen liegen in einer lokalen Datenbank, die nicht verschlüsselt ist. Solange ein Lauf offen ist, enthält die Datenbank auch die Arbeitsnotizen, die der Anbieter zurückerwartet. Sie werden gelöscht, wenn der Lauf endet. Deine Schlüssel für Anbieter und für MCP-Server liegen im Passwortspeicher deines Systems. Die App führt außerdem 30 Tage lang eine Liste von bis zu 50 Problemen, nur mit Zeiten und Fehlercodes, und bewahrt nach manchen Updates eine Kopie der Datenbank von vor dem Update auf, die sie löscht, wenn sie nach 30 Tagen startet. Die Liste verlässt deinen Computer nur, wenn du sie kopierst oder jemandem per E-Mail schickst. Angehängte Bilder sind ebenfalls in dieser Datenbank.
 - **An deinen KI-Anbieter:** Wenn du eine Aufgabe sendest, schickt die App deine Nachricht und die Teile deines Projekts, die sie braucht, direkt an den Anbieter, den du verbunden hast. Es gilt die Datenschutzerklärung dieses Anbieters.
@@ -152,12 +162,15 @@ Diese Website ist für Erwachsene und junge Menschen, die Software schreiben. Si
 - **An Websites:** nur, wenn du dem Modell erlaubst, eine Seite zu lesen, oder der Autopilot es tut. Die Website bekommt die Adresse der Seite, deine IP-Adresse und den Namen und die Version der App. Der Text der Seite geht an deinen KI-Anbieter. Es gilt die Datenschutzerklärung der Website.
 - **An GitHub:** Eine App aus unserem Installationsprogramm fragt GitHub nach der neuesten Version, wenn sie sich öffnet und alle 12 Stunden. Mit dieser Anfrage bekommt GitHub deine IP-Adresse und nichts über deine Projekte, deine Version oder dein System. Du kannst das in den Einstellungen der App ausschalten. Wenn du dich für ein Update entscheidest, lädt die App die neue Version von GitHub herunter. Es gilt die Datenschutzerklärung von GitHub.
 - **An eine Website aus einem Link:** Ein Link in einer Antwort öffnet sich erst in deinem Browser, nachdem du es erlaubt hast. Dein System zeigt vorher die ganze Adresse. Die Website bekommt dann deine IP-Adresse und diese Adresse, und ihre eigene Datenschutzerklärung gilt.
-{{#no-server}}
+{{#no-accounts}}
 - **An uns:** nichts. Wir können deine Projekte, Unterhaltungen und Schlüssel nicht sehen, also können wir sie auch nicht für dich löschen.
-{{/no-server}}
+{{/no-accounts}}
 {{#server}}
 - **An uns:** nur, was der Teil „Kloster-Modelle“ beschreibt, und nur, wenn du sie benutzt. Die Unterhaltungen und Schlüssel auf deinem Computer bleiben dort, also können wir sie nicht für dich löschen.
 {{/server}}
+{{#accounts-only}}
+- **An uns:** nur, was der Teil „Kloster-Konto“ beschreibt, und nur, wenn du dich anmeldest. Die Unterhaltungen und Schlüssel auf deinem Computer bleiben dort, also können wir sie nicht für dich löschen.
+{{/accounts-only}}
 
 Die Anleitung [Sieh, was deinen Computer verlässt](/guides/what-leaves-your-computer/) zählt alles auf und zeigt, wie du es löschst.
 
@@ -199,6 +212,33 @@ Wenn das Konto gelöscht wird, werden deine E-Mail-Adresse, die Nummer deines Go
 Die Einträge über das Anmelden verschwinden nach einem Tag und Kopien der Datenbank für Notfälle nach bis zu 3 Tagen. 30 Tage lang bewahren wir auch eine unkenntlich gemachte Form deiner E-Mail-Adresse auf. Sie verhindert nur, dass dasselbe Postfach immer wieder die Gratis-Credits für neue Konten bekommt.
 
 {{/server}}
+{{#accounts-only}}
+## Kloster-Konto
+
+Ein Kloster-Konto ist ein Konto für die App und diese Website. Es ist kostenlos. Dieser Teil gilt nur, wenn du dich in der App oder auf der [Kontoseite](/account/) dieser Website dort anmeldest. Deine Aufgaben, die Antworten, deine Dateien und deine Schlüssel gelangen nie auf unseren Server.
+
+### Was wir aufbewahren
+
+- **Dein Konto:** deine E-Mail-Adresse, den Tag deiner Registrierung, die Sprache für E-Mails und ob das Konto gesperrt ist.
+- **Das Anmelden:** deine E-Mail-Adresse, deine IP-Adresse und eine unkenntlich gemachte Form des Codes, den wir geschickt haben. Damit verhindern wir, dass jemand Codes errät. Diese Daten werden nach einem Tag gelöscht. Wenn du statt eines Codes Google oder GitHub benutzt, bekommen wir deine bestätigte E-Mail-Adresse und die Nummer deines Kontos dort und bewahren sie bei deinem Konto auf. Wir bekommen dein Passwort nicht und bewahren weder deinen Namen noch dein Bild noch einen Zugang zu irgendetwas dort auf. Die App bleibt bis zu 90 Tage angemeldet, ein Browser bis zu 30 Tage.
+- **Deine Geräte:** für jeden Ort, an dem du angemeldet bist, ob App oder Browser, den Namen des Systems und des Browsers, den Tag der Anmeldung und den Tag der letzten Nutzung. Du siehst die Liste auf der Kontoseite und kannst jedes Gerät abmelden. Der Eintrag wird gelöscht, wenn du dich dort abmeldest oder nachdem die Anmeldung abgelaufen ist.
+- **Unsere eigenen Änderungen:** eine Notiz, wenn wir in deinem Konto etwas von Hand ändern, zum Beispiel es sperren.
+
+### Wer für uns arbeitet
+
+- **Render** betreibt unseren Server und seine Datenbank in Frankfurt, Deutschland. Die Verbindung dorthin läuft über Cloudflare. Beide sehen deine IP-Adresse. [Datenschutzerklärung von Render](https://render.com/privacy)
+- **Google** oder **GitHub** bestätigt, wer du bist, nur wenn du dich damit anmelden willst. Dort erfährt man, dass du dich bei Kloster anmeldest. [Datenschutzerklärung von Google](https://policies.google.com/privacy), [Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+- **Resend** verschickt die E-Mails mit den Codes, nur wenn du dich mit einem Code anmelden möchtest. Resend bekommt deine E-Mail-Adresse und die E-Mail. [Datenschutzerklärung von Resend](https://resend.com/legal/privacy-policy)
+
+### Wie lange wir sie aufbewahren
+
+Wir bewahren dein Konto auf, solange es besteht. Du kannst es jederzeit löschen: Öffne in der App **Einstellungen**, dann **Konto**, und wähle **Konto löschen**, oder tu es auf der [Kontoseite](/account/). Wenn du dich nicht anmelden kannst oder dein Konto gesperrt ist, schreib von der Adresse des Kontos an {{email}}, und wir löschen es innerhalb eines Monats von Hand.
+
+Wenn das Konto gelöscht wird, werden deine E-Mail-Adresse, die Nummer deines Google- oder GitHub-Kontos und deine Anmeldungen auf allen Geräten sofort entfernt.
+
+Die Einträge über das Anmelden verschwinden nach einem Tag und Kopien der Datenbank für Notfälle nach bis zu 3 Tagen.
+
+{{/accounts-only}}
 ## Links zu anderen Websites
 
 Wir verlinken andere Websites, zum Beispiel GitHub. Wenn du einem Link folgst, gilt die Datenschutzerklärung der jeweiligen Website.

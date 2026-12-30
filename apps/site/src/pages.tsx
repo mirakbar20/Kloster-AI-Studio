@@ -124,16 +124,21 @@ const planPages: Page[] = LANGUAGES.flatMap(({ id: language }) => [
 /** Every page that search engines may find. */
 export const pagesOf = (site: SiteConfig) => (hasPlans(site) ? [...pages, ...planPages] : pages);
 
-/** Only for a site whose server is online. They belong to one person, so search engines skip them. */
-export const accountPages: Page[] = LANGUAGES.map(({ id: language }) => ({
-  language,
-  path: "/account/",
-  title: named(account[language].pageTitle),
-  description: account[language].description,
-  render: (site) => <AccountPage site={site} language={language} />,
-}));
+export const ACCOUNT_PATH = "/account/";
 
-export const accountPagesOf = (site: SiteConfig) => (hasAccounts(site) ? accountPages : []);
+/** Only for a site whose server is online. They belong to one person, so search engines skip them. */
+const accountPages = ({ managedModels }: SiteConfig): Page[] =>
+  LANGUAGES.map(({ id: language }) => ({
+    language,
+    path: ACCOUNT_PATH,
+    title: named(account[language].pageTitle),
+    description: managedModels
+      ? account[language].description
+      : account[language].accountsOnly.description,
+    render: (site) => <AccountPage site={site} language={language} />,
+  }));
+
+export const accountPagesOf = (site: SiteConfig) => (hasAccounts(site) ? accountPages(site) : []);
 
 /** A host shows the nearest one: /ru/404.html for an unknown address below /ru/. */
 export const notFoundPages: Page[] = LANGUAGES.map(({ id: language }) => ({

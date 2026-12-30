@@ -82,6 +82,7 @@ pub fn list_ai_providers(state: tauri::State<'_, AppState>) -> CommandResult<Vec
             capabilities: provider.capabilities(),
             configured,
             base_url,
+            account_only: provider == ProviderId::Kloster && !kloster::has_models(),
         });
     }
 
@@ -152,11 +153,9 @@ pub async fn sign_in_to_kloster(
     clear_provider_cache(&state.db, provider)
 }
 
-/// Which of Google and GitHub the server is set up for.
+/// Whether the server is set up for Google, GitHub, and codes from an email.
 #[tauri::command]
-pub async fn list_kloster_ways(
-    state: tauri::State<'_, AppState>,
-) -> CommandResult<Vec<kloster::Way>> {
+pub async fn list_kloster_ways(state: tauri::State<'_, AppState>) -> CommandResult<kloster::Ways> {
     kloster::ways(&state.ai.http, kloster::required_base_url()?).await
 }
 

@@ -49,6 +49,26 @@ def answer_refusals(app: FastAPI) -> None:
         return Refusal(400, "request_invalid", "The request is not valid.").response()
 
 
+def add_models(app: FastAPI, database: Database, gateway: Gateway, catalog: Catalog) -> None:
+    @app.get("/v1/plans")
+    def plans() -> dict[str, Any]:
+        return payments.offers()
+
+    @app.get("/v1/models")
+    async def models() -> dict[str, Any]:
+        return {"data": [model.shown() for model in (await catalog.models()).values()]}
+
+    def signed_in(token: str) -> int:
+        accounts.note_use(database, token)
+        with database.transaction() as conn:
+            return int(accounts.session_user(conn, token, "app")["id"])
+
+    @app.post("/v1/chat/completions")
+    async def chat(request: Request) -> Response:
+        user_id = await asyncio.to_thread(signed_in, accounts.bearer(request))
+        return await gateway.chat(user_id, await read_body(request))
+
+
 def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
     database = Database(config.database_url)
     sender = mail or mailer(config)
@@ -64,7 +84,8 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
     async def keep_tidy() -> None:
         while True:
             try:
-                await gateway.tidy()
+                if config.models:
+                    await gateway.tidy()
                 await asyncio.to_thread(forget_old)
                 await asyncio.to_thread(notices.send_waiting, database, sender)
             except Exception:
@@ -107,10 +128,6 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
             conn.execute("SELECT 1")
         return {"ok": True}
 
-    @app.get("/v1/plans")
-    def plans() -> dict[str, Any]:
-        return payments.offers()
-
     @app.post("/v1/sign-in/code", status_code=204)
     def send_code(wanted: accounts.CodeRequest, request: Request) -> Response:
         accounts.send_code(database, config, sender, wanted, request)
@@ -137,21 +154,9 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
         shop.delete_own_account(accounts.bearer(request), "app")
         return Response(status_code=204)
 
-    @app.get("/v1/models")
-    async def models() -> dict[str, Any]:
-        return {"data": [model.shown() for model in (await catalog.models()).values()]}
-
-    def signed_in(token: str) -> int:
-        accounts.note_use(database, token)
-        with database.transaction() as conn:
-            return int(accounts.session_user(conn, token, "app")["id"])
-
-    @app.post("/v1/chat/completions")
-    async def chat(request: Request) -> Response:
-        user_id = await asyncio.to_thread(signed_in, accounts.bearer(request))
-        return await gateway.chat(user_id, await read_body(request))
-
-    app.include_router(payments.router(shop))
+    if config.models:
+        add_models(app, database, gateway, catalog)
+        app.include_router(payments.router(shop))
     app.include_router(providers.router(config, database, http, partial(web.keep_session, config)))
     app.include_router(owner.router(config, database, sender, shop))
     if config.site:

@@ -68,7 +68,9 @@ export function Remove({
         <p className="max-w-xl leading-7">{t.removePlanFirst}</p>
       ) : (
         <form onSubmit={(event) => void submit(event)} noValidate>
-          <p className="max-w-xl leading-7">{t.removeDetail}</p>
+          <p className="max-w-xl leading-7">
+            {account.models ? t.removeDetail : t.accountsOnly.removeDetail}
+          </p>
           {left > 0 ? (
             <p className="mt-3 max-w-xl font-semibold leading-7">
               {t.removeLoses(t.inCredits(left, format.number(left)))}

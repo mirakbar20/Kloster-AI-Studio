@@ -6,7 +6,7 @@ import { readDocument } from "./content";
 import { guidesIn } from "./guides";
 import { LANGUAGES, localPath, type Language } from "./languages";
 import { paymentResult } from "./client/account-server";
-import { accountPages, notFoundPages, pages, pagesOf } from "./pages";
+import { accountPagesOf, notFoundPages, pages, pagesOf } from "./pages";
 import { PACK, PLANS } from "./plans";
 import { splitGuide } from "./pages/guides";
 import { renderPath, renderSite } from "./render";
@@ -39,6 +39,7 @@ const withServer: SiteConfig = {
   managedModels: true,
   accountServer: "https://api.example.com",
 };
+const withAccounts: SiteConfig = { ...launched, accountServer: "https://api.example.com" };
 const unfilled: SiteConfig = {
   ...siteConfig,
   url: null,
@@ -80,6 +81,7 @@ describe.each([
   ["launched without ads", withoutAccount],
   ["signed for Windows only", { ...launched, installers: ["windows"], signed: ["windows"] }],
   ["launched with the server", withServer],
+  ["launched with accounts only", withAccounts],
   ["launched with prices before the server", { ...launched, showPlans: true }],
   ["not launched", unfilled],
 ] satisfies [string, SiteConfig][])("every page, %s", (_, site) => {
@@ -128,9 +130,11 @@ describe.each([
 
 describe("the eleven languages", () => {
   it("have their own titles and descriptions", () => {
-    const all = [...pagesOf(withServer), ...accountPages, ...notFoundPages];
-    expect(new Set(all.map((page) => page.title)).size).toBe(all.length);
-    expect(new Set(all.map((page) => page.description)).size).toBe(all.length);
+    for (const site of [withServer, withAccounts]) {
+      const all = [...pagesOf(site), ...accountPagesOf(site), ...notFoundPages];
+      expect(new Set(all.map((page) => page.title)).size).toBe(all.length);
+      expect(new Set(all.map((page) => page.description)).size).toBe(all.length);
+    }
   });
 
   it("have the same pages, headings, code, and links", () => {
@@ -168,7 +172,9 @@ describe("the eleven languages", () => {
   });
 
   it("use the right letters", () => {
-    for (const [path, html] of [...htmlOf(render(launched)), ...htmlOf(render(withServer))]) {
+    for (const [path, html] of [launched, withServer, withAccounts].flatMap((site) =>
+      htmlOf(render(site)),
+    )) {
       if (languageOf(path) === "uz") {
         const main = /<main.*<\/main>/s.exec(html)?.[0] ?? "";
         // Only the names of two buttons in Russian Windows are in Cyrillic.
@@ -283,6 +289,29 @@ describe("the texts about the server and payments", () => {
     }
   });
 
+  it("speak only of the account when the server has no models", () => {
+    const files = render(withAccounts);
+
+    for (const language of languages) {
+      const policy = legal(files, language, "/privacy/");
+      for (const company of ["Render", "Cloudflare", "Resend"]) {
+        expect(policy, language).toContain(company);
+      }
+      for (const wrong of [...untrue[language], "OpenRouter", "Dodo Payments"]) {
+        expect(policy, language).not.toContain(wrong);
+      }
+      const terms = legal(files, language, "/terms/");
+      expect(terms, language).toMatch(/16/);
+      expect(terms, language).not.toContain("Dodo Payments");
+
+      const guide = "/guides/what-leaves-your-computer/";
+      const before = textOf(pageIn(render(launched), language, guide));
+      const after = textOf(pageIn(files, language, guide));
+      expect(after, language).not.toBe(before);
+      expect(after, language).toMatch(/IP/);
+    }
+  });
+
   it("name every company that gets data, and replace what is no longer true", () => {
     const files = render(withServer);
 
@@ -386,11 +415,7 @@ describe("the prices", () => {
 
 describe("the account page", () => {
   it("is there only when the server is online", () => {
-    for (const site of [
-      launched,
-      { ...withServer, managedModels: false },
-      { ...withServer, accountServer: null },
-    ]) {
+    for (const site of [launched, { ...withServer, accountServer: null }]) {
       for (const [path, html] of htmlOf(render(site))) {
         expect(path).not.toContain("account/");
         // A policy without the page must not lead to it. Without an address the site cannot launch.
@@ -400,8 +425,20 @@ describe("the account page", () => {
       }
     }
     expect(missingBeforeLaunch(withServer)).toEqual([]);
+    expect(missingBeforeLaunch(withAccounts)).toEqual([]);
+    const wrong = { ...withAccounts, accountServer: "http://api.example.com" };
+    expect(missingBeforeLaunch(wrong)).toHaveLength(1);
     for (const accountServer of [null, "http://api.example.com", "https://api.example.com/v1"]) {
       expect(missingBeforeLaunch({ ...withServer, accountServer })).toHaveLength(1);
+    }
+  });
+
+  it("promises no plan or credits when the server has only accounts", () => {
+    for (const language of languages) {
+      const html = pageIn(render(withAccounts), language, "/account/");
+      expect(html).toContain("data-accounts-only");
+      expect(pageIn(render(withServer), language, "/account/")).not.toContain("data-accounts-only");
+      expect(html).toContain('<meta name="robots" content="noindex"/>');
     }
   });
 

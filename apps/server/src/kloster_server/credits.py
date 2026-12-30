@@ -11,7 +11,7 @@ from typing import Any
 from .catalog import Price
 from .db import Conn, Row
 from .errors import Refusal
-from .plans import DAILY_FREE, PACK_VALUE, PLANS
+from .plans import DAILY_FREE, FIRST_DAY_GIFT, GIFT_DAYS, PACK_VALUE, PLANS
 
 MAX_OPEN = 3
 MAX_PER_MINUTE = 30
@@ -107,6 +107,10 @@ def refresh(conn: Conn, user_id: int) -> Row:
             "UPDATE users SET plan = 'free', plan_until = NULL WHERE id = %s RETURNING *",
             (user_id,),
         )
+    if user["free_credits"]:
+        # Here and not at signing up: whoever came before there were models gets it when they open.
+        until = now + timedelta(days=GIFT_DAYS)
+        give(conn, user_id, "gift:start", FIRST_DAY_GIFT, free=True, until=until)
     if user["plan"] == "free" and user["free_credits"]:
         tomorrow = datetime(now.year, now.month, now.day, tzinfo=UTC) + timedelta(days=1)
         give(conn, user_id, f"day:{now:%Y-%m-%d}", DAILY_FREE, free=True, until=tomorrow)

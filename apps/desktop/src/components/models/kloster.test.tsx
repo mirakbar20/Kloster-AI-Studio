@@ -12,6 +12,7 @@ import { resetUIStoreForTests, useUIStore } from "@/stores/ui-store";
 import { renderWithProviders } from "@/test/utils";
 
 const mocks = vi.hoisted(() => ({
+  listAiProviders: vi.fn(),
   sendKlosterCode: vi.fn(),
   signInToKloster: vi.fn(),
   listKlosterWays: vi.fn(),
@@ -66,7 +67,8 @@ describe("Kloster models", () => {
     resetUIStoreForTests();
     mocks.sendKlosterCode.mockResolvedValue(undefined);
     mocks.signInToKloster.mockResolvedValue(undefined);
-    mocks.listKlosterWays.mockResolvedValue([]);
+    mocks.listKlosterWays.mockResolvedValue({ ways: [], email: true });
+    mocks.listAiProviders.mockResolvedValue([]);
     mocks.testProvider.mockResolvedValue({ ok: true, modelCount: 2, message: "" });
     mocks.getKlosterAccount.mockResolvedValue(account(230_000, 0));
     mocks.listProviderModels.mockResolvedValue({
@@ -114,7 +116,7 @@ describe("Kloster models", () => {
     };
 
     beforeEach(() => {
-      mocks.listKlosterWays.mockResolvedValue(["google", "github"]);
+      mocks.listKlosterWays.mockResolvedValue({ ways: ["google", "github"], email: true });
     });
 
     it("sign in in the browser", async () => {

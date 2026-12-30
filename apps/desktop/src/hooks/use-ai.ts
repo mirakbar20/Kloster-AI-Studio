@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ProviderId } from "@kloster/ai-protocol";
+import type { ProviderId, ProviderInfo } from "@kloster/ai-protocol";
 import { listAiProviders, listProviderModels } from "@/services/ai";
 import { isDesktopRuntime } from "@/services/tauri";
 
@@ -8,14 +8,25 @@ export const aiKeys = {
   models: (provider: ProviderId) => ["ai", "models", provider] as const,
 };
 
+const providersQuery = () => ({
+  queryKey: aiKeys.providers,
+  queryFn: listAiProviders,
+  enabled: isDesktopRuntime(),
+  staleTime: 10_000,
+  retry: false,
+});
+
+const withModels = (providers: ProviderInfo[]) =>
+  providers.filter(({ accountOnly }) => !accountOnly);
+
+/** The services that have models. */
 export function useAiProviders() {
-  return useQuery({
-    queryKey: aiKeys.providers,
-    queryFn: listAiProviders,
-    enabled: isDesktopRuntime(),
-    staleTime: 10_000,
-    retry: false,
-  });
+  return useQuery({ ...providersQuery(), select: withModels });
+}
+
+/** Missing in a version of the app that was built without a Kloster server. */
+export function useKlosterProvider() {
+  return useQuery(providersQuery()).data?.find(({ id }) => id === "kloster");
 }
 
 export function useProviderModels(provider: ProviderId | null, enabled = true) {

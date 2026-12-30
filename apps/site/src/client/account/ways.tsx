@@ -38,11 +38,13 @@ export function Ways({
   language,
   server,
   ways,
+  email,
 }: {
   t: Texts;
   language: Language;
   server: AccountServer;
   ways: Way[];
+  email: boolean;
 }) {
   return (
     <div className="mb-8 max-w-xl">
@@ -59,7 +61,7 @@ export function Ways({
           </li>
         ))}
       </ul>
-      <p className="mt-8 text-ink-muted">{t.orByEmail}</p>
+      {email ? <p className="mt-8 text-ink-muted">{t.orByEmail}</p> : null}
     </div>
   );
 }

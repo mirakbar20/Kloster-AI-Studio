@@ -13,9 +13,15 @@ export async function signInToKloster(email: string, code: string): Promise<void
 /** Companies that can say who a person is, instead of a code from an email. */
 export type Way = "google" | "github";
 
+export interface Ways {
+  ways: Way[];
+  /** Whether a code from an email works too. */
+  email: boolean;
+}
+
 /** The ones that the server is set up for. */
-export async function listKlosterWays(): Promise<Way[]> {
-  return invokeDesktop<Way[]>("list_kloster_ways");
+export async function listKlosterWays(): Promise<Ways> {
+  return invokeDesktop<Ways>("list_kloster_ways");
 }
 
 export interface KlosterSignIn {

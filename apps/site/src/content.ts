@@ -1,5 +1,5 @@
 import type { Language } from "./languages";
-import { hasPlans, type SiteConfig } from "./site";
+import { hasAccounts, hasPlans, type SiteConfig } from "./site";
 
 const sources = import.meta.glob<string>("./content/**/*.md", {
   query: "?raw",
@@ -105,6 +105,9 @@ export function fillIn(text: string, site: SiteConfig, language: Language): stri
     "no-plans": !hasPlans(site),
     server: site.managedModels,
     "no-server": !site.managedModels,
+    accounts: site.managedModels || hasAccounts(site),
+    "no-accounts": !site.managedModels && !hasAccounts(site),
+    "accounts-only": !site.managedModels && hasAccounts(site),
   };
   const values: Record<string, string> = {
     operator: site.operatorName ?? missing.operator,

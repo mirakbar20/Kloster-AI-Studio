@@ -20,7 +20,6 @@ from .config import Config
 from .db import Conn, Database, Row
 from .errors import Refusal
 from .mail import Mailer, known_language
-from .plans import FIRST_DAY_GIFT, GIFT_DAYS
 
 log = logging.getLogger("kloster")
 CODE_MINUTES = 10
@@ -168,12 +167,9 @@ def user_for(conn: Conn, secret: str, email: str) -> int:
                VALUES (%s, %s, NOT EXISTS (SELECT 1 FROM users WHERE mailbox = %s)
                  AND NOT EXISTS (SELECT 1 FROM deleted_mailboxes WHERE mailbox_hash = %s
                                  AND created_at > now() - make_interval(days => %s)))
-               RETURNING id, free_credits""",
+               RETURNING id""",
             (email, mailbox, mailbox, _mailbox_hash(secret, mailbox), REMEMBER_DAYS),
         )
-        if user["free_credits"]:
-            until = datetime.now(UTC) + timedelta(days=GIFT_DAYS)
-            credits.give(conn, user["id"], "gift:start", FIRST_DAY_GIFT, free=True, until=until)
     return int(user["id"])
 
 
@@ -229,6 +225,8 @@ def note_use(database: Database, token: str) -> None:
 def send_code(
     database: Database, config: Config, sender: Mailer, wanted: CodeRequest, request: Request
 ) -> None:
+    if not config.codes:
+        raise Refusal(404, "way_unknown", "Signing in this way is not possible.")
     email = clean_email(wanted.email)
     address = address_of(request, config.address_header)
     with database.transaction() as conn:
@@ -293,9 +291,11 @@ def erase(conn: Conn, secret: str, user: Row) -> None:
     """
     user_id, email = user["id"], user["email"]
     conn.execute(
-        """INSERT INTO deleted_mailboxes (mailbox_hash) VALUES (%s)
+        """INSERT INTO deleted_mailboxes (mailbox_hash)
+           SELECT %s WHERE EXISTS (SELECT 1 FROM grants
+                                   WHERE user_id = %s AND starts_with(source, 'gift:'))
            ON CONFLICT (mailbox_hash) DO UPDATE SET created_at = now()""",
-        (_mailbox_hash(secret, user["mailbox"]),),
+        (_mailbox_hash(secret, user["mailbox"]), user_id),
     )
     conn.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
     conn.execute("DELETE FROM identities WHERE user_id = %s", (user_id,))

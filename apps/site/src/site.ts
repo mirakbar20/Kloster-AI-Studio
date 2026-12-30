@@ -25,9 +25,9 @@ export interface SiteConfig {
   signed: SystemId[];
   /** Shows the prices and the refund policy before the server is online, marked as not on sale yet. */
   showPlans: boolean;
-  /** Whether the Kloster server is online. The privacy policy and the terms then cover it and payments. */
+  /** Whether the server gives models and sells credits. The privacy policy and the terms then cover both. */
   managedModels: boolean;
-  /** The address of that server, such as https://api.example.com. The account page talks to it. */
+  /** The address of the server, such as https://api.example.com. Without models, it has only accounts. */
   accountServer: string | null;
   repositoryUrl: string;
   privacyUpdated: string;
@@ -40,7 +40,7 @@ export const siteConfig = values as SiteConfig;
 export const hasPlans = (site: SiteConfig) => site.showPlans || site.managedModels;
 
 /** Whether there is an account page. */
-export const hasAccounts = (site: SiteConfig) => site.managedModels && Boolean(site.accountServer);
+export const hasAccounts = (site: SiteConfig) => Boolean(site.accountServer);
 
 const isHttps = (value: string) => URL.canParse(value) && new URL(value).protocol === "https:";
 
@@ -81,7 +81,7 @@ export function missingBeforeLaunch(site: SiteConfig = siteConfig): string[] {
   }
 
   if (
-    site.managedModels &&
+    (site.managedModels || site.accountServer !== null) &&
     (!isHttps(site.accountServer ?? "") ||
       new URL(site.accountServer!).origin !== site.accountServer)
   ) {

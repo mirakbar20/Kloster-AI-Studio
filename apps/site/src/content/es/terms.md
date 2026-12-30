@@ -4,7 +4,12 @@ description: Las reglas para usar este sitio web, sus textos y sus ejemplos de c
 ---
 
 {{#no-plans}}
+{{#no-accounts}}
 Estas condiciones son para este sitio web. Al usarlo, las aceptas. Si no estás de acuerdo, por favor no uses el sitio.
+{{/no-accounts}}
+{{#accounts-only}}
+Estas condiciones son para este sitio web y para tu cuenta de Kloster. Al usarlos, aceptas estas condiciones. Si no estás de acuerdo, por favor no uses el sitio ni la cuenta.
+{{/accounts-only}}
 {{/no-plans}}
 {{#plans}}
 Estas condiciones son para este sitio web, para tu cuenta en él y para los modelos de Kloster en la aplicación. Al usarlos, aceptas estas condiciones. Si no estás de acuerdo, por favor no uses el sitio ni los modelos de Kloster.
@@ -26,6 +31,14 @@ Los textos, las imágenes y el nombre Kloster AI Studio nos pertenecen, si no se
 
 La aplicación es algo aparte. {{#no-plans}}Puedes usarla gratis, también para trabajo comercial:{{/no-plans}}{{#plans}}Puedes usarla gratis, también para trabajo comercial. Solo cuestan dinero los planes y los créditos para los modelos de Kloster. Puedes{{/plans}} instalarla en todos los dispositivos tuyos que quieras, leer su código fuente en GitHub y compilarla para tu propio uso. Lo que haces con ella sigue siendo tuyo. Aun así, es software propietario: Copyright (c) 2026 mirakbar20, todos los derechos reservados. No puedes distribuirla, venderla ni modificarla, ni usar su código en otro producto, sin permiso previo por escrito, salvo lo que permita la ley. El archivo LICENSE del repositorio contiene las condiciones completas.
 
+{{#accounts-only}}
+## Cuenta de Kloster
+
+Una cuenta de Kloster es gratuita, y la aplicación funciona sin ella. Inicias sesión con Google o GitHub, o con un código que enviamos a tu correo. Quien pueda leer tu buzón o usar tu cuenta allí puede abrir también tu cuenta de Kloster, así que protégelos. Debes tener al menos 16 años.
+
+No uses la cuenta para dañar nuestro servidor o a otras personas. Si lo haces, podemos bloquearla. Si crees que ha sido un error, escríbenos. Puedes borrar la cuenta en cualquier momento.
+
+{{/accounts-only}}
 {{#plans}}
 ## Modelos de Kloster
 

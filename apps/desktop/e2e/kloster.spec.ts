@@ -50,7 +50,7 @@ class KlosterBackend extends DurableMockBackend {
         this.signedIn = (args as { code: string }).code === "123456";
         return null;
       case "list_kloster_ways":
-        return ["google", "github"];
+        return { ways: ["google", "github"], email: true };
       case "sign_in_to_kloster_in_browser":
         this.signedIn = true;
         return null;
@@ -206,5 +206,67 @@ for (const width of [1440, 390]) {
 
     await page.getByRole("button", { name: "Продолжить с Google" }).click();
     await expect(page.getByText("Кредиты из пакетов")).toBeVisible();
+  });
+}
+
+class AccountOnlyBackend extends KlosterBackend {
+  override async invoke(cmd: string, args: unknown): Promise<unknown> {
+    const answer = await super.invoke(cmd, args);
+    switch (cmd) {
+      case "list_ai_providers":
+        return (answer as { id: string }[]).map((provider) => ({
+          ...provider,
+          accountOnly: provider.id === "kloster",
+        }));
+      case "list_kloster_ways":
+        return { ways: ["google", "github"], email: false };
+      case "get_kloster_account":
+        return {
+          ...(answer as object),
+          credits: { free: 0, paid: 0, pack: 0 },
+          payments: false,
+          month: [],
+        };
+      default:
+        return answer;
+    }
+  }
+}
+
+for (const width of [1440, 390]) {
+  test(`a Kloster account without models at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openDurableWorkspace(page, new AccountOnlyBackend(), {
+      setupDone: false,
+      selectedModel: null,
+      activeChatId: null,
+      language: "ru",
+    });
+    await expect(page.getByRole("radio", { name: /openai/i }).first()).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Kloster/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Пропустить пока" }).click();
+
+    const signIn = page
+      .getByRole("complementary", { name: "Основное меню" })
+      .getByRole("button", { name: "Войти" });
+    if (width < 768) {
+      await page.getByRole("button", { name: "Открыть меню" }).click();
+    }
+    await signIn.click();
+    await expect(page.getByText(/^Один аккаунт для программы и сайта/)).toBeVisible();
+    await expect(page.getByLabel("Почта")).toHaveCount(0);
+    await expectAccessible(page);
+    await keepPicture(page, `account-only-sign-in-${width}`);
+    await page.getByRole("button", { name: "Продолжить с Google" }).click();
+    await expect(page.getByText(/^Моделей в аккаунте пока нет/)).toBeVisible();
+    await expect(page.getByText(/кредит|тариф|остаток/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Выберите модель" })).toHaveCount(0);
+    await expectAccessible(page);
+    await keepPicture(page, `account-only-${width}`);
+
+    await page.getByRole("button", { name: "Модели и ключи" }).click();
+    await expect(page.getByRole("button", { name: "Открыть аккаунт" })).toHaveCount(0);
+    await expectAccessible(page);
+    await keepPicture(page, `account-only-models-${width}`);
   });
 }

@@ -13,19 +13,21 @@ uv run python tests/demo.py
 
 This starts a real server and a real PostgreSQL with a fake OpenRouter and invented people. It prints the address of
 the owner's page and the codes to sign in. `PORT` sets a fixed port. The buttons of Google and GitHub do not ask
-anything here: they sign in as an invented person.
+anything here: they sign in as an invented person. `--accounts` starts it without models and payments.
 
 With the app, from the root of the repository in a second window:
 
 ```powershell
-$env:KLOSTER_SERVER = "http://localhost:8787"; pnpm tauri dev
+$env:KLOSTER_SERVER = "http://localhost:8787"; $env:KLOSTER_MODELS = "1"; pnpm tauri dev
 ```
+
+Without `KLOSTER_MODELS` the app has only the account.
 
 The Rust host has a test against this server: ask for a code for `rust@example.com` at `/v1/sign-in/code`, set
 `KLOSTER_TEST_SERVER` and `KLOSTER_TEST_CODE`, and run `cargo test kloster_server -- --ignored`.
 
-With the account page of the website: in `apps/site/site.config.json`, set `managedModels` to `true` and `accountServer`
-to `http://localhost:8787` without committing it, set `$env:PORT = "8787"` for the demo, and run
+With the account page of the website: in `apps/site/site.config.json`, set `accountServer` to `http://localhost:8787`
+and, for models, `managedModels` to `true` without committing it, set `$env:PORT = "8787"` for the demo, and run
 `pnpm --filter @kloster/site build` and `pnpm --filter @kloster/site preview`. Open `http://localhost:4321/account/`.
 Use `localhost` for both: with `127.0.0.1` the browser does not send the cookie.
 
@@ -61,12 +63,13 @@ uv run --env-file .env python -m kloster_server
 ```
 
 Without `KLOSTER_PUBLIC=1` it listens only on this computer, and without `SMTP_HOST` it writes sign-in codes to its
-window. The limit of codes counts addresses of visitors. Behind a proxy, set `KLOSTER_ADDRESS_HEADER` to a header that
+window. Without `OPENROUTER_API_KEY` it has only accounts ([ADR-0032](../../docs/adr/0032-accounts-before-models.md)).
+The limit of codes counts addresses of visitors. Behind a proxy, set `KLOSTER_ADDRESS_HEADER` to a header that
 the proxy always overwrites; never to one that a visitor can write.
 
 Google and GitHub are optional ([ADR-0028](../../docs/adr/0028-sign-in-with-google-and-github.md)). Each needs its
-own pair of `…_CLIENT_ID` and `…_CLIENT_SECRET`, and both need `KLOSTER_ADDRESS`. Without them people sign in with
-a code from an email, and no buttons are shown.
+own pair of `…_CLIENT_ID` and `…_CLIENT_SECRET`, and both need `KLOSTER_ADDRESS`. Codes by email need `SMTP_HOST` on a
+public server. The forms show only the ways that work.
 
 How to put it online with Render: [DEPLOY.md](DEPLOY.md).
 
@@ -75,7 +78,7 @@ How to put it online with Render: [DEPLOY.md](DEPLOY.md).
 | Address                                                | What it does                                                                          |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | `POST /v1/sign-in/code`, `/v1/sign-in`, `/v1/sign-out` | Sign in with a code from an email                                                     |
-| `GET /v1/sign-in/ways`                                 | Which of Google and GitHub are set up                                                 |
+| `GET /v1/sign-in/ways`                                 | Which of Google and GitHub are set up, and whether codes by email work                |
 | `GET /v1/sign-in/with/{google or github}`              | Opened in a browser: goes to the provider and comes back to the website or the app    |
 | `POST /v1/sign-in/app`                                 | The app changes the code from the browser into its token                              |
 | `GET /v1/account`                                      | Plan, credits, and spending of this month                                             |

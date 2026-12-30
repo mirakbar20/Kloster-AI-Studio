@@ -4,7 +4,12 @@ description: The rules for using this website, its text, and its code examples.
 ---
 
 {{#no-plans}}
+{{#no-accounts}}
 These terms are for this website. By using it, you accept them. If you do not agree, please do not use the site.
+{{/no-accounts}}
+{{#accounts-only}}
+These terms are for this website and for your Kloster account. By using them, you accept these terms. If you do not agree, please do not use the site or the account.
+{{/accounts-only}}
 {{/no-plans}}
 {{#plans}}
 These terms are for this website, for your account on it, and for Kloster models in the app. By using them, you accept these terms. If you do not agree, please do not use the site or Kloster models.
@@ -26,6 +31,14 @@ The text, the pictures, and the name Kloster AI Studio belong to us, if nothing 
 
 The app is a separate thing. {{#no-plans}}You may use it free of charge, also for commercial work:{{/no-plans}}{{#plans}}You may use it free of charge, also for commercial work. Only plans and credits for Kloster models cost money. You may{{/plans}} install it on any number of your devices, read its source code on GitHub, and build it for your own use. What you make with it stays yours. It is still proprietary software: Copyright (c) 2026 mirakbar20, all rights reserved. You may not distribute, sell, or change it, or use its code in another product, without prior written permission, except as the law allows. The repository's LICENSE file has the full terms.
 
+{{#accounts-only}}
+## Kloster account
+
+A Kloster account is free, and the app works without it. You sign in with Google or GitHub, or with a code that we send to your email address. Anyone who can read your mailbox or use your account there can open your Kloster account, so keep them safe. You must be at least 16 years old.
+
+Do not use the account to harm our server or other people. If you do, we may block it. If you think that this was a mistake, write to us. You can delete the account at any time.
+
+{{/accounts-only}}
 {{#plans}}
 ## Kloster models
 

@@ -239,10 +239,10 @@ export const ko: Messages = {
         "이 모델에 쓸 메모리가 부족합니다. 다른 프로그램을 닫거나 더 작은 모델을 고르세요.",
       sign_in_failed: "로그인하지 못했습니다. 다시 시도하거나 키를 붙여 넣으세요.",
       kloster_email_invalid: "이메일 주소가 아닌 것 같습니다.",
-      kloster_sign_in_failed: "로그인하지 못했습니다. 다시 시도하거나 이메일로 받은 코드를 쓰세요.",
+      kloster_sign_in_failed: "로그인하지 못했습니다. 다시 시도하거나 다른 방법을 고르세요.",
       kloster_email_unverified:
-        "그곳에서 이메일이 확인되지 않았습니다. 확인하거나 이메일로 받은 코드를 쓰세요.",
-      kloster_browser_not_opened: "브라우저를 열지 못했습니다. 이메일로 받은 코드를 쓰세요.",
+        "그곳에서 이메일이 확인되지 않았습니다. 확인하거나 다른 방법을 고르세요.",
+      kloster_browser_not_opened: "브라우저를 열지 못했습니다. 다른 방법을 고르세요.",
       kloster_code_wrong: "코드가 틀렸거나 너무 오래되었습니다. 확인하거나 새 코드를 받으세요.",
       kloster_too_many_codes: "코드를 너무 많이 보냈습니다. 한 시간 뒤에 다시 시도하세요.",
       kloster_mail_failed: "코드를 보내지 못했습니다. 나중에 다시 시도하세요.",
@@ -454,6 +454,17 @@ export const ko: Messages = {
     rateName: "사용 속도",
     rateNote:
       "숫자는 모델이 잔액을 얼마나 빨리 쓰는지 보여 줍니다. 2x는 1x보다 두 배 빠릅니다. 긴 작업은 더 많이 씁니다.",
+    accountOnly: {
+      note: "이메일을 입력하면 코드를 보내 드립니다.",
+      privacy:
+        "서버에는 이메일과 로그인한 곳의 목록이 보관됩니다. 작업, 파일, 키는 서버로 전송되지 않습니다.",
+      detail: "앱과 웹사이트에서 함께 쓰는 계정입니다. 앱은 계정 없이도 작동합니다.",
+      noModels: "계정에는 아직 모델이 없습니다. 작업하려면 직접 쓰는 제공 회사를 연결하세요.",
+      signOutConfirm: "이 컴퓨터에서 Kloster를 로그아웃할까요? 계정은 그대로 남습니다.",
+      deleteDetail: "서버에 있는 Kloster 계정을 영구히 삭제합니다. 이 컴퓨터의 대화는 남습니다.",
+    },
+    networkSignedIn: "Kloster에 로그인하면 서버가 이메일과 IP 주소를 받습니다.",
+    networkNothing: "Kloster로는 아무것도 보내지 않습니다.",
     account: "계정",
     accountDetail: "Kloster 모델의 요금제, 잔액, 사용량입니다.",
     openAccount: "계정 열기",
@@ -1041,9 +1052,9 @@ export const ko: Messages = {
     privacyTitle: "개인정보와 네트워크",
     privacyLocal: "작업, 프로젝트, 설정은 이 컴퓨터의 로컬 데이터베이스에 남습니다.",
     privacyNoTracking:
-      "계정, 분석, 사용 정보 수집이 없습니다. 문제 보고서는 직접 복사하거나 이메일로 보낼 때만 나갑니다.",
+      "분석이나 사용 정보 수집이 없고, 계정도 필요 없습니다. 문제 보고서는 직접 복사하거나 이메일로 보낼 때만 나갑니다.",
     privacyNetwork:
-      "네트워크 요청은 모델 제공 회사, 추가한 MCP 서버, 허용한 페이지의 사이트, 그리고 업데이트를 위해 GitHub로 갑니다. Kloster로는 아무것도 보내지 않습니다.",
+      "네트워크 요청은 모델 제공 회사, 추가한 MCP 서버, 허용한 페이지의 사이트, 그리고 업데이트를 위해 GitHub로 갑니다.",
     language: "언어",
     languageDetail: "모델은 계속 사용자가 쓰는 언어로 답합니다.",
     modelsTitle: "모델과 키",

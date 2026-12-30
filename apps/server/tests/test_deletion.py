@@ -105,6 +105,7 @@ def test_late_news_of_the_shop_is_still_understood(world: World, caplog) -> None
 
 def test_a_new_account_gets_no_new_gift_for_a_month(world: World) -> None:
     who = world.sign_in("ali@gmail.com")
+    world.account(who)
     assert delete(world, who).status_code == 204
     again = world.sign_in("a.li+2@gmail.com")
     assert world.account(again)["credits"]["free"] == 0
@@ -115,7 +116,10 @@ def test_a_new_account_gets_no_new_gift_for_a_month(world: World) -> None:
 
 
 def test_old_records_are_forgotten(world: World) -> None:
-    delete(world, world.sign_in())
+    who = world.sign_in()
+    world.account(who)
+    delete(world, who)
+    assert len(world.sql("SELECT 1 FROM deleted_mailboxes")) == 1
     world.sign_in("vali@example.com")
     world.sql("UPDATE deleted_mailboxes SET created_at = now() - interval '31 days'")
     world.sql(

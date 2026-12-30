@@ -15,6 +15,8 @@ export interface ProviderInfo {
   capabilities: ProviderCapabilities;
   configured: boolean;
   baseUrl: string | null;
+  /** Kloster in a version of the app that has only its account, without models. */
+  accountOnly?: boolean;
 }
 
 export interface ModelInfo {

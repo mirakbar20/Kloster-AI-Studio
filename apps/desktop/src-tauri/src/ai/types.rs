@@ -127,6 +127,8 @@ pub struct ProviderInfo {
     pub capabilities: ProviderCapabilities,
     pub configured: bool,
     pub base_url: Option<String>,
+    /// Kloster in a build that has only its account, without models.
+    pub account_only: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

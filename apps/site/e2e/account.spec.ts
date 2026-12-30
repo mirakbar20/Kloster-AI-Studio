@@ -45,6 +45,8 @@ async function serve(page: Page, signedIn: boolean) {
     query: new URLSearchParams(),
     limit: { month: 1_000_000 as number | null, spent: 210_000, mail: true },
     ways: [] as string[],
+    email: true,
+    models: true,
     devices: [
       device("this", "web", "windows", "edge", true),
       device("laptop", "app", "macos", "", false),
@@ -53,7 +55,7 @@ async function serve(page: Page, signedIn: boolean) {
   };
   const refuse = (status: number, name: string) => ({ status, json: { error: { name } } });
   const answers: Record<string, () => { status: number; json?: unknown }> = {
-    "GET /sign-in/ways": () => ({ status: 200, json: { ways: state.ways } }),
+    "GET /sign-in/ways": () => ({ status: 200, json: { ways: state.ways, email: state.email } }),
     "POST /sign-in/code": () => ({ status: 204 }),
     "POST /sign-in": () => {
       const { code } = state.asked.at(-1)!.body as { code: string };
@@ -84,10 +86,13 @@ async function serve(page: Page, signedIn: boolean) {
             status: 200,
             json: {
               email: EMAIL,
+              models: state.models,
               plan: state.subscription ? "start" : "free",
               plan_until: null,
-              credits: { free: 230_000, paid: state.paid + 300_000, pack: 300_000 },
-              payments: true,
+              credits: state.models
+                ? { free: 230_000, paid: state.paid + 300_000, pack: 300_000 }
+                : { free: 0, paid: 0, pack: 0 },
+              payments: state.models,
               limit: state.limit,
               subscription: state.subscription,
               month: [],
@@ -308,6 +313,42 @@ for (const { name, width, height } of sizes) {
       "http://localhost:8787/v1/sign-in/with/google?language=uz",
       "http://localhost:8787/v1/sign-in/with/github?language=uz",
     ]);
+  });
+}
+
+for (const { name, width, height } of sizes) {
+  test(`a server with accounts only shows no money on ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const server = await serve(page, false);
+    Object.assign(server, { ways: ["google", "github"], email: false, models: false });
+    await page.goto("/account/?sign_in=failed");
+    await expect(page.getByRole("link", { name: "Continue with Google" })).toBeVisible();
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+    await expect(page.getByRole("alert")).toHaveText(/choose another way\.$/);
+    await expect(page.getByRole("link", { name: "Privacy policy" }).first()).toBeVisible();
+    await expectAccessible(page);
+
+    server.signedIn = true;
+    // The address of a part that this account does not have still shows the account.
+    await page.goto("/account/#credits");
+    await page.reload();
+    await expect(page.getByText(EMAIL, { exact: true })).toBeVisible();
+    await expect(page.getByText("Edge, Windows")).toBeVisible();
+    await expect(page.getByText("A question about your account?")).toBeVisible();
+    await expect(page.locator("[data-account]").getByText(/credits|plan|balance/i)).toHaveCount(0);
+    await expectNoOverflow(page, "/account/");
+    await expectAccessible(page);
+    if (process.env.UI_PICTURES) {
+      await page.screenshot({
+        path: `${process.env.UI_PICTURES}/site-accounts-only-${width}.png`,
+        fullPage: true,
+      });
+    }
+
+    await page.getByLabel(/^To confirm|^Type/).fill(EMAIL);
+    await page.getByRole("button", { name: "Delete for good" }).click();
+    await expect(page.getByRole("link", { name: "Continue with Google" })).toBeVisible();
+    expect(server.asked.map(({ path }) => path)).not.toContain("/plans");
   });
 }
 

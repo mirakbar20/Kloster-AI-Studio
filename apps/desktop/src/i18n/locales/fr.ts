@@ -252,11 +252,10 @@ export const fr: Messages = {
       sign_in_failed: "La connexion n’a pas fonctionné. Réessayez ou collez une clé.",
       kloster_email_invalid: "Cela ne ressemble pas à une adresse e-mail.",
       kloster_sign_in_failed:
-        "La connexion n’a pas fonctionné. Réessayez ou utilisez un code reçu par e-mail.",
+        "La connexion n’a pas fonctionné. Réessayez ou choisissez un autre moyen.",
       kloster_email_unverified:
-        "Votre e-mail n’y est pas confirmé. Confirmez-le ou utilisez un code reçu par e-mail.",
-      kloster_browser_not_opened:
-        "Impossible d’ouvrir le navigateur. Utilisez un code reçu par e-mail.",
+        "Votre e-mail n’y est pas confirmé. Confirmez-le ou choisissez un autre moyen.",
+      kloster_browser_not_opened: "Impossible d’ouvrir le navigateur. Choisissez un autre moyen.",
       kloster_code_wrong: "Le code est faux ou trop ancien. Vérifiez-le ou demandez-en un nouveau.",
       kloster_too_many_codes: "Trop de codes ont été envoyés. Réessayez dans une heure.",
       kloster_mail_failed: "Le code n’a pas pu être envoyé. Réessayez plus tard.",
@@ -496,6 +495,21 @@ export const fr: Messages = {
     rateName: "Vitesse de dépense",
     rateNote:
       "Le nombre indique à quelle vitesse un modèle utilise votre solde : 2x va deux fois plus vite que 1x. Une longue tâche en utilise plus.",
+    accountOnly: {
+      note: "Saisissez votre e-mail et nous vous enverrons un code.",
+      privacy:
+        "Notre serveur conserve votre e-mail et la liste des endroits où vous êtes connecté. Vos tâches, vos fichiers et vos clés n’y vont jamais.",
+      detail:
+        "Un seul compte pour l’application et le site. L’application fonctionne aussi sans lui.",
+      noModels:
+        "Le compte ne contient pas encore de modèles. Pour travailler, connectez votre propre fournisseur.",
+      signOutConfirm: "Se déconnecter de Kloster sur cet ordinateur ? Votre compte est conservé.",
+      deleteDetail:
+        "Cela supprime définitivement votre compte Kloster sur le serveur. Les conversations sur cet ordinateur restent.",
+    },
+    networkSignedIn:
+      "Si vous vous connectez à Kloster, notre serveur reçoit votre e-mail et votre adresse IP.",
+    networkNothing: "Rien n’est envoyé à Kloster.",
     account: "Compte",
     accountDetail: "Votre abonnement, votre solde et vos dépenses pour les modèles Kloster.",
     openAccount: "Ouvrir le compte",
@@ -1135,9 +1149,9 @@ export const fr: Messages = {
     privacyLocal:
       "Les tâches, les projets et les réglages restent dans la base de données locale de cet ordinateur.",
     privacyNoTracking:
-      "Pas de compte, pas d’analyse d’audience, pas de télémétrie. Un rapport de problème ne part que si vous le copiez ou l’envoyez par e-mail.",
+      "Pas d’analyse d’audience, pas de télémétrie, et aucun compte n’est nécessaire. Un rapport de problème ne part que si vous le copiez ou l’envoyez par e-mail.",
     privacyNetwork:
-      "Les demandes réseau vont au fournisseur de votre modèle, aux serveurs MCP que vous ajoutez, aux sites des pages que vous autorisez et à GitHub pour les mises à jour. Rien n’est envoyé à Kloster.",
+      "Les demandes réseau vont au fournisseur de votre modèle, aux serveurs MCP que vous ajoutez, aux sites des pages que vous autorisez et à GitHub pour les mises à jour.",
     language: "Langue",
     languageDetail: "Le modèle répond toujours dans la langue dans laquelle vous écrivez.",
     modelsTitle: "Modèles et clés",

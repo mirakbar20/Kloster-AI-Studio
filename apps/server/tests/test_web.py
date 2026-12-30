@@ -48,6 +48,7 @@ def test_a_public_server_sends_the_cookie_only_over_https(world: World) -> None:
         secret="s" * 40,
         owners=frozenset(),
         public=True,
+        smtp_host="smtp.example.com",
         site=SITE,
     )
     with TestClient(create_app(config, world.mail), base_url="https://api.kloster.example") as http:

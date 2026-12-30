@@ -364,6 +364,8 @@ class World:
         site: str = SITE,
         provider_url: str = "",
         host: str = "127.0.0.1",
+        models: bool = True,
+        public: bool = False,
         **settings: Any,
     ) -> None:
         if not port:
@@ -373,10 +375,10 @@ class World:
         self.mail = Mail()
         config = Config(
             database_url=database_url,
-            openrouter_key=KEY,
+            openrouter_key=KEY if models else "",
             secret="s" * 40,
             owners=frozenset({OWNER}),
-            public=False,
+            public=public,
             site=site,
             openrouter_url=fake_url,
             address=f"http://{host}:{port}" if provider_url else "",

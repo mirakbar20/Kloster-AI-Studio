@@ -8,7 +8,8 @@ Operating guide for AI agents and developers working in this repository. Read th
 Kloster AI Studio is an AI-first desktop coding workspace, not a VS Code clone. Three working modes:
 **Ask** (read-only), **Edit** (approved patches), **Agent** (bounded multi-step tasks). The desktop
 app is local-first and works with own keys. The server for managed models (`apps/server`) is an optional addition.
-It is not deployed; the app shows the provider "Kloster" only when it is built with `KLOSTER_SERVER` (ADR-0024).
+It is not deployed; the app shows a Kloster account only when it is built with `KLOSTER_SERVER`, and Kloster
+models only with `KLOSTER_MODELS=1` too (ADR-0024, ADR-0032).
 
 ## Non-negotiable rules
 

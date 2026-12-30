@@ -244,10 +244,10 @@ export const tr: Messages = {
         "Bu model için yeterli boş bellek yok. Diğer programları kapatın veya daha küçük bir model seçin.",
       sign_in_failed: "Giriş yapılamadı. Yeniden deneyin veya bir anahtar yapıştırın.",
       kloster_email_invalid: "Bu bir e-posta adresine benzemiyor.",
-      kloster_sign_in_failed: "Giriş yapılamadı. Yeniden deneyin veya e-postadaki kodu kullanın.",
+      kloster_sign_in_failed: "Giriş yapılamadı. Yeniden deneyin veya başka bir yol seçin.",
       kloster_email_unverified:
-        "E-postanız orada onaylanmamış. Onaylayın veya e-postadaki kodu kullanın.",
-      kloster_browser_not_opened: "Tarayıcı açılamadı. E-postadaki kodu kullanın.",
+        "E-postanız orada onaylanmamış. Onaylayın veya başka bir yol seçin.",
+      kloster_browser_not_opened: "Tarayıcı açılamadı. Başka bir yol seçin.",
       kloster_code_wrong: "Kod yanlış veya süresi dolmuş. Kontrol edin ya da yeni bir kod alın.",
       kloster_too_many_codes: "Çok fazla kod gönderildi. Bir saat sonra yeniden deneyin.",
       kloster_mail_failed: "Kod gönderilemedi. Daha sonra yeniden deneyin.",
@@ -463,6 +463,18 @@ export const tr: Messages = {
     rateName: "Harcama hızı",
     rateNote:
       "Sayı, modelin bakiyenizi ne kadar hızlı harcadığını gösterir: 2x, 1x'ten iki kat hızlıdır. Uzun bir görev daha çok harcar.",
+    accountOnly: {
+      note: "E-postanızı girin, size bir kod gönderelim.",
+      privacy:
+        "Sunucumuz e-postanızı ve oturum açtığınız yerlerin listesini saklar. Görevleriniz, dosyalarınız ve anahtarlarınız oraya gitmez.",
+      detail: "Uygulama ve web sitesi için tek hesap. Uygulama hesap olmadan da çalışır.",
+      noModels: "Hesapta henüz model yok. Çalışmak için kendi sağlayıcınızı bağlayın.",
+      signOutConfirm: "Bu bilgisayarda Kloster'dan çıkılsın mı? Hesabınız kalır.",
+      deleteDetail:
+        "Kloster hesabınız sunucudan kalıcı olarak silinir. Bu bilgisayardaki sohbetler kalır.",
+    },
+    networkSignedIn: "Kloster'a giriş yaparsanız sunucumuz e-postanızı ve IP adresinizi alır.",
+    networkNothing: "Kloster'a hiçbir şey gönderilmez.",
     account: "Hesap",
     accountDetail: "Kloster modelleri için planınız, bakiyeniz ve harcamanız.",
     openAccount: "Hesabı aç",
@@ -1113,9 +1125,9 @@ export const tr: Messages = {
     privacyTitle: "Gizlilik ve ağ",
     privacyLocal: "Görevler, projeler ve ayarlar bu bilgisayardaki yerel veritabanında kalır.",
     privacyNoTracking:
-      "Hesap, analiz veya telemetri yok. Sorun raporu yalnızca siz kopyalayıp e-postayla gönderdiğinizde çıkar.",
+      "Analiz veya telemetri yok, hesap da gerekmez. Sorun raporu yalnızca siz kopyalayıp e-postayla gönderdiğinizde çıkar.",
     privacyNetwork:
-      "Ağ isteklerini yalnızca model sağlayıcınız, eklediğiniz MCP sunucuları, izin verdiğiniz sayfaların siteleri ve güncelleme denetiminde GitHub alır. Kloster'a hiçbir şey gönderilmez.",
+      "Ağ isteklerini yalnızca model sağlayıcınız, eklediğiniz MCP sunucuları, izin verdiğiniz sayfaların siteleri ve güncelleme denetiminde GitHub alır.",
   },
   shell: {
     skipToContent: "İçeriğe git",

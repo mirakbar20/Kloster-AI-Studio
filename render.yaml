@@ -1,4 +1,4 @@
-# The server for managed models on Render. Nothing is created until the owner connects this file there.
+# The server for accounts, and later for models, on Render. Nothing is created until the owner connects this file there.
 # Steps: apps/server/DEPLOY.md
 services:
   - type: web
@@ -28,23 +28,19 @@ services:
       # The only website whose account page may use the server.
       - key: KLOSTER_SITE
         value: https://www.kloster-ai.com
-      # Where Google and GitHub send people back to. Used only when their keys are set.
+      # Where Google and GitHub send people back to. Needed for both.
       - key: KLOSTER_ADDRESS
         value: https://api.kloster-ai.com
-      - key: SMTP_HOST
-        value: smtp.resend.com
-      - key: SMTP_PORT
-        value: "465"
-      - key: SMTP_USER
-        value: resend
-      # Render asks for these. They are never written here.
-      - key: SMTP_PASSWORD
-        sync: false
-      - key: MAIL_FROM
-        sync: false
+      # Render asks for these. They are never written here. Mail and models are added later by hand.
       - key: KLOSTER_OWNERS
         sync: false
-      - key: OPENROUTER_API_KEY
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
         sync: false
 
 databases:

@@ -10,7 +10,11 @@ export function AccountPage({ site, language }: { site: SiteConfig; language: La
   return (
     <Container className="pt-12 sm:pt-20">
       <h1 className={pageTitle}>{t.title}</h1>
-      <div className="mt-10" data-account={site.accountServer}>
+      <div
+        className="mt-10"
+        data-account={site.accountServer}
+        data-accounts-only={site.managedModels ? undefined : ""}
+      >
         <noscript>{t.needsScript}</noscript>
       </div>
     </Container>

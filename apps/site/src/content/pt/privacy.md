@@ -7,29 +7,32 @@ Esta política explica o que acontece com os seus dados quando você visita este
 
 ## Em resumo
 
-{{#no-server}}
+{{#no-accounts}}
 - O site não tem contas, formulários nem estatísticas de visitas.
-{{/no-server}}
-{{#server}}
+{{/no-accounts}}
+{{#accounts}}
 - O site não tem estatísticas de visitas. Só a página da conta pede algo a você: o endereço de e-mail com que você entra.
-{{/server}}
+{{/accounts}}
 {{#ads}}
 - As páginas de guias em inglês e russo mostram anúncios do Google. O Google e os parceiros dele usam cookies para isso. Você pode desligar os anúncios personalizados.
 {{/ads}}
 {{#no-ads}}
-{{#no-server}}
+{{#no-accounts}}
 - O site não mostra anúncios e não grava cookies.
-{{/no-server}}
-{{#server}}
+{{/no-accounts}}
+{{#accounts}}
 - O site não mostra anúncios. Só a página da conta grava um cookie, para você continuar conectado.
-{{/server}}
+{{/accounts}}
 {{/no-ads}}
-{{#no-server}}
+{{#no-accounts}}
 - O aplicativo não tem anúncios e não envia nada para nós.
-{{/no-server}}
+{{/no-accounts}}
 {{#server}}
 - O aplicativo não tem anúncios. Ele só envia dados para nós se você usar os modelos do Kloster. Não guardamos as suas tarefas nem as respostas.
 {{/server}}
+{{#accounts-only}}
+- O aplicativo não tem anúncios. Ele só envia dados para nós se você criar uma conta Kloster, e nunca as suas tarefas, arquivos ou chaves.
+{{/accounts-only}}
 
 ## Quem é responsável
 
@@ -60,7 +63,7 @@ Não usamos o Google Analytics nem outro serviço de estatísticas. Não temos b
 {{#no-ads}}
 ## Cookies
 
-Um cookie é um pequeno arquivo que um site grava no seu navegador. {{#no-server}}Nossas páginas não gravam nenhum e não guardam mais nada no seu navegador.{{/no-server}}{{#server}}Só a página da conta grava algum, e nossas páginas não guardam mais nada no seu navegador. O cookie mantém você conectado por até 30 dias. Scripts não conseguem lê-lo, e ele é apagado quando você sai. A página da conta não funciona sem ele. Se você entrar com o Google ou o GitHub, um segundo cookie lembra a página de onde você saiu até você voltar, por no máximo 10 minutos.{{/server}}
+Um cookie é um pequeno arquivo que um site grava no seu navegador. {{#no-accounts}}Nossas páginas não gravam nenhum e não guardam mais nada no seu navegador.{{/no-accounts}}{{#accounts}}Só a página da conta grava algum, e nossas páginas não guardam mais nada no seu navegador. O cookie mantém você conectado por até 30 dias. Scripts não conseguem lê-lo, e ele é apagado quando você sai. A página da conta não funciona sem ele. Se você entrar com o Google ou o GitHub, um segundo cookie lembra a página de onde você saiu até você voltar, por no máximo 10 minutos.{{/accounts}}
 
 {{/no-ads}}
 {{#ads}}
@@ -68,7 +71,7 @@ Um cookie é um pequeno arquivo que um site grava no seu navegador. {{#no-server
 
 Um cookie é um pequeno arquivo que um site grava no seu navegador. Um web beacon é uma imagem minúscula ou um trecho de código que informa que uma página foi aberta. Os navegadores também podem guardar dados parecidos no armazenamento local.
 
-{{#no-server}}Nossas próprias páginas não gravam cookies.{{/no-server}}{{#server}}Das nossas próprias páginas, só a da conta grava um cookie. Ele mantém você conectado por até 30 dias. Scripts não conseguem lê-lo, e ele é apagado quando você sai. A página da conta não tem anúncios e não funciona sem esse cookie. Se você entrar com o Google ou o GitHub, um segundo cookie lembra a página de onde você saiu até você voltar, por no máximo 10 minutos.{{/server}} Os anúncios do Google nas páginas de guias usam cookies, web beacons, endereços IP e outros identificadores, como descrito a seguir. Você pode apagar e bloquear cookies nas configurações do seu navegador. {{#no-server}}O site funciona sem eles.{{/no-server}}{{#server}}O resto do site funciona sem eles.{{/server}}
+{{#no-accounts}}Nossas próprias páginas não gravam cookies.{{/no-accounts}}{{#accounts}}Das nossas próprias páginas, só a da conta grava um cookie. Ele mantém você conectado por até 30 dias. Scripts não conseguem lê-lo, e ele é apagado quando você sai. A página da conta não tem anúncios e não funciona sem esse cookie. Se você entrar com o Google ou o GitHub, um segundo cookie lembra a página de onde você saiu até você voltar, por no máximo 10 minutos.{{/accounts}} Os anúncios do Google nas páginas de guias usam cookies, web beacons, endereços IP e outros identificadores, como descrito a seguir. Você pode apagar e bloquear cookies nas configurações do seu navegador. {{#no-accounts}}O site funciona sem eles.{{/no-accounts}}{{#accounts}}O resto do site funciona sem eles.{{/accounts}}
 
 ## Anúncios do Google AdSense
 
@@ -103,6 +106,10 @@ Se você estiver em um desses lugares, uma mensagem da ferramenta de consentimen
 - **O nosso contrato com você:** a sua conta Kloster, as respostas dos modelos do Kloster, os seus créditos e os seus pagamentos.
 - **O nosso interesse no uso justo:** impedir abusos, por exemplo muitas contas para ganhar créditos grátis.
 {{/server}}
+{{#accounts-only}}
+- **O nosso contrato com você:** a sua conta Kloster.
+- **O nosso interesse em contas seguras:** impedir que alguém adivinhe códigos e bloquear contas que causam danos.
+{{/accounts-only}}
 - **A lei:** quando precisamos guardar ou entregar dados.
 
 ## Quem recebe dados
@@ -116,6 +123,9 @@ O provedor de hospedagem, nossos provedores de e-mail e o GitHub recebem dados c
 {{#server}}
 Se você usar os modelos do Kloster, as empresas citadas na parte “Modelos do Kloster” também recebem dados.
 {{/server}}
+{{#accounts-only}}
+Se você tiver uma conta Kloster, as empresas citadas na parte “Conta Kloster” também recebem dados.
+{{/accounts-only}}
 Entregamos dados às autoridades se a lei exigir. Não vendemos os seus dados por dinheiro.
 
 Algumas dessas empresas trabalham em outros países, incluindo os Estados Unidos. A proteção de dados lá pode ser diferente das regras do seu país. As políticas de privacidade delas descrevem as garantias que usam nessas transferências.
@@ -144,7 +154,7 @@ Este site é para adultos e jovens que escrevem software. Ele não foi feito par
 
 ## O aplicativo de computador
 
-{{#no-server}}O Kloster AI Studio funciona sem conta.{{/no-server}}{{#server}}Com o seu próprio provedor, o Kloster AI Studio funciona sem conta. Só os modelos do Kloster precisam de uma.{{/server}} Ele não mostra anúncios e não usa cookies de publicidade. Não nos envia estatísticas de uso nem relatórios de falhas.
+{{#no-accounts}}O Kloster AI Studio funciona sem conta.{{/no-accounts}}{{#accounts-only}}O Kloster AI Studio funciona sem conta. Você pode criar uma, mas nada no aplicativo precisa dela.{{/accounts-only}}{{#server}}Com o seu próprio provedor, o Kloster AI Studio funciona sem conta. Só os modelos do Kloster precisam de uma.{{/server}} Ele não mostra anúncios e não usa cookies de publicidade. Não nos envia estatísticas de uso nem relatórios de falhas.
 
 - **No seu computador:** as conversas, as mudanças propostas e a saída dos comandos ficam em um banco de dados local, que não é criptografado. Enquanto uma execução está aberta, o banco também guarda as anotações de trabalho que o provedor espera receber de volta; elas são apagadas quando a execução termina. As chaves dos provedores e as chaves dos servidores MCP ficam no cofre de senhas do seu sistema. O aplicativo também guarda por 30 dias uma lista de até 50 problemas, só com horários e códigos de erro, e, depois de algumas atualizações, uma cópia do banco de dados de antes da atualização, que ele apaga quando abre depois de 30 dias. A lista só sai do seu computador se você a copiar ou enviar por e-mail a alguém. As imagens anexadas também ficam nesse banco.
 - **Para o seu provedor de IA:** quando você envia uma tarefa, o aplicativo manda a sua mensagem e as partes do projeto de que precisa direto para o provedor que você conectou. Vale a política de privacidade desse provedor.
@@ -152,12 +162,15 @@ Este site é para adultos e jovens que escrevem software. Ele não foi feito par
 - **Para sites:** só se você permitir que o modelo leia uma página, ou o piloto automático fizer isso. O site recebe o endereço da página, o seu endereço IP e o nome e a versão do aplicativo. O texto da página vai para o seu provedor de IA. Vale a política de privacidade do site.
 - **Para o GitHub:** um aplicativo instalado com o nosso instalador pergunta ao GitHub qual é a versão mais nova quando abre e a cada 12 horas. Com esse pedido, o GitHub recebe o seu endereço IP e nada sobre os seus projetos, a sua versão ou o seu sistema. Você pode desligar isso nas configurações do aplicativo. Se você decidir atualizar, o aplicativo baixa a nova versão do GitHub. Vale a declaração de privacidade do GitHub.
 - **Para um site a partir de um link:** um link em uma resposta só abre no seu navegador depois que você permite. O seu sistema mostra antes o endereço inteiro. O site então recebe o seu endereço IP e esse endereço, e vale a política de privacidade dele.
-{{#no-server}}
+{{#no-accounts}}
 - **Para nós:** nada. Não conseguimos ver os seus projetos, conversas ou chaves, então também não podemos apagá-los por você.
-{{/no-server}}
+{{/no-accounts}}
 {{#server}}
 - **Para nós:** só o que a parte “Modelos do Kloster” descreve, e só se você os usar. As conversas e as chaves no seu computador ficam lá, então não podemos apagá-las por você.
 {{/server}}
+{{#accounts-only}}
+- **Para nós:** só o que a parte “Conta Kloster” descreve, e só se você entrar. As conversas e as chaves no seu computador ficam lá, então não podemos apagá-las por você.
+{{/accounts-only}}
 
 O guia [Veja o que sai do seu computador](/guides/what-leaves-your-computer/) lista tudo e mostra como apagar.
 
@@ -199,6 +212,33 @@ Quando a conta é apagada, o seu endereço de e-mail, o número da sua conta do 
 Os registros de entrada somem depois de um dia, e as cópias de emergência do banco de dados, depois de até 3 dias. Por 30 dias também guardamos uma forma embaralhada do seu endereço de e-mail. Ela só impede que a mesma caixa receba os créditos grátis de contas novas várias vezes.
 
 {{/server}}
+{{#accounts-only}}
+## Conta Kloster
+
+Uma conta Kloster é uma só conta para o aplicativo e este site. Ela é grátis. Esta parte só vale se você entrar nela, no aplicativo ou na [página da conta](/account/) deste site. As suas tarefas, as respostas, os seus arquivos e as suas chaves nunca vão para o nosso servidor.
+
+### O que guardamos
+
+- **A sua conta:** o seu endereço de e-mail, o dia em que você se cadastrou, o idioma dos e-mails e se a conta está bloqueada.
+- **A entrada na conta:** o seu endereço de e-mail, o seu endereço IP e uma forma embaralhada do código que enviamos. Usamos isso para impedir que alguém adivinhe códigos. Esses dados são apagados depois de um dia. Se você usar o Google ou o GitHub em vez de um código, recebemos o seu endereço de e-mail confirmado e o número da sua conta lá, e os guardamos com a sua conta. Não recebemos a sua senha e não guardamos o seu nome, a sua foto nem acesso a nada de lá. O aplicativo fica conectado por até 90 dias, e um navegador, por até 30 dias.
+- **Os seus aparelhos:** para cada lugar em que você está conectado, aplicativo ou navegador, o nome do sistema e do navegador, o dia em que você entrou e o dia em que foi usado pela última vez. Você vê a lista na página da conta e pode desconectar cada aparelho. O registro é apagado quando você sai ali ou depois que a conexão vence.
+- **As nossas próprias mudanças:** uma anotação quando mudamos algo na sua conta à mão, por exemplo quando a bloqueamos.
+
+### Quem trabalha para nós
+
+- **Render** opera o nosso servidor e o banco de dados dele em Frankfurt, na Alemanha. A conexão até lá passa pela Cloudflare. As duas veem o seu endereço IP. [Política de privacidade da Render](https://render.com/privacy)
+- **Google** ou **GitHub** confirma quem você é, só se você escolher entrar com um deles. A empresa fica sabendo que você entra no Kloster. [Política de privacidade do Google](https://policies.google.com/privacy), [declaração de privacidade do GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+- **Resend** envia os e-mails com os códigos, só se você escolher entrar com um código. A Resend recebe o seu endereço de e-mail e o e-mail. [Política de privacidade da Resend](https://resend.com/legal/privacy-policy)
+
+### Por quanto tempo guardamos
+
+Guardamos a sua conta enquanto ela existir. Você pode apagá-la quando quiser: no aplicativo, abra **Configurações**, depois **Conta**, e escolha **Excluir conta**, ou faça isso na [página da conta](/account/). Se você não consegue entrar ou a sua conta está bloqueada, escreva para {{email}} do endereço da conta, e nós a apagamos à mão em até um mês.
+
+Quando a conta é apagada, o seu endereço de e-mail, o número da sua conta do Google ou do GitHub e as suas conexões em todos os aparelhos são removidos na hora.
+
+Os registros de entrada somem depois de um dia, e as cópias de emergência do banco de dados, depois de até 3 dias.
+
+{{/accounts-only}}
 ## Links para outros sites
 
 Temos links para outros sites, por exemplo o GitHub. Quando você segue um link, vale a política de privacidade daquele site.

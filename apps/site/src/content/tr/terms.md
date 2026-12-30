@@ -4,7 +4,12 @@ description: Bu web sitesini, metinlerini ve kod örneklerini kullanma kurallar�
 ---
 
 {{#no-plans}}
+{{#no-accounts}}
 Bu koşullar bu web sitesi içindir. Siteyi kullanarak onları kabul edersiniz. Kabul etmiyorsanız lütfen siteyi kullanmayın.
+{{/no-accounts}}
+{{#accounts-only}}
+Bu koşullar bu web sitesi ve Kloster hesabınız içindir. Bunları kullanarak bu koşulları kabul edersiniz. Kabul etmiyorsanız lütfen siteyi ya da hesabı kullanmayın.
+{{/accounts-only}}
 {{/no-plans}}
 {{#plans}}
 Bu koşullar bu web sitesi, buradaki hesabınız ve uygulamadaki Kloster modelleri içindir. Bunları kullanarak bu koşulları kabul edersiniz. Kabul etmiyorsanız lütfen siteyi ya da Kloster modellerini kullanmayın.
@@ -26,6 +31,14 @@ Yanlarında başka bir şey yazmıyorsa metinler, resimler ve Kloster AI Studio 
 
 Uygulama ayrı bir şeydir. {{#no-plans}}Onu ticari işler dahil ücretsiz kullanabilirsiniz:{{/no-plans}}{{#plans}}Onu ticari işler dahil ücretsiz kullanabilirsiniz. Yalnızca Kloster modelleri için planlar ve krediler ücretlidir. Uygulamayı{{/plans}} istediğiniz sayıda cihazınıza kurabilir, kaynak kodunu GitHub’da okuyabilir ve kendi kullanımınız için derleyebilirsiniz. Onunla yaptıklarınız sizin olarak kalır. Yine de tescilli bir yazılımdır: Copyright (c) 2026 mirakbar20, tüm hakları saklıdır. Yasanın izin verdiği durumlar dışında, önceden yazılı izin almadan onu dağıtamaz, satamaz, değiştiremez ya da kodunu başka bir üründe kullanamazsınız. Koşulların tamamı depodaki LICENSE dosyasındadır.
 
+{{#accounts-only}}
+## Kloster hesabı
+
+Kloster hesabı ücretsizdir ve uygulama hesapsız da çalışır. Google ya da GitHub ile veya e-posta adresinize gönderdiğimiz bir kodla giriş yaparsınız. Posta kutunuzu okuyabilen ya da oradaki hesabınızı kullanabilen herkes Kloster hesabınızı da açabilir, bu yüzden onları koruyun. En az 16 yaşında olmalısınız.
+
+Hesabı sunucumuza ya da başkalarına zarar vermek için kullanmayın. Kullanırsanız hesabı engelleyebiliriz. Bunun bir hata olduğunu düşünüyorsanız bize yazın. Hesabı istediğiniz zaman silebilirsiniz.
+
+{{/accounts-only}}
 {{#plans}}
 ## Kloster modelleri
 

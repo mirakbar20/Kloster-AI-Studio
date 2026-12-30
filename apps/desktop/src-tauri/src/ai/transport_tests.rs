@@ -2100,7 +2100,7 @@ async fn kloster_server_signs_in_through_the_browser() {
         std::env::var("KLOSTER_TEST_SERVER").expect("address")
     );
     let client = reqwest::Client::new();
-    let ways = super::kloster::ways(&client, &base_url)
+    let super::kloster::Ways { ways, .. } = super::kloster::ways(&client, &base_url)
         .await
         .expect("ways");
     assert_eq!(ways.len(), 2);

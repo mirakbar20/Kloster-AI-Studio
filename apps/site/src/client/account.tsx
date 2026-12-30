@@ -62,7 +62,16 @@ function Menu({ t, view }: { t: Texts; view: Part }) {
   );
 }
 
-function AccountPage({ language, server }: { language: Language; server: AccountServer }) {
+function AccountPage({
+  language,
+  server,
+  accountsOnly,
+}: {
+  language: Language;
+  server: AccountServer;
+  /** What the page says to somebody who is not signed in yet. Then the account itself decides. */
+  accountsOnly: boolean;
+}) {
   const t = texts[language];
   const [account, setAccount] = useState<Account | null>(null);
   const [offers, setOffers] = useState<Offers | null>(null);
@@ -82,7 +91,8 @@ function AccountPage({ language, server }: { language: Language; server: Account
 
   const load = useCallback(async () => {
     try {
-      const [found, sold] = await Promise.all([server.account(), server.offers()]);
+      const found = await server.account();
+      const sold = found.models ? await server.offers() : null;
       setAccount(found);
       setOffers(sold);
       setProblem(null);
@@ -133,6 +143,14 @@ function AccountPage({ language, server }: { language: Language; server: Account
   };
 
   const place = { t, language, server, onSignedOut: signedOut };
+  const settings = {
+    ...place,
+    onSaved: load,
+    onRemoved: () => {
+      setMessage(t.removed);
+      signedOut();
+    },
+  };
 
   return (
     <>
@@ -161,13 +179,14 @@ function AccountPage({ language, server }: { language: Language; server: Account
           language={language}
           server={server}
           firstProblem={cameBackWith}
+          intro={accountsOnly ? t.accountsOnly.intro : t.intro}
           onSignedIn={async () => {
             setMessage(null);
             await load();
           }}
         />
       ) : null}
-      {view === "ready" && account && offers ? (
+      {view === "ready" && account ? (
         <>
           <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-1">
             <p className="min-w-0 break-words">
@@ -177,28 +196,22 @@ function AccountPage({ language, server }: { language: Language; server: Account
               {t.signOut}
             </button>
           </div>
-          <div className="gap-x-12 md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
-            <Menu t={t} view={part} />
-            <div ref={content} tabIndex={-1} className="min-w-0 outline-none">
-              {part === "overview" ? <Overview {...place} account={account} /> : null}
-              {part === "usage" ? <UsageView {...place} /> : null}
-              {part === "credits" ? (
-                <CreditsView {...place} account={account} offers={offers} />
-              ) : null}
-              {part === "payments" ? <PaymentsView {...place} /> : null}
-              {part === "settings" ? (
-                <SettingsView
-                  {...place}
-                  account={account}
-                  onSaved={load}
-                  onRemoved={() => {
-                    setMessage(t.removed);
-                    signedOut();
-                  }}
-                />
-              ) : null}
+          {offers === null ? (
+            <SettingsView {...settings} account={account} />
+          ) : (
+            <div className="gap-x-12 md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+              <Menu t={t} view={part} />
+              <div ref={content} tabIndex={-1} className="min-w-0 outline-none">
+                {part === "overview" ? <Overview {...place} account={account} /> : null}
+                {part === "usage" ? <UsageView {...place} /> : null}
+                {part === "credits" ? (
+                  <CreditsView {...place} account={account} offers={offers} />
+                ) : null}
+                {part === "payments" ? <PaymentsView {...place} /> : null}
+                {part === "settings" ? <SettingsView {...settings} account={account} /> : null}
+              </div>
             </div>
-          </div>
+          )}
         </>
       ) : null}
     </>
@@ -208,6 +221,10 @@ function AccountPage({ language, server }: { language: Language; server: Account
 export function setUpAccount(place: HTMLElement): void {
   const language = LANGUAGES.find(({ id }) => id === document.documentElement.lang)?.id ?? "en";
   createRoot(place).render(
-    <AccountPage language={language} server={accountServer(place.dataset.account ?? "")} />,
+    <AccountPage
+      language={language}
+      server={accountServer(place.dataset.account ?? "")}
+      accountsOnly={"accountsOnly" in place.dataset}
+    />,
   );
 }

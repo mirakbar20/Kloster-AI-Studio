@@ -4,7 +4,12 @@ description: Sayt, undagi matnlar va kod namunalaridan foydalanish qoidalari.
 ---
 
 {{#no-plans}}
+{{#no-accounts}}
 Bu shartlar saytga tegishli. Saytdan foydalansangiz, ularga rozi boʻlasiz. Rozi boʻlmasangiz, iltimos, saytdan foydalanmang.
+{{/no-accounts}}
+{{#accounts-only}}
+Bu shartlar saytga va Kloster hisobingizga tegishli. Ulardan foydalansangiz, shu shartlarga rozi boʻlasiz. Rozi boʻlmasangiz, iltimos, saytdan va hisobdan foydalanmang.
+{{/accounts-only}}
 {{/no-plans}}
 {{#plans}}
 Bu shartlar saytga, undagi hisobingizga va dasturdagi Kloster modellariga tegishli. Ulardan foydalansangiz, shu shartlarga rozi boʻlasiz. Rozi boʻlmasangiz, iltimos, saytdan va Kloster modellaridan foydalanmang.
@@ -26,6 +31,14 @@ Yonida boshqacha yozilmagan boʻlsa, matnlar, rasmlar va Kloster AI Studio nomi 
 
 Dastur alohida narsa. {{#no-plans}}Undan bepul foydalanish mumkin, tijorat ishlarida ham: uni{{/no-plans}}{{#plans}}Undan bepul foydalanish mumkin, tijorat ishlarida ham. Faqat Kloster modellari uchun tarif va kreditlar pullik. Dasturni{{/plans}} istalgancha oʻz qurilmangizga oʻrnating, kodini GitHubda oʻqing va oʻzingiz uchun yigʻing. U bilan qilgan ishingiz sizniki boʻlib qoladi. Shu bilan birga, u xususiy dasturiy taʼminotdir: Copyright (c) 2026 mirakbar20, barcha huquqlar himoyalangan. Qonun ruxsat bergan holatlar bundan mustasno, uni oldindan yozma ruxsatsiz tarqatish, sotish, oʻzgartirish yoki kodini boshqa mahsulotda ishlatish mumkin emas. Toʻliq shartlar repozitoriyning LICENSE faylida.
 
+{{#accounts-only}}
+## Kloster hisobi
+
+Kloster hisobi bepul va dastur usiz ham ishlaydi. Google yoki GitHub orqali yoki pochtangizga biz yuboradigan kod bilan kirasiz. Pochtangizni oʻqiy oladigan yoki u yerdagi hisobingizdan foydalana oladigan odam Kloster hisobingizni ham ocha oladi, shuning uchun ularni ehtiyot qiling. Yoshingiz kamida 16 da boʻlishi kerak.
+
+Hisobdan serverimizga yoki boshqa odamlarga zarar yetkazish uchun foydalanmang. Aks holda uni bloklashimiz mumkin. Buni xato deb hisoblasangiz, bizga yozing. Hisobni istalgan vaqtda oʻchirish mumkin.
+
+{{/accounts-only}}
 {{#plans}}
 ## Kloster modellari
 

@@ -7,29 +7,32 @@ Bu politika, bu web sitesini ziyaret ettiğinizde ve Kloster AI Studio masaüst�
 
 ## Kısaca
 
-{{#no-server}}
+{{#no-accounts}}
 - Web sitesinde hesap, form ya da ziyaretçi istatistiği yoktur.
-{{/no-server}}
-{{#server}}
+{{/no-accounts}}
+{{#accounts}}
 - Web sitesinde ziyaretçi istatistiği yoktur. Yalnızca hesap sayfası sizden bir şey ister: giriş yaptığınız e-posta adresini.
-{{/server}}
+{{/accounts}}
 {{#ads}}
 - İngilizce ve Rusça rehber sayfaları Google reklamları gösterir. Google ve ortakları bunun için çerez kullanır. Kişiselleştirilmiş reklamları kapatabilirsiniz.
 {{/ads}}
 {{#no-ads}}
-{{#no-server}}
+{{#no-accounts}}
 - Web sitesi reklam göstermez ve çerez bırakmaz.
-{{/no-server}}
-{{#server}}
+{{/no-accounts}}
+{{#accounts}}
 - Web sitesi reklam göstermez. Oturumunuz açık kalsın diye yalnızca hesap sayfası çerez bırakır.
-{{/server}}
+{{/accounts}}
 {{/no-ads}}
-{{#no-server}}
+{{#no-accounts}}
 - Uygulamada reklam yoktur ve bize hiçbir şey göndermez.
-{{/no-server}}
+{{/no-accounts}}
 {{#server}}
 - Uygulamada reklam yoktur. Bize yalnızca Kloster modellerini kullandığınızda veri gönderir. Görevlerinizi ve yanıtları saklamayız.
 {{/server}}
+{{#accounts-only}}
+- Uygulamada reklam yoktur. Bize yalnızca bir Kloster hesabı açarsanız veri gönderir; görevlerinizi, dosyalarınızı ve anahtarlarınızı hiçbir zaman göndermez.
+{{/accounts-only}}
 
 ## Kim sorumlu
 
@@ -60,7 +63,7 @@ Google Analytics ya da başka bir istatistik hizmeti kullanmayız. Bültenimiz y
 {{#no-ads}}
 ## Çerezler
 
-Çerez, bir web sitesinin tarayıcınızda sakladığı küçük bir dosyadır. {{#no-server}}Sayfalarımız hiç çerez bırakmaz ve tarayıcınızda başka bir şey saklamaz.{{/no-server}}{{#server}}Yalnızca hesap sayfası çerez bırakır, sayfalarımız tarayıcınızda başka bir şey saklamaz. Çerez, oturumunuzu en çok 30 gün açık tutar. Betikler onu okuyamaz ve oturumu kapattığınızda silinir. Hesap sayfası onsuz çalışmaz. Google ya da GitHub ile giriş yaparsanız ikinci bir çerez, siz geri dönene kadar, en çok 10 dakika, başladığınız sayfayı hatırlar.{{/server}}
+Çerez, bir web sitesinin tarayıcınızda sakladığı küçük bir dosyadır. {{#no-accounts}}Sayfalarımız hiç çerez bırakmaz ve tarayıcınızda başka bir şey saklamaz.{{/no-accounts}}{{#accounts}}Yalnızca hesap sayfası çerez bırakır, sayfalarımız tarayıcınızda başka bir şey saklamaz. Çerez, oturumunuzu en çok 30 gün açık tutar. Betikler onu okuyamaz ve oturumu kapattığınızda silinir. Hesap sayfası onsuz çalışmaz. Google ya da GitHub ile giriş yaparsanız ikinci bir çerez, siz geri dönene kadar, en çok 10 dakika, başladığınız sayfayı hatırlar.{{/accounts}}
 
 {{/no-ads}}
 {{#ads}}
@@ -68,7 +71,7 @@ Google Analytics ya da başka bir istatistik hizmeti kullanmayız. Bültenimiz y
 
 Çerez, bir web sitesinin tarayıcınızda sakladığı küçük bir dosyadır. Web işaretçisi, bir sayfanın açıldığını bildiren çok küçük bir resim ya da kod parçasıdır. Tarayıcılar benzer verileri yerel depolamada da tutabilir.
 
-{{#no-server}}Kendi sayfalarımız çerez bırakmaz.{{/no-server}}{{#server}}Kendi sayfalarımızdan yalnızca hesap sayfası çerez bırakır. Oturumunuzu en çok 30 gün açık tutar. Betikler onu okuyamaz ve oturumu kapattığınızda silinir. Hesap sayfasında reklam yoktur ve sayfa bu çerez olmadan çalışmaz. Google ya da GitHub ile giriş yaparsanız ikinci bir çerez, siz geri dönene kadar, en çok 10 dakika, başladığınız sayfayı hatırlar.{{/server}} Rehber sayfalarındaki Google reklamları, aşağıda anlatıldığı gibi çerez, web işaretçisi, IP adresi ve başka tanımlayıcılar kullanır. Çerezleri tarayıcınızın ayarlarından silebilir ve engelleyebilirsiniz. {{#no-server}}Site onlarsız da çalışır.{{/no-server}}{{#server}}Sitenin geri kalanı onlarsız da çalışır.{{/server}}
+{{#no-accounts}}Kendi sayfalarımız çerez bırakmaz.{{/no-accounts}}{{#accounts}}Kendi sayfalarımızdan yalnızca hesap sayfası çerez bırakır. Oturumunuzu en çok 30 gün açık tutar. Betikler onu okuyamaz ve oturumu kapattığınızda silinir. Hesap sayfasında reklam yoktur ve sayfa bu çerez olmadan çalışmaz. Google ya da GitHub ile giriş yaparsanız ikinci bir çerez, siz geri dönene kadar, en çok 10 dakika, başladığınız sayfayı hatırlar.{{/accounts}} Rehber sayfalarındaki Google reklamları, aşağıda anlatıldığı gibi çerez, web işaretçisi, IP adresi ve başka tanımlayıcılar kullanır. Çerezleri tarayıcınızın ayarlarından silebilir ve engelleyebilirsiniz. {{#no-accounts}}Site onlarsız da çalışır.{{/no-accounts}}{{#accounts}}Sitenin geri kalanı onlarsız da çalışır.{{/accounts}}
 
 ## Google AdSense reklamları
 
@@ -103,6 +106,10 @@ Bu yerlerden birindeyseniz, reklamlar kişiselleştirilmiş reklamcılık için 
 - **Sizinle sözleşmemiz:** Kloster hesabınız, Kloster modellerinin yanıtları, kredileriniz ve ödemeleriniz.
 - **Adil kullanımdaki menfaatimiz:** kötüye kullanımı durdurmak, örneğin ücretsiz kredi için açılan çok sayıda hesabı.
 {{/server}}
+{{#accounts-only}}
+- **Sizinle sözleşmemiz:** Kloster hesabınız.
+- **Hesapların güvenliğindeki menfaatimiz:** kodların tahmin edilmesini önlemek ve zarar veren hesapları engellemek.
+{{/accounts-only}}
 - **Yasa:** veri saklamamız ya da vermemiz gerektiğinde.
 
 ## Verileri kim alır
@@ -116,6 +123,9 @@ Barındırma sağlayıcısı, e-posta sağlayıcılarımız ve GitHub verileri y
 {{#server}}
 Kloster modellerini kullanırsanız “Kloster modelleri” bölümünde adı geçen şirketler de veri alır.
 {{/server}}
+{{#accounts-only}}
+Kloster hesabınız varsa “Kloster hesabı” bölümünde adı geçen şirketler de veri alır.
+{{/accounts-only}}
 Yasa gerektirirse yetkililere veri veririz. Verilerinizi para karşılığında satmayız.
 
 Bu şirketlerin bazıları ABD dahil başka ülkelerde çalışır. Orada verilerin korunması ülkenizdeki kurallardan farklı olabilir. Gizlilik politikaları, bu tür aktarımlarda kullandıkları güvenceleri anlatır.
@@ -144,7 +154,7 @@ Bu site, yazılım yazan yetişkinler ve gençler içindir. 16 yaşından küç�
 
 ## Masaüstü uygulaması
 
-{{#no-server}}Kloster AI Studio hesapsız çalışır.{{/no-server}}{{#server}}Kendi sağlayıcınızla Kloster AI Studio hesapsız çalışır. Hesap yalnızca Kloster modelleri için gerekir.{{/server}} Reklam göstermez ve reklam çerezi kullanmaz. Bize kullanım istatistiği ya da çökme raporu göndermez.
+{{#no-accounts}}Kloster AI Studio hesapsız çalışır.{{/no-accounts}}{{#accounts-only}}Kloster AI Studio hesapsız çalışır. Hesap açabilirsiniz ama uygulamadaki hiçbir şey için gerekmez.{{/accounts-only}}{{#server}}Kendi sağlayıcınızla Kloster AI Studio hesapsız çalışır. Hesap yalnızca Kloster modelleri için gerekir.{{/server}} Reklam göstermez ve reklam çerezi kullanmaz. Bize kullanım istatistiği ya da çökme raporu göndermez.
 
 - **Bilgisayarınızda:** sohbetler, önerilen değişiklikler ve komut çıktıları şifrelenmemiş yerel bir veritabanındadır. Bir çalışma açıkken veritabanı, sağlayıcının geri beklediği çalışma notlarını da tutar; çalışma bitince bunlar silinir. Sağlayıcı anahtarlarınız ve MCP sunucularının anahtarları sisteminizin kimlik bilgisi deposundadır. Uygulama ayrıca, yalnızca saat ve hata kodu içeren, en çok 50 sorunluk bir listeyi 30 gün saklar ve bazı güncellemelerden sonra veritabanının güncellemeden önceki bir kopyasını tutar; bu kopyayı 30 gün geçtikten sonraki açılışta siler. Liste, yalnızca siz onu kopyalar ya da birine e-postayla gönderirseniz bilgisayarınızdan çıkar. Eklenen resimler de oradadır.
 - **Yapay zekâ sağlayıcınıza:** bir görev gönderdiğinizde uygulama, iletinizi ve projenizin gereken bölümlerini doğrudan bağladığınız sağlayıcıya gönderir. O sağlayıcının gizlilik politikası geçerlidir.
@@ -152,12 +162,15 @@ Bu site, yazılım yazan yetişkinler ve gençler içindir. 16 yaşından küç�
 - **Web sitelerine:** yalnızca modelin bir sayfayı okumasına siz ya da otomatik pilot izin verirse. Site sayfanın adresini, IP adresinizi ve uygulamanın adıyla sürümünü alır. Sayfanın metni yapay zekâ sağlayıcınıza gider. Sitenin gizlilik politikası geçerlidir.
 - **GitHub’a:** bizim kurulum dosyamızla kurulan uygulama, açıldığında ve her 12 saatte bir GitHub’a en yeni sürümü sorar. GitHub bu istekle IP adresinizi alır; projeleriniz, sürümünüz ya da sisteminiz hakkında hiçbir şey almaz. Bunu uygulamanın ayarlarından kapatabilirsiniz. Güncellemeyi seçerseniz uygulama yeni sürümü GitHub’dan indirir. GitHub’ın gizlilik bildirimi geçerlidir.
 - **Bağlantıdaki siteye:** yanıttaki bir bağlantı, yalnızca siz izin verirseniz tarayıcınızda açılır. Önce sisteminiz adresin tamamını gösterir. Ardından site, IP adresinizi ve bu adresi alır; kendi gizlilik politikası geçerlidir.
-{{#no-server}}
+{{#no-accounts}}
 - **Bize:** hiçbir şey. Projelerinizi, sohbetlerinizi ya da anahtarlarınızı göremeyiz, bu yüzden onları sizin yerinize silemeyiz.
-{{/no-server}}
+{{/no-accounts}}
 {{#server}}
 - **Bize:** yalnızca “Kloster modelleri” bölümünde anlatılanlar ve yalnızca onları kullanırsanız. Bilgisayarınızdaki sohbetler ve anahtarlar orada kalır, bu yüzden onları sizin yerinize silemeyiz.
 {{/server}}
+{{#accounts-only}}
+- **Bize:** yalnızca “Kloster hesabı” bölümünde anlatılanlar ve yalnızca giriş yaparsanız. Bilgisayarınızdaki sohbetler ve anahtarlar orada kalır, bu yüzden onları sizin yerinize silemeyiz.
+{{/accounts-only}}
 
 [Bilgisayardan neyin çıktığını görün](/guides/what-leaves-your-computer/) rehberi her şeyi listeler ve nasıl silineceğini gösterir.
 
@@ -199,6 +212,33 @@ Hesap silindiğinde e-posta adresiniz, Google ya da GitHub hesabınızın numara
 Giriş kayıtları bir gün sonra, veritabanının acil durum kopyaları en çok 3 gün sonra yok olur. Ayrıca e-posta adresinizin okunamaz hale getirilmiş bir biçimini 30 gün saklarız. Bu yalnızca, aynı posta kutusunun yeni hesaplara verilen ücretsiz kredileri tekrar tekrar almasını önler.
 
 {{/server}}
+{{#accounts-only}}
+## Kloster hesabı
+
+Kloster hesabı, uygulama ve bu site için tek bir hesaptır. Ücretsizdir. Bu bölüm yalnızca uygulamada ya da bu sitenin [hesap sayfasında](/account/) hesaba giriş yaparsanız geçerlidir. Görevleriniz, yanıtlar, dosyalarınız ve anahtarlarınız sunucumuza hiçbir zaman gitmez.
+
+### Neleri saklıyoruz
+
+- **Hesabınız:** e-posta adresiniz, kaydolduğunuz gün, e-postaların dili, bir de hesabın engellenip engellenmediği.
+- **Giriş:** e-posta adresiniz, IP adresiniz ve gönderdiğimiz kodun okunamaz hale getirilmiş biçimi. Bunları, kodların tahmin edilmesini önlemek için kullanırız. Bir gün sonra silinirler. Kod yerine Google ya da GitHub kullanırsanız onaylanmış e-posta adresinizi ve oradaki hesabınızın numarasını alır, hesabınızla birlikte saklarız. Parolanızı almayız; adınızı, resminizi ya da oradaki herhangi bir şeye erişimi saklamayız. Uygulamada oturum en çok 90 gün, tarayıcıda en çok 30 gün açık kalır.
+- **Cihazlarınız:** oturumunuzun açık olduğu her yer için bunun uygulama mı tarayıcı mı olduğu, sistemin ve tarayıcının adı, giriş yaptığınız gün ve son kullanım günü. Listeyi hesap sayfasında görür ve her cihazın oturumunu kapatabilirsiniz. Kayıt, oradaki oturumu kapattığınızda ya da oturum sona erdikten sonra silinir.
+- **Kendi değişikliklerimiz:** hesabınızda elle bir şey değiştirdiğimizde, örneğin hesabı engellediğimizde, bir not.
+
+### Bizim için kimler çalışıyor
+
+- **Render** sunucumuzu ve veritabanını Almanya’nın Frankfurt şehrinde çalıştırır. Bağlantı Cloudflare üzerinden geçer. İkisi de IP adresinizi görür. [Render gizlilik politikası](https://render.com/privacy)
+- **Google** ya da **GitHub**, yalnızca onunla giriş yapmayı seçerseniz kim olduğunuzu doğrular. Kloster’a giriş yaptığınızı öğrenir. [Google gizlilik politikası](https://policies.google.com/privacy), [GitHub gizlilik bildirimi](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+- **Resend**, yalnızca kodla giriş yapmayı seçerseniz kodları içeren e-postaları gönderir. E-posta adresinizi ve iletiyi alır. [Resend gizlilik politikası](https://resend.com/legal/privacy-policy)
+
+### Ne kadar saklıyoruz
+
+Hesabınızı var olduğu sürece saklarız. Hesabı istediğiniz zaman silebilirsiniz: uygulamada **Ayarlar**’ı, sonra **Hesap** bölümünü açın ve **Hesabı sil** seçeneğini seçin ya da bunu [hesap sayfasında](/account/) yapın. Giriş yapamıyorsanız ya da hesabınız engellendiyse hesabın adresinden {{email}} adresine yazın, hesabı bir ay içinde elle sileriz.
+
+Hesap silindiğinde e-posta adresiniz, Google ya da GitHub hesabınızın numarası ve tüm cihazlardaki oturumlarınız hemen kaldırılır.
+
+Giriş kayıtları bir gün sonra, veritabanının acil durum kopyaları en çok 3 gün sonra yok olur.
+
+{{/accounts-only}}
 ## Başka web sitelerine bağlantılar
 
 GitHub gibi başka sitelere bağlantı veririz. Bir bağlantıyı izlediğinizde o sitenin gizlilik politikası geçerlidir.

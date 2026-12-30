@@ -156,13 +156,14 @@ draft release for a tag. `scripts/release` holds the names of the packages, the 
 and `latest.json`, which the app reads. [How to release](releases/how-to-release.md) is the guide for
 the owner.
 
-### Server for managed models (`apps/server`)
+### Server for accounts and managed models (`apps/server`)
 
 FastAPI + PostgreSQL: sign-in with a code from an email, the model catalog, credits, limits, SSE streaming
 through our own OpenRouter key, and the owner's page (ADR-0024). Plans and packs are
 sold on pages of Dodo Payments, so far only in its test mode (ADR-0025). It is not deployed. The desktop
 app talks to it through `src-tauri/src/ai/kloster.rs` when it is built with `KLOSTER_SERVER`; without that
-address Kloster is not offered. The local BYOK app must keep working when the server is unreachable. Credits are held before
+address Kloster is not offered. Without a key for models the server has only accounts, and the app shows only the account
+unless it is built with `KLOSTER_MODELS=1` (ADR-0032). The local BYOK app must keep working when the server is unreachable. Credits are held before
 a request leaves and the real cost is charged when it ends; texts of requests and answers are never stored.
 
 ## Security model
@@ -917,3 +918,4 @@ local-first.
 - [ADR-0029](adr/0029-website-in-six-languages.md) — the website in the six languages of the app.
 - [ADR-0030](adr/0030-gaps-closed-before-the-beta.md) — undo, project rules, pictures, web pages, and several tasks at once.
 - [ADR-0031](adr/0031-five-more-languages.md) — German, French, Brazilian Portuguese, Japanese, and Korean.
+- [ADR-0032](adr/0032-accounts-before-models.md) — accounts that work before our own models and payments are open.

@@ -6,6 +6,10 @@ With a key and products of the test mode of Dodo Payments in .env, buying works 
 
     uv run --env-file .env python tests/demo.py
 
+Only accounts, without models and payments:
+
+    uv run python tests/demo.py --accounts
+
 The page of the owner opens at the address that is printed. The code to sign in is printed too.
 """
 
@@ -43,6 +47,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         database = pixeltable_pgserver.get_server(Path(folder))
         fake = FakeOpenRouter()
+        models = "--accounts" not in sys.argv
         # The buttons of Google and GitHub sign in as this invented person at once.
         providers = FakeProviders()
         providers.person["email"] = "google-or-github@example.com"
@@ -56,10 +61,13 @@ def main() -> None:
             site=site,
             provider_url=Running(providers.app).url,
             host="localhost",
-            **shop(),
+            models=models,
+            **(shop() if models else {}),
         )
         for name, dollars, model in (("ali", 0, CHEAP), ("vera", 70, DEAR), ("john", 10, DEAR)):
             who = world.sign_in(f"{name}@example.com")
+            if not models:
+                continue
             if dollars:
                 world.give(f"{name}@example.com", dollars)
             for step in range(1, 4):

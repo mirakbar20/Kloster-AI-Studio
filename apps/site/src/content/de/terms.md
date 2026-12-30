@@ -4,7 +4,12 @@ description: Die Regeln für diese Website, ihre Texte und ihre Codebeispiele.
 ---
 
 {{#no-plans}}
+{{#no-accounts}}
 Diese Bedingungen gelten für diese Website. Wenn du sie benutzt, stimmst du ihnen zu. Wenn du nicht einverstanden bist, benutze die Website bitte nicht.
+{{/no-accounts}}
+{{#accounts-only}}
+Diese Bedingungen gelten für diese Website und für dein Kloster-Konto. Wenn du sie benutzt, stimmst du diesen Bedingungen zu. Wenn du nicht einverstanden bist, benutze die Website und das Konto bitte nicht.
+{{/accounts-only}}
 {{/no-plans}}
 {{#plans}}
 Diese Bedingungen gelten für diese Website, für dein Konto darauf und für Kloster-Modelle in der App. Wenn du sie benutzt, stimmst du diesen Bedingungen zu. Wenn du nicht einverstanden bist, benutze die Website und die Kloster-Modelle bitte nicht.
@@ -26,6 +31,14 @@ Die Texte, die Bilder und der Name Kloster AI Studio gehören uns, wenn nichts a
 
 Die App ist eine eigene Sache. {{#no-plans}}Du darfst sie kostenlos benutzen, auch für gewerbliche Arbeit:{{/no-plans}}{{#plans}}Du darfst sie kostenlos benutzen, auch für gewerbliche Arbeit. Nur Tarife und Credits für Kloster-Modelle kosten Geld. Du darfst sie{{/plans}} auf beliebig vielen deiner Geräte installieren, ihren Quellcode auf GitHub lesen und sie für den eigenen Gebrauch bauen. Was du damit machst, gehört dir. Sie bleibt trotzdem proprietäre Software: Copyright (c) 2026 mirakbar20, alle Rechte vorbehalten. Du darfst sie ohne vorherige schriftliche Erlaubnis nicht verbreiten, verkaufen oder verändern und ihren Code nicht in einem anderen Produkt verwenden, außer das Gesetz erlaubt es. Die vollständigen Bedingungen stehen in der Datei LICENSE des Repositorys.
 
+{{#accounts-only}}
+## Kloster-Konto
+
+Ein Kloster-Konto ist kostenlos, und die App funktioniert ohne es. Du meldest dich mit Google oder GitHub an oder mit einem Code, den wir an deine E-Mail-Adresse schicken. Wer dein Postfach lesen oder dein Konto dort benutzen kann, kann auch dein Kloster-Konto öffnen. Schütze beides gut. Du musst mindestens 16 Jahre alt sein.
+
+Benutze das Konto nicht, um unserem Server oder anderen Menschen zu schaden. Sonst können wir es sperren. Wenn du das für einen Fehler hältst, schreib uns. Du kannst das Konto jederzeit löschen.
+
+{{/accounts-only}}
 {{#plans}}
 ## Kloster-Modelle
 

@@ -22,20 +22,33 @@ const PAGE_FAILED: &str = "kloster_payment_failed";
 /// The shop that takes the money. Nothing else is ever opened from an answer of the server.
 const PAYMENT_SITE: &str = "dodopayments.com";
 
-/// The address that this build was made for. Without one the app does not offer Kloster models.
-/// A build for development also takes it from the environment when it starts.
+/// What this build was made with. A build for development also takes it from the environment when it
+/// starts.
+fn setting(name: &str, built: Option<&str>) -> Option<String> {
+    let running = if cfg!(debug_assertions) {
+        std::env::var(name).ok()
+    } else {
+        None
+    };
+    running.or_else(|| built.map(str::to_string))
+}
+
+/// Whether this build offers the models of the server. Without them it has only the account
+/// (ADR-0032).
+pub fn has_models() -> bool {
+    static MODELS: OnceLock<bool> = OnceLock::new();
+    *MODELS.get_or_init(|| {
+        setting("KLOSTER_MODELS", option_env!("KLOSTER_MODELS")).as_deref() == Some("1")
+    })
+}
+
+/// The address of the server. Without one the app has no Kloster account.
 pub fn base_url() -> Option<&'static str> {
     static ADDRESS: OnceLock<Option<String>> = OnceLock::new();
 
     ADDRESS
         .get_or_init(|| {
-            let running = if cfg!(debug_assertions) {
-                std::env::var("KLOSTER_SERVER").ok()
-            } else {
-                None
-            };
-            running
-                .or_else(|| option_env!("KLOSTER_SERVER").map(str::to_string))
+            setting("KLOSTER_SERVER", option_env!("KLOSTER_SERVER"))
                 .and_then(|address| api_address(&address))
         })
         .as_deref()
@@ -51,7 +64,7 @@ pub fn required_base_url() -> CommandResult<&'static str> {
     base_url().ok_or_else(|| {
         CommandError::new(
             "provider_not_configured",
-            "This version of the app has no Kloster models.",
+            "This version of the app has no Kloster account.",
         )
     })
 }
@@ -114,6 +127,13 @@ impl Way {
             Self::Github => "github",
         }
     }
+}
+
+/// How a person can sign in: with companies, and with a code from an email.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Ways {
+    pub ways: Vec<Way>,
+    pub email: bool,
 }
 
 /// What can be bought. Prices and the credits of plans are in micro-dollars.
@@ -271,18 +291,22 @@ pub async fn sign_in(
 }
 
 /// The ways that the server offers. A name that this version does not know is left out.
-pub async fn ways(http: &Client, base_url: &str) -> CommandResult<Vec<Way>> {
+pub async fn ways(http: &Client, base_url: &str) -> CommandResult<Ways> {
     #[derive(Deserialize)]
-    struct Ways {
+    struct Offered {
         ways: Vec<Value>,
+        email: bool,
     }
 
     let text = answer(http.get(format!("{base_url}/sign-in/ways")), None).await?;
-    let Ways { ways } = serde_json::from_str(&text).map_err(|_| unexpected())?;
-    Ok(ways
-        .into_iter()
-        .filter_map(|way| serde_json::from_value(way).ok())
-        .collect())
+    let Offered { ways, email } = serde_json::from_str(&text).map_err(|_| unexpected())?;
+    Ok(Ways {
+        ways: ways
+            .into_iter()
+            .filter_map(|way| serde_json::from_value(way).ok())
+            .collect(),
+        email,
+    })
 }
 
 fn sign_in_failed() -> CommandError {
@@ -540,12 +564,18 @@ mod tests {
 
     #[tokio::test]
     async fn unknown_ways_to_sign_in_are_left_out() {
-        let (base_url, _running) =
-            server(vec![(200, r#"{"ways":["github","new",5,"google"]}"#)]).await;
+        let (base_url, _running) = server(vec![(
+            200,
+            r#"{"ways":["github","new",5,"google"],"email":false}"#,
+        )])
+        .await;
         let http = Client::builder().no_proxy().build().expect("client");
         assert_eq!(
             ways(&http, &base_url).await.expect("ways"),
-            [Way::Github, Way::Google]
+            Ways {
+                ways: vec![Way::Github, Way::Google],
+                email: false,
+            }
         );
     }
 

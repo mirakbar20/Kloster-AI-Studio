@@ -7,29 +7,32 @@ Bu yerda saytga kirganingizda va Kloster AI Studio dasturidan foydalanganingizda
 
 ## Qisqacha
 
-{{#no-server}}
+{{#no-accounts}}
 - Saytda hisob, forma va tashrif statistikasi yoʻq.
-{{/no-server}}
-{{#server}}
+{{/no-accounts}}
+{{#accounts}}
 - Saytda tashriflar statistikasi yoʻq. Sizdan faqat hisob sahifasi maʼlumot soʻraydi: kirish uchun pochta manzilingizni.
-{{/server}}
+{{/accounts}}
 {{#ads}}
 - Ingliz va rus tilidagi qoʻllanma sahifalarida Google reklamasi bor. Buning uchun Google va uning hamkorlari cookie fayllaridan foydalanadi. Shaxsiy reklamani oʻchirib qoʻyish mumkin.
 {{/ads}}
 {{#no-ads}}
-{{#no-server}}
+{{#no-accounts}}
 - Saytda reklama yoʻq va u cookie fayllarini saqlamaydi.
-{{/no-server}}
-{{#server}}
+{{/no-accounts}}
+{{#accounts}}
 - Saytda reklama yoʻq. Cookie faylini faqat hisob sahifasi saqlaydi, shunda hisobingizdan chiqib ketmaysiz.
-{{/server}}
+{{/accounts}}
 {{/no-ads}}
-{{#no-server}}
+{{#no-accounts}}
 - Dasturda reklama yoʻq va u bizga hech narsa yubormaydi.
-{{/no-server}}
+{{/no-accounts}}
 {{#server}}
 - Dasturda reklama yoʻq. U bizga faqat Kloster modellaridan foydalanganingizda maʼlumot yuboradi. Vazifalaringiz va javoblarni saqlamaymiz.
 {{/server}}
+{{#accounts-only}}
+- Dasturda reklama yoʻq. U bizga faqat Kloster hisobini ochsangiz maʼlumot yuboradi, vazifalar, fayllar va kalitlarni esa hech qachon yubormaydi.
+{{/accounts-only}}
 
 ## Kim javobgar
 
@@ -60,7 +63,7 @@ Google Analytics yoki boshqa statistika xizmatidan foydalanmaymiz. Xat tarqatmay
 {{#no-ads}}
 ## Cookie fayllari
 
-Cookie sayt brauzeringizda saqlaydigan kichik fayl. {{#no-server}}Sahifalarimiz bunday faylni ham, boshqa narsani ham saqlamaydi.{{/no-server}}{{#server}}Bunday fayllarni faqat hisob sahifasi saqlaydi, sahifalarimiz brauzerda boshqa hech narsa saqlamaydi. U bilan hisobingizda 30 kungacha qolasiz. Skriptlar uni oʻqiy olmaydi, hisobdan chiqqaningizda esa oʻchadi. Hisob sahifasi usiz ishlamaydi. Google yoki GitHub orqali kirsangiz, ikkinchi shunday fayl qaytib kelguningizcha qayerdan boshlaganingizni eslab turadi, koʻpi bilan 10 daqiqa.{{/server}}
+Cookie sayt brauzeringizda saqlaydigan kichik fayl. {{#no-accounts}}Sahifalarimiz bunday faylni ham, boshqa narsani ham saqlamaydi.{{/no-accounts}}{{#accounts}}Bunday fayllarni faqat hisob sahifasi saqlaydi, sahifalarimiz brauzerda boshqa hech narsa saqlamaydi. U bilan hisobingizda 30 kungacha qolasiz. Skriptlar uni oʻqiy olmaydi, hisobdan chiqqaningizda esa oʻchadi. Hisob sahifasi usiz ishlamaydi. Google yoki GitHub orqali kirsangiz, ikkinchi shunday fayl qaytib kelguningizcha qayerdan boshlaganingizni eslab turadi, koʻpi bilan 10 daqiqa.{{/accounts}}
 
 {{/no-ads}}
 {{#ads}}
@@ -68,7 +71,7 @@ Cookie sayt brauzeringizda saqlaydigan kichik fayl. {{#no-server}}Sahifalarimiz 
 
 Cookie sayt brauzeringizda saqlaydigan kichik fayl. Veb-mayoq sahifa ochilganini bildiradigan juda kichik rasm yoki kod parchasi. Brauzer shunga oʻxshash maʼlumotlarni mahalliy xotirada ham saqlashi mumkin.
 
-{{#no-server}}Oʻz sahifalarimiz cookie saqlamaydi.{{/no-server}}{{#server}}Oʻz sahifalarimizdan faqat hisob sahifasi cookie faylini saqlaydi. U bilan hisobingizda 30 kungacha qolasiz. Skriptlar uni oʻqiy olmaydi, hisobdan chiqqaningizda esa oʻchadi. Hisob sahifasida reklama yoʻq va u bu faylsiz ishlamaydi. Google yoki GitHub orqali kirsangiz, ikkinchi shunday fayl qaytib kelguningizcha qayerdan boshlaganingizni eslab turadi, koʻpi bilan 10 daqiqa.{{/server}} Qoʻllanma sahifalaridagi Google reklamasi cookie, veb-mayoq, IP manzil va boshqa belgilardan quyida yozilgandek foydalanadi. Cookie fayllarini brauzer sozlamalarida oʻchirish va taqiqlash mumkin. {{#no-server}}Sayt ularsiz ham ishlaydi.{{/no-server}}{{#server}}Saytning boshqa sahifalari ularsiz ham ishlaydi.{{/server}}
+{{#no-accounts}}Oʻz sahifalarimiz cookie saqlamaydi.{{/no-accounts}}{{#accounts}}Oʻz sahifalarimizdan faqat hisob sahifasi cookie faylini saqlaydi. U bilan hisobingizda 30 kungacha qolasiz. Skriptlar uni oʻqiy olmaydi, hisobdan chiqqaningizda esa oʻchadi. Hisob sahifasida reklama yoʻq va u bu faylsiz ishlamaydi. Google yoki GitHub orqali kirsangiz, ikkinchi shunday fayl qaytib kelguningizcha qayerdan boshlaganingizni eslab turadi, koʻpi bilan 10 daqiqa.{{/accounts}} Qoʻllanma sahifalaridagi Google reklamasi cookie, veb-mayoq, IP manzil va boshqa belgilardan quyida yozilgandek foydalanadi. Cookie fayllarini brauzer sozlamalarida oʻchirish va taqiqlash mumkin. {{#no-accounts}}Sayt ularsiz ham ishlaydi.{{/no-accounts}}{{#accounts}}Saytning boshqa sahifalari ularsiz ham ishlaydi.{{/accounts}}
 
 ## Google AdSense reklamasi
 
@@ -103,6 +106,10 @@ Shu joylardan birida boʻlsangiz, shaxsiy reklama uchun cookie ishlatilishidan o
 - **Siz bilan shartnomamiz:** Kloster hisobingiz, Kloster modellarining javoblari, qoldigʻingiz va toʻlovlaringiz.
 - **Halol foydalanishdan manfaatimiz:** suiisteʼmolning oldini olish, masalan bepul qoldiq uchun koʻp hisob ochishning.
 {{/server}}
+{{#accounts-only}}
+- **Siz bilan shartnomamiz:** Kloster hisobingiz.
+- **Hisoblar xavfsizligidan manfaatimiz:** kodni taxminlab topishning oldini olish va zarar yetkazadigan hisoblarni bloklash.
+{{/accounts-only}}
 - **Qonun:** maʼlumotni saqlashimiz yoki topshirishimiz shart boʻlganda.
 
 ## Maʼlumotlarni kim oladi
@@ -116,6 +123,9 @@ Yuqorida yozilgan maʼlumotlarni xosting kompaniyasi, pochta xizmatlarimiz va Gi
 {{#server}}
 Kloster modellaridan foydalansangiz, «Kloster modellari» qismida nomi yozilgan kompaniyalar ham maʼlumot oladi.
 {{/server}}
+{{#accounts-only}}
+Kloster hisobingiz boʻlsa, «Kloster hisobi» qismida nomi yozilgan kompaniyalar ham maʼlumot oladi.
+{{/accounts-only}}
 Qonun talab qilsa, maʼlumotni davlat organlariga beramiz. Maʼlumotlaringizni pulga sotmaymiz.
 
 Bu kompaniyalarning baʼzilari boshqa davlatlarda, jumladan AQSHda ishlaydi. U yerda maʼlumotlarni himoya qilish qoidalari sizning davlatingiznikidan farq qilishi mumkin. Bunday uzatishda qanday himoya choralari koʻrilishi ularning maxfiylik siyosatlarida yozilgan.
@@ -144,7 +154,7 @@ Sayt dastur yozadigan kattalar va yoshlar uchun. U 16 yoshga toʻlmagan bolalarg
 
 ## Dastur
 
-{{#no-server}}Kloster AI Studio hisobsiz ishlaydi.{{/no-server}}{{#server}}Oʻz kalitingiz yoki oʻz modelingiz bilan Kloster AI Studio hisobsiz ishlaydi. Hisob faqat Kloster modellari uchun kerak.{{/server}} Unda reklama va reklama cookie fayllari yoʻq. U bizga statistika va nosozlik hisobotlarini yubormaydi.
+{{#no-accounts}}Kloster AI Studio hisobsiz ishlaydi.{{/no-accounts}}{{#accounts-only}}Kloster AI Studio hisobsiz ishlaydi. Hisob ochish mumkin, lekin dasturning ishlashi uchun u kerak emas.{{/accounts-only}}{{#server}}Oʻz kalitingiz yoki oʻz modelingiz bilan Kloster AI Studio hisobsiz ishlaydi. Hisob faqat Kloster modellari uchun kerak.{{/server}} Unda reklama va reklama cookie fayllari yoʻq. U bizga statistika va nosozlik hisobotlarini yubormaydi.
 
 - **Kompyuteringizda:** yozishmalar, taklif qilingan oʻzgarishlar va buyruqlar natijasi mahalliy bazada turadi, u shifrlanmagan. Vazifa tugamaguncha bazada model egasi qaytarib kutadigan ish qaydlari ham turadi. Vazifa tugagach, ular oʻchiriladi. Kalitlaringiz, jumladan MCP-serverlar kalitlari, tizimning parollar omborida saqlanadi. Dastur yana 50 tagacha yozuvli muammolar roʻyxatini 30 kun saqlaydi, unda faqat vaqt va xato kodlari bor. Baʼzi yangilanishlardan keyin bazaning oldingi nusxasi ham qoladi, 30 kun oʻtgach dastur uni ochilganda oʻchiradi. Roʻyxat kompyuteringizdan faqat uni oʻzingiz nusxalab yoki emailga qoʻyib, kimgadir yuborsangiz chiqadi. Qoʻshilgan rasmlar ham shu yerda.
 - **Model egasiga:** vazifa yuborganingizda dastur xabaringizni va loyihaning kerakli qismlarini toʻgʻridan-toʻgʻri siz ulagan kompaniyaga yuboradi. Bunda oʻsha kompaniyaning maxfiylik siyosati amal qiladi.
@@ -152,12 +162,15 @@ Sayt dastur yozadigan kattalar va yoshlar uchun. U 16 yoshga toʻlmagan bolalarg
 - **Saytlarga:** faqat modelga sahifani oʻqishga siz yoki avtopilot ruxsat bergan boʻlsa. Sayt sahifa manzilini, IP manzilingizni, dastur nomi va versiyasini oladi. Sahifa matni model egasiga boradi. Bunda oʻsha saytning maxfiylik siyosati amal qiladi.
 - **GitHubga:** oʻrnatgichimizdan oʻrnatilgan dastur ochilganda va har 12 soatda GitHubdan yangi versiya bor-yoʻqligini soʻraydi. Bunda GitHub IP manzilingizni oladi, loyihalaringiz, versiyangiz va tizimingiz haqida esa hech narsa bilmaydi. Buni dastur sozlamalarida oʻchirish mumkin. Yangilashni tanlasangiz, dastur yangi versiyani GitHubdan yuklab oladi. Bunda GitHubning maxfiylik bayonoti amal qiladi.
 - **Havoladagi saytga:** javobdagi havola faqat siz ruxsat bersangiz brauzerda ochiladi. Avval tizim butun manzilni koʻrsatadi. Shundan keyin sayt IP manzilingizni va shu manzilni oladi, bunda uning oʻz maxfiylik siyosati amal qiladi.
-{{#no-server}}
+{{#no-accounts}}
 - **Bizga:** hech narsa. Loyihalaringiz, yozishmalaringiz va kalitlaringizni koʻrmaymiz, shuning uchun ularni siz uchun oʻchirib ham bera olmaymiz.
-{{/no-server}}
+{{/no-accounts}}
 {{#server}}
 - **Bizga:** faqat «Kloster modellari» qismida yozilgan narsalar va faqat ulardan foydalansangiz. Kompyuteringizdagi yozishmalar va kalitlar oʻsha yerda qoladi, shuning uchun ularni siz uchun oʻchirib bera olmaymiz.
 {{/server}}
+{{#accounts-only}}
+- **Bizga:** faqat «Kloster hisobi» qismida yozilgan narsalar va faqat hisobga kirsangiz. Kompyuteringizdagi yozishmalar va kalitlar oʻsha yerda qoladi, shuning uchun ularni siz uchun oʻchirib bera olmaymiz.
+{{/accounts-only}}
 
 [«Kompyuteringizdan nima chiqib ketadi»](/guides/what-leaves-your-computer/) qoʻllanmasida hammasi sanab oʻtilgan va qanday oʻchirish koʻrsatilgan.
 
@@ -199,6 +212,33 @@ Hisob oʻchirilganda pochta manzilingiz, Google yoki GitHub hisobingiz raqami, b
 Kirish yozuvlari bir kundan keyin, bazaning zaxira nusxalari esa koʻpi bilan 3 kunda yoʻqoladi. Pochta manzilingizning shifrlangan izini yana 30 kun saqlaymiz. U faqat bitta pochta qutisi yangi hisoblar uchun bepul qoldiqni qayta-qayta olmasligi uchun kerak.
 
 {{/server}}
+{{#accounts-only}}
+## Kloster hisobi
+
+Kloster hisobi dastur va shu sayt uchun bitta. U bepul. Bu qism faqat dasturda yoki shu saytning [hisob sahifasida](/account/) hisobga kirgan boʻlsangiz sizga tegishli. Vazifalaringiz, javoblar, fayllaringiz va kalitlaringiz serverimizga hech qachon yuborilmaydi.
+
+### Nimani saqlaymiz
+
+- **Hisobingiz:** pochta manzilingiz, roʻyxatdan oʻtgan kuningiz, xatlar tili va hisob bloklangan boʻlsa, shu haqdagi belgi.
+- **Kirish:** pochta manzilingiz, IP manzilingiz va biz yuborgan kodning shifrlangan izi. Ular kodni taxminlab topishning oldini olish uchun kerak. Bu yozuvlar bir kundan keyin oʻchiriladi. Kod oʻrniga Google yoki GitHub orqali kirsangiz, u yerdan tasdiqlangan pochta manzilingizni va hisobingiz raqamini olamiz hamda Kloster hisobingiz bilan birga saqlaymiz. Parolingizni olmaymiz, ismingiz, rasmingiz va u yerdagi maʼlumotlaringizga ruxsatni saqlamaymiz. Dasturda kirish 90 kungacha, brauzerda 30 kungacha amal qiladi.
+- **Qurilmalaringiz:** kirgan har bir joyingiz uchun bu dastur yoki brauzer ekani, tizim va brauzer nomi, kirgan kuningiz va oxirgi foydalangan kuningiz. Roʻyxat hisob sahifasida koʻrinadi, u yerda har bir qurilmani uzish mumkin. Yozuv oʻsha qurilmada chiqqaningizda yoki uni uzganingizda, yoxud kirish muddati tugagandan keyin oʻchiriladi.
+- **Oʻzimiz kiritgan oʻzgarishlar:** hisobingizda qoʻlda nimani oʻzgartirganimiz haqidagi yozuv, masalan uni bloklaganimiz.
+
+### Biz uchun kim ishlaydi
+
+- **Render** serverimizni va uning bazasini Germaniyaning Frankfurt shahrida ishlatadi. Unga ulanish Cloudflare orqali oʻtadi. Ikkala kompaniya ham IP manzilingizni koʻradi. [Render maxfiylik siyosati](https://render.com/privacy)
+- **Google** yoki **GitHub** bu siz ekaningizni tasdiqlaydi, lekin faqat shunday kirishni oʻzingiz tanlasangiz. Kompaniya Klosterga kirayotganingizni biladi. [Google maxfiylik siyosati](https://policies.google.com/privacy), [GitHub maxfiylik bayonoti](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+- **Resend** kodli xatlarni yuboradi, lekin faqat kod bilan kirishni oʻzingiz tanlasangiz. Resend pochta manzilingizni va xatning oʻzini oladi. [Resend maxfiylik siyosati](https://resend.com/legal/privacy-policy)
+
+### Qancha vaqt saqlaymiz
+
+Hisobingizni u mavjud boʻlgan vaqt davomida saqlaymiz. Uni istalgan vaqtda oʻchirish mumkin: dasturda **Sozlamalar**, keyin **Hisob** boʻlimini oching va **Hisobni oʻchirish** tugmasini tanlang yoki buni [hisob sahifasida](/account/) qiling. Hisobga kira olmasangiz yoki u bloklangan boʻlsa, shu hisobning pochtasidan {{email}} manziliga yozing, uni bir oy ichida qoʻlda oʻchiramiz.
+
+Hisob oʻchirilganda pochta manzilingiz, Google yoki GitHub hisobingiz raqami va barcha qurilmalardagi kirishlar darhol oʻchadi.
+
+Kirish yozuvlari bir kundan keyin, bazaning zaxira nusxalari esa koʻpi bilan 3 kunda yoʻqoladi.
+
+{{/accounts-only}}
 ## Boshqa saytlarga havolalar
 
 Boshqa saytlarga, masalan GitHubga havola beramiz. Havola orqali oʻtganingizda oʻsha saytning maxfiylik siyosati amal qiladi.

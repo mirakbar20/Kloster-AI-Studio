@@ -244,12 +244,10 @@ export const pt: Messages = {
         "Não há memória livre suficiente para este modelo. Feche outros programas ou escolha um modelo menor.",
       sign_in_failed: "O login não funcionou. Tente de novo ou cole uma chave.",
       kloster_email_invalid: "Isto não parece um endereço de e-mail.",
-      kloster_sign_in_failed:
-        "O login não funcionou. Tente de novo ou use um código enviado por e-mail.",
+      kloster_sign_in_failed: "O login não funcionou. Tente de novo ou escolha outra forma.",
       kloster_email_unverified:
-        "O seu e-mail não está confirmado lá. Confirme-o ou use um código enviado por e-mail.",
-      kloster_browser_not_opened:
-        "Não foi possível abrir o navegador. Use um código enviado por e-mail.",
+        "O seu e-mail não está confirmado lá. Confirme-o ou escolha outra forma.",
+      kloster_browser_not_opened: "Não foi possível abrir o navegador. Escolha outra forma.",
       kloster_code_wrong: "O código está errado ou é antigo demais. Confira ou peça um novo.",
       kloster_too_many_codes: "Códigos demais foram enviados. Tente de novo em uma hora.",
       kloster_mail_failed: "Não foi possível enviar o código. Tente mais tarde.",
@@ -474,6 +472,19 @@ export const pt: Messages = {
     rateName: "Ritmo de gasto",
     rateNote:
       "O número mostra com que rapidez um modelo usa o seu saldo: 2x é duas vezes mais rápido que 1x. Uma tarefa longa usa mais.",
+    accountOnly: {
+      note: "Digite o seu e-mail e enviaremos um código.",
+      privacy:
+        "O nosso servidor guarda o seu e-mail e a lista de lugares em que você entrou. As suas tarefas, arquivos e chaves nunca vão para lá.",
+      detail: "Uma só conta para o aplicativo e o site. O aplicativo também funciona sem ela.",
+      noModels: "A conta ainda não tem modelos. Para trabalhar, conecte o seu próprio serviço.",
+      signOutConfirm: "Sair do Kloster neste computador? A sua conta continua existindo.",
+      deleteDetail:
+        "Isto exclui para sempre a sua conta Kloster no servidor. As conversas neste computador ficam.",
+    },
+    networkSignedIn:
+      "Se você entrar no Kloster, o nosso servidor recebe o seu e-mail e o seu endereço IP.",
+    networkNothing: "Nada é enviado ao Kloster.",
     account: "Conta",
     accountDetail: "O seu plano, saldo e gastos com os modelos Kloster.",
     openAccount: "Abrir conta",
@@ -1087,9 +1098,9 @@ export const pt: Messages = {
     privacyLocal:
       "Tarefas, projetos e configurações ficam no banco de dados local deste computador.",
     privacyNoTracking:
-      "Sem conta, análise de uso ou telemetria. Um relatório de problema só sai daqui se você o copiar ou enviar por e-mail.",
+      "Sem análise de uso ou telemetria, e sem precisar de conta. Um relatório de problema só sai daqui se você o copiar ou enviar por e-mail.",
     privacyNetwork:
-      "Os pedidos de rede vão para o serviço do seu modelo, os servidores MCP que você adiciona, os sites das páginas que você permite e o GitHub, para as atualizações. Nada é enviado ao Kloster.",
+      "Os pedidos de rede vão para o serviço do seu modelo, os servidores MCP que você adiciona, os sites das páginas que você permite e o GitHub, para as atualizações.",
     language: "Idioma",
     languageDetail: "O modelo continua respondendo no idioma em que você escreve.",
     modelsTitle: "Modelos e chaves",

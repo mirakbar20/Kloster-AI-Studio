@@ -29,8 +29,8 @@ engines not to index it.
 | `installers`         | Systems with a published release: `["windows", "macos", "linux"]`          |
 | `signed`             | Systems whose installer is signed. The page explains the warning of others |
 | `showPlans`          | `true` shows prices and the refund policy before the sale. See below       |
-| `managedModels`      | `true` once the server is online. Until then, keep `false`                 |
-| `accountServer`      | The address of that server, such as `https://api.example.com`, or `null`   |
+| `accountServer`      | The address of the server, such as `https://api.example.com`, or `null`    |
+| `managedModels`      | `true` once that server gives models and sells credits                     |
 | `adsensePublisherId` | The ID from your AdSense account, or `null` for a site without ads         |
 
 The privacy policy, the terms, and the download page follow these values. Without a publisher ID, for
@@ -56,6 +56,18 @@ because there is still no server.
 
 The prices are in `src/plans.ts`. A test compares them with the server.
 
+### Before `accountServer` is set
+
+It turns on the account page, which needs a server on the same domain
+([ADR-0026](../../docs/adr/0026-account-page-on-the-website.md)). With `managedModels` still `false`, the page, the privacy
+policy, the terms, and the guide `what-leaves-your-computer` speak only of accounts
+([ADR-0032](../../docs/adr/0032-accounts-before-models.md)).
+
+1. Put the server online: [its guide](../server/DEPLOY.md).
+2. Read the part "Kloster account" in the policy and the terms, and compare it with what the server really does and with
+   the current terms of Render, Google, GitHub, and, if codes by email are on, Resend.
+3. Set `accountServer`, and set `privacyUpdated` and `termsUpdated` to the new date.
+
 ### Before `managedModels` becomes `true`
 
 The privacy policy and the terms already hold the parts about the Kloster server, plans, and refunds, in all three
@@ -68,9 +80,7 @@ languages. They are drafts: nobody sees them while the value is `false`. Before 
 3. Change the pages that say that there is no account, no price, or no server in between: the start page
    (`src/text/home.ts`), the download page, and the guides `what-leaves-your-computer`, `connect-an-ai-provider`,
    and `ask-edit-or-agent`.
-4. Set `accountServer`. It turns on the account page, which needs a server on the same domain
-   ([ADR-0026](../../docs/adr/0026-account-page-on-the-website.md)).
-5. Set `privacyUpdated` and `termsUpdated` to the new date.
+4. Set `privacyUpdated` and `termsUpdated` to the new date.
 
 ## Hosting
 

@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useKlosterProvider } from "@/hooks/use-ai";
 import { useKlosterAccount } from "@/hooks/use-kloster";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
@@ -17,6 +18,7 @@ export function KlosterDelete({ onDeleted }: { onDeleted: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const account = useKlosterAccount(true);
+  const accountOnly = useKlosterProvider()?.accountOnly;
 
   if (!account.data) {
     return null;
@@ -73,7 +75,7 @@ export function KlosterDelete({ onDeleted }: { onDeleted: () => void }) {
           <p>{t.kloster.deletePlanFirst}</p>
         ) : (
           <>
-            <p>{t.kloster.deleteDetail}</p>
+            <p>{accountOnly ? t.kloster.accountOnly.deleteDetail : t.kloster.deleteDetail}</p>
             {left > 0 ? (
               <p className="text-warning">
                 {t.kloster.deleteLoses(t.kloster.credits(left, formatNumber(left)))}
