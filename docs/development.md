@@ -10,7 +10,7 @@ how to install it, see the [README](../README.md).
 | Tauri 2 + React 19 + TypeScript 6 + Vite 8 application                                               | Configured, compiled, and launched natively                                                 |
 | Desktop shell: window config, strict CSP, minimal `core:default` capability set                      | Verified in dev and packaged app                                                            |
 | Responsive workspace UI: sidebar, top bar, home, projects, chat shell, settings                      | Implemented                                                                                 |
-| Eleven interface languages, five of them new after 0.2.3 (ADR-0031)                                 | Implemented; wording needs a review by native speakers                                      |
+| Eleven interface languages, five of them new in 0.2.4 (ADR-0031)                                  | Implemented; wording needs a review by native speakers                                      |
 | First start in three steps: project folder, model, first task                                        | Implemented; tested against a mock host, native check pending                               |
 | Optional side panel: Project, Changes, Commands, Task, Git                                           | Implemented                                                                                 |
 | Design system: black, square corners, lime for actions, orange for decisions, JetBrains Mono + Onest | Implemented                                                                                 |
@@ -324,7 +324,7 @@ Detailed acceptance criteria and next tasks: [docs/roadmap.md](roadmap.md).
 - [Architecture](architecture.md)
 - [Roadmap](roadmap.md)
 - [How to release a version](releases/how-to-release.md)
-- Release notes: [0.2.4](releases/notes/0.2.4.md) (not released yet), [0.2.3](releases/notes/0.2.3.md), [0.2.2](releases/notes/0.2.2.md), [0.2.1](releases/notes/0.2.1.md), [0.2.0](releases/notes/0.2.0.md), [0.1.0](releases/notes/0.1.0.md)
+- Release notes: [0.2.4](releases/notes/0.2.4.md), [0.2.3](releases/notes/0.2.3.md), [0.2.2](releases/notes/0.2.2.md), [0.2.1](releases/notes/0.2.1.md), [0.2.0](releases/notes/0.2.0.md), [0.1.0](releases/notes/0.1.0.md)
 - [Security and how to report a vulnerability](../SECURITY.md)
 - [Agent conventions](../AGENTS.md)
 - [ADR index](adr/)

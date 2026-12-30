@@ -634,7 +634,7 @@ describe("after launch", () => {
       "Google's use of advertising cookies enables it and its partners to serve ads to you",
       "web beacons and IP addresses",
       "described here: Example Person.",
-      "Last updated: 29 December 2026",
+      "Last updated: 30 December 2026",
     ]) {
       expect(text).toContain(statement);
     }
