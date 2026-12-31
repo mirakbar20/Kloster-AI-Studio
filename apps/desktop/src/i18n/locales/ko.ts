@@ -457,13 +457,14 @@ export const ko: Messages = {
     accountOnly: {
       note: "이메일을 입력하면 코드를 보내 드립니다.",
       privacy:
-        "서버에는 이메일과 로그인한 곳의 목록이 보관됩니다. 작업, 파일, 키는 서버로 전송되지 않습니다.",
+        "서버에는 이메일, Google 또는 GitHub로 로그인한 경우 이름과 사진, 그리고 로그인한 곳의 목록이 보관됩니다. 작업, 파일, 키는 서버로 전송되지 않습니다.",
       detail: "앱과 웹사이트에서 함께 쓰는 계정입니다. 앱은 계정 없이도 작동합니다.",
       noModels: "계정에는 아직 모델이 없습니다. 작업하려면 직접 쓰는 제공 회사를 연결하세요.",
       signOutConfirm: "이 컴퓨터에서 Kloster를 로그아웃할까요? 계정은 그대로 남습니다.",
       deleteDetail: "서버에 있는 Kloster 계정을 영구히 삭제합니다. 이 컴퓨터의 대화는 남습니다.",
     },
-    networkSignedIn: "Kloster에 로그인하면 서버가 이메일과 IP 주소를 받습니다.",
+    networkSignedIn:
+      "Kloster에 로그인하면 서버가 이메일과 IP 주소를 받습니다. Google 또는 GitHub를 쓰면 이름과 사진도 받습니다.",
     networkNothing: "Kloster로는 아무것도 보내지 않습니다.",
     account: "계정",
     accountDetail: "Kloster 모델의 요금제, 잔액, 사용량입니다.",

@@ -101,3 +101,12 @@ def test_it_does_not_start_with_wrong_settings(
     monkeypatch.setenv(name, value)
     with pytest.raises(ConfigError):
         hosted()
+
+
+def test_an_ended_sign_in_goes_without_another_one(world: World) -> None:
+    world.sign_in()
+    world.forget_old()
+    assert len(world.sql("SELECT 1 AS one FROM sessions")) == 1
+    world.sql("UPDATE sessions SET expires_at = now() - interval '1 second'")
+    world.forget_old()
+    assert world.sql("SELECT 1 AS one FROM sessions") == []

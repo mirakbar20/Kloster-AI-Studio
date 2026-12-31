@@ -109,6 +109,8 @@ def forget_old(conn: Conn) -> None:
     # A server that sleeps does this once a day, and the policy promises two days (ADR-0034).
     conn.execute("DELETE FROM login_codes WHERE created_at < now() - interval '12 hours'")
     conn.execute("DELETE FROM app_codes WHERE created_at < now() - interval '1 hour'")
+    # The policy promises that an ended sign-in goes, also when nobody signs in after it.
+    conn.execute("DELETE FROM sessions WHERE expires_at < now()")
     conn.execute(
         "DELETE FROM deleted_mailboxes WHERE created_at < now() - make_interval(days => %s)",
         (REMEMBER_DAYS,),

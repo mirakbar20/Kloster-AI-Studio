@@ -511,7 +511,7 @@ export const de: Messages = {
     accountOnly: {
       note: "Gib deine E-Mail ein, und wir schicken dir einen Code.",
       privacy:
-        "Unser Server speichert deine E-Mail und die Liste der Orte, an denen du angemeldet bist. Deine Aufgaben, Dateien und Schlüssel gelangen nie dorthin.",
+        "Unser Server speichert deine E-Mail, bei Anmeldung mit Google oder GitHub auch deinen Namen und dein Bild, sowie die Liste der Orte, an denen du angemeldet bist. Deine Aufgaben, Dateien und Schlüssel gelangen nie dorthin.",
       detail: "Ein Konto für die App und die Website. Die App funktioniert auch ohne.",
       noModels:
         "Das Konto enthält noch keine Modelle. Verbinde zum Arbeiten deinen eigenen Anbieter.",
@@ -520,7 +520,7 @@ export const de: Messages = {
         "Das löscht dein Kloster-Konto auf dem Server endgültig. Die Unterhaltungen auf diesem Computer bleiben.",
     },
     networkSignedIn:
-      "Wenn du dich bei Kloster anmeldest, bekommt unser Server deine E-Mail und deine IP-Adresse.",
+      "Wenn du dich bei Kloster anmeldest, bekommt unser Server deine E-Mail und deine IP-Adresse, bei Google oder GitHub auch deinen Namen und dein Bild.",
     networkNothing: "An Kloster wird nichts gesendet.",
     account: "Konto",
     accountDetail: "Dein Tarif, dein Guthaben und deine Ausgaben für Kloster-Modelle.",

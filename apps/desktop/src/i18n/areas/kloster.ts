@@ -40,14 +40,15 @@ export const kloster = translations({
     accountOnly: {
       note: "Enter your email and we will send you a code.",
       privacy:
-        "Our server keeps your email and the list of places where you are signed in. Your tasks, files, and keys never go there.",
+        "Our server keeps your email, your name and picture if you sign in with Google or GitHub, and the list of places where you are signed in. Your tasks, files, and keys never go there.",
       detail: "One account for the app and the website. The app works without it too.",
       noModels: "The account has no models yet. To work, connect a provider of your own.",
       signOutConfirm: "Sign out of Kloster on this computer? Your account stays.",
       deleteDetail:
         "This deletes your Kloster account on the server for good. The chats on this computer stay.",
     },
-    networkSignedIn: "If you sign in to Kloster, our server gets your email and your IP address.",
+    networkSignedIn:
+      "If you sign in to Kloster, our server gets your email and your IP address, and with Google or GitHub your name and picture.",
     networkNothing: "Nothing is sent to Kloster.",
     account: "Account",
     accountDetail: "Your plan, balance, and spending for Kloster models.",
@@ -119,14 +120,15 @@ export const kloster = translations({
     accountOnly: {
       note: "Введите почту, и мы пришлём код.",
       privacy:
-        "На нашем сервере хранятся ваша почта и список мест, где выполнен вход. Задачи, файлы и ключи туда не попадают.",
+        "На нашем сервере хранятся ваша почта, имя и фото, если вы входите через Google или GitHub, и список мест, где выполнен вход. Задачи, файлы и ключи туда не попадают.",
       detail: "Один аккаунт для программы и сайта. Программа работает и без него.",
       noModels: "Моделей в аккаунте пока нет. Чтобы работать, подключите свой сервис.",
       signOutConfirm: "Выйти из Kloster на этом компьютере? Аккаунт останется.",
       deleteDetail:
         "Аккаунт Kloster на сервере будет удалён навсегда. Чаты на этом компьютере останутся.",
     },
-    networkSignedIn: "Если вы войдёте в Kloster, наш сервер получит вашу почту и IP-адрес.",
+    networkSignedIn:
+      "Если вы войдёте в Kloster, наш сервер получит вашу почту и IP-адрес, а при входе через Google или GitHub — имя и фото.",
     networkNothing: "В Kloster ничего не отправляется.",
     account: "Аккаунт",
     accountDetail: "Ваш тариф, остаток и расход на модели Kloster.",
@@ -198,14 +200,15 @@ export const kloster = translations({
     accountOnly: {
       note: "Pochtangizni kiriting, biz kod yuboramiz.",
       privacy:
-        "Serverimizda pochtangiz va qayerlarda kirganingiz roʻyxati saqlanadi. Vazifalar, fayllar va kalitlar u yerga yuborilmaydi.",
+        "Serverimizda pochtangiz, Google yoki GitHub orqali kirsangiz ismingiz va rasmingiz hamda qayerlarda kirganingiz roʻyxati saqlanadi. Vazifalar, fayllar va kalitlar u yerga yuborilmaydi.",
       detail: "Dastur va sayt uchun bitta hisob. Dastur usiz ham ishlaydi.",
       noModels: "Hisobda hozircha modellar yoʻq. Ishlash uchun oʻz xizmatingizni ulang.",
       signOutConfirm: "Bu kompyuterda Kloster’dan chiqilsinmi? Hisobingiz qoladi.",
       deleteDetail:
         "Serverdagi Kloster hisobingiz butunlay oʻchiriladi. Bu kompyuterdagi suhbatlar qoladi.",
     },
-    networkSignedIn: "Kloster’ga kirsangiz, serverimiz pochtangiz va IP manzilingizni oladi.",
+    networkSignedIn:
+      "Kloster’ga kirsangiz, serverimiz pochtangiz va IP manzilingizni, Google yoki GitHub orqali kirsangiz ismingiz va rasmingizni ham oladi.",
     networkNothing: "Klosterga hech narsa yuborilmaydi.",
     account: "Hisob",
     accountDetail: "Kloster modellari uchun tarifingiz, qoldigʻingiz va sarfingiz.",

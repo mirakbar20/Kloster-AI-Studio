@@ -498,7 +498,7 @@ export const fr: Messages = {
     accountOnly: {
       note: "Saisissez votre e-mail et nous vous enverrons un code.",
       privacy:
-        "Notre serveur conserve votre e-mail et la liste des endroits où vous êtes connecté. Vos tâches, vos fichiers et vos clés n’y vont jamais.",
+        "Notre serveur conserve votre e-mail, votre nom et votre photo si vous vous connectez avec Google ou GitHub, et la liste des endroits où vous êtes connecté. Vos tâches, vos fichiers et vos clés n’y vont jamais.",
       detail:
         "Un seul compte pour l’application et le site. L’application fonctionne aussi sans lui.",
       noModels:
@@ -508,7 +508,7 @@ export const fr: Messages = {
         "Cela supprime définitivement votre compte Kloster sur le serveur. Les conversations sur cet ordinateur restent.",
     },
     networkSignedIn:
-      "Si vous vous connectez à Kloster, notre serveur reçoit votre e-mail et votre adresse IP.",
+      "Si vous vous connectez à Kloster, notre serveur reçoit votre e-mail et votre adresse IP, ainsi que votre nom et votre photo avec Google ou GitHub.",
     networkNothing: "Rien n’est envoyé à Kloster.",
     account: "Compte",
     accountDetail: "Votre abonnement, votre solde et vos dépenses pour les modèles Kloster.",

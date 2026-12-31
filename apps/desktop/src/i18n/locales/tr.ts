@@ -466,14 +466,15 @@ export const tr: Messages = {
     accountOnly: {
       note: "E-postanızı girin, size bir kod gönderelim.",
       privacy:
-        "Sunucumuz e-postanızı ve oturum açtığınız yerlerin listesini saklar. Görevleriniz, dosyalarınız ve anahtarlarınız oraya gitmez.",
+        "Sunucumuz e-postanızı, Google veya GitHub ile giriş yaparsanız adınızı ve fotoğrafınızı ve oturum açtığınız yerlerin listesini saklar. Görevleriniz, dosyalarınız ve anahtarlarınız oraya gitmez.",
       detail: "Uygulama ve web sitesi için tek hesap. Uygulama hesap olmadan da çalışır.",
       noModels: "Hesapta henüz model yok. Çalışmak için kendi sağlayıcınızı bağlayın.",
       signOutConfirm: "Bu bilgisayarda Kloster'dan çıkılsın mı? Hesabınız kalır.",
       deleteDetail:
         "Kloster hesabınız sunucudan kalıcı olarak silinir. Bu bilgisayardaki sohbetler kalır.",
     },
-    networkSignedIn: "Kloster'a giriş yaparsanız sunucumuz e-postanızı ve IP adresinizi alır.",
+    networkSignedIn:
+      "Kloster'a giriş yaparsanız sunucumuz e-postanızı ve IP adresinizi, Google veya GitHub ile ise adınızı ve fotoğrafınızı da alır.",
     networkNothing: "Kloster'a hiçbir şey gönderilmez.",
     account: "Hesap",
     accountDetail: "Kloster modelleri için planınız, bakiyeniz ve harcamanız.",

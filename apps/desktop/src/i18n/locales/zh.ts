@@ -431,13 +431,15 @@ export const zh: Messages = {
     rateNote: "数字表示模型消耗余额的速度：2x 比 1x 快一倍。较长的任务消耗更多。",
     accountOnly: {
       note: "输入邮箱，我们会发送验证码。",
-      privacy: "我们的服务器只保存您的邮箱和已登录设备的列表。您的任务、文件和密钥不会发送到那里。",
+      privacy:
+        "我们的服务器只保存您的邮箱、已登录设备的列表，以及（使用 Google 或 GitHub 登录时）您的姓名和头像。您的任务、文件和密钥不会发送到那里。",
       detail: "应用和网站共用一个账户。没有账户，应用也能工作。",
       noModels: "账户中暂时没有模型。要开始工作，请连接您自己的服务商。",
       signOutConfirm: "要在这台电脑上退出 Kloster 吗？您的账户会保留。",
       deleteDetail: "您在服务器上的 Kloster 账户将被永久删除。这台电脑上的对话会保留。",
     },
-    networkSignedIn: "如果您登录 Kloster，我们的服务器会收到您的邮箱和 IP 地址。",
+    networkSignedIn:
+      "如果您登录 Kloster，我们的服务器会收到您的邮箱和 IP 地址；使用 Google 或 GitHub 时还会收到您的姓名和头像。",
     networkNothing: "不会向 Kloster 发送任何内容。",
     account: "账户",
     accountDetail: "您在 Kloster 模型上的套餐、余额和消费。",
