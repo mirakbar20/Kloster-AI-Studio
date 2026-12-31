@@ -27,6 +27,11 @@ outside `Cargo.toml`.
 of the app, account `database-key`. It never goes to the renderer or a log. A new key is made only when no
 encrypted database exists.
 
+On macOS the key is saved and read with the system tool `/usr/bin/security`, not through the Keychain
+library. The Keychain answers without a question only to the program that saved the item, and an app signed
+ad hoc is a new program after every update, so each update asked for the password of the Mac and the window
+did not open (found by the update test). The key is passed on the input of the tool, never as an argument.
+
 ### Turning a plain database into an encrypted one
 
 `sqlcipher_export` writes `kloster.db.encrypting`. The tables are counted, the copy is checked and opened
@@ -62,7 +67,9 @@ protected by a password: whoever has it and a copy of the database can read the 
   folder, not a computer that is already taken over.
 - Old blocks of the plain database can stay on the disk until the system writes over them.
 - An older version of the app cannot open the encrypted database. It reports an error and changes nothing.
-- On macOS, unsigned updates can make Keychain ask again before the app gets the key.
+- On macOS, any program of the same user can read the key with that tool without a question, as on Windows
+  and Linux. Once releases are signed with a developer certificate, the key can move to the Keychain
+  library again.
 - The database cannot be checked with an ordinary SQLite client any more (ADR-0005, recovery). A copy of
   the folder opens on another computer only with the recovery file.
 - Builds take longer, and the Windows installer grows by about 1 MB.

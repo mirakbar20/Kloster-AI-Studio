@@ -82,20 +82,94 @@ impl VaultKeyStore {
 
 impl KeyStore for VaultKeyStore {
     fn load(&self) -> CommandResult<Option<DatabaseKey>> {
-        match self.entry()?.get_password() {
-            // A value that is not a key is not replaced: something else wrote it.
-            Ok(value) => DatabaseKey::from_hex(&value)
-                .map(Some)
-                .ok_or_else(unavailable),
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(_) => Err(unavailable()),
-        }
+        let value = if cfg!(target_os = "macos") {
+            security_tool::read(&self.service)?
+        } else {
+            match self.entry()?.get_password() {
+                Ok(value) => Some(SecretString::from(value)),
+                Err(keyring::Error::NoEntry) => None,
+                Err(_) => return Err(unavailable()),
+            }
+        };
+        // A value that is not a key is not replaced: something else wrote it.
+        value
+            .map(|value| DatabaseKey::from_hex(value.expose_secret()).ok_or_else(unavailable))
+            .transpose()
     }
 
     fn save(&self, key: &DatabaseKey) -> CommandResult<()> {
+        if cfg!(target_os = "macos") {
+            return security_tool::write(&self.service, &key.0);
+        }
         self.entry()?
             .set_password(key.0.expose_secret())
             .map_err(|_| unavailable())
+    }
+}
+
+/// On macOS the Keychain lets only the program that saved an item read it without a question. An app
+/// without a developer certificate is a different program after every update, so it would ask for the
+/// password of the Mac each time. The system's own `security` tool saves and reads the key instead.
+mod security_tool {
+    use super::*;
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    const TOOL: &str = "/usr/bin/security";
+    const NOT_FOUND: i32 = 44;
+
+    pub(super) fn read(service: &str) -> CommandResult<Option<SecretString>> {
+        let output = Command::new(TOOL)
+            .args([
+                "find-generic-password",
+                "-s",
+                service,
+                "-a",
+                VAULT_USER,
+                "-w",
+            ])
+            .output()
+            .map_err(|_| unavailable())?;
+        match output.status.code() {
+            Some(0) => String::from_utf8(output.stdout)
+                .map(|value| Some(SecretString::from(value)))
+                .map_err(|_| unavailable()),
+            Some(NOT_FOUND) => Ok(None),
+            _ => Err(unavailable()),
+        }
+    }
+
+    /// The key goes through the input of the tool: arguments of a process can be seen by others.
+    pub(super) fn write(service: &str, key: &SecretString) -> CommandResult<()> {
+        let mut child = Command::new(TOOL)
+            .arg("-i")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| unavailable())?;
+        let line = SecretString::from(format!(
+            "add-generic-password -U -s \"{service}\" -a {VAULT_USER} -w {}\n",
+            key.expose_secret()
+        ));
+        let sent = child
+            .stdin
+            .take()
+            .is_some_and(|mut input| input.write_all(line.expose_secret().as_bytes()).is_ok());
+        let ended = child.wait().is_ok_and(|status| status.success());
+        if sent && ended {
+            Ok(())
+        } else {
+            Err(unavailable())
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn delete(service: &str) -> bool {
+        Command::new(TOOL)
+            .args(["delete-generic-password", "-s", service, "-a", VAULT_USER])
+            .output()
+            .is_ok_and(|output| output.status.success())
     }
 }
 
@@ -189,11 +263,15 @@ mod tests {
         let store = VaultKeyStore::new("ai.kloster.studio.selftest");
         let key = key_for_new_database(&store).expect("make");
         assert!(store.load().expect("read").expect("there").matches(&key));
-        store
-            .entry()
-            .expect("entry")
-            .delete_credential()
-            .expect("delete");
+        if cfg!(target_os = "macos") {
+            assert!(security_tool::delete(&store.service));
+        } else {
+            store
+                .entry()
+                .expect("entry")
+                .delete_credential()
+                .expect("delete");
+        }
         assert!(store.load().expect("read").is_none());
     }
 
