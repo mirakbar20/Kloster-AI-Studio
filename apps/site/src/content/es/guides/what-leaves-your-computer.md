@@ -64,7 +64,7 @@ Los archivos que suelen contener secretos no se muestran al modelo y no se puede
 | macOS   | `~/Library/Application Support/ai.kloster.studio` |
 | Linux   | `~/.local/share/ai.kloster.studio`                |
 
-**La base de datos no está cifrada.** Quien pueda leer tu perfil de usuario puede leer tus chats. En macOS y Linux, solo tu propia cuenta de usuario puede abrir el archivo. El cifrado de disco, como BitLocker o FileVault, lo protege si pierdes el portátil. Recomendamos activarlo.
+**La base de datos está cifrada** desde la versión 0.2.5. Su clave está en el almacén de contraseñas de tu sistema. En **Ajustes → Seguridad** puedes guardar un archivo de recuperación: sin él ni la clave no se puede abrir el historial, por ejemplo tras reinstalar el sistema. Guarda ese archivo aparte y no lo enseñes a nadie. El cifrado no detiene a otros programas que se ejecutan con tu usuario, porque también pueden consultar el almacén de contraseñas. En un equipo sin almacén de contraseñas, algo posible en Linux, la base sigue siendo legible y **Ajustes → Seguridad** lo indica. Sigue mereciendo la pena activar el cifrado de disco, como BitLocker o FileVault.
 
 ## Borra tus datos
 

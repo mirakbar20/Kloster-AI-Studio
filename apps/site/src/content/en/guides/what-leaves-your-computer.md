@@ -64,7 +64,7 @@ Files that usually hold secrets are not shown to the model and cannot be attache
 | macOS   | `~/Library/Application Support/ai.kloster.studio` |
 | Linux   | `~/.local/share/ai.kloster.studio`                |
 
-**The database is not encrypted.** Anyone who can read your user profile can read your chats. On macOS and Linux only your own user account may open the file. Disk encryption, such as BitLocker or FileVault, protects it when a laptop is lost. We recommend that you switch it on.
+**The database is encrypted** from version 0.2.5. Its key is kept in the password store of your system. You can save a recovery file in **Settings → Safety**: without it or the key, the history cannot be opened, for example after a new installation of the system. Keep that file apart and show it to nobody. Encryption does not stop other programs that run under your user account, because they can ask the password store too. On a computer without a password store, which happens on Linux, the database stays readable and **Settings → Safety** says so. Disk encryption, such as BitLocker or FileVault, is still worth switching on.
 
 ## Delete your data
 

@@ -325,6 +325,9 @@ export const ja: Messages = {
       chat_not_found: "このタスクはもうここにありません。",
       image_not_supported: "追加できるのは、テキストファイルと PNG、JPEG、WebP の画像だけです。",
       image_too_large: "画像は 3 MB までです。",
+      history_not_encrypted: "履歴は暗号化されていないため、保存する鍵はありません。",
+      recovery_file_not_saved:
+        "この場所に復元ファイルを保存できませんでした。別のフォルダーを選んでください。",
       chat_not_saved: "この場所に会話を保存できませんでした。別のフォルダーを選んでください。",
       approval_declined: "システムの確認に「いいえ」と答えました。何も実行していません。",
       dialog_already_open: "先に、開いているシステムの確認に答えてください。",
@@ -413,6 +416,19 @@ export const ja: Messages = {
     staged: "次のコミットに追加済み",
     diffTruncated: "最初の 512 KiB だけを表示しています。",
     noDiff: "このファイルには、表示できるテキストの変更がありません。",
+  },
+  history: {
+    title: "このコンピューターの履歴",
+    encrypted: "履歴は暗号化されています。鍵はこのコンピューターのパスワード保管庫にあります。",
+    noPasswordStore:
+      "履歴は暗号化されていません。このコンピューターのパスワード保管庫を使用できません。保管庫を設定するかロックを解除してから、Kloster を開き直してください。",
+    notConverted:
+      "履歴はまだ暗号化されていません。変換できませんでした。ディスクの空き容量を増やしてから、Kloster を開き直してください。",
+    recovery: "復元ファイル",
+    recoveryDetail:
+      "鍵がないと履歴は開けません。たとえばシステムを再インストールした後です。このファイルは別の場所に保管し、誰にも見せないでください。このファイルとデータのコピーがあれば、誰でも履歴を読めます。",
+    save: "復元ファイルを保存",
+    saved: "復元ファイルを保存しました。",
   },
   home: {
     newTask: (project: string) => `${project} の新しいタスク`,

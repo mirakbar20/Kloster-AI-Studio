@@ -1,10 +1,15 @@
 //! The language of the texts that the host itself shows in system dialogs. The renderer can only
 //! choose one of the languages below. It never supplies a text.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use std::path::Path;
 use std::sync::RwLock;
+use tauri::Manager;
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+/// The choice is kept in a file of its own, for the windows that open before the page has loaded.
+const SAVED_FILE: &str = "interface-language";
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Language {
     #[default]
@@ -28,9 +33,32 @@ pub(crate) fn current_language() -> Language {
 }
 
 #[tauri::command]
-pub fn set_interface_language(language: Language) {
+pub fn set_interface_language(app: tauri::AppHandle, language: Language) {
+    set_current(language);
+    if let Ok(folder) = app.path().app_data_dir() {
+        // Without the file only the windows before the page are in English.
+        let _ = save_language(&folder, language);
+    }
+}
+
+fn set_current(language: Language) {
     if let Ok(mut current) = CURRENT.write() {
         *current = language;
+    }
+}
+
+fn save_language(folder: &Path, language: Language) -> std::io::Result<()> {
+    std::fs::write(folder.join(SAVED_FILE), serde_json::to_string(&language)?)
+}
+
+fn saved_language(folder: &Path) -> Option<Language> {
+    let text = std::fs::read_to_string(folder.join(SAVED_FILE)).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+pub(crate) fn use_saved_language(folder: &Path) {
+    if let Some(language) = saved_language(folder) {
+        set_current(language);
     }
 }
 
@@ -605,9 +633,17 @@ mod tests {
 
     #[test]
     fn remembers_the_chosen_language() {
-        set_interface_language(Language::Uz);
+        set_current(Language::Uz);
         assert_eq!(current_language(), Language::Uz);
-        set_interface_language(Language::En);
+        set_current(Language::En);
         assert_eq!(current_language(), Language::En);
+    }
+
+    #[test]
+    fn remembers_the_language_for_the_next_start() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        assert_eq!(saved_language(directory.path()), None);
+        save_language(directory.path(), Language::Ja).expect("save");
+        assert_eq!(saved_language(directory.path()), Some(Language::Ja));
     }
 }

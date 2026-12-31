@@ -97,7 +97,7 @@ start. The [download page](https://www.kloster-ai.com/download/) says what you w
 - This is an early version. Keep your project in Git or make a copy.
 - A command that you approve is not isolated: it runs with your rights and can reach other folders and the network.
 - **Autopilot** approves changes and commands without asking. It is off until you turn it on for a task.
-- The chat database on your computer is not encrypted.
+- The chat database is encrypted from version 0.2.5. Without a password store on the computer, which happens on Linux, it is not. Keep the recovery file: without the key the history cannot be opened.
 - Windows is tested most. On macOS and Linux, few people have used the app yet.
 
 <h2><a name="help" href="#help"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/en/help-phone.png"><img src="docs/assets/readme/en/help.png" width="100%" alt="Help"></picture></a></h2>

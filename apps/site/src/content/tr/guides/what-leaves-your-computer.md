@@ -64,7 +64,7 @@ Genellikle gizli bilgi içeren dosyalar modele gösterilmez ve eklenemez. Biline
 | macOS   | `~/Library/Application Support/ai.kloster.studio` |
 | Linux   | `~/.local/share/ai.kloster.studio`                |
 
-**Veritabanı şifreli değildir.** Kullanıcı profilinizi okuyabilen herkes sohbetlerinizi okuyabilir. macOS ve Linux’ta dosyayı yalnızca kendi kullanıcı hesabınız açabilir. BitLocker ya da FileVault gibi disk şifrelemesi, dizüstü bilgisayar kaybolduğunda onu korur. Açmanızı öneririz.
+**Veritabanı 0.2.5 sürümünden itibaren şifrelidir.** Anahtarı sisteminizin parola deposunda durur. **Ayarlar → Güvenlik** bölümünden bir kurtarma dosyası kaydedebilirsiniz: o dosya ve anahtar olmadan geçmiş açılamaz, örneğin sistem yeniden kurulduktan sonra. Bu dosyayı ayrı bir yerde saklayın ve kimseye göstermeyin. Şifreleme, kullanıcı hesabınızla çalışan diğer programları durdurmaz, çünkü onlar da parola deposuna başvurabilir. Parola deposu olmayan bir bilgisayarda (Linux’ta olabilir) veritabanı okunabilir kalır ve **Ayarlar → Güvenlik** bunu söyler. BitLocker ya da FileVault gibi disk şifrelemesini açmak yine de faydalıdır.
 
 ## Verilerinizi silin
 

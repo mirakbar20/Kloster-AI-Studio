@@ -307,6 +307,8 @@ export const ko: Messages = {
       chat_not_found: "이 작업은 더 이상 여기에 없습니다.",
       image_not_supported: "텍스트 파일과 PNG, JPEG, WebP 그림만 추가할 수 있습니다.",
       image_too_large: "그림은 3 MB까지 가능합니다.",
+      history_not_encrypted: "기록이 암호화되어 있지 않아 저장할 키가 없습니다.",
+      recovery_file_not_saved: "이 위치에 복구 파일을 저장하지 못했습니다. 다른 폴더를 고르세요.",
       chat_not_saved: "이 위치에 대화를 저장하지 못했습니다. 다른 폴더를 고르세요.",
       approval_declined: "시스템 질문에 ‘아니요’라고 답했습니다. 아무것도 실행하지 않았습니다.",
       dialog_already_open: "먼저 열려 있는 시스템 질문에 답하세요.",
@@ -385,6 +387,19 @@ export const ko: Messages = {
     staged: "다음 커밋에 추가됨",
     diffTruncated: "처음 512 KiB만 표시합니다.",
     noDiff: "이 파일에는 보여 줄 텍스트 변경이 없습니다.",
+  },
+  history: {
+    title: "이 컴퓨터의 기록",
+    encrypted: "기록은 암호화되어 있습니다. 키는 이 컴퓨터의 암호 저장소에 있습니다.",
+    noPasswordStore:
+      "기록이 암호화되어 있지 않습니다. Kloster가 이 컴퓨터의 암호 저장소를 사용할 수 없습니다. 저장소를 설정하거나 잠금을 해제한 뒤 Kloster를 다시 여세요.",
+    notConverted:
+      "기록이 아직 암호화되지 않았습니다. 변환에 실패했습니다. 디스크 공간을 확보한 뒤 Kloster를 다시 여세요.",
+    recovery: "복구 파일",
+    recoveryDetail:
+      "키가 없으면 기록을 열 수 없습니다. 예를 들어 시스템을 다시 설치한 경우입니다. 이 파일은 다른 곳에 보관하고 누구에게도 보여주지 마세요. 이 파일과 데이터 사본이 있으면 누구나 기록을 읽을 수 있습니다.",
+    save: "복구 파일 저장",
+    saved: "복구 파일을 저장했습니다.",
   },
   home: {
     newTask: (project: string) => `${project}의 새 작업`,

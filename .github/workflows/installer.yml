@@ -39,6 +39,10 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: rustup target add ${{ inputs.triple }}
+      # OpenSSL is built from source. In bash the Perl of Git comes first, and it cannot do this.
+      - name: Use a Perl that writes Windows paths
+        if: runner.os == 'Windows'
+        run: echo 'OPENSSL_SRC_PERL=C:/Strawberry/perl/bin/perl.exe' >> "$GITHUB_ENV"
       - name: Build
         env:
           # Only releases are signed. Without a secret, the build is made without that signature.

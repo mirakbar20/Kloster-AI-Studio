@@ -64,7 +64,7 @@ Dateien, in denen meist Geheimnisse stehen, werden dem Modell nicht gezeigt und 
 | macOS   | `~/Library/Application Support/ai.kloster.studio` |
 | Linux   | `~/.local/share/ai.kloster.studio`                |
 
-**Die Datenbank ist nicht verschlüsselt.** Wer dein Benutzerprofil lesen kann, kann deine Unterhaltungen lesen. Unter macOS und Linux darf nur dein eigenes Benutzerkonto die Datei öffnen. Eine Festplattenverschlüsselung wie BitLocker oder FileVault schützt sie, wenn ein Laptop verloren geht. Wir empfehlen, sie einzuschalten.
+**Die Datenbank ist ab Version 0.2.5 verschlüsselt.** Der Schlüssel liegt im Passwortspeicher deines Systems. Unter **Einstellungen → Sicherheit** kannst du eine Wiederherstellungsdatei speichern: Ohne sie und ohne den Schlüssel lässt sich der Verlauf nicht öffnen, zum Beispiel nach einer Neuinstallation des Systems. Bewahre diese Datei getrennt auf und zeige sie niemandem. Die Verschlüsselung hält andere Programme, die unter deinem Benutzerkonto laufen, nicht auf, denn sie können den Passwortspeicher ebenfalls fragen. Auf einem Computer ohne Passwortspeicher, was unter Linux vorkommt, bleibt die Datenbank lesbar, und **Einstellungen → Sicherheit** sagt das. Eine Festplattenverschlüsselung wie BitLocker oder FileVault lohnt sich trotzdem.
 
 ## Deine Daten löschen
 

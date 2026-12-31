@@ -93,7 +93,7 @@ El Mac necesita macOS 13.3 o posterior. Los instaladores aún no están firmados
 - Es una versión temprana. Guarda tu proyecto en Git o haz una copia.
 - Un comando que apruebas no está aislado: se ejecuta con tus permisos y puede llegar a otras carpetas y a la red.
 - **El piloto automático** aprueba cambios y comandos sin preguntar. Está desactivado hasta que lo activas para una tarea.
-- La base de datos de los chats en tu ordenador no está cifrada.
+- La base de datos de los chats está cifrada desde la versión 0.2.5. En un equipo sin almacén de contraseñas, algo posible en Linux, no lo está. Guarda el archivo de recuperación: sin la clave no se puede abrir el historial.
 - Windows es lo más probado. En macOS y Linux, pocas personas han usado la aplicación hasta ahora.
 
 <h2><a name="help" href="#help"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/es/help-phone.png"><img src="docs/assets/readme/es/help.png" width="100%" alt="Ayuda"></picture></a></h2>

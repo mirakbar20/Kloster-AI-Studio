@@ -342,6 +342,10 @@ export const de: Messages = {
       image_not_supported:
         "Nur Textdateien und Bilder in PNG, JPEG oder WebP lassen sich hinzufügen.",
       image_too_large: "Ein Bild darf bis zu 3 MB groß sein.",
+      history_not_encrypted:
+        "Der Verlauf ist nicht verschlüsselt, es gibt also keinen Schlüssel zu speichern.",
+      recovery_file_not_saved:
+        "Die Wiederherstellungsdatei konnte hier nicht gespeichert werden. Wähle einen anderen Ordner.",
       chat_not_saved:
         "Die Unterhaltung konnte an diesem Ort nicht gespeichert werden. Wähle einen anderen Ordner.",
       approval_declined:
@@ -434,6 +438,20 @@ export const de: Messages = {
     staged: "Für den nächsten Commit hinzugefügt",
     diffTruncated: "Nur die ersten 512 KiB werden gezeigt.",
     noDiff: "Für diese Datei gibt es keine Textänderung zu zeigen.",
+  },
+  history: {
+    title: "Verlauf auf diesem Computer",
+    encrypted:
+      "Der Verlauf ist verschlüsselt. Der Schlüssel liegt im Passwortspeicher dieses Computers.",
+    noPasswordStore:
+      "Der Verlauf ist nicht verschlüsselt: Kloster kann auf diesem Computer keinen Passwortspeicher nutzen. Richte einen ein oder entsperre ihn und öffne Kloster erneut.",
+    notConverted:
+      "Der Verlauf ist noch nicht verschlüsselt: Er konnte nicht umgewandelt werden. Schaffe Platz auf der Festplatte und öffne Kloster erneut.",
+    recovery: "Wiederherstellungsdatei",
+    recoveryDetail:
+      "Ohne den Schlüssel lässt sich der Verlauf nicht öffnen, zum Beispiel nach einer Neuinstallation des Systems. Bewahre diese Datei woanders auf und zeige sie niemandem: Mit ihr und einer Kopie deiner Daten kann jeder den Verlauf lesen.",
+    save: "Datei speichern",
+    saved: "Die Wiederherstellungsdatei ist gespeichert.",
   },
   home: {
     newTask: (project: string) => `Neue Aufgabe in ${project}`,

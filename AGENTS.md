@@ -39,6 +39,8 @@ models only with `KLOSTER_MODELS=1` too (ADR-0024, ADR-0032).
 - Node.js 24, pnpm 12, Rust stable MSVC, Python 3.12, Docker available.
 - Visual Studio Build Tools 2022 with the Desktop C++ workload and a current Windows SDK are
   required. `pnpm tauri dev` compiles and launches the native window.
+- OpenSSL is built from source for the encrypted database. On Windows this needs Strawberry Perl; set
+  `OPENSSL_SRC_PERL` to its `perl.exe` (Git's Perl does not work).
 - Optional local `apps/desktop/src-tauri/.cargo/config.toml` may redirect Cargo artifacts to another
   drive; it is git-ignored. Do not commit it.
 
@@ -150,6 +152,8 @@ version update itself (ADR-0016). Work goes on when the view changes, an update 
 database, and a problem report holds only error codes and is sent by the person, never by the app
 (ADR-0018). The installers are published but unsigned, and installed copies update themselves on request.
 MCP servers and skills work in Edit and Agent (ADR-0021).
+The local database is encrypted with a key in the OS vault and a recovery file the person can save
+(ADR-0035); this is not released yet.
 A closed beta with 10–20 people comes next (`docs/beta/`).
 Browser Playwright/axe checks pass, and the installed app loads key views under the production CSP
 with no console/page errors or WCAG 2.2 A/AA violations. Live streaming, native-tool Agent/Edit

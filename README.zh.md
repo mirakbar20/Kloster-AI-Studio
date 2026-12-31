@@ -93,7 +93,7 @@ Mac 需要 macOS 13.3 或更高版本。安装程序还没有签名，所以 Win
 - 这是早期版本。请把项目放在 Git 里，或者先做一份副本。
 - 你批准的命令没有被隔离：它以你的权限运行，可以访问其他文件夹和网络。
 - **自动驾驶**会不经询问就批准更改和命令。在你为某个任务开启之前，它是关闭的。
-- 你电脑上的对话数据库没有加密。
+- 对话数据库从 0.2.5 版起是加密的。电脑上没有密码库时（Linux 上可能出现）则不加密。请保存恢复文件：没有密钥就无法打开历史记录。
 - 测试最多的是 Windows。目前在 macOS 和 Linux 上用过这个应用的人还很少。
 
 <h2><a name="help" href="#help"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/zh/help-phone.png"><img src="docs/assets/readme/zh/help.png" width="100%" alt="帮助"></picture></a></h2>

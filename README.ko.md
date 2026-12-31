@@ -93,7 +93,7 @@ Mac에는 macOS 13.3 이상이 필요합니다. 설치 프로그램에 아직 �
 - 초기 버전입니다. 프로젝트를 Git에 두거나 사본을 만드십시오.
 - 승인한 명령은 격리되지 않습니다. 사용자의 권한으로 실행되며 다른 폴더와 네트워크에 닿을 수 있습니다.
 - **자동 실행**은 묻지 않고 변경과 명령을 승인합니다. 작업에서 켜기 전에는 꺼져 있습니다.
-- 컴퓨터에 있는 대화 데이터베이스는 암호화되지 않습니다.
+- 대화 데이터베이스는 0.2.5 버전부터 암호화됩니다. 컴퓨터에 암호 저장소가 없으면(Linux에서 있을 수 있음) 암호화되지 않습니다. 복구 파일을 보관하세요. 키가 없으면 기록을 열 수 없습니다.
 - 가장 많이 테스트한 것은 Windows입니다. macOS와 Linux에서 앱을 써 본 사람은 아직 적습니다.
 
 <h2><a name="help" href="#help"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/ko/help-phone.png"><img src="docs/assets/readme/ko/help.png" width="100%" alt="도움말"></picture></a></h2>

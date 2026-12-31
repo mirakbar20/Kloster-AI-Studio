@@ -334,6 +334,10 @@ export const fr: Messages = {
       image_not_supported:
         "Seuls les fichiers texte et les images PNG, JPEG ou WebP peuvent être ajoutés.",
       image_too_large: "Une image peut faire jusqu’à 3 Mo.",
+      history_not_encrypted:
+        "L’historique n’est pas chiffré, il n’y a donc pas de clé à enregistrer.",
+      recovery_file_not_saved:
+        "Impossible d’enregistrer le fichier de récupération à cet endroit. Choisissez un autre dossier.",
       chat_not_saved:
         "La conversation n’a pas pu être enregistrée à cet endroit. Choisissez un autre dossier.",
       approval_declined: "La réponse à la question du système était non. Rien n’a été lancé.",
@@ -422,6 +426,20 @@ export const fr: Messages = {
     staged: "Ajouté pour le prochain commit",
     diffTruncated: "Seuls les 512 premiers Kio sont affichés.",
     noDiff: "Il n’y a pas de modification de texte à montrer pour ce fichier.",
+  },
+  history: {
+    title: "Historique sur cet ordinateur",
+    encrypted:
+      "L’historique est chiffré. Sa clé est dans le coffre de mots de passe de cet ordinateur.",
+    noPasswordStore:
+      "L’historique n’est pas chiffré : Kloster ne peut pas utiliser de coffre de mots de passe sur cet ordinateur. Configurez-en un ou déverrouillez-le, puis rouvrez Kloster.",
+    notConverted:
+      "L’historique n’est pas encore chiffré : la conversion a échoué. Libérez de l’espace disque et rouvrez Kloster.",
+    recovery: "Fichier de récupération",
+    recoveryDetail:
+      "Sans la clé, l’historique ne s’ouvre pas, par exemple après une réinstallation du système. Gardez ce fichier ailleurs et ne le montrez à personne : avec lui et une copie de vos données, n’importe qui peut lire l’historique.",
+    save: "Enregistrer le fichier",
+    saved: "Le fichier de récupération est enregistré.",
   },
   home: {
     newTask: (project: string) => `Nouvelle tâche dans ${project}`,

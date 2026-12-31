@@ -6,6 +6,8 @@ mod command_policy;
 mod command_queue;
 mod context_budget;
 mod context_snapshot;
+mod database_encryption;
+mod database_key;
 mod db;
 mod durable_agent;
 mod durable_commands;
@@ -27,6 +29,7 @@ mod path_guard;
 mod problems;
 mod process;
 mod projects;
+mod recovery;
 mod single_instance;
 mod skills;
 mod staged_changes;
@@ -45,10 +48,13 @@ use std::time::Duration;
 pub use db::Database;
 
 use ai::AiRuntime;
+use database_key::KeyStore;
 use error::CommandResult;
 use tauri::Manager;
 
 /// How long closing the app waits for commands that are still being carried out.
+const DATABASE_FILE: &str = "kloster.db";
+
 const CLOSING_PATIENCE: Duration = Duration::from_secs(10);
 
 pub struct AppState {
@@ -64,8 +70,8 @@ impl AppState {
     }
 }
 
-fn open_state(folder: &Path) -> CommandResult<AppState> {
-    let database = Arc::new(Database::open(&folder.join("kloster.db"))?);
+fn open_state(folder: &Path, keys: &dyn KeyStore) -> CommandResult<AppState> {
+    let database = Arc::new(Database::open_protected(&folder.join(DATABASE_FILE), keys)?);
     database.with_connection(agent::interrupt_stale_runs)?;
     durable_agent::recover_durable_runs_at_start(&database)?;
     database.with_connection(process::interrupt_stale_commands)?;
@@ -192,6 +198,8 @@ fn handle_command(invoke: tauri::ipc::Invoke) -> bool {
         process::reject_terminal_command,
         process::list_terminal_commands,
         process::get_terminal_command,
+        recovery::get_history_protection,
+        recovery::save_recovery_file,
         problems::record_problem,
         problems::get_problem_report,
         problems::clear_problems,
@@ -233,12 +241,8 @@ pub fn run() {
         .setup(|app| {
             let folder = app.path().app_data_dir()?;
             problems::watch_for_crashes(folder.clone());
-            match open_state(&folder) {
-                Ok(state) => {
-                    app.manage(state);
-                }
-                Err(error) => startup::report_failure(app, &error, &folder),
-            }
+            interface_language::use_saved_language(&folder);
+            startup::start(app, &folder);
 
             Ok(())
         })

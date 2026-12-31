@@ -1,3 +1,5 @@
+use crate::database_encryption::{self as encryption, FileKind};
+use crate::database_key::{DatabaseKey, KeyStore, key_for_new_database};
 use crate::error::{CommandError, CommandResult};
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
 use std::path::Path;
@@ -23,7 +25,7 @@ const MIGRATIONS: &[&str] = &[
 #[cfg(test)]
 pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;
 
-const COPY_FILE_NAME: &str = "kloster-before-update.db";
+pub(crate) const COPY_FILE_NAME: &str = "kloster-before-update.db";
 const COPY_RETENTION: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 const MIGRATION_001: &str = r#"
@@ -601,28 +603,65 @@ const MIGRATION_013: &str = r#"
 ALTER TABLE agent_pending_operations ADD COLUMN undone_at INTEGER;
 "#;
 
+/// Whether what is on the disk can be read without the key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum Protection {
+    Encrypted,
+    /// The password store of the system cannot be used, so no key can be kept.
+    NoPasswordStore,
+    /// Turning the plain database into an encrypted one did not work. The next start tries again.
+    NotConverted,
+}
+
 #[derive(Clone)]
 pub struct Database {
     connection: Arc<Mutex<Connection>>,
+    key: Option<DatabaseKey>,
+    protection: Protection,
 }
 
 impl Database {
-    pub fn open(path: &Path) -> CommandResult<Self> {
+    pub(crate) fn open_protected(path: &Path, keys: &dyn KeyStore) -> CommandResult<Self> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
         restrict_to_current_user(path)?;
 
+        let (key, protection) = prepare_key(path, keys)?;
+        if let Some(key) = &key {
+            protect_copies(path, key)?;
+        }
+
         let connection = Connection::open(path)?;
+        if let Some(key) = &key {
+            encryption::set_key(&connection, key)?;
+        }
         configure(&connection)?;
         keep_copy_before_update(&connection, &path.with_file_name(COPY_FILE_NAME))?;
 
         let database = Self {
             connection: Arc::new(Mutex::new(connection)),
+            key,
+            protection,
         };
         database.apply_migrations()?;
 
         Ok(database)
+    }
+
+    pub(crate) fn key(&self) -> Option<&DatabaseKey> {
+        self.key.as_ref()
+    }
+
+    pub(crate) fn protection(&self) -> Protection {
+        self.protection
+    }
+
+    /// Tests open real files with one fixed key and never touch the password store.
+    #[cfg(test)]
+    pub fn open(path: &Path) -> CommandResult<Self> {
+        Self::open_protected(path, &tests::test_keys())
     }
 
     #[cfg(test)]
@@ -632,6 +671,8 @@ impl Database {
 
         let database = Self {
             connection: Arc::new(Mutex::new(connection)),
+            key: None,
+            protection: Protection::NotConverted,
         };
         database.apply_migrations()?;
 
@@ -689,6 +730,74 @@ impl Database {
 
 pub fn begin_immediate_transaction(connection: &Connection) -> CommandResult<Transaction<'_>> {
     Transaction::new_unchecked(connection, TransactionBehavior::Immediate).map_err(Into::into)
+}
+
+/// The key to open the database with. A plain database is encrypted on the way. A database that
+/// is already encrypted is never opened without its own key, and no new key is made for it.
+fn prepare_key(
+    path: &Path,
+    keys: &dyn KeyStore,
+) -> CommandResult<(Option<DatabaseKey>, Protection)> {
+    let kind = encryption::file_kind(path)?;
+    if kind == FileKind::Unreadable {
+        let key = keys.load()?.ok_or_else(|| {
+            CommandError::new(
+                "database_key_missing",
+                "The key of the encrypted database is not in the password store.",
+            )
+        })?;
+        if !encryption::opens_with(path, &key)? {
+            return Err(CommandError::new(
+                "database_key_wrong",
+                "The key does not open the database, or the file is damaged.",
+            ));
+        }
+        return Ok((Some(key), Protection::Encrypted));
+    }
+
+    let Ok(key) = key_for_new_database(keys) else {
+        return Ok((None, Protection::NoPasswordStore));
+    };
+    if kind == FileKind::Plain {
+        let newest = MIGRATIONS.len() as i64;
+        if let Err(error) =
+            encryption::encrypt_in_place(path, &key, newest, restrict_to_current_user)
+        {
+            crate::problems::note_failed_start(&CommandError::new(
+                "database_encrypt_failed",
+                error.code,
+            ));
+            return Ok((None, Protection::NotConverted));
+        }
+    }
+
+    Ok((Some(key), Protection::Encrypted))
+}
+
+/// No plain copy of an encrypted database stays behind.
+fn protect_copies(path: &Path, key: &DatabaseKey) -> CommandResult<()> {
+    encryption::remove_draft(path)?;
+    let copy = path.with_file_name(COPY_FILE_NAME);
+    encryption::remove_draft(&copy)?;
+    // A half-written copy from before an update. It is never the only one.
+    match std::fs::remove_file(copy.with_extension("new")) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+        _ => {}
+    }
+    if encryption::file_kind(&copy)? == FileKind::Plain {
+        let newest = MIGRATIONS.len() as i64;
+        // A copy that cannot be converted is kept for now: the person may still need it.
+        if let Err(error) =
+            encryption::encrypt_in_place(&copy, key, newest, restrict_to_current_user)
+        {
+            crate::problems::note_failed_start(&CommandError::new(
+                "database_copy_not_encrypted",
+                error.code,
+            ));
+        }
+    }
+
+    Ok(())
 }
 
 /// The database holds chats, file snapshots, and command output. On Unix the folder and the file are
@@ -807,6 +916,29 @@ pub fn delete_setting(connection: &Connection, key: &str) -> CommandResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::database_key::testing::MemoryKeyStore;
+
+    fn test_key() -> DatabaseKey {
+        DatabaseKey::from_hex(&"5a".repeat(32)).expect("test key")
+    }
+
+    pub(super) fn test_keys() -> MemoryKeyStore {
+        MemoryKeyStore::holding(test_key())
+    }
+
+    fn open_copy(path: &Path) -> Connection {
+        assert_eq!(
+            encryption::file_kind(path).expect("kind"),
+            FileKind::Unreadable
+        );
+        let connection = Connection::open(path).expect("open copy");
+        encryption::set_key(&connection, &test_key()).expect("key");
+        connection
+    }
+
+    fn plain_header(path: &Path) -> bool {
+        encryption::file_kind(path).expect("kind") == FileKind::Plain
+    }
 
     fn table_names(connection: &Connection) -> Vec<String> {
         let mut statement = connection
@@ -1299,7 +1431,7 @@ mod tests {
         drop(connection);
 
         drop(Database::open(&path).expect("update"));
-        let kept = Connection::open(&copy).expect("open copy");
+        let kept = open_copy(&copy);
         let version: i64 = kept
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .expect("version");
@@ -1344,10 +1476,8 @@ mod tests {
         let directory = tempfile::tempdir().expect("temp dir");
         let path = directory.path().join("kloster.db");
         drop(Database::open(&path).expect("open"));
-        Connection::open(&path)
-            .and_then(|connection| {
-                connection.pragma_update(None, "user_version", SCHEMA_VERSION + 1)
-            })
+        open_copy(&path)
+            .pragma_update(None, "user_version", SCHEMA_VERSION + 1)
             .expect("newer");
         let before = std::fs::read(&path).expect("read");
 
@@ -1362,12 +1492,128 @@ mod tests {
         let path = directory.path().join("kloster.db");
         std::fs::write(&path, "not a database".repeat(400)).expect("write");
 
-        assert!(Database::open(&path).is_err());
+        assert_eq!(
+            Database::open(&path).err().expect("refused").code,
+            "database_key_wrong"
+        );
         assert!(
             std::fs::read_to_string(&path)
                 .expect("read")
                 .starts_with("not a database")
         );
+    }
+
+    #[test]
+    fn a_plain_database_and_its_old_copy_are_encrypted() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster.db");
+        let copy = directory.path().join(COPY_FILE_NAME);
+        for file in [&path, &copy] {
+            let connection = database_at_version(file, MIGRATIONS.len());
+            set_setting(&connection, "note", "kept").expect("setting");
+        }
+        std::fs::write(copy.with_extension("new"), "half a copy").expect("draft");
+        let keys = MemoryKeyStore::default();
+
+        let database = Database::open_protected(&path, &keys).expect("open");
+
+        assert_eq!(database.protection(), Protection::Encrypted);
+        let note = database
+            .with_connection(|connection| get_setting(connection, "note"))
+            .expect("read");
+        assert_eq!(note.as_deref(), Some("kept"));
+        assert!(!plain_header(&path));
+        assert!(!plain_header(&copy));
+        let mut names = std::fs::read_dir(directory.path())
+            .expect("list")
+            .map(|entry| entry.expect("entry").file_name())
+            .collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(names, [COPY_FILE_NAME, "kloster.db"]);
+        let key = keys.load().expect("store").expect("key");
+        assert!(encryption::opens_with(&copy, &key).expect("open"));
+    }
+
+    #[test]
+    fn messages_stay_searchable_after_the_conversion() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster.db");
+        let connection = database_at_version(&path, MIGRATIONS.len());
+        connection
+            .execute_batch(
+                "INSERT INTO projects (id, name, root_path, created_at, updated_at)
+                     VALUES ('p', 'P', '/p', 1, 1);
+                 INSERT INTO chats (id, project_id, title, created_at, updated_at)
+                     VALUES ('c', 'p', 'Chat', 1, 1);
+                 INSERT INTO messages (id, chat_id, role, content, created_at)
+                     VALUES ('m1', 'c', 'user', 'alpha', 1), ('m2', 'c', 'user', 'beta', 2),
+                            ('m3', 'c', 'user', 'gamma', 3);
+                 DELETE FROM messages WHERE id = 'm2';",
+            )
+            .expect("fill");
+        drop(connection);
+
+        let database = Database::open(&path).expect("convert");
+
+        database
+            .with_connection(|connection| {
+                let found = |word: &str| {
+                    connection.query_row(
+                        "SELECT m.id FROM messages_fts f JOIN messages m ON m.rowid = f.rowid
+                         WHERE messages_fts MATCH ?1",
+                        [word],
+                        |row| row.get::<_, String>(0),
+                    )
+                };
+                assert_eq!(found("gamma")?, "m3");
+                // The triggers came along.
+                connection.execute(
+                    "INSERT INTO messages (id, chat_id, role, content, created_at)
+                     VALUES ('m4', 'c', 'user', 'delta', 4)",
+                    [],
+                )?;
+                assert_eq!(found("delta")?, "m4");
+                Ok(())
+            })
+            .expect("search");
+    }
+
+    #[test]
+    fn without_a_password_store_the_database_stays_plain_and_says_so() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster.db");
+
+        let database = Database::open_protected(&path, &MemoryKeyStore::broken()).expect("open");
+
+        assert_eq!(database.protection(), Protection::NoPasswordStore);
+        assert!(database.key().is_none());
+        drop(database);
+        assert!(plain_header(&path));
+    }
+
+    #[test]
+    fn an_encrypted_database_without_its_key_is_refused_and_left_alone() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let path = directory.path().join("kloster.db");
+        drop(Database::open(&path).expect("create"));
+        let before = std::fs::read(&path).expect("read");
+        let empty = MemoryKeyStore::default();
+        let other = MemoryKeyStore::holding(DatabaseKey::generate().expect("key"));
+        let broken = MemoryKeyStore::broken();
+
+        for (keys, code) in [
+            (&empty, "database_key_missing"),
+            (&other, "database_key_wrong"),
+            (&broken, "database_key_unavailable"),
+        ] {
+            let error = Database::open_protected(&path, keys)
+                .err()
+                .expect("refused");
+            assert_eq!(error.code, code);
+        }
+
+        assert!(empty.load().expect("store").is_none(), "no new key");
+        assert_eq!(std::fs::read(&path).expect("read"), before);
     }
 
     #[test]

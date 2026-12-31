@@ -107,8 +107,13 @@ pub async fn export_chat(
     let (name, text) = state
         .db
         .with_connection(|connection| write_down(connection, &chat_id, texts))?;
-    let Some(path) =
-        crate::native_dialog::pick_file_to_save(&window, texts.save_chat, &name).await?
+    let Some(path) = crate::native_dialog::pick_file_to_save(
+        &window,
+        texts.save_chat,
+        &name,
+        ("Markdown", "md"),
+    )
+    .await?
     else {
         return Ok(false);
     };

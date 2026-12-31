@@ -186,8 +186,8 @@ export const home = translations({
           text: "A command that you approve runs with your user account and can reach other folders and the network.",
         },
         {
-          title: "The chat database is not encrypted.",
-          text: "Use the disk encryption of your system to protect it.",
+          title: "Encryption needs a password store.",
+          text: "From version 0.2.5 the chat database is encrypted. On a computer without a password store, which happens on Linux, it is not.",
         },
         {
           title: "Windows is tested most.",
@@ -416,8 +416,8 @@ export const home = translations({
           text: "Одобренная команда работает от вашего имени и может добраться до других папок и до сети.",
         },
         {
-          title: "База переписки не зашифрована.",
-          text: "Чтобы защитить её, включите шифрование диска в своей системе.",
+          title: "Для шифрования нужно хранилище паролей.",
+          text: "Начиная с версии 0.2.5 база переписки зашифрована. На компьютере без хранилища паролей (так бывает в Linux) она не зашифрована.",
         },
         {
           title: "Лучше всего проверена Windows.",
@@ -647,8 +647,8 @@ export const home = translations({
           text: "Siz tasdiqlagan buyruq sizning nomingizdan ishlaydi, boshqa papkalarga va internetga chiqa oladi.",
         },
         {
-          title: "Yozishmalar bazasi shifrlanmagan.",
-          text: "Uni himoya qilish uchun tizimingizda disk shifrlashni yoqing.",
+          title: "Shifrlash uchun parollar ombori kerak.",
+          text: "0.2.5 versiyadan boshlab yozishmalar bazasi shifrlanadi. Parollar ombori boʻlmagan kompyuterda (Linuxda shunday boʻlishi mumkin) shifrlanmaydi.",
         },
         {
           title: "Eng koʻp Windowsda sinalgan.",
@@ -878,8 +878,8 @@ export const home = translations({
           text: "Un comando que apruebas se ejecuta con tu cuenta de usuario y puede llegar a otras carpetas y a la red.",
         },
         {
-          title: "La base de datos de los chats no está cifrada.",
-          text: "Usa el cifrado de disco de tu sistema para protegerla.",
+          title: "El cifrado necesita un almacén de contraseñas.",
+          text: "Desde la versión 0.2.5 la base de datos de los chats está cifrada. En un equipo sin almacén de contraseñas, algo posible en Linux, no lo está.",
         },
         {
           title: "Windows es lo más probado.",
@@ -1108,8 +1108,8 @@ export const home = translations({
           text: "Onayladığınız komut sizin kullanıcı hesabınızla çalışır, başka klasörlere ve ağa erişebilir.",
         },
         {
-          title: "Sohbet veritabanı şifreli değildir.",
-          text: "Onu korumak için sisteminizin disk şifrelemesini kullanın.",
+          title: "Şifreleme için parola deposu gerekir.",
+          text: "0.2.5 sürümünden itibaren sohbet veritabanı şifrelidir. Parola deposu olmayan bir bilgisayarda (Linux’ta olabilir) şifrelenmez.",
         },
         {
           title: "En çok Windows denendi.",
@@ -1336,8 +1336,8 @@ export const home = translations({
           text: "你批准的命令以你的用户账户运行，可以访问其他文件夹和网络。",
         },
         {
-          title: "对话数据库没有加密。",
-          text: "请用系统的磁盘加密来保护它。",
+          title: "加密需要密码库。",
+          text: "从 0.2.5 版起，对话数据库是加密的。在没有密码库的电脑上（Linux 上可能出现）则不加密。",
         },
         {
           title: "Windows 上测试得最多。",
@@ -1564,8 +1564,8 @@ export const home = translations({
           text: "Ein Befehl, den du genehmigst, läuft mit deinem Benutzerkonto und kommt an andere Ordner und das Netzwerk.",
         },
         {
-          title: "Die Datenbank mit den Unterhaltungen ist nicht verschlüsselt.",
-          text: "Schütze sie mit der Festplattenverschlüsselung deines Systems.",
+          title: "Verschlüsselung braucht einen Passwortspeicher.",
+          text: "Ab Version 0.2.5 ist die Datenbank mit den Unterhaltungen verschlüsselt. Auf einem Computer ohne Passwortspeicher, was unter Linux vorkommt, ist sie es nicht.",
         },
         {
           title: "Windows ist am besten getestet.",
@@ -1795,8 +1795,8 @@ export const home = translations({
           text: "Une commande que vous approuvez s’exécute avec votre compte et peut atteindre d’autres dossiers et le réseau.",
         },
         {
-          title: "La base de données des conversations n’est pas chiffrée.",
-          text: "Protégez-la avec le chiffrement de disque de votre système.",
+          title: "Le chiffrement demande un coffre de mots de passe.",
+          text: "À partir de la version 0.2.5, la base des conversations est chiffrée. Sur un ordinateur sans coffre de mots de passe, ce qui arrive sous Linux, elle ne l’est pas.",
         },
         {
           title: "Windows est le système le plus testé.",
@@ -2026,8 +2026,8 @@ export const home = translations({
           text: "Um comando que você aprova roda com a sua conta de usuário e pode alcançar outras pastas e a rede.",
         },
         {
-          title: "O banco de dados das conversas não é criptografado.",
-          text: "Proteja-o com a criptografia de disco do seu sistema.",
+          title: "A criptografia precisa de um cofre de senhas.",
+          text: "A partir da versão 0.2.5 o banco de dados das conversas é criptografado. Em um computador sem cofre de senhas, o que acontece no Linux, ele não é.",
         },
         {
           title: "O Windows é o mais testado.",
@@ -2256,8 +2256,8 @@ export const home = translations({
           text: "承認したコマンドはあなたのユーザーアカウントで動き、ほかのフォルダーやネットワークにも届きます。",
         },
         {
-          title: "会話のデータベースは暗号化されていません。",
-          text: "システムのディスク暗号化で保護してください。",
+          title: "暗号化にはパスワード保管庫が必要です。",
+          text: "バージョン 0.2.5 から会話のデータベースは暗号化されます。パスワード保管庫のないコンピューター（Linux ではあり得ます）では暗号化されません。",
         },
         {
           title: "いちばんテストしているのは Windows です。",
@@ -2486,8 +2486,8 @@ export const home = translations({
           text: "승인한 명령은 사용자 계정으로 실행되며 다른 폴더와 네트워크에 닿을 수 있습니다.",
         },
         {
-          title: "대화 데이터베이스는 암호화되지 않습니다.",
-          text: "시스템의 디스크 암호화로 보호하세요.",
+          title: "암호화에는 암호 저장소가 필요합니다.",
+          text: "0.2.5 버전부터 대화 데이터베이스는 암호화됩니다. 암호 저장소가 없는 컴퓨터(Linux에서 있을 수 있음)에서는 암호화되지 않습니다.",
         },
         {
           title: "Windows를 가장 많이 테스트했습니다.",
