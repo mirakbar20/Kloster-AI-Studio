@@ -31,14 +31,14 @@ encoding_rs = "0.8"
 futures-util = "0.3"
 url = "2"
 tokio = { version = "1", features = ["io-util", "macros", "net", "sync", "rt", "time"] }
-sha2 = "0.10"
+sha2 = "0.11"
 base64 = "0.23"
 hex = "0.4"
 os_info = { version = "3", default-features = false }
 regex = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = [
+windows-sys = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_JobObjects",
