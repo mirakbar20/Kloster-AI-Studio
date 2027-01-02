@@ -329,7 +329,7 @@ Detailed acceptance criteria and next tasks: [docs/roadmap.md](roadmap.md).
 - [Architecture](architecture.md)
 - [Roadmap](roadmap.md)
 - [How to release a version](releases/how-to-release.md)
-- Release notes: [0.2.4](releases/notes/0.2.4.md), [0.2.3](releases/notes/0.2.3.md), [0.2.2](releases/notes/0.2.2.md), [0.2.1](releases/notes/0.2.1.md), [0.2.0](releases/notes/0.2.0.md), [0.1.0](releases/notes/0.1.0.md)
+- Release notes: [0.2.5](releases/notes/0.2.5.md) (not released yet), [0.2.4](releases/notes/0.2.4.md), [0.2.3](releases/notes/0.2.3.md), [0.2.2](releases/notes/0.2.2.md), [0.2.1](releases/notes/0.2.1.md), [0.2.0](releases/notes/0.2.0.md), [0.1.0](releases/notes/0.1.0.md)
 - [Security and how to report a vulnerability](../SECURITY.md)
 - [Agent conventions](../AGENTS.md)
 - [ADR index](adr/)

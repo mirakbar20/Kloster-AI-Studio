@@ -27,7 +27,7 @@ Kod [GitHubda]({{repository}}) ochiq turadi, qabul qilingan qarorlar va maʼlum 
 
 ## Qoʻllanmalar qanday yoziladi
 
-Qoʻllanmalar 0.2.4 versiyasini tasvirlaydi. Dastur haqida aytilganlar uning kodi bilan solishtirib tekshirilgan. Umumiy maslahatlar dastur bajaradigan ishlardan alohida yozilgan, shuning uchun ular boshqa dasturlar bilan ham asqotadi. Xato topsangiz, [bizga yozing](/contact/). Matnni tuzatib, tepadagi sanani yangilaymiz.
+Qoʻllanmalar 0.2.5 versiyasini tasvirlaydi. Dastur haqida aytilganlar uning kodi bilan solishtirib tekshirilgan. Umumiy maslahatlar dastur bajaradigan ishlardan alohida yozilgan, shuning uchun ular boshqa dasturlar bilan ham asqotadi. Xato topsangiz, [bizga yozing](/contact/). Matnni tuzatib, tepadagi sanani yangilaymiz.
 
 ## Sayt nimaning hisobiga ishlaydi
 

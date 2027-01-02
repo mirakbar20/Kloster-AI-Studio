@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 
 interface SidebarRowProps {
   icon: LucideIcon;
+  /** Shown in place of the icon, for example the picture of a person. */
+  picture?: string | null;
   label: string;
   /** Read out and shown on hover in place of the label, for example with a model name. */
   title?: string;
@@ -14,6 +16,7 @@ interface SidebarRowProps {
 
 export function SidebarRow({
   icon: Icon,
+  picture,
   label,
   title,
   active = false,
@@ -35,7 +38,11 @@ export function SidebarRow({
         collapsed && "md:justify-center md:px-0",
       )}
     >
-      <Icon className="size-[1.125rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      {picture ? (
+        <img src={picture} alt="" className="size-[1.125rem] shrink-0 rounded-full object-cover" />
+      ) : (
+        <Icon className="size-[1.125rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      )}
       <span className={cn("min-w-0 flex-1 truncate text-left", collapsed && "md:hidden")}>
         {label}
       </span>

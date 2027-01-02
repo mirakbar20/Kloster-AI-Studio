@@ -14,6 +14,7 @@ interface Version {
 
 /** The newest is first. The texts are the ones that GitHub and the app show. */
 export const VERSIONS: Version[] = [
+  { version: "0.2.5", released: null },
   { version: "0.2.4", released: "2026-12-30" },
   { version: "0.2.3", released: "2026-12-29" },
   { version: "0.2.2", released: "2026-12-28" },

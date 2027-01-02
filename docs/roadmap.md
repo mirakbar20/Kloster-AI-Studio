@@ -375,7 +375,8 @@ Remaining:
 - Done locally, not published ([ADR-0032](adr/0032-accounts-before-models.md)): accounts without models and payments, in the
   server, the app, and the website with its policy. Open: the owner's steps in the [guide](../apps/server/DEPLOY.md).
 - Done locally, not published ([ADR-0033](adr/0033-a-profile-in-the-account.md)): a profile on the account page with the name and
-  picture of Google or GitHub, connecting and disconnecting both, and a copy of the data.
+  picture of Google or GitHub, connecting and disconnecting both, and a copy of the data. The app shows the name and the
+  picture too.
 - Done locally, not published: pages with the prices and the refund policy. `showPlans` can show them before the sale, because
   Dodo Payments checks the site first.
 - Done locally: a person deletes the Kloster account in the settings of the app, the owner on the owner's page.
@@ -731,7 +732,7 @@ Implemented from the full audit; details and known gaps are in
 - Done: Git inspection that runs nothing a repository configures, full command review plus a system
   confirmation dialog, folder grants chosen only in the system dialog, stricter endpoint, key, and
   redirect rules, wider sensitive-file and redaction coverage, private database files on Unix, and CI.
-- Done later: encryption of the local database with a recovery file (ADR-0035).
+- Done, prepared for `0.2.5`, which is not released yet: encryption of the local database with a recovery file (ADR-0035).
 - Open: code-signing certificate and native confirmation for file changes. The changes were run on Linux; the Windows and macOS dialogs still need a manual check.
 
 ## Conversation-first workspace (December 2026)

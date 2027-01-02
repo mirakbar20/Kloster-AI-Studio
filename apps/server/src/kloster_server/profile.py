@@ -12,7 +12,7 @@ import httpx
 
 from . import credits
 from .config import Config
-from .db import Conn
+from .db import Conn, Row
 from .errors import Refusal
 
 log = logging.getLogger("kloster")
@@ -117,6 +117,11 @@ def read(conn: Conn, user_id: int) -> dict[str, Any]:
         "since": user["created_at"],
         "ways": [way["provider"] for way in ways],
     }
+
+
+def face(conn: Conn, user: Row) -> dict[str, Any]:
+    """What the app shows of a person."""
+    return {"name": user["name"], "picture": _picture(conn, user["id"])}
 
 
 def save_name(conn: Conn, user_id: int, name: str) -> None:

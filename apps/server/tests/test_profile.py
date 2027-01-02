@@ -200,3 +200,16 @@ def test_a_person_takes_a_copy_of_the_data(world: World) -> None:
     web(world, "POST", "/sign-out")
     for path in ("/data", "/profile"):
         assert web(world, "GET", path).status_code == 401
+
+
+def test_the_app_gets_the_name_and_the_picture(world: World) -> None:
+    app = world.sign_in()
+    shown = world.http.get("/v1/profile", headers=app)
+    assert shown.json() == {"name": "", "picture": None}
+
+    go(world, "google")
+    shown = world.http.get("/v1/profile", headers=app)
+    assert shown.json() == {"name": "Ali Valiyev", "picture": SHOWN}
+
+    # The cookie of the website opens nothing here, and neither does no token.
+    assert world.http.get("/v1/profile").status_code == 401

@@ -18,7 +18,9 @@ data than ADR-0028 allowed.
   A picture that does not come never stops signing in.
 - **The page gets the picture inside the answer,** as a `data:` address, so its content security policy stays closed. Without a
   picture it shows our mascot.
-- **Nobody else sees them.** They are not on the owner's page, in the app, or in any list.
+- **Nobody else sees them.** They are not on the owner's page or in any list. The app shows them only to the signed-in
+  person. It asks `GET /v1/profile`, keeps them in memory, and its host lets through only a small PNG, JPEG, GIF, or WebP as a
+  `data:` address.
 - **A signed-in person can connect Google or GitHub,** also with another email. Only the account page can start this. The signed
   cookie of ADR-0028 also names the session, so nobody can be led to connect their Google to a stranger's account. If the
   person signed out meanwhile, nothing is connected. A Google or GitHub that opens another account stays there.

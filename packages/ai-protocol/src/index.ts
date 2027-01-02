@@ -58,6 +58,13 @@ export interface KlosterAccount {
   month: { model: string; requests: number; cost: number }[];
 }
 
+/** The name is empty and the picture is missing when neither Google nor GitHub gave them. */
+export interface KlosterProfile {
+  name: string;
+  /** A `data:` address that the host has checked. */
+  picture: string | null;
+}
+
 export interface KlosterSubscription {
   plan: string;
   /** `active`, or why it is not: `on_hold`, `past_due`, `paused`. */

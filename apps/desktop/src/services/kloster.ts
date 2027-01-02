@@ -1,4 +1,4 @@
-import type { KlosterAccount, KlosterOffers } from "@kloster/ai-protocol";
+import type { KlosterAccount, KlosterOffers, KlosterProfile } from "@kloster/ai-protocol";
 import { invokeDesktop } from "@/services/tauri";
 
 export async function sendKlosterCode(email: string, language: string): Promise<void> {
@@ -41,6 +41,10 @@ export function startKlosterSignIn(way: Way, language: string): KlosterSignIn {
 
 export async function getKlosterAccount(): Promise<KlosterAccount> {
   return invokeDesktop<KlosterAccount>("get_kloster_account");
+}
+
+export async function getKlosterProfile(): Promise<KlosterProfile> {
+  return invokeDesktop<KlosterProfile>("get_kloster_profile");
 }
 
 export async function getKlosterOffers(): Promise<KlosterOffers> {

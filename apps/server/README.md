@@ -75,25 +75,26 @@ How to put it online, first with Vercel and Neon, later with Render: [DEPLOY.md]
 
 ## Addresses
 
-| Address                                                | What it does                                                                          |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `POST /v1/sign-in/code`, `/v1/sign-in`, `/v1/sign-out` | Sign in with a code from an email                                                     |
-| `GET /v1/sign-in/ways`                                 | Which of Google and GitHub are set up, and whether codes by email work                |
-| `GET /v1/sign-in/with/{google or github}`              | Opened in a browser: goes to the provider and comes back to the website or the app    |
-| `POST /v1/sign-in/app`                                 | The app changes the code from the browser into its token                              |
-| `GET /v1/account`                                      | Plan, credits, and spending of this month                                             |
+| Address                                                | What it does                                                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `POST /v1/sign-in/code`, `/v1/sign-in`, `/v1/sign-out` | Sign in with a code from an email                                                                                   |
+| `GET /v1/sign-in/ways`                                 | Which of Google and GitHub are set up, and whether codes by email work                                              |
+| `GET /v1/sign-in/with/{google or github}`              | Opened in a browser: goes to the provider and comes back to the website or the app                                  |
+| `POST /v1/sign-in/app`                                 | The app changes the code from the browser into its token                                                            |
+| `GET /v1/account`                                      | Plan, credits, and spending of this month                                                                           |
 | `GET /v1/plans`, `/v1/models`                          | Plans; models with prices, the cost of a usual task, also at each level of reasoning, and whether free credits work |
-| `POST /v1/chat/completions`                            | An answer of a model, also streamed, in the format of OpenRouter                      |
-| `DELETE /v1/account`                                   | Deletes the account; costs and payments stay without a name                           |
-| `POST /v1/checkout`, `/v1/portal`                      | A page of Dodo Payments to buy on, or to end a plan and find receipts                 |
-| `POST /v1/payments/dodo`                               | Notifications of Dodo Payments, checked by their signature                            |
-| `/v1/web/…`                                            | The same for the account page of the website, with a cookie; only with `KLOSTER_SITE` |
-| `GET /v1/web/usage`, `/requests`, `/money`            | Use by day and model, the requests without texts, payments and credits                |
-| `GET`, `DELETE /v1/web/devices`                        | Where the person is signed in, and signing out there                                  |
-| `/v1/web/profile`, `/v1/web/profile/picture`           | Name, picture, sign-up date, and connected ways; changing the name, removing the picture |
-| `POST`, `DELETE /v1/web/ways/{google or github}`       | Connects it to the account of this browser, or takes it off                           |
-| `GET /v1/web/data`                                     | A copy of what is kept about the person                                               |
-| `POST /v1/web/settings`                                | The limit for a month, and whether to write when credits run out                      |
-| `/owner`                                               | Costs, limits, people, and the stop button                                            |
+| `POST /v1/chat/completions`                            | An answer of a model, also streamed, in the format of OpenRouter                                                    |
+| `GET /v1/profile`                                      | Name and picture, for the app                                                                                       |
+| `DELETE /v1/account`                                   | Deletes the account; costs and payments stay without a name                                                         |
+| `POST /v1/checkout`, `/v1/portal`                      | A page of Dodo Payments to buy on, or to end a plan and find receipts                                               |
+| `POST /v1/payments/dodo`                               | Notifications of Dodo Payments, checked by their signature                                                          |
+| `/v1/web/…`                                            | The same for the account page of the website, with a cookie; only with `KLOSTER_SITE`                               |
+| `GET /v1/web/usage`, `/requests`, `/money`             | Use by day and model, the requests without texts, payments and credits                                              |
+| `GET`, `DELETE /v1/web/devices`                        | Where the person is signed in, and signing out there                                                                |
+| `/v1/web/profile`, `/v1/web/profile/picture`           | Name, picture, sign-up date, and connected ways; changing the name, removing the picture                            |
+| `POST`, `DELETE /v1/web/ways/{google or github}`       | Connects it to the account of this browser, or takes it off                                                         |
+| `GET /v1/web/data`                                     | A copy of what is kept about the person                                                                             |
+| `POST /v1/web/settings`                                | The limit for a month, and whether to write when credits run out                                                    |
+| `/owner`                                               | Costs, limits, people, and the stop button                                                                          |
 
 Money is in micro-dollars: 1,000,000 is one dollar. A refusal is `{"error": {"code", "name", "message"}}`.

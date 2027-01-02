@@ -5,12 +5,40 @@ import { KlosterDelete } from "@/components/models/kloster-delete";
 import { KlosterPlans } from "@/components/models/kloster-plans";
 import { Button } from "@/components/ui/button";
 import { aiKeys, useKlosterProvider } from "@/hooks/use-ai";
-import { klosterAccountKey, useKlosterAccount } from "@/hooks/use-kloster";
+import { klosterAccountKey, useKlosterAccount, useKlosterProfile } from "@/hooks/use-kloster";
 import { useT } from "@/i18n";
 import { describeError } from "@/i18n/errors";
 import { creditBalance, creditCost, formatDate, formatNumber } from "@/i18n/format";
+import { cn } from "@/lib/utils";
 import { removeProviderCredentials } from "@/services/ai";
 import { useUIStore } from "@/stores/ui-store";
+
+function Person({ email }: { email: string }) {
+  const profile = useKlosterProfile(true).data;
+
+  return (
+    <div className="flex items-center gap-3">
+      {profile?.picture ? (
+        <img src={profile.picture} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+      ) : null}
+      <div className="min-w-0">
+        {profile?.name ? (
+          <p className="break-words text-sm font-medium text-foreground">{profile.name}</p>
+        ) : null}
+        <p
+          className={cn(
+            "break-words",
+            profile?.name
+              ? "text-[0.8125rem] leading-5 text-ink-muted"
+              : "text-sm font-medium text-foreground",
+          )}
+        >
+          {email}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function AccountFacts({ accountOnly }: { accountOnly: boolean }) {
   const t = useT().kloster;
@@ -31,8 +59,8 @@ function AccountFacts({ accountOnly }: { accountOnly: boolean }) {
   if (accountOnly) {
     return (
       <>
-        <p className="break-words text-sm font-medium text-foreground">{account.data.email}</p>
-        <p className="mt-1 text-[0.8125rem] leading-5 text-ink-muted">{t.accountOnly.noModels}</p>
+        <Person email={account.data.email} />
+        <p className="mt-3 text-[0.8125rem] leading-5 text-ink-muted">{t.accountOnly.noModels}</p>
       </>
     );
   }
@@ -47,9 +75,9 @@ function AccountFacts({ accountOnly }: { accountOnly: boolean }) {
 
   return (
     <>
-      <p className="break-words text-sm font-medium text-foreground">{email}</p>
+      <Person email={email} />
       {subscription ? null : (
-        <p className="text-[0.8125rem] leading-5 text-ink-muted">
+        <p className="mt-2 text-[0.8125rem] leading-5 text-ink-muted">
           {plan === "free"
             ? t.freePlan
             : t.planEnds(

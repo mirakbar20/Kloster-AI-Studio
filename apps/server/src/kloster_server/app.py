@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from . import accounts, notices, owner, payments, providers, web
+from . import accounts, notices, owner, payments, profile, providers, web
 from .catalog import Catalog
 from .config import Config
 from .db import Database
@@ -163,6 +163,12 @@ def create_app(config: Config, mail: Mailer | None = None) -> FastAPI:
         token = accounts.bearer(request)
         accounts.note_use(database, token)
         return shop.account(token, "app")
+
+    @app.get("/v1/profile")
+    def show_profile(request: Request) -> dict[str, Any]:
+        token = accounts.bearer(request)
+        with database.transaction() as conn:
+            return profile.face(conn, accounts.session_user(conn, token, "app"))
 
     @app.delete("/v1/account", status_code=204)
     def delete_account(request: Request) -> Response:

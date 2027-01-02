@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { DurableMockBackend, openDurableWorkspace } from "./fixtures/durable-workflow";
 
+const PICTURE =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const IDS = ["kloster", "openai", "anthropic", "google", "openrouter", "ollama"];
 const model = (id: string, displayName: string, taskCost: number, freeCredits: boolean) => ({
   id,
@@ -78,6 +80,8 @@ class KlosterBackend extends DurableMockBackend {
             { model: "deepseek/deepseek-v4.1-flash", requests: 3, cost: 9_100 },
           ],
         };
+      case "get_kloster_profile":
+        return { name: "Али Валиев", picture: PICTURE };
       case "get_kloster_offers":
         return {
           plans: [

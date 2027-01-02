@@ -27,7 +27,7 @@ El código fuente es público en [GitHub]({{repository}}), con las decisiones de
 
 ## Cómo se hacen las guías
 
-Las guías describen la versión 0.2.4, y lo que dicen de la aplicación se comprobó con su código fuente. Los consejos generales están separados de lo que hace la aplicación, así que te sirven con cualquier otra herramienta. Si encuentras un error, [avísanos](/contact/). Corregimos el texto y cambiamos la fecha de arriba.
+Las guías describen la versión 0.2.5, y lo que dicen de la aplicación se comprobó con su código fuente. Los consejos generales están separados de lo que hace la aplicación, así que te sirven con cualquier otra herramienta. Si encuentras un error, [avísanos](/contact/). Corregimos el texto y cambiamos la fecha de arriba.
 
 ## Cómo se paga este sitio
 

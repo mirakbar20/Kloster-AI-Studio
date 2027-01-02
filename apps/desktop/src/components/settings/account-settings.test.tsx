@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   removeProviderCredentials: vi.fn(),
   testProvider: vi.fn(),
   getKlosterAccount: vi.fn(),
+  getKlosterProfile: vi.fn(),
   getKlosterOffers: vi.fn(),
   sendKlosterCode: vi.fn(),
   signInToKloster: vi.fn(),
@@ -44,6 +45,9 @@ const account: KlosterAccount = {
   month: [{ model: "a/dear", requests: 1, cost: 1_340_000 }],
 };
 
+/** The logo of the winter is an image too. */
+const PICTURES = 'img[src^="data:"]';
+
 const offer = (configured: boolean, accountOnly = false) =>
   mocks.listAiProviders.mockResolvedValue([
     {
@@ -71,6 +75,7 @@ describe("the account", () => {
     resetUIStoreForTests();
     offer(true);
     mocks.getKlosterAccount.mockResolvedValue(account);
+    mocks.getKlosterProfile.mockResolvedValue({ name: "", picture: null });
     mocks.listKlosterWays.mockResolvedValue({ ways: [], email: true });
     mocks.removeProviderCredentials.mockResolvedValue(undefined);
   });
@@ -96,6 +101,34 @@ describe("the account", () => {
     expect(screen.getByText("a/dear").closest("li")).toHaveTextContent(
       "a/dear1 request1,340 credits",
     );
+  });
+
+  it("shows the name and the picture, and forgets them after signing out", async () => {
+    const picture = "data:image/png;base64,iVBORw0KGgo=";
+    mocks.getKlosterProfile.mockResolvedValue({ name: "Ali Valiyev", picture });
+    const { container } = show();
+    await userEvent.click(await screen.findByRole("button", { name: "Ali Valiyev, Account" }));
+    expect(screen.getByText("ali@example.com")).toBeInTheDocument();
+    const pictures = [...container.querySelectorAll<HTMLImageElement>(PICTURES)].map(
+      (image) => image.src,
+    );
+    expect(pictures).toEqual([picture, picture]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    offer(false);
+    await userEvent.click(screen.getAllByRole("button", { name: "Sign out" })[1]);
+    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
+    expect(screen.queryByText(/Ali Valiyev/)).toBeNull();
+    expect(container.querySelectorAll(PICTURES)).toHaveLength(0);
+  });
+
+  it("shows the email when the name does not come", async () => {
+    mocks.getKlosterProfile.mockRejectedValue({ code: "provider_error", message: "raw" });
+    show();
+    expect(
+      await screen.findByRole("button", { name: "ali@example.com, Account" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("signs out, forgets the model, and offers to sign in", async () => {

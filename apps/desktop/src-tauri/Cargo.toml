@@ -1,6 +1,6 @@
 [package]
 name = "kloster-ai-studio"
-version = "0.2.4"
+version = "0.2.5"
 description = "AI-first desktop coding workspace"
 authors = ["Kloster AI Studio"]
 edition = "2024"

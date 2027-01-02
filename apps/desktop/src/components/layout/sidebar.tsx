@@ -16,7 +16,7 @@ import { SidebarRow } from "@/components/layout/sidebar-row";
 import { SidebarTasks } from "@/components/layout/sidebar-tasks";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAiProviders, useKlosterProvider } from "@/hooks/use-ai";
-import { useKlosterAccount } from "@/hooks/use-kloster";
+import { useKlosterAccount, useKlosterProfile } from "@/hooks/use-kloster";
 import { useActiveProject } from "@/hooks/use-projects";
 import { useAvailableUpdate } from "@/hooks/use-updates";
 import { useT, type Messages } from "@/i18n";
@@ -59,6 +59,7 @@ function AccountRow({ collapsed }: { collapsed: boolean }) {
   const provider = useKlosterProvider();
   const signedIn = provider?.configured ?? false;
   const account = useKlosterAccount(signedIn);
+  const profile = useKlosterProfile(signedIn);
   const active = useUIStore(
     (state) => state.view === "settings" && state.settingsSection === "account",
   );
@@ -68,13 +69,14 @@ function AccountRow({ collapsed }: { collapsed: boolean }) {
     return null;
   }
 
-  const email = signedIn ? account.data?.email : undefined;
+  const person = signedIn ? profile.data?.name || account.data?.email : undefined;
 
   return (
     <SidebarRow
       icon={CircleUser}
-      label={email ?? (signedIn ? t.kloster.account : t.kloster.signIn)}
-      title={email ? t.kloster.account : undefined}
+      picture={signedIn ? profile.data?.picture : null}
+      label={person ?? (signedIn ? t.kloster.account : t.kloster.signIn)}
+      title={person ? t.kloster.account : undefined}
       active={active}
       collapsed={collapsed}
       onClick={() => openSettings("account")}

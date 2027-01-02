@@ -18,6 +18,8 @@ use std::time::Duration;
 use url::Url;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
+/// The server keeps at most 300,000 bytes, and base64 makes them a third longer.
+const MAX_PICTURE_LENGTH: usize = 420_000;
 const PAGE_FAILED: &str = "kloster_payment_failed";
 /// The shop that takes the money. Nothing else is ever opened from an answer of the server.
 const PAYMENT_SITE: &str = "dodopayments.com";
@@ -93,6 +95,31 @@ pub struct Account {
     pub subscription: Option<Subscription>,
     #[serde(default)]
     pub month: Vec<Spent>,
+}
+
+/// Who the person is, as Google or GitHub said or as they wrote on the website.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Profile {
+    #[serde(default)]
+    pub name: String,
+    /// A `data:` address, so that the window loads nothing from the network.
+    #[serde(default)]
+    pub picture: Option<String>,
+}
+
+/// Lets through only a small picture of a kind that cannot carry a script, as an SVG can.
+fn safe_picture(picture: &str) -> bool {
+    picture.len() <= MAX_PICTURE_LENGTH
+        && picture
+            .strip_prefix("data:image/")
+            .and_then(|rest| rest.split_once(";base64,"))
+            .is_some_and(|(kind, content)| {
+                matches!(kind, "png" | "jpeg" | "gif" | "webp")
+                    && !content.is_empty()
+                    && content
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || b"+/=".contains(&byte))
+            })
 }
 
 /// What one model cost this month, in micro-dollars.
@@ -387,6 +414,13 @@ pub async fn account(http: &Client, base_url: &str, key: &SecretString) -> Comma
     serde_json::from_str(&text).map_err(|_| unexpected())
 }
 
+pub async fn profile(http: &Client, base_url: &str, key: &SecretString) -> CommandResult<Profile> {
+    let text = answer(http.get(format!("{base_url}/profile")), Some(key)).await?;
+    let mut profile: Profile = serde_json::from_str(&text).map_err(|_| unexpected())?;
+    profile.picture = profile.picture.filter(|picture| safe_picture(picture));
+    Ok(profile)
+}
+
 /// Deletes the account on the server for good. The token stops working with it.
 pub async fn delete_account(
     http: &Client,
@@ -624,6 +658,27 @@ mod tests {
         );
         assert_eq!(code("something_new"), None);
         assert!(refusal("not json").is_none());
+    }
+
+    #[test]
+    fn only_a_small_picture_without_scripts_is_shown() {
+        for kind in ["png", "jpeg", "gif", "webp"] {
+            assert!(safe_picture(&format!(
+                "data:image/{kind};base64,iVBORw0KGgo="
+            )));
+        }
+        for wrong in [
+            "",
+            "https://example.com/a.png",
+            "data:image/svg+xml;base64,PHN2Zz4=",
+            "data:text/html;base64,PHA+",
+            "data:image/png;base64,",
+            "data:image/png;base64,a\" onerror=\"x",
+        ] {
+            assert!(!safe_picture(wrong), "{wrong}");
+        }
+        let large = "a".repeat(MAX_PICTURE_LENGTH);
+        assert!(!safe_picture(&format!("data:image/png;base64,{large}")));
     }
 
     #[test]

@@ -130,6 +130,7 @@ fn handle_command(invoke: tauri::ipc::Invoke) -> bool {
         ai::commands::buy_from_kloster,
         ai::commands::delete_kloster_account,
         ai::commands::get_kloster_account,
+        ai::commands::get_kloster_profile,
         ai::commands::get_kloster_offers,
         ai::commands::open_kloster_portal,
         ai::commands::list_ai_providers,
