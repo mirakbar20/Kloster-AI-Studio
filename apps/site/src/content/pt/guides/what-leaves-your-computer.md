@@ -64,7 +64,7 @@ Arquivos que costumam ter segredos não são mostrados ao modelo e não podem se
 | macOS   | `~/Library/Application Support/ai.kloster.studio` |
 | Linux   | `~/.local/share/ai.kloster.studio`                |
 
-**O banco de dados não é criptografado.** Quem consegue ler o seu perfil de usuário consegue ler as suas conversas. No macOS e no Linux, só a sua própria conta pode abrir o arquivo. A criptografia de disco, como o BitLocker ou o FileVault, o protege se um notebook for perdido. Recomendamos ligá-la.
+**O banco de dados é criptografado** a partir da versão 0.2.5. A chave fica no cofre de senhas do seu sistema. Em **Configurações → Segurança** você pode salvar um arquivo de recuperação: sem ele e sem a chave não é possível abrir o histórico, por exemplo depois de reinstalar o sistema. Guarde esse arquivo separado e não o mostre a ninguém. A criptografia não impede outros programas que rodam no seu usuário, porque eles também podem consultar o cofre de senhas. Em um computador sem cofre de senhas, o que acontece no Linux, o banco continua legível, e **Configurações → Segurança** avisa. Ainda vale a pena ligar a criptografia de disco, como o BitLocker ou o FileVault.
 
 ## Apague os seus dados
 

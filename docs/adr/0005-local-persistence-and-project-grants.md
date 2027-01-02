@@ -51,6 +51,8 @@ database (ADR for BYOK storage lands with Phase 3).
 
 ### Backup and recovery
 
+Since ADR-0035 the database is encrypted; the check below needs SQLCipher and the key.
+
 SQLite uses the default rollback journal, not WAL, so the database remains a single file that can
 be copied while the app is closed. Recommended recovery: close Kloster AI Studio, copy
 `kloster.db` to a safe location (or restore it into the app-data directory), then reopen the app.

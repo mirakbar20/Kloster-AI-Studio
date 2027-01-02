@@ -74,7 +74,9 @@ The 0.1 desktop app is local-first and must remain usable with no backend instal
 ## Quick start
 
 Prerequisites: Node.js ≥ 20.19, pnpm 12, Rust stable (MSVC toolchain), and the Tauri platform
-prerequisites for your OS.
+prerequisites for your OS. The host builds OpenSSL from source for the encrypted database, which needs Perl
+and takes several minutes the first time. On Windows install Strawberry Perl and set `OPENSSL_SRC_PERL` to
+its `perl.exe`; the Perl that comes with Git does not work.
 
 ```powershell
 pnpm install
@@ -292,8 +294,9 @@ never from an address inside the computer or its network. See [ADR-0030](adr/003
 MCP servers that run on this computer are confirmed in a system dialog before they are saved, and their
 secret values stay in the OS vault. After that they run with the user's rights and are not sandboxed.
 
-Known gaps: the installers are unsigned; the local database is not encrypted (on Linux and macOS it is
-readable only by the current user); file-change approvals are confirmed in the app window, not in a
+The local database is encrypted with SQLCipher (ADR-0035). Known gaps: the installers are unsigned; the
+database is not encrypted on a computer without a password store (on Linux and macOS it is readable only
+by the current user); file-change approvals are confirmed in the app window, not in a
 system dialog; approved `git` commands other than a plain `status`, `diff`, `log`, or `show` still run
 with the repository's own Git configuration. On Linux, another program of the same user can cut the app off
 from the password vault (RUSTSEC-2026-0724 in `zbus`), until the `keyring` library moves to the fixed version.

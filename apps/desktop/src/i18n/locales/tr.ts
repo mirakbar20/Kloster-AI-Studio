@@ -314,6 +314,8 @@ export const tr: Messages = {
       chat_not_found: "Bu görev artık burada değil.",
       image_not_supported: "Sadece metin dosyaları ve PNG, JPEG veya WebP resimleri eklenebilir.",
       image_too_large: "Bir resim en fazla 3 MB olabilir.",
+      history_not_encrypted: "Geçmiş şifreli değil, bu yüzden kaydedilecek bir anahtar yok.",
+      recovery_file_not_saved: "Kurtarma dosyası bu yere kaydedilemedi. Başka bir klasör seçin.",
       chat_not_saved: "Konuşma bu yere kaydedilemedi. Başka bir klasör seçin.",
       approval_declined: "Sistem sorusuna hayır yanıtı verildi. Hiçbir şey çalıştırılmadı.",
       dialog_already_open: "Önce açık olan sistem sorusunu yanıtlayın.",
@@ -393,6 +395,19 @@ export const tr: Messages = {
     staged: "Sonraki commit için eklendi",
     diffTruncated: "Yalnızca ilk 512 KiB gösteriliyor.",
     noDiff: "Bu dosya için gösterilecek bir metin değişikliği yok.",
+  },
+  history: {
+    title: "Bu bilgisayardaki geçmiş",
+    encrypted: "Geçmiş şifreli. Anahtarı bu bilgisayarın parola deposunda.",
+    noPasswordStore:
+      "Geçmiş şifreli değil: Kloster bu bilgisayarda bir parola deposu kullanamıyor. Bir depo kurun veya kilidini açın, sonra Kloster'ı yeniden açın.",
+    notConverted:
+      "Geçmiş henüz şifreli değil: dönüştürülemedi. Diskte yer açın ve Kloster'ı yeniden açın.",
+    recovery: "Kurtarma dosyası",
+    recoveryDetail:
+      "Anahtar olmadan geçmiş açılamaz, örneğin sistem yeniden kurulduktan sonra. Bu dosyayı başka bir yerde saklayın ve kimseye göstermeyin: bu dosya ve verilerinizin bir kopyasıyla herkes geçmişi okuyabilir.",
+    save: "Dosyayı kaydet",
+    saved: "Kurtarma dosyası kaydedildi.",
   },
   home: {
     happyNewYear: "Mutlu yıllar!",

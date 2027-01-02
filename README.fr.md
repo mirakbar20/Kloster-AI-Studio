@@ -93,7 +93,7 @@ Le Mac doit avoir macOS 13.3 ou plus récent. Les programmes d’installation ne
 - C’est une version précoce. Gardez votre projet dans Git ou faites-en une copie.
 - Une commande que vous approuvez n’est pas isolée : elle s’exécute avec vos droits et peut atteindre d’autres dossiers et le réseau.
 - **Le pilote automatique** approuve les modifications et les commandes sans demander. Il est désactivé jusqu’à ce que vous l’activiez pour une tâche.
-- La base de données des conversations sur votre ordinateur n’est pas chiffrée.
+- La base des conversations est chiffrée à partir de la version 0.2.5. Sans coffre de mots de passe sur l’ordinateur, ce qui arrive sous Linux, elle ne l’est pas. Gardez le fichier de récupération : sans la clé, l’historique ne s’ouvre pas.
 - Windows est le système le mieux testé. Peu de personnes ont encore utilisé l’application sous macOS et Linux.
 
 <h2><a name="help" href="#help"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/fr/help-phone.png"><img src="docs/assets/readme/fr/help.png" width="100%" alt="Aide"></picture></a></h2>

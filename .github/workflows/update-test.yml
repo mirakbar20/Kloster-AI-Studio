@@ -32,6 +32,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev xdg-utils file \
             xvfb xdotool imagemagick dbus-x11 at-spi2-core python3-gi gir1.2-atspi-2.0
+      # OpenSSL is built from source. In bash the Perl of Git comes first, and it cannot do this.
+      - name: Use a Perl that writes Windows paths
+        if: runner.os == 'Windows'
+        run: echo 'OPENSSL_SRC_PERL=C:/Strawberry/perl/bin/perl.exe' >> "$GITHUB_ENV"
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - name: Build this version and a next one, with a key made for this run

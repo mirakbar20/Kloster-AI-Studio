@@ -77,6 +77,7 @@ function matchesSensitiveName(name: string): boolean {
     SENSITIVE_NAMES.has(name) ||
     SENSITIVE_SUFFIXES.some((suffix) => name.endsWith(suffix)) ||
     (name.startsWith(".env") && !name.endsWith(".example")) ||
+    name.startsWith("kloster-recovery-key") ||
     CREDENTIAL_JSON.test(name)
   );
 }

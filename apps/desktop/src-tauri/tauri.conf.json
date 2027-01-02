@@ -38,6 +38,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": {
+      "../../../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+    },
     "publisher": "Kloster AI Studio",
     "category": "DeveloperTool",
     "shortDescription": "Work on your code with the AI model you choose",

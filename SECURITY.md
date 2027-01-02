@@ -53,7 +53,8 @@ app can update itself in Settings.
 - A model can be talked into a bad proposal by text in a file. It is a vulnerability when the proposal gets
   past the approval.
 - The installers are not signed yet, so Windows and macOS warn about them.
-- The local database is not encrypted.
+- The local database is encrypted with a key in the password store of the system (ADR-0035). It is not
+  encrypted on a computer without such a store. Other programs of the same user can ask the store for the key.
 
 Test only on your own computer, with your own accounts and data. The design and its known gaps are in
 [ADR-0012](docs/adr/0012-security-hardening-after-audit.md).

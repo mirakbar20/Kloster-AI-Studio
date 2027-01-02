@@ -64,7 +64,7 @@ Odatda maxfiy maʼlumot turadigan fayllar modelga koʻrsatilmaydi va ularni qoʻ
 | macOS   | `~/Library/Application Support/ai.kloster.studio` |
 | Linux   | `~/.local/share/ai.kloster.studio`                |
 
-**Baza shifrlanmagan.** Profilingizni oʻqiy oladigan har kim yozishmalaringizni ham oʻqiy oladi. macOS va Linuxda bu faylni faqat sizning foydalanuvchingiz ochishi mumkin. Noutbuk yoʻqolsa, bazani BitLocker yoki FileVault kabi disk shifrlash himoya qiladi. Uni yoqib qoʻyishni maslahat beramiz.
+**Baza shifrlangan** (0.2.5 versiyadan boshlab). Kalit tizimingizning parollar omborida saqlanadi. **Sozlamalar → Xavfsizlik** boʻlimida tiklash faylini saqlab qoʻyishingiz mumkin: usiz va kalitsiz tarixni ochib boʻlmaydi, masalan tizim qayta oʻrnatilgandan keyin. Bu faylni alohida saqlang va hech kimga koʻrsatmang. Shifrlash sizning foydalanuvchingiz nomidan ishlayotgan boshqa dasturlardan himoya qilmaydi, chunki ular ham parollar omboriga murojaat qila oladi. Parollar ombori boʻlmagan kompyuterda (Linuxda shunday boʻlishi mumkin) baza oʻqiladigan holda qoladi va **Sozlamalar → Xavfsizlik** buni aytadi. BitLocker yoki FileVault kabi disk shifrlashni baribir yoqib qoʻygan maʼqul.
 
 ## Maʼlumotlaringizni oʻchirish
 

@@ -294,6 +294,8 @@ export const zh: Messages = {
       chat_not_found: "此任务已不在这里。",
       image_not_supported: "只能添加文本文件和 PNG、JPEG 或 WebP 图片。",
       image_too_large: "图片最大为 3 MB。",
+      history_not_encrypted: "历史记录未加密，因此没有可保存的密钥。",
+      recovery_file_not_saved: "无法将恢复文件保存到此位置。请选择其他文件夹。",
       chat_not_saved: "无法将对话保存到此位置。请选择其他文件夹。",
       approval_declined: "系统询问时选择了“否”。没有运行任何内容。",
       dialog_already_open: "请先回答已打开的系统询问。",
@@ -363,6 +365,18 @@ export const zh: Messages = {
     staged: "已添加，用于下一次提交",
     diffTruncated: "仅显示前 512 KiB。",
     noDiff: "此文件没有可显示的文本更改。",
+  },
+  history: {
+    title: "此电脑上的历史记录",
+    encrypted: "历史记录已加密。密钥保存在此电脑的密码库中。",
+    noPasswordStore:
+      "历史记录未加密：Kloster 无法使用此电脑的密码库。请设置或解锁密码库，然后重新打开 Kloster。",
+    notConverted: "历史记录尚未加密：转换没有成功。请清理磁盘空间，然后重新打开 Kloster。",
+    recovery: "恢复文件",
+    recoveryDetail:
+      "没有密钥就无法打开历史记录，例如在重装系统之后。请把此文件保存在别处，不要给任何人看：有了它和您的数据副本，任何人都能读取历史记录。",
+    save: "保存恢复文件",
+    saved: "恢复文件已保存。",
   },
   home: {
     happyNewYear: "新年快乐！",

@@ -64,7 +64,7 @@ Les fichiers qui contiennent d’habitude des secrets ne sont pas montrés au mo
 | macOS   | `~/Library/Application Support/ai.kloster.studio` |
 | Linux   | `~/.local/share/ai.kloster.studio`                |
 
-**La base de données n’est pas chiffrée.** Toute personne qui peut lire votre profil utilisateur peut lire vos conversations. Sous macOS et Linux, seul votre propre compte peut ouvrir le fichier. Un chiffrement de disque, comme BitLocker ou FileVault, la protège en cas de perte d’un ordinateur portable. Nous vous conseillons de l’activer.
+**La base de données est chiffrée** à partir de la version 0.2.5. Sa clé est dans le coffre de mots de passe de votre système. Dans **Paramètres → Sécurité**, vous pouvez enregistrer un fichier de récupération : sans lui ni la clé, l’historique ne s’ouvre pas, par exemple après une réinstallation du système. Gardez ce fichier à part et ne le montrez à personne. Le chiffrement n’arrête pas les autres programmes lancés sous votre compte, car ils peuvent eux aussi interroger le coffre. Sur un ordinateur sans coffre de mots de passe, ce qui arrive sous Linux, la base reste lisible et **Paramètres → Sécurité** le dit. Un chiffrement de disque, comme BitLocker ou FileVault, reste utile.
 
 ## Supprimer vos données
 

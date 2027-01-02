@@ -319,6 +319,9 @@ export const pt: Messages = {
       image_not_supported:
         "Só arquivos de texto e imagens PNG, JPEG ou WebP podem ser adicionados.",
       image_too_large: "Uma imagem pode ter até 3 MB.",
+      history_not_encrypted: "O histórico não está criptografado, então não há chave para salvar.",
+      recovery_file_not_saved:
+        "Não foi possível salvar o arquivo de recuperação neste lugar. Escolha outra pasta.",
       chat_not_saved: "Não foi possível salvar a conversa neste lugar. Escolha outra pasta.",
       approval_declined: "A pergunta do sistema foi respondida com não. Nada foi executado.",
       dialog_already_open: "Responda primeiro à pergunta aberta do sistema.",
@@ -400,6 +403,19 @@ export const pt: Messages = {
     staged: "Adicionado para o próximo commit",
     diffTruncated: "Só os primeiros 512 KiB são mostrados.",
     noDiff: "Não há mudança de texto para mostrar neste arquivo.",
+  },
+  history: {
+    title: "Histórico neste computador",
+    encrypted: "O histórico está criptografado. A chave fica no cofre de senhas deste computador.",
+    noPasswordStore:
+      "O histórico não está criptografado: o Kloster não consegue usar um cofre de senhas neste computador. Configure um ou desbloqueie-o e abra o Kloster de novo.",
+    notConverted:
+      "O histórico ainda não está criptografado: não foi possível convertê-lo. Libere espaço no disco e abra o Kloster de novo.",
+    recovery: "Arquivo de recuperação",
+    recoveryDetail:
+      "Sem a chave não é possível abrir o histórico, por exemplo depois de reinstalar o sistema. Guarde este arquivo em outro lugar e não o mostre a ninguém: com ele e uma cópia dos seus dados qualquer pessoa pode ler o histórico.",
+    save: "Salvar arquivo",
+    saved: "O arquivo de recuperação foi salvo.",
   },
   home: {
     newTask: (project: string) => `Nova tarefa em ${project}`,

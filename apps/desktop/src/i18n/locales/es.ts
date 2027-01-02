@@ -325,6 +325,9 @@ export const es: Messages = {
       chat_not_found: "Esta tarea ya no está aquí.",
       image_not_supported: "Solo se pueden añadir archivos de texto e imágenes PNG, JPEG o WebP.",
       image_too_large: "Una imagen puede tener hasta 3 MB.",
+      history_not_encrypted: "El historial no está cifrado, así que no hay clave que guardar.",
+      recovery_file_not_saved:
+        "No se pudo guardar el archivo de recuperación en este lugar. Elige otra carpeta.",
       chat_not_saved: "No se pudo guardar la conversación en este lugar. Elige otra carpeta.",
       approval_declined: "Se respondió que no a la pregunta del sistema. No se ejecutó nada.",
       dialog_already_open: "Responde primero a la pregunta del sistema que está abierta.",
@@ -409,6 +412,20 @@ export const es: Messages = {
     staged: "Añadido para el próximo commit",
     diffTruncated: "Solo se muestran los primeros 512 KiB.",
     noDiff: "No hay cambios de texto que mostrar para este archivo.",
+  },
+  history: {
+    title: "Historial en este equipo",
+    encrypted:
+      "El historial está cifrado. Su clave está en el almacén de contraseñas de este equipo.",
+    noPasswordStore:
+      "El historial no está cifrado: Kloster no puede usar un almacén de contraseñas en este equipo. Configúralo o desbloquéalo y vuelve a abrir Kloster.",
+    notConverted:
+      "El historial aún no está cifrado: no se pudo convertir. Libera espacio en el disco y vuelve a abrir Kloster.",
+    recovery: "Archivo de recuperación",
+    recoveryDetail:
+      "Sin la clave no se puede abrir el historial, por ejemplo tras reinstalar el sistema. Guarda este archivo en otro lugar y no lo enseñes a nadie: con él y una copia de tus datos cualquiera puede leer el historial.",
+    save: "Guardar archivo",
+    saved: "El archivo de recuperación está guardado.",
   },
   home: {
     happyNewYear: "¡Feliz Año Nuevo!",

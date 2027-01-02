@@ -93,7 +93,7 @@ Mac uchun macOS 13.3 yoki yangiroq kerak. Oʻrnatgichlarda hali imzo yoʻq, shun
 - Bu dastlabki versiya. Loyihangizni Gitda saqlang yoki nusxasini oling.
 - Tasdiqlangan buyruq ajratib qoʻyilmaydi: u sizning huquqlaringiz bilan ishlaydi, boshqa papkalar va tarmoqqa yeta oladi.
 - **Avtopilot** oʻzgarish va buyruqlarni soʻramasdan tasdiqlaydi. Vazifa uchun oʻzingiz yoqmaguningizcha u oʻchiq turadi.
-- Kompyuteringizdagi yozishmalar bazasi shifrlanmagan.
+- Yozishmalar bazasi 0.2.5 versiyadan boshlab shifrlanadi. Kompyuterda parollar ombori boʻlmasa (Linuxda shunday boʻlishi mumkin), shifrlanmaydi. Tiklash faylini saqlang: kalitsiz tarixni ochib boʻlmaydi.
 - Eng koʻp Windowsda sinalgan. macOS va Linuxda dasturdan hali kam odam foydalangan.
 
 <h2><a name="help" href="#help"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/uz/help-phone.png"><img src="docs/assets/readme/uz/help.png" width="100%" alt="Yordam"></picture></a></h2>

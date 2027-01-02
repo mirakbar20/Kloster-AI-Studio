@@ -80,7 +80,7 @@ tests on Linux and Windows. Dependabot proposes grouped monthly updates.
   `tauri.conf.json`. Never commit the certificate or its password.
 - **Encryption at rest.** Chats and command output are not encrypted. It needs an encrypted SQLite
   build, a key in the OS vault, a migration, and a recovery plan, because a lost key would lose all
-  history. Full-disk encryption protects this data today.
+  history. Full-disk encryption protects this data today. Closed by ADR-0035.
 - **File approvals** are confirmed only in the renderer. A dialog per file would make multi-file
   changes impractical; path, sensitive-file, and hash checks still apply.
 - **Approved commands** are not sandboxed. Any other approved `git` command, such as `commit` or

@@ -167,6 +167,8 @@ fn matches_sensitive_name(name: &str) -> bool {
             .iter()
             .any(|suffix| name.ends_with(suffix))
         || (name.starts_with(".env") && !name.ends_with(".example"))
+        // `RECOVERY_FILE_NAME`, also with what a second copy gets, such as ` (1)`.
+        || name.starts_with("kloster-recovery-key")
         || (name.ends_with(".json")
             && (name.contains("service-account")
                 || name.contains("service_account")

@@ -93,7 +93,7 @@ Der Mac braucht macOS 13.3 oder neuer. Die Installationsdateien sind noch nicht 
 - Das ist eine frühe Version. Halte dein Projekt in Git oder mach eine Kopie.
 - Ein genehmigter Befehl ist nicht isoliert: Er läuft mit deinen Rechten und kann andere Ordner und das Netzwerk erreichen.
 - **Der Autopilot** genehmigt Änderungen und Befehle, ohne zu fragen. Er ist aus, bis du ihn für eine Aufgabe einschaltest.
-- Die Datenbank mit den Unterhaltungen auf deinem Computer ist nicht verschlüsselt.
+- Die Datenbank mit den Unterhaltungen ist ab Version 0.2.5 verschlüsselt. Ohne Passwortspeicher auf dem Computer, was unter Linux vorkommt, ist sie es nicht. Bewahre die Wiederherstellungsdatei auf: Ohne den Schlüssel lässt sich der Verlauf nicht öffnen.
 - Windows ist am besten getestet. Unter macOS und Linux haben die App bisher nur wenige benutzt.
 
 <h2><a name="help" href="#help"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/de/help-phone.png"><img src="docs/assets/readme/de/help.png" width="100%" alt="Hilfe"></picture></a></h2>

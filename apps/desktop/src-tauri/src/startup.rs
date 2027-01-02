@@ -1,6 +1,8 @@
 //! What the person sees when the app cannot open its data. Without this the app would just vanish.
 
+use crate::database_key::VaultKeyStore;
 use crate::error::CommandError;
+use crate::recovery::{self, Choice, Questions};
 use std::path::Path;
 use tauri::{App, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
@@ -30,6 +32,127 @@ fn failure_text(error: &CommandError, folder: &Path) -> String {
         error.code,
         folder.display()
     )
+}
+
+/// Opens the data and hands it to the app, or asks or tells the person why it cannot.
+pub(crate) fn start(app: &App, folder: &Path) {
+    let keys = VaultKeyStore::new(app.config().identifier.clone());
+    let error = match crate::open_state(folder, &keys) {
+        Ok(state) => {
+            app.manage(state);
+            return;
+        }
+        Err(error) => error,
+    };
+    if !matches!(
+        error.code.as_str(),
+        "database_key_missing" | "database_key_wrong" | "database_key_unavailable"
+    ) {
+        report_failure(app, &error, folder);
+        return;
+    }
+
+    crate::problems::note_failed_start(&error);
+    let window = app.get_webview_window("main");
+    if let Some(window) = &window {
+        let _ = window.hide();
+    }
+    let mut dialogs = Dialogs {
+        code: error.code.clone(),
+        folder,
+    };
+    if error.code == "database_key_unavailable" {
+        dialogs.tell(recovery::texts().unavailable);
+        app.handle().exit(1);
+        return;
+    }
+    let opened = recovery::recover(&folder.join(crate::DATABASE_FILE), &keys, &mut dialogs)
+        .and_then(|go_on| {
+            if go_on {
+                crate::open_state(folder, &keys).map(Some)
+            } else {
+                Ok(None)
+            }
+        });
+    match opened {
+        Ok(Some(state)) => {
+            app.manage(state);
+            if let Some(window) = &window {
+                // The page may have asked for data while there was none.
+                let _ = window.eval("window.location.reload()");
+                let _ = window.show();
+            }
+        }
+        Ok(None) => app.handle().exit(1),
+        Err(error) => report_failure(app, &error, folder),
+    }
+}
+
+/// The windows of the system about the key. They open before the page of the app has loaded.
+struct Dialogs<'a> {
+    code: String,
+    folder: &'a Path,
+}
+
+impl Dialogs<'_> {
+    fn message(&self, text: &str) -> rfd::MessageDialog {
+        rfd::MessageDialog::new()
+            .set_title("Kloster AI Studio")
+            .set_level(rfd::MessageLevel::Warning)
+            .set_description(format!(
+                "{text}\n\n{}\n{}",
+                self.code,
+                self.folder.display()
+            ))
+    }
+
+    fn tell(&self, text: &str) {
+        self.message(text)
+            .set_buttons(rfd::MessageButtons::OkCustom(
+                recovery::texts().close.to_string(),
+            ))
+            .show();
+    }
+}
+
+impl Questions for Dialogs<'_> {
+    fn ask(&mut self) -> Choice {
+        let texts = recovery::texts();
+        let reason = if self.code == "database_key_wrong" {
+            texts.wrong
+        } else {
+            texts.missing
+        };
+        loop {
+            let answer = self
+                .message(&format!("{reason}\n\n{}", texts.choices))
+                .set_buttons(rfd::MessageButtons::YesNoCancelCustom(
+                    texts.use_file.to_string(),
+                    texts.start_empty.to_string(),
+                    texts.close.to_string(),
+                ))
+                .show();
+            match answer {
+                rfd::MessageDialogResult::Custom(label) if label == texts.use_file => {
+                    // Closing the file window brings the question back.
+                    if let Some(file) = rfd::FileDialog::new()
+                        .set_title(texts.pick_file)
+                        .pick_file()
+                    {
+                        return Choice::UseFile(file);
+                    }
+                }
+                rfd::MessageDialogResult::Custom(label) if label == texts.start_empty => {
+                    return Choice::StartEmpty;
+                }
+                _ => return Choice::Close,
+            }
+        }
+    }
+
+    fn say_wrong_file(&mut self) {
+        self.tell(recovery::texts().wrong_file);
+    }
 }
 
 /// Shows the message in place of the window, and ends the app when the person has read it.

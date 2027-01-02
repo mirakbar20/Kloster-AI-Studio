@@ -93,7 +93,7 @@ O Mac precisa do macOS 13.3 ou mais novo. Os instaladores ainda não são assina
 - Esta é uma versão inicial. Mantenha o projeto no Git ou faça uma cópia.
 - Um comando aprovado não fica isolado: ele roda com as suas permissões e pode alcançar outras pastas e a rede.
 - **O piloto automático** aprova mudanças e comandos sem perguntar. Ele fica desligado até você ligar para uma tarefa.
-- O banco de dados das conversas no seu computador não é criptografado.
+- O banco de dados das conversas é criptografado a partir da versão 0.2.5. Sem um cofre de senhas no computador, o que acontece no Linux, ele não é. Guarde o arquivo de recuperação: sem a chave não é possível abrir o histórico.
 - O Windows é o mais testado. No macOS e no Linux, poucas pessoas usaram o aplicativo até agora.
 
 <h2><a name="help" href="#help"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/pt/help-phone.png"><img src="docs/assets/readme/pt/help.png" width="100%" alt="Ajuda"></picture></a></h2>

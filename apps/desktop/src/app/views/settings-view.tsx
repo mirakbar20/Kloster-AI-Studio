@@ -13,6 +13,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react"
 import { ModeTabs } from "@/components/chat/mode-choice";
 import { ModelSelector } from "@/components/chat/model-selector";
 import { AccountSettings } from "@/components/settings/account-settings";
+import { HistoryProtection } from "@/components/settings/history-protection";
 import { LanguagePicker } from "@/components/settings/language-picker";
 import { McpSettings } from "@/components/settings/mcp-settings";
 import { ProblemReport } from "@/components/settings/problem-report";
@@ -103,7 +104,7 @@ function SettingsGroup({
 }
 
 export function SettingsView() {
-  const { common, extensions, kloster, report, settings: t, updates } = useT();
+  const { common, extensions, history, kloster, report, settings: t, updates } = useT();
   const appInfo = useAppInfo();
   const desktop = isDesktopRuntime();
   const klosterProvider = useKlosterProvider();
@@ -318,6 +319,11 @@ export function SettingsView() {
                     ))}
                   </dl>
                 </SettingsGroup>
+                {desktop ? (
+                  <SettingsGroup title={history.title}>
+                    <HistoryProtection />
+                  </SettingsGroup>
+                ) : null}
                 <SettingsGroup title={t.limitsTitle}>
                   <ul className="space-y-2 text-sm leading-6 text-ink-muted">
                     <li>{t.limitsEdit}</li>

@@ -105,6 +105,9 @@ export const errors = translations({
       chat_not_found: "This task is no longer here.",
       image_not_supported: "Only text files and PNG, JPEG, or WebP pictures can be added.",
       image_too_large: "A picture can have up to 3 MB.",
+      history_not_encrypted: "The history is not encrypted, so there is no key to save.",
+      recovery_file_not_saved:
+        "The recovery file could not be saved in this place. Choose another folder.",
       chat_not_saved: "The conversation could not be saved in this place. Choose another folder.",
       approval_declined: "The system question was answered with no. Nothing was run.",
       dialog_already_open: "Answer the open system question first.",
@@ -262,6 +265,9 @@ export const errors = translations({
       chat_not_found: "Этой задачи больше нет.",
       image_not_supported: "Можно добавить только текстовые файлы и картинки PNG, JPEG или WebP.",
       image_too_large: "Картинка может быть не больше 3 МБ.",
+      history_not_encrypted: "История не зашифрована, поэтому сохранять нечего.",
+      recovery_file_not_saved:
+        "Не удалось сохранить файл восстановления в этом месте. Выберите другую папку.",
       chat_not_saved: "Не удалось сохранить переписку в этом месте. Выберите другую папку.",
       approval_declined: "На вопрос системы ответили отказом. Ничего не запущено.",
       dialog_already_open: "Сначала ответьте на открытый вопрос системы.",
@@ -420,6 +426,8 @@ export const errors = translations({
       chat_not_found: "Bu vazifa endi yoʻq.",
       image_not_supported: "Faqat matnli fayllar va PNG, JPEG yoki WebP rasmlarni qoʻshish mumkin.",
       image_too_large: "Rasm 3 MB dan oshmasligi kerak.",
+      history_not_encrypted: "Tarix shifrlanmagan, shuning uchun saqlanadigan kalit yoʻq.",
+      recovery_file_not_saved: "Tiklash faylini bu joyga saqlab boʻlmadi. Boshqa papkani tanlang.",
       chat_not_saved: "Suhbatni bu joyga saqlab boʻlmadi. Boshqa papkani tanlang.",
       approval_declined: "Tizim savoliga rad javobi berildi. Hech narsa ishga tushmadi.",
       dialog_already_open: "Avval ochiq turgan tizim savoliga javob bering.",

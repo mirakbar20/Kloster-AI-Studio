@@ -93,7 +93,7 @@ Mac için macOS 13.3 veya üstü gerekir. Kurulum dosyaları henüz imzalı değ
 - Bu erken bir sürümdür. Projenizi Git’te tutun ya da bir kopyasını alın.
 - Onayladığınız komut yalıtılmaz: sizin haklarınızla çalışır, başka klasörlere ve ağa ulaşabilir.
 - **Otomatik pilot** değişiklikleri ve komutları sormadan onaylar. Bir görev için siz açana kadar kapalıdır.
-- Bilgisayarınızdaki sohbet veritabanı şifreli değildir.
+- Sohbet veritabanı 0.2.5 sürümünden itibaren şifrelidir. Bilgisayarda parola deposu yoksa (Linux’ta olabilir) şifrelenmez. Kurtarma dosyasını saklayın: anahtar olmadan geçmiş açılamaz.
 - En çok Windows’ta test edildi. macOS ve Linux’ta uygulamayı henüz az kişi kullandı.
 
 <h2><a name="help" href="#help"><picture><source media="(max-width: 600px)" srcset="docs/assets/readme/tr/help-phone.png"><img src="docs/assets/readme/tr/help.png" width="100%" alt="Yardım"></picture></a></h2>

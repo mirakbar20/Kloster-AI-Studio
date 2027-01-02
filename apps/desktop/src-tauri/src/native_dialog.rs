@@ -372,6 +372,7 @@ pub(crate) async fn pick_file_to_save(
     window: &WebviewWindow,
     title: &str,
     name: &str,
+    (kind, extension): (&str, &str),
 ) -> CommandResult<Option<PathBuf>> {
     let _slot = DialogSlot::claim()?;
     let (sender, receiver) = oneshot::channel();
@@ -381,7 +382,7 @@ pub(crate) async fn pick_file_to_save(
         .file()
         .set_title(title)
         .set_file_name(name)
-        .add_filter("Markdown", &["md"])
+        .add_filter(kind, &[extension])
         .set_parent(window)
         .save_file(move |file| {
             let _ = sender.send(file);

@@ -731,8 +731,8 @@ Implemented from the full audit; details and known gaps are in
 - Done: Git inspection that runs nothing a repository configures, full command review plus a system
   confirmation dialog, folder grants chosen only in the system dialog, stricter endpoint, key, and
   redirect rules, wider sensitive-file and redaction coverage, private database files on Unix, and CI.
-- Open: code-signing certificate, encryption of the local database, and native confirmation for file
-  changes. The changes were run on Linux; the Windows and macOS dialogs still need a manual check.
+- Done later: encryption of the local database with a recovery file (ADR-0035).
+- Open: code-signing certificate and native confirmation for file changes. The changes were run on Linux; the Windows and macOS dialogs still need a manual check.
 
 ## Conversation-first workspace (December 2026)
 
