@@ -20,6 +20,8 @@
     "kubeconfig",
     "wp-config.php",
     "credentials.json",
+    "Kloster-recovery-key.txt",
+    "Kloster-recovery-key (1).txt",
     "CREDENTIALS.JSON",
     "secrets.json",
     "secrets.yaml",

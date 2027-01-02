@@ -52,9 +52,9 @@ use database_key::KeyStore;
 use error::CommandResult;
 use tauri::Manager;
 
-/// How long closing the app waits for commands that are still being carried out.
 const DATABASE_FILE: &str = "kloster.db";
 
+/// How long closing the app waits for commands that are still being carried out.
 const CLOSING_PATIENCE: Duration = Duration::from_secs(10);
 
 pub struct AppState {
